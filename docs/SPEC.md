@@ -26,12 +26,12 @@ This is a requirement, not an option. The MVP has one backend (Cloudflare Artifa
 ### 2.1 Layers
 | Layer | Holds | May depend on |
 |---|---|---|
-| Surfaces | MCP tools, web app | Core only |
+| Surfaces | MCP tools, web app | Core, plus two protocol libraries: `@modelcontextprotocol/server` and `zod` |
 | Core | Bundle rules, page format, index and log generation, filing procedures, validation, authorisation entry point | The interfaces below, nothing else |
 | Interfaces | Storage, permissions, identity, search, coordination (lock) | Nothing |
 | Adapters | Artifacts now; Drive next | Vendor SDKs |
 
-Surfaces never call a vendor SDK. Core never imports one.
+Surfaces never call a vendor SDK. Their only outside imports are the two protocol libraries above (MCP's own SDK and its schema language; decision D4). Cloudflare's `agents` package is a vendor SDK, so it stays in the host Worker. Core never imports a vendor SDK or a protocol library. The build check enforces these rules (`layers.json`), and adding a library to any list is a recorded decision.
 
 ### 2.2 Interfaces
 | Interface | Operations | Artifacts adapter | Drive adapter (next) |

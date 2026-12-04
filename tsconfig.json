@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/interfaces" },
+    { "path": "packages/core" },
+    { "path": "packages/adapters/artifacts" },
+    { "path": "packages/surfaces/mcp" },
+    { "path": "apps/worker" }
+  ]
+}

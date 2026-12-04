@@ -1,0 +1,24 @@
+{
+  "$comment": "Import rules from spec 2.1, enforced by scripts/check-layers.mjs before every build. Changing an allow-list is a decision: record it in docs/DECISIONS.md.",
+  "testOnlyImports": ["vitest"],
+  "layers": {
+    "interfaces": {
+      "packages": ["packages/interfaces"],
+      "allow": []
+    },
+    "core": {
+      "packages": ["packages/core"],
+      "allow": ["@10x-wiki/interfaces"]
+    },
+    "surfaces": {
+      "packages": ["packages/surfaces/*"],
+      "allow": ["@10x-wiki/core", "@modelcontextprotocol/server", "zod"]
+    },
+    "adapters": {
+      "packages": ["packages/adapters/*"],
+      "allow": ["@10x-wiki/interfaces"],
+      "allowVendor": true
+    }
+  },
+  "unchecked": ["apps/*"]
+}
