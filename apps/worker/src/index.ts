@@ -3,20 +3,28 @@
  *
  * Not a layer in spec 2.1. It wires adapters into core and serves the
  * surfaces, so it is the one place allowed to touch both Cloudflare
- * (the `agents` HTTP wrapper, bindings) and our packages.
+ * (the OAuth library, the `agents` HTTP wrapper, bindings) and our packages.
  * Keep it thin: no bundle rules here.
  */
-import { createMcpHandler } from "agents/mcp/server";
-import { createMcpServer } from "@10x-wiki/surface-mcp";
+import { createAccessIdentity } from "@10x-wiki/adapter-cloudflare-access";
+import type { Env } from "./env";
+import { createWorker, NotConfigured } from "./worker";
 
-const VERSION = "0.0.0";
+// The Durable Object class must be exported from the Worker's entry module.
+export { MemberRegistry } from "@10x-wiki/adapter-member-registry";
 
-const mcp = createMcpHandler(() => createMcpServer({ version: VERSION }), { route: "/mcp" });
+export const VERSION = "0.1.0";
 
-export default {
-  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
-    const { pathname } = new URL(request.url);
-    if (pathname === "/mcp") return mcp(request, env, ctx);
-    return new Response("Not found", { status: 404 });
+export default createWorker({
+  version: VERSION,
+  identity(env, endSessions) {
+    const missing = (["ACCESS_ISSUER", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET"] as const).filter((k) => !env[k]);
+    if (missing.length) throw new NotConfigured(`Missing Worker secrets: ${missing.join(", ")}. See docs/IDENTITY.md.`);
+    return createAccessIdentity({
+      issuer: env.ACCESS_ISSUER!,
+      clientId: env.ACCESS_CLIENT_ID!,
+      clientSecret: env.ACCESS_CLIENT_SECRET!,
+      endSessions,
+    });
   },
-} satisfies ExportedHandler;
+}) satisfies ExportedHandler<Env>;

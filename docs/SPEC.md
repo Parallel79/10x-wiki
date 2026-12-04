@@ -37,7 +37,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Interface | Operations | Artifacts adapter | Drive adapter (next) |
 |---|---|---|---|
 | Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
-| Permissions | roleFor(principal, bundle), setRole, removeMember, listMembers | Our member registry; fully writable | Drive roles; may be read-only to us |
+| Permissions | isMember(principal), roleFor(principal, bundle), setRole, removeMember, listMembers | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
 | Search | index(change), query(principal, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
@@ -70,11 +70,14 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 **Out:** Drive, GitHub and other adapters (interfaces only), approvals, comments, real-time co-editing, semantic search, health-check, server-side agents, our own hosting.
 
 ## 5. Platform and identity
-- TypeScript on Cloudflare Workers, Durable Objects and Artifacts. Workers Paid plan.
+- TypeScript on Cloudflare Workers, Durable Objects, Workers KV and Artifacts. Workers Paid plan.
+- Workers KV holds the OAuth server's state only: one namespace per install, bound as `OAUTH_KV` (clients, grants, tokens stored as hashes, grant data encrypted). It is required by the OAuth library and is eventually consistent, so it is never the source of membership or permissions.
 - Artifacts is in beta. The Worker binding reads but cannot write; writes are git pushes from the Worker (isomorphic-git, in memory). Plan on 1 GB per repo (sources conflict) and 128 MB Worker memory.
 - Our server is the OAuth server to AI clients and the web app. Identity provider sits behind the identity interface; MVP uses Cloudflare Access with email one-time code.
 - Recommended, to be proven: Access lets a person prove their email; our member registry decides what they get. Unknown email gets nothing. This avoids editing Cloudflare policy for each invite.
-- The installer is the first admin.
+- Every request, and every token refresh, checks membership against the member registry, a strongly consistent store (a Durable Object), never KV. Removal therefore takes effect on the next request even while KV still holds a valid session; the removed person's sessions are then revoked.
+- `isMember(principal)` answers whether someone belongs to the install at all; roles per bundle come from `roleFor`.
+- The installer is the first admin. The `INSTALL_ADMINS` setting seeds the member registry once, on an install that has never been seeded, when someone it lists first signs in, and is ignored after that. The registry is the only source of membership, so a removed admin cannot regain access through `INSTALL_ADMINS`, even if every member has been removed.
 - Cloudflare Access "Managed OAuth" is not relied on (anthropics/claude-ai-mcp issue 410).
 - Roles: viewer reads; contributor saves and undoes; admin also manages members and bundles.
 - Repo tokens never leave the Worker, except a short-lived read token an admin requests for export.

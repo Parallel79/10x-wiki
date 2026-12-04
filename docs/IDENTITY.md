@@ -1,0 +1,83 @@
+# Identity and sign-in (S2)
+
+How a person signs in, where their tokens live, and how access is taken away. Spec sections 2.2 and 5.
+
+## Who does what
+| Part | Role | Code |
+|---|---|---|
+| Our Worker | OAuth server to every AI app. Issues and checks our own tokens. | `apps/worker/src/worker.ts`, using `@cloudflare/workers-oauth-provider` 1.4.0 |
+| Cloudflare Access | Proves the person's email with a one-time code. Decides nothing else. | `packages/adapters/cloudflare-access` (implements the Identity interface) |
+| Member registry | Decides who gets in. Unknown email gets nothing. One Durable Object per install: strongly consistent, never KV. | `packages/adapters/member-registry` |
+| Core | Admits members at sign-in; re-checks membership on every request and refresh. | `packages/core/src/session.ts` |
+
+## Sign-in, step by step
+1. The AI app (Claude, ChatGPT) calls `/mcp` with no token and gets `401` pointing at `/.well-known/oauth-protected-resource/mcp`.
+2. It registers itself: Claude with a Client ID Metadata Document, ChatGPT with dynamic registration at `/oauth/register`.
+3. It opens `/authorize` in the browser. We show which app is asking and where access will go, and the person clicks **Continue**. The page cannot be framed, and the form only works in the browser that opened it.
+4. We send the browser to Access with a one-time `state` and a PKCE challenge. Access emails a code; the person types it in.
+5. Access sends the browser back to `/callback`. We swap the code for an id_token and verify it with `jose`: signature against Access's published keys, issuer, audience (our client id), expiry, RS256 only. Cloudflare's own example checks only the signature and expiry; we check all of these.
+6. Core asks the member registry whether this email belongs to the install. If not, the person sees "*email* is not a member of this 10x Wiki" and the app gets `access_denied`. Nothing is stored.
+7. Members get a grant, and the app gets an access token (one hour) and a refresh token.
+8. Every `/mcp` request: the library checks the token, core rebuilds the person from the grant and re-checks membership with the registry, then the tool runs.
+
+## Who is a member
+The member registry is the only source. The `INSTALL_ADMINS` secret seeds it once, on an install that has never been seeded, when someone it lists first signs in. (Not on any sign-in attempt, so a typo in `INSTALL_ADMINS` can be corrected without locking in the wrong email.) After that `INSTALL_ADMINS` is ignored: changing it adds nobody, and someone removed from the registry cannot get back in through it, even if every member has been removed. While `INSTALL_ADMINS` is empty, nobody gets in and the install stays unseeded. Adding and removing members comes with the web app (S6).
+
+## Where tokens are stored
+Everything is in the install's own KV namespace `OAUTH_KV`, created by wrangler on first deploy, in the customer's account.
+
+| Stored | How |
+|---|---|
+| Access tokens, refresh tokens, authorization codes | SHA-256 hash only. A token cannot be recovered from KV. |
+| The person's identity (`props`: type, id, email) | AES-GCM encrypted with a key wrapped by the token itself. Only someone holding a valid token can decrypt it, including us. |
+| Grant owner (KV key name) | SHA-256 of the email, not the email. |
+| Grant metadata | `{ provider: "cloudflare-access" }`, client id, scopes. Not encrypted. |
+| Registered app details (name, redirect addresses) | Plain. Public by nature. |
+| Consent and sign-in transactions | Ten minutes, single use, bound to the browser by a `__Host-` cookie, encrypted. |
+| Access's id_token and access token | Never stored. Used once at the callback, then dropped. |
+
+A test (`stores no token, code or email in plain text`) reads every KV entry after a sign-in and fails if any key or value contains a token or the email.
+
+**Lifetimes:** access token one hour; refresh tokens rotate on every use; a grant ends 30 days after sign-in however often it refreshes, and the person signs in again. Expired records are removed by KV's own expiry.
+
+Logs record only the failed check (for example `{"event":"sign_in_refused","code":"not_a_member"}`), never tokens, emails or content (spec 7.1).
+
+## How access is taken away
+| Trigger | Effect |
+|---|---|
+| A person is removed from the member registry | Their next request is refused, and at that moment every grant they hold, in every AI app, is revoked with its tokens. A refresh attempt is refused too, and revokes that grant. Re-adding them does not revive old tokens; they sign in again. |
+| An AI app disconnects (RFC 7009) | That token is revoked. Revocation endpoint: see `/.well-known/oauth-authorization-server`. |
+| The app or admin calls `identity.revoke(principal)` | Every grant for the person ends. The web app's member admin (S6) uses this. |
+| A grant reaches 30 days | It expires. |
+
+KV is eventually consistent: a revoked token record can still be visible for up to about 60 seconds at other Cloudflare locations. Membership does not wait for that. Every request and refresh asks the member registry, a Durable Object, which is strongly consistent, so removal takes effect on the very next request even while KV still shows a valid session. A test proves this with a Worker whose revocation never reaches KV.
+
+## Setting up an install (hand steps until S8)
+In the Cloudflare dashboard, Zero Trust:
+1. **Settings → Authentication → Login methods → Add new → One-time PIN.**
+2. **Access → Applications → Add an application → SaaS.** Name it `10x Wiki`, choose **OIDC**.
+   - Redirect URL: `https://<your-worker-address>/callback`. Add `http://localhost:8787/callback` too if you will run it locally.
+   - Scopes: `openid`, `email`.
+   - Turn on **PKCE**.
+   - Policy: **Allow**, include **Everyone**, login method One-time PIN. Access then proves any email, and our member registry decides (spec 5). Including only named emails also works, but then every invite needs an Access edit too.
+   - Save, then copy the **Issuer**, **Client ID** and **Client secret**.
+3. From `apps/worker`, store them as Worker secrets (never in the repo):
+   ```
+   npx wrangler secret put ACCESS_ISSUER          # https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<client-id>
+   npx wrangler secret put ACCESS_CLIENT_ID
+   npx wrangler secret put ACCESS_CLIENT_SECRET
+   npx wrangler secret put INSTALL_ADMINS         # your email; seeds the member registry once
+   ```
+   For local runs, put the same four in `apps/worker/.dev.vars` (ignored by git).
+4. Until these are set, `/authorize` shows "Sign-in is not set up yet" naming what is missing.
+
+## Connecting an AI app
+Server address: `https://<your-worker-address>/mcp`.
+- **Claude (web):** Settings → Connectors → Add custom connector → paste the address → Connect. Connectors added on the web also appear in the Claude phone app.
+- **ChatGPT:** Settings → Apps & Connectors → Advanced → Developer mode on → Create → paste the address, authentication OAuth.
+- Then ask the app to run the `whoami` tool.
+
+## Still to be proven (gate A1)
+- That Access accepts an "Everyone" policy with one-time PIN, so any email can prove itself.
+- That Access's id_token `aud` is the client id (standard OIDC; not stated in Cloudflare's docs). If it is not, step 5 fails with "The sign-in could not be verified."
+- That Claude web, Claude on a phone and ChatGPT all complete the flow.

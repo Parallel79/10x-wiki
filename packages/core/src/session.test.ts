@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from "vitest";
+import type { Identity, Permissions, Principal } from "@10x-wiki/interfaces";
+import { createCore, Refused } from "./index";
+
+const ana: Principal = { type: "person", id: "ana@example.com", email: "ana@example.com" };
+
+function setup(members: string[]) {
+  const revoke = vi.fn(async () => 2);
+  const identity: Identity = {
+    provider: "fake",
+    signInUrl: () => "https://idp.test",
+    completeSignIn: async () => ana,
+    principal: (record) =>
+      record && typeof record === "object" && "email" in record ? (record as Principal) : null,
+    revoke,
+    storageCredential: async () => null,
+  };
+  const permissions: Permissions = { isMember: async (p) => members.includes(p.email) };
+  return { core: createCore({ version: "t", identity, permissions }), revoke };
+}
+
+const refusal = (code: string) => expect.objectContaining({ name: "Refused", code });
+
+describe("sign-in gate", () => {
+  it("admits a member", async () => {
+    await expect(setup(["ana@example.com"]).core.admit(ana)).resolves.toBe(ana);
+  });
+
+  it("refuses an unknown person, naming the email they proved", async () => {
+    const attempt = setup([]).core.admit(ana);
+    await expect(attempt).rejects.toEqual(refusal("not_a_member"));
+    await expect(attempt).rejects.toThrow(/ana@example.com is not a member/);
+  });
+});
+
+describe("every request", () => {
+  it("returns the principal for a member", async () => {
+    const { core } = setup(["ana@example.com"]);
+    await expect(core.authenticate(ana)).resolves.toEqual(ana);
+  });
+
+  it("refuses a session record it cannot read", async () => {
+    const { core, revoke } = setup(["ana@example.com"]);
+    await expect(core.authenticate({ nope: true })).rejects.toEqual(refusal("not_signed_in"));
+    await expect(core.authenticate(undefined)).rejects.toBeInstanceOf(Refused);
+    expect(revoke).not.toHaveBeenCalled();
+  });
+
+  it("ends every session of someone who is no longer a member", async () => {
+    const { core, revoke } = setup([]);
+    await expect(core.authenticate(ana)).rejects.toEqual(refusal("not_a_member"));
+    expect(revoke).toHaveBeenCalledWith(ana);
+  });
+
+  it("resume refuses a removed member without ending sessions itself", async () => {
+    const { core, revoke } = setup([]);
+    await expect(core.resume(ana)).rejects.toEqual(refusal("not_a_member"));
+    expect(revoke).not.toHaveBeenCalled();
+  });
+});
+
+describe("whoami", () => {
+  it("reports the email", () => {
+    expect(setup([]).core.whoami(ana)).toEqual({ email: "ana@example.com", type: "person" });
+  });
+});

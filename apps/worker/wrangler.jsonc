@@ -1,11 +1,25 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // Composition root for one install. No account_id here: wrangler uses the
-  // account you are logged in to. No secrets in this file, ever.
+  // Composition root for one install. No account_id or resource ids here:
+  // wrangler uses the account you are logged in to and creates OAUTH_KV on
+  // first deploy. Install settings are Worker secrets (docs/IDENTITY.md).
   "name": "10x-wiki",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-04",
-  "compatibility_flags": ["nodejs_compat"],
+  // global_fetch_strictly_public: required for Client ID Metadata Documents
+  // (SSRF protection on the library's fetch of a client's metadata URL).
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
+  // OAuth clients, grants and hashed tokens. Eventually consistent: never
+  // used for membership.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // The member registry: one strongly consistent object per install.
+  // Declared with `exports` (not `migrations`); the two cannot be mixed.
+  "exports": {
+    "MemberRegistry": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "MEMBERS", "class_name": "MemberRegistry" }]
+  },
   "observability": { "enabled": true }
 }
