@@ -1,0 +1,182 @@
+---
+type: reference
+title: "10x Wiki MVP: design spec"
+description: "Current design of the 10x Brain MVP: a remote MCP server and web app in the customer's Cloudflare account on Artifacts, built to take other storage backends."
+tags: [project, active, decision]
+generated:
+  by: "executive"
+  at: "2026-12-04"
+aliases: ["10x Wiki spec", "10x Brain MCP spec v0.2"]
+sources:
+  - resource: "session:2026-12-04"
+  - resource: "outputs/10x-brain/2026-12-04-artifacts-paper-spike.md"
+  - resource: "outputs/10x-brain/archive/2026-12-04-mcp-mvp-design-spec.md"
+---
+
+# 10x Wiki MVP: design spec
+
+*Draft v0.2, 4 December 2026. Replaces v0.1 (Google Cloud and Drive). Nothing here has been built or run.*
+
+## 1. Goal
+A company brain the customer owns, usable from any AI on web and mobile, readable and editable by people, with the technical complexity hidden. We never host customer data or hold their keys.
+
+## 2. Architecture requirement: more storage systems will come
+This is a requirement, not an option. The MVP has one backend (Cloudflare Artifacts). A Google shared drive follows immediately after. GitHub, SharePoint and others may follow. The core must not assume Git, Cloudflare storage or server-owned permissions.
+
+### 2.1 Layers
+| Layer | Holds | May depend on |
+|---|---|---|
+| Surfaces | MCP tools, web app | Core only |
+| Core | Bundle rules, page format, index and log generation, filing procedures, validation, authorisation entry point | The interfaces below, nothing else |
+| Interfaces | Storage, permissions, identity, search, coordination (lock) | Nothing |
+| Adapters | Artifacts now; Drive next | Vendor SDKs |
+
+Surfaces never call a vendor SDK. Core never imports one.
+
+### 2.2 Interfaces
+| Interface | Operations | Artifacts adapter | Drive adapter (next) |
+|---|---|---|---|
+| Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
+| Permissions | roleFor(principal, bundle), setRole, removeMember, listMembers | Our member registry; fully writable | Drive roles; may be read-only to us |
+| Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
+| Search | index(change), query(principal, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
+| Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
+
+### 2.3 Contract rules
+1. `applyChange` is all or nothing. How an adapter achieves it is its own business.
+2. Revisions, change ids and member ids are opaque strings. Core never parses a commit hash or a file id.
+3. Adapters declare capabilities (for example: manages members, native search, direct edits outside the app). Core and web app hide what is not supported.
+4. Reads reflect current storage. Backends that allow edits outside our server (Drive) must be tolerated.
+5. Bundle content is portable: plain Open Knowledge Format markdown, no backend-specific syntax inside pages.
+6. One backend per installation for now. Bundle ids still carry the backend, so mixing stays possible.
+7. A shared conformance test suite defines the contract. An in-memory adapter passes it from day one, so there are always two implementations.
+8. Moving a bundle between backends uses export and import. History fidelity is not promised.
+
+## 3. Decisions (4 December)
+| Decision | Consequence |
+|---|---|
+| Customer owns the stack | Each customer installs into their own Cloudflare account |
+| Artifacts is the only MVP memory store | Drive adapter starts immediately after |
+| Web app is core, and edits | Replaces the exchange-only reader and approver for the MVP |
+| App ships inside each install | 10xwiki.com is the front door (docs, installer, updates); it never serves customer content |
+| Raw files may stay in Google Drive | The user's AI reads them with its own Drive connection; our server has no Drive integration in MVP |
+| Visible and reversible is enough | No approvals, proposals or `propose` tool |
+| Meeting automation is a scheduled task in the user's AI | Runs as a person; up to about an hour's lag accepted |
+| No service identity in MVP | No server-side model or agent |
+| Personal bundle per user | A one-member bundle |
+
+## 4. Scope
+**In:** sign-in, bundle discovery, guide, search, read, save, changes, undo, web app (section 7), member administration, manual export, installer and doctor check, scheduled meeting filing.
+**Out:** Drive, GitHub and other adapters (interfaces only), approvals, comments, real-time co-editing, semantic search, health-check, server-side agents, our own hosting.
+
+## 5. Platform and identity
+- TypeScript on Cloudflare Workers, Durable Objects and Artifacts. Workers Paid plan.
+- Artifacts is in beta. The Worker binding reads but cannot write; writes are git pushes from the Worker (isomorphic-git, in memory). Plan on 1 GB per repo (sources conflict) and 128 MB Worker memory.
+- Our server is the OAuth server to AI clients and the web app. Identity provider sits behind the identity interface; MVP uses Cloudflare Access with email one-time code.
+- Recommended, to be proven: Access lets a person prove their email; our member registry decides what they get. Unknown email gets nothing. This avoids editing Cloudflare policy for each invite.
+- The installer is the first admin.
+- Cloudflare Access "Managed OAuth" is not relied on (anthropics/claude-ai-mcp issue 410).
+- Roles: viewer reads; contributor saves and undoes; admin also manages members and bundles.
+- Repo tokens never leave the Worker, except a short-lived read token an admin requests for export.
+
+### Scheduled (unattended) connections
+- A transcript is untrusted input; limits are enforced by the server.
+- A separate connector address per automation profile, with an allow-list of bundles.
+- The server sets `trigger` from the address used.
+- Auto-save only to bundles mapped to the meeting series; anything else goes to the runner's personal bundle with a suggested split.
+- One designated runner per meeting.
+
+## 6. Write path
+Same for AI and web app.
+1. Authorise; validate format, base revisions, and that `source_id` is not already filed in the bundle.
+2. Take the bundle lock.
+3. Core builds the change set, including regenerated index and log.
+4. `applyChange` with actor, on_behalf_of, trigger, time, source_id, summary.
+5. Update the search index; release the lock.
+
+Artifacts adapter: shallow clone, apply, one commit with the metadata as trailers, push. A rejected push is a refusal. Index and source_id lookup live in Durable Object SQLite and can be rebuilt from the repo. If step 5 fails after the push, the index is repaired from the repo.
+
+Undo is a new change reverting an earlier one; refused if later changes touch the same pages. An undone source can be filed again. Change history is visibility, not a tamper-proof audit.
+
+## 7. Web app
+- Browse and search bundles the person can access.
+- View and edit pages in an editor that hides Markdown. Preserve frontmatter and links exactly.
+- Create and delete pages.
+- History and undo.
+- Invite members (copy a link), set roles, remove, create bundle.
+- Download everything.
+- Works at phone width. Parallel79 style.
+- Saves use section 6, including the stale-revision refusal, shown in plain words without losing the person's text.
+- Page content is untrusted: sanitise rendered HTML.
+- Not in MVP: co-editing, comments, approvals, chat.
+
+## 7.1 Web security requirements
+Page content is LLM-written from untrusted sources and may hold confidential knowledge.
+- Render Markdown with no raw HTML and no scripts; sanitise the output.
+- Block remote images (they can leak data through the address).
+- External links open with `rel="noopener noreferrer"` after a "you are leaving this bundle" step.
+- Strict content security policy: no inline script; scripts and connections only to the install's own origin.
+- No content or tokens in logs or error reports. No shared caching of content between users.
+- Every request is authorised on the server (section 11); the browser decides nothing.
+
+## 8. Tool contract
+| Tool | Input | Returns | Refuses |
+|---|---|---|---|
+| `list_bundles` | none | id, name, description, audience, owner, my role | not signed in |
+| `get_guide` | topic: conventions, sync, query, save, meeting | procedure text | unknown topic |
+| `search` | query, bundles (optional) | bundle, path, title, snippet | no access |
+| `read` | bundle, path | content, revision | no access, not found |
+| `save` | bundle, changes[{path, content or delete, base_revision}], source_id, summary | change_id, new revisions | read-only, stale, bad format, duplicate source, outside allow-list, locked |
+| `changes` | since, bundles (optional) | change records | no access |
+| `undo` | bundle, change_id | new change_id | later edits conflict, read-only |
+
+Member administration is in the web app only, so an AI cannot be talked into granting access.
+
+- Multi-bundle: preview the split with each audience, then one `save` per bundle.
+- `source_id`: `meeting:<calendar event id>:<instance start>`; `rec:<recorder>:<recording id>`; `doc:<Drive file id or content hash>`.
+
+## 9. Sources and raw files
+- A page filed from a Drive document stores the summary and a link.
+- Links can break, change, or be closed to some teammates. Meeting transcripts and anything needed as evidence get a text copy under `raw/`, which is read-only after filing.
+
+## 10. Export
+The only backend is in beta, so a copy must exist outside Cloudflare.
+- MVP: manual only. An admin uses "Download everything" (zip) in the web app; a short-lived clone token is also available. The app shows when the last download was.
+- Agreed 4 December: manual for the pilot. The pilot is told plainly that the storage is in beta and that they own the backup. Do not tell customers their data is backed up.
+- **Condition of the second install:** an automatic nightly zip to R2 in the customer's account (30 daily copies, admins only: pages, raw text, member list, change log), with a tested restore. It protects against Artifacts failing, not against losing the Cloudflare account, so the manual download stays.
+
+## 11. Design rules
+1. Pass a `principal` (type, id) into every call.
+2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap.
+3. Every change carries actor, on_behalf_of, trigger.
+4. Lock behind the coordination interface.
+5. `source_id` format fixed.
+6. Core first; MCP and web are thin.
+7. Procedures live in the server, served by `get_guide`.
+8. Nothing vendor-specific above the adapter line.
+
+## 12. Tests
+| # | Test | Pass |
+|---|---|---|
+| A1 | Sign in from Claude web, Claude phone, ChatGPT | All connect |
+| A2 | Worker commits 5 pages on a realistic bundle | Within limits, a few seconds |
+| A3 | Racing saves; push killed midway | One refused; no partial state |
+| A4 | Non-member and viewer attempt read, write, search | Refused |
+| A5 | Export | Downloaded zip holds all current content, and a bundle restores from it into an empty install; clone token gives history |
+| A6 | Non-technical person installs | Under 20 minutes, no help |
+| A7 | Conformance suite on in-memory and Artifacts adapters | Both pass unchanged |
+| A8 | Scheduled Claude task saves unattended, several runs | Works every run |
+| A9 | Web edit while the AI saves the same page | Refused cleanly; no text lost |
+| D1 | Drive: two users with different access | Each sees only theirs |
+| D2 | Drive: stale save | Refused |
+| D3 | Drive: save killed halfway | Recoverable |
+
+D1 to D3 are throwaway code run during the MVP to check the interfaces fit Drive.
+
+## 13. Open
+- Copying backups outside Cloudflare (for example to Drive, once that adapter exists).
+- Does the pilot accept the web app instead of Drive? Based on Shahed's reading of the conversation; **not yet confirmed**.
+- How does the installer create the Access setup without hand steps?
+- Operations billed per save.
+- How installs receive updates.
+- Who receives the changes digest.
