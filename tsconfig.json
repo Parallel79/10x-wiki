@@ -8,6 +8,12 @@
       "path": "packages/core"
     },
     {
+      "path": "packages/conformance"
+    },
+    {
+      "path": "packages/adapters/memory"
+    },
+    {
       "path": "packages/adapters/artifacts"
     },
     {

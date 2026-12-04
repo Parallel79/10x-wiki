@@ -40,6 +40,16 @@ export interface StorageCredential {
   readonly expiresAt?: number;
 }
 
+/**
+ * Who is calling, and the credential to act with. Passed to every Storage,
+ * Search and Permissions call (D26). Backends with no service identity of
+ * their own (Drive) act as the caller with it; the rest ignore it (null).
+ */
+export interface CallContext {
+  readonly principal: Principal;
+  readonly credential: StorageCredential | null;
+}
+
 export type IdentityFailure =
   | "upstream_error" // the provider refused or failed
   | "invalid_token" // bad signature, wrong issuer or audience, malformed

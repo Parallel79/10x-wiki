@@ -5,6 +5,7 @@
   "workspaces": [
     "packages/interfaces",
     "packages/core",
+    "packages/conformance",
     "packages/adapters/*",
     "packages/surfaces/*",
     "apps/*"

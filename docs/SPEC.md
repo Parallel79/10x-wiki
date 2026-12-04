@@ -37,10 +37,12 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Interface | Operations | Artifacts adapter | Drive adapter (next) |
 |---|---|---|---|
 | Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
-| Permissions | isMember(principal), roleFor(principal, bundle), setRole, removeMember, listMembers | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
+| Permissions | isMember(ctx), roleFor(ctx, scope), setRole(ctx, scope, email, role), removeMember(ctx, scope, member), listMembers(ctx, scope) | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
-| Search | index(change), query(principal, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
+| Search | index(change), query(ctx, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
+
+`ctx` is the caller's context, `{ principal, credential }`. Every Storage, Search and Permissions call takes it (decision D26). A backend with no identity of its own (Drive) acts as the caller with the credential, so it enforces its own access rules as well; the Artifacts adapter and our member registry use the principal and ignore the credential (null). `scope` is a bundle id or the whole install.
 
 ### 2.3 Contract rules
 1. `applyChange` is all or nothing. How an adapter achieves it is its own business.
@@ -76,7 +78,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 - Our server is the OAuth server to AI clients and the web app. Identity provider sits behind the identity interface; MVP uses Cloudflare Access with email one-time code.
 - Recommended, to be proven: Access lets a person prove their email; our member registry decides what they get. Unknown email gets nothing. This avoids editing Cloudflare policy for each invite.
 - Every request, and every token refresh, checks membership against the member registry, a strongly consistent store (a Durable Object), never KV. Removal therefore takes effect on the next request even while KV still holds a valid session; the removed person's sessions are then revoked.
-- `isMember(principal)` answers whether someone belongs to the install at all; roles per bundle come from `roleFor`.
+- `isMember(ctx)` answers whether the caller belongs to the install at all; roles per bundle come from `roleFor`.
 - The installer is the first admin. The `INSTALL_ADMINS` setting seeds the member registry once, on an install that has never been seeded, when someone it lists first signs in, and is ignored after that. The registry is the only source of membership, so a removed admin cannot regain access through `INSTALL_ADMINS`, even if every member has been removed.
 - Cloudflare Access "Managed OAuth" is not relied on (anthropics/claude-ai-mcp issue 410).
 - Roles: viewer reads; contributor saves and undoes; admin also manages members and bundles.

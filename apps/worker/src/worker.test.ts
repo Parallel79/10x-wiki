@@ -1,6 +1,6 @@
 import { env, createExecutionContext, reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfaces";
+import { IdentityError, INSTALL, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { memberRegistry } from "@10x-wiki/adapter-member-registry";
 import type { Env } from "./env";
 import { createWorker, MCP_ROUTE } from "./worker";
@@ -38,7 +38,11 @@ const staleKvWorker = createWorker({ version: "test", identity: (_env, endSessio
 let worker = normalWorker;
 
 const registry = () => memberRegistry((env as Env).MEMBERS);
-const removeMember = (email: string) => registry().removeMember(email);
+/** Removes someone from the install, as the member admin (S6) will: by opaque id. */
+async function removeMember(email: string) {
+  const member = (await registry().listMembers(INSTALL)).find((m) => m.email === email);
+  return member ? registry().removeMember(INSTALL, member.id) : false;
+}
 
 function call(path: string, init: RequestInit = {}, overrides: Partial<Env> = {}, origin = ORIGIN) {
   const request = new Request(new URL(path, origin), { redirect: "manual", ...init });
@@ -382,6 +386,7 @@ describe("INSTALL_ADMINS only seeds a never-seeded install (D13, D19)", () => {
     expect(await registry().state()).toEqual({ seeded: false, members: [] });
     await connect("ana@example.com");
     expect(await registry().state()).toEqual({ seeded: true, members: ["ana@example.com", "bo@example.com"] });
+    expect((await registry().listMembers(INSTALL)).map((m) => m.role)).toEqual(["admin", "admin"]);
   });
 
   it("an unlisted person signing in first does not seed it; a typo can be fixed", async () => {

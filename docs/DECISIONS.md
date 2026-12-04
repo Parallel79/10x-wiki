@@ -18,7 +18,7 @@ npm workspaces, no pnpm or turbo. Every dependency pinned to an exact version.
 | `apps/worker` | Host (not a layer) | anything |
 
 The rules live in `layers.json`. `apps/worker` is the composition root for one install: it wires adapters into core and serves the surfaces over HTTP. It is the only place for Cloudflare runtime glue (the `agents` HTTP wrapper, bindings, Durable Object classes). Keep it thin.
-The web app surface (`packages/surfaces/web`) and the in-memory adapter arrive in S5 and S3.
+The web app surface (`packages/surfaces/web`) arrives in S5. S3 added `packages/conformance` (its own layer, D22) and `packages/adapters/memory`.
 
 ### D3. "Vendor SDK" means anything not on the layer's allow-list
 `scripts/check-layers.mjs` uses allow-lists, not a block-list of known SDKs, so a new SDK cannot slip in under an unexpected name. For core this also rules out `node:*` and `cloudflare:*` modules, which keeps core runtime-neutral (Workers today, anything later).
@@ -98,6 +98,68 @@ One `OAuthProvider` per hostname, built on first request. A token issued on one 
 To meet D12 and D13 in S2, membership moved from the `INSTALL_ADMINS` secret into one Durable Object per install with SQLite storage (`packages/adapters/member-registry`). A secret change is not strongly consistent: it ships as a new Worker version that reaches locations within seconds, not atomically.
 - Holds members only (email, when and by whom added) and the `seeded` flag. `isMember` and the seeding run synchronously inside the object, so a check cannot interleave with a removal.
 - `removeMember` exists for tests now and the web app's member admin (S6). There is no way to remove someone on a live install before S6.
-- S3 grows this same object into the full registry (roles per bundle: `roleFor`, `setRole`, `listMembers`).
+- S3 grew this same object into the full registry (D23).
 - Declared with wrangler's `exports` (`storage: "sqlite"`), not `migrations`; the two cannot be mixed and moving to `exports` is one-way, so starting there avoids a later migration.
 - Cost: one Durable Object call per request, a few to tens of milliseconds depending on distance from the object.
+
+## 2026-12-04 · S3 interfaces, in-memory adapter, conformance
+
+### D20. Interface shapes (spec 2.2, 2.3)
+- **Scopes:** Permissions has two: `INSTALL` (who belongs at all; install roles `member` and `admin`) and a bundle id (roles `viewer`, `contributor`, `admin`, spec 5). Setting a bundle role for someone new also makes them an install member (an invite). Removing someone from `INSTALL` removes them from every bundle.
+- **Call context:** Storage and Search calls take `{ principal, credential }`; from D26, Permissions calls do too. The context carries the principal plus the per-user credential Drive needs. Artifacts passes `null`.
+- **Edits:** a change is `{ edits, meta }`. Each edit is a write (base revision `null` means "must not exist yet") or a delete. Deleted pages get revision `null`.
+- **Opaque ids (rule 2):** core only compares ids for equality. Memory uses counters, the registry uses random UUIDs, and the suite checks that a member id is not the email.
+- **Text only:** Storage keeps content byte for byte and never parses markdown. Search is handed titles by core.
+- **Capabilities (rule 3):** `Storage` declares `externalEdits` and `createsBundles`, `Permissions` declares `managesMembers`, and `Search` declares `native`.
+- **Not in the spec's operation list:** `import` (rule 8, test A5). It is left for S7 and is not in the interface yet.
+
+### D21. One adapter error, checked by code
+Adapters throw only `AdapterError` with a code: `not_found`, `stale`, `conflict`, `already_undone`, `invalid`, `unsupported`, `locked` or `unavailable`. `stale` and `conflict` also name the paths involved. Core tells them apart with `isAdapterError(e, code)`, which checks `name` and `code` rather than the class, because a class does not survive a Durable Object RPC call. Anything else thrown is a bug.
+
+### D22. The conformance suite is its own package and layer
+`packages/conformance` exports `storageConformance`, `permissionsConformance`, `searchConformance` and `coordinationConformance(name, factory)`. Every adapter's tests call them with a factory that returns a fresh, empty adapter.
+- **Layers:** `layers.json` has a new layer, `conformance`, which may import only `@10x-wiki/interfaces` and `vitest`. `@10x-wiki/conformance` joins `testOnlyImports`, so adapters may use it in `*.test.ts` files only. No shipped code imports it.
+- **Optional storage hooks:**
+  - `failNextWriteAfter(n)` makes the next write die part-way, to test all or nothing.
+  - `editOutside(bundle, path, content)` edits a page the way someone outside the app would (rule 4).
+
+  Without a hook, its tests are skipped and show as skipped. The in-memory adapter has both. The Artifacts adapter must provide `failNextWriteAfter` (test A3).
+- **Checked by mutation:** breaking the in-memory adapter in five ways each fails the suite:
+  - writing in place instead of copy-then-swap: 2 failures;
+  - no stale check: 4;
+  - undo ignoring later edits: 2;
+  - removal from the install leaving bundle roles: 2;
+  - search returning other bundles: 1.
+
+### D23. The member registry is now the full Permissions adapter
+The Durable Object from D19 now holds:
+- `members`, with an opaque `id` and an `install_role`;
+- `bundle_roles`;
+- the `seeded` flag.
+
+It implements the whole Permissions interface and passes the same permissions suite as the in-memory adapter, inside workerd, against real SQLite (`apps/worker/src/registry.test.ts`).
+- **Upgrade in place:** an S2-shaped table is upgraded when the object starts (`ALTER TABLE`, then fill in ids). People seeded from `INSTALL_ADMINS` become install admins. This is tested, including running the upgrade twice.
+- **Seeding:** `INSTALL_ADMINS` seeds install admins, and the rules of D13 are unchanged. The worker tests still pass, and now remove people by member id, as the web app will.
+- **Errors over RPC:** the object returns result objects, and the wrapper turns them into `AdapterError` (D21).
+
+### D24. Undo semantics
+`revertChange` writes a new change that restores every page the target touched to its content before the target, with new revisions. It is refused with `conflict`, naming the paths, if any of those pages' current revision differs from the target's after revision. That includes edits made outside the app. It is refused with `already_undone` if the change was already reverted. The undone change's record gets `revertedBy`, so a source id can be filed again (spec 6). Later changes to other pages do not block an undo.
+
+### D25. Adapters store; core decides
+Policy stays out of adapters:
+- who may change members (admins only);
+- never leaving an install or bundle without an admin;
+- the duplicate-source check;
+- the allow-list for scheduled connections.
+
+Core enforces these through the single authorisation function (spec 11.2), arriving with the tools (S4) and member admin (S6).
+
+### D26. Every Permissions call carries the caller's context (approved 2026-12-04)
+Permissions methods now take a `CallContext`, `{ principal, credential }`, first, the same type Storage and Search take (`StorageContext` is now an alias of it):
+`isMember(ctx)`, `roleFor(ctx, scope)`, `setRole(ctx, scope, email, role)`, `removeMember(ctx, scope, member)`, `listMembers(ctx, scope)`. `MemberChange { by }` is gone; who made a change is `ctx.principal`.
+**Why:** a Google shared drive can only be asked or changed as someone, and spec 3 rules out a service identity, so the Drive adapter must act as the caller (DRIVE-FIT flag 1). As written, `listMembers`, `setRole` and `removeMember` had no caller at all. A side benefit: Drive enforces its own rules (only organizers add members) on top of core's check.
+- Core builds the context with `identity.storageCredential(principal)` (`callContext` in `packages/core/src/session.ts`). Access returns `null`. A core test checks that `isMember` receives the identity's credential.
+- The member registry and the in-memory adapter use the principal and ignore the credential. The registry records `ctx.principal.id` as who added a member.
+- The permissions suite takes an optional `contextFor(email)` so a Drive harness can call with real tokens; by default the credential is `null`.
+- Spec 2.2 and 5 updated to the new signatures.
+**Status:** approved by Shahed, 2026-12-04.

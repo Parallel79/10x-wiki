@@ -1,4 +1,4 @@
-import type { Identity, Permissions, Principal } from "@10x-wiki/interfaces";
+import type { CallContext, Identity, Permissions, Principal } from "@10x-wiki/interfaces";
 
 export type RefusalCode = "not_signed_in" | "not_a_member";
 
@@ -18,12 +18,17 @@ export interface SessionDeps {
   permissions: Permissions;
 }
 
+/** The caller's context for adapter calls: who, and the credential to act with (D26). */
+export async function callContext({ identity }: SessionDeps, principal: Principal): Promise<CallContext> {
+  return { principal, credential: await identity.storageCredential(principal) };
+}
+
 /**
  * Sign-in gate. The identity provider has proven an email; only members get
  * a session (spec 5: unknown email gets nothing).
  */
-export async function admit({ permissions }: SessionDeps, principal: Principal): Promise<Principal> {
-  if (!(await permissions.isMember(principal))) {
+export async function admit(deps: SessionDeps, principal: Principal): Promise<Principal> {
+  if (!(await deps.permissions.isMember(await callContext(deps, principal)))) {
     throw new Refused(
       "not_a_member",
       `${principal.email} is not a member of this 10x Wiki. Ask an admin to invite you.`,

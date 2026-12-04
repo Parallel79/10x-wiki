@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Identity, Permissions, Principal } from "@10x-wiki/interfaces";
+import type { CallContext, Identity, Permissions, Principal, StorageCredential } from "@10x-wiki/interfaces";
 import { createCore, Refused } from "./index";
 
 const ana: Principal = { type: "person", id: "ana@example.com", email: "ana@example.com" };
 
-function setup(members: string[]) {
+function setup(members: string[], credential: StorageCredential | null = null) {
   const revoke = vi.fn(async () => 2);
   const identity: Identity = {
     provider: "fake",
@@ -13,10 +13,19 @@ function setup(members: string[]) {
     principal: (record) =>
       record && typeof record === "object" && "email" in record ? (record as Principal) : null,
     revoke,
-    storageCredential: async () => null,
+    storageCredential: async () => credential,
   };
-  const permissions: Permissions = { isMember: async (p) => members.includes(p.email) };
-  return { core: createCore({ version: "t", identity, permissions }), revoke };
+  const isMember = vi.fn(async (ctx: CallContext) => members.includes(ctx.principal.email));
+  const refuse = () => Promise.reject(new Error("not used here"));
+  const permissions: Permissions = {
+    capabilities: { managesMembers: true },
+    isMember,
+    roleFor: refuse,
+    setRole: refuse,
+    removeMember: refuse,
+    listMembers: refuse,
+  };
+  return { core: createCore({ version: "t", identity, permissions }), revoke, isMember };
 }
 
 const refusal = (code: string) => expect.objectContaining({ name: "Refused", code });
@@ -30,6 +39,15 @@ describe("sign-in gate", () => {
     const attempt = setup([]).core.admit(ana);
     await expect(attempt).rejects.toEqual(refusal("not_a_member"));
     await expect(attempt).rejects.toThrow(/ana@example.com is not a member/);
+  });
+});
+
+describe("call context (D26)", () => {
+  it("asks permissions as the caller, with the credential identity gives for them", async () => {
+    const token: StorageCredential = { kind: "google", value: "t0k3n" };
+    const { core, isMember } = setup(["ana@example.com"], token);
+    await core.admit(ana);
+    expect(isMember).toHaveBeenCalledWith({ principal: ana, credential: token });
   });
 });
 
