@@ -22,4 +22,4 @@ npm test
 npm run dev       # local Worker on http://localhost:8787/mcp
 npm run deploy    # build, then deploy to your logged-in Cloudflare account
 ```
-Sign-in setup, token storage and revocation: `docs/IDENTITY.md`.
+Sign-in setup, token storage and revocation: `docs/IDENTITY.md`. Every manual install step so far, for the installer (S8): `docs/INSTALL-NOTES.md`.

@@ -21,7 +21,7 @@ How a person signs in, where their tokens live, and how access is taken away. Sp
 8. Every `/mcp` request: the library checks the token, core rebuilds the person from the grant and re-checks membership with the registry, then the tool runs.
 
 ## Who is a member
-The member registry is the only source. The `INSTALL_ADMINS` secret seeds it once, on an install that has never been seeded, when someone it lists first signs in. (Not on any sign-in attempt, so a typo in `INSTALL_ADMINS` can be corrected without locking in the wrong email.) After that `INSTALL_ADMINS` is ignored: changing it adds nobody, and someone removed from the registry cannot get back in through it, even if every member has been removed. While `INSTALL_ADMINS` is empty, nobody gets in and the install stays unseeded. Adding and removing members comes with the web app (S6).
+The member registry is the only source. The `INSTALL_ADMINS` secret seeds it once, as install admins, on an install that has never been seeded, when someone it lists first signs in. (Not on any sign-in attempt, so a typo in `INSTALL_ADMINS` can be corrected without locking in the wrong email.) After that `INSTALL_ADMINS` is ignored: changing it adds nobody, and someone removed from the registry cannot get back in through it, even if every member has been removed. While `INSTALL_ADMINS` is empty, nobody gets in and the install stays unseeded. Adding and removing members comes with the web app (S6).
 
 ## Where tokens are stored
 Everything is in the install's own KV namespace `OAUTH_KV`, created by wrangler on first deploy, in the customer's account.
@@ -54,13 +54,15 @@ KV is eventually consistent: a revoked token record can still be visible for up 
 
 ## Setting up an install (hand steps until S8)
 In the Cloudflare dashboard, Zero Trust:
-1. **Settings → Authentication → Login methods → Add new → One-time PIN.**
-2. **Access → Applications → Add an application → SaaS.** Name it `10x Wiki`, choose **OIDC**.
+1. **Integrations → Identity providers → Add an identity provider → One-time PIN.** (Older dashboards: Settings → Authentication → Login methods.)
+2. **Access controls → Applications → Create new application → SaaS applications → OpenID Connect (OIDC).** Name it `10x Wiki`.
    - Redirect URL: `https://<your-worker-address>/callback`. Add `http://localhost:8787/callback` too if you will run it locally.
    - Scopes: `openid`, `email`.
-   - Turn on **PKCE**.
-   - Policy: **Allow**, include **Everyone**, login method One-time PIN. Access then proves any email, and our member registry decides (spec 5). Including only named emails also works, but then every invite needs an Access edit too.
-   - Save, then copy the **Issuer**, **Client ID** and **Client secret**.
+   - Turn on **PKCE**. Leave **Allow PKCE without Client Secret** off: the Worker sends the secret too.
+   - Policy: **Allow**, include **Everyone**. Access then proves any email, and our member registry decides (spec 5). Including only named emails also works, but then every invite needs an Access edit too.
+   - Login methods: turn off **Accept all available identity providers** and tick only **One-time PIN** (a new account may also list a "Cloudflare" login). Turning on **Apply instant authentication** skips the "choose a login method" screen.
+   - Leave **Refresh tokens** off and **No additional OIDC flows** selected (the defaults).
+   - Save, then copy the **Issuer** and **Client ID**. The dashboard (December 2026) hides the client secret on the create form, so open the app again and use **Reset secret** to see a new one; it is shown only until you leave the page.
 3. From `apps/worker`, store them as Worker secrets (never in the repo):
    ```
    npx wrangler secret put ACCESS_ISSUER          # https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<client-id>
