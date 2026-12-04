@@ -132,7 +132,7 @@ async function mcp(
 async function authorizationPages(request: Request, env: Env, origin: string, options: HostOptions): Promise<Response> {
   const { pathname } = new URL(request.url);
   try {
-    if (pathname === "/authorize" && request.method === "GET") return await showConsent(request, env);
+    if (pathname === "/authorize" && request.method === "GET") return await showConsent(request, env, origin, options);
     if (pathname === "/authorize" && request.method === "POST") return await afterConsent(request, env, origin, options);
     if (pathname === CALLBACK_ROUTE && request.method === "GET") return await callback(request, env, origin, options);
     if (pathname === "/" && request.method === "GET") {
@@ -153,12 +153,16 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
 }
 
 // GET /authorize: validate the client's request, then ask for consent.
-async function showConsent(request: Request, env: Env): Promise<Response> {
+async function showConsent(request: Request, env: Env, origin: string, options: HostOptions): Promise<Response> {
   const oauth = env.OAUTH_PROVIDER;
   const parsed = await oauth.parseAuthRequest(request);
   const details = await oauth.describeConsent(parsed);
+  // Where Continue will redirect: the page's form-action must allow it.
+  // Building it here also shows "not set up" before consent, not after.
+  const { identity } = services(env, options);
+  const signInUrl = identity.signInUrl({ redirectUri: `${origin}${CALLBACK_ROUTE}`, state: "-", codeChallenge: "-" });
   const consent = await oauth.beginConsent(parsed);
-  return consentPage(details, consent.handle, consent.headers);
+  return consentPage(details, consent.handle, consent.headers, signInUrl);
 }
 
 // POST /authorize: approved, so start the identity provider's sign-in.

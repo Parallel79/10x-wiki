@@ -3,9 +3,17 @@ import type { ConsentDescription } from "@cloudflare/workers-oauth-provider";
 /** Everything that came from a client or a person is escaped. */
 export const escape = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
+/**
+ * form-action also governs every redirect that follows a form submission
+ * (Chrome enforces this), so a page whose form ends in a redirect elsewhere
+ * must list those destinations. Only the consent page does (see consentPage).
+ */
+const csp = (formTargets: readonly string[] = []) =>
+  `default-src 'none'; style-src 'unsafe-inline'; form-action ${["'self'", ...formTargets].join(" ")}; frame-ancestors 'none'; base-uri 'none'`;
+
 const SECURITY_HEADERS = {
   "content-type": "text/html; charset=utf-8",
-  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "content-security-policy": csp(),
   "x-frame-options": "DENY",
   "cache-control": "no-store",
   "referrer-policy": "no-referrer",
@@ -26,13 +34,25 @@ function layout(title: string, body: string): string {
 </style></head><body>${body}</body></html>`;
 }
 
-export function page(status: number, title: string, body: string, headers?: Headers): Response {
+export function page(status: number, title: string, body: string, headers?: Headers, formTargets?: readonly string[]): Response {
   const h = new Headers(headers);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) h.set(k, v);
+  if (formTargets?.length) h.set("content-security-policy", csp(formTargets));
   return new Response(layout(title, body), { status, headers: h });
 }
 
-export function consentPage(details: ConsentDescription, handle: string, headers: Headers): Response {
+/** A CSP source for where a URL points: its origin, or its scheme for a native app's private-use URI. */
+export function cspSource(url: string): string {
+  const u = new URL(url);
+  return u.origin !== "null" ? u.origin : u.protocol;
+}
+
+/**
+ * The consent form's answer redirects either to the identity provider
+ * (Continue) or back to the app (Cancel), so both destinations are allowed
+ * as form targets, and nothing else.
+ */
+export function consentPage(details: ConsentDescription, handle: string, headers: Headers, signInUrl: string): Response {
   const name = escape(details.clientName);
   const origin = details.clientDomain
     ? `Published by <strong>${escape(details.clientDomain)}</strong>.`
@@ -50,6 +70,7 @@ ${details.redirectIsLoopback ? '<p class="warn"><strong>This sends access to an 
   <p><button name="decision" value="approve">Continue</button> <button name="decision" value="deny">Cancel</button></p>
 </form>`,
     headers,
+    [...new Set([cspSource(signInUrl), cspSource(details.redirectUri)])],
   );
 }
 

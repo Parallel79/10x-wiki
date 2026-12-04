@@ -100,6 +100,21 @@ interface Flow {
 }
 
 /** The AI app starts sign-in; the person sees consent and clicks Continue. */
+/**
+ * A browser blocks a redirect that follows a form submission unless the
+ * page's CSP form-action allows the destination (Chrome does). Scripts and
+ * this test runner do not, so check it explicitly.
+ */
+function expectFormMayRedirectTo(page: Response, location: string) {
+  const policy = page.headers.get("content-security-policy") ?? "";
+  const sources = (/form-action ([^;]+)/.exec(policy)?.[1] ?? "").trim().split(/\s+/);
+  const target = new URL(location, ORIGIN);
+  const allowed = sources.some((s) =>
+    s === "'self'" ? target.origin === ORIGIN : s.endsWith(":") && !s.includes("/") ? target.protocol === s : target.origin === s,
+  );
+  expect(allowed, `form-action "${sources.join(" ")}" blocks the redirect to ${target.origin}`).toBe(true);
+}
+
 async function startSignIn(): Promise<Flow> {
   const clientId = await registerClient();
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -120,6 +135,7 @@ async function startSignIn(): Promise<Flow> {
   const handle = (await consent.text()).match(/name="handle" value="([^"]+)"/)![1]!;
   const toIdp = await browser.post("/authorize", { handle, decision: "approve", scope: "wiki" });
   expect(toIdp.status).toBe(302);
+  expectFormMayRedirectTo(consent, toIdp.headers.get("location")!);
   const upstreamState = new URL(toIdp.headers.get("location")!).searchParams.get("state")!;
   return { browser, clientId, verifier, upstreamState };
 }
@@ -439,6 +455,54 @@ describe("INSTALL_ADMINS only seeds a never-seeded install (D13, D19)", () => {
     });
     expect(res.status).toBe(403);
     expect((await registry().state()).members).toEqual(["ana@example.com", "bo@example.com"]);
+  });
+});
+
+describe("consent page works in a real browser (A1 regression)", () => {
+  async function openConsent() {
+    const clientId = await registerClient();
+    const browser = new Browser();
+    const query = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: CLIENT_REDIRECT,
+      state: "client-state",
+      code_challenge: b64url(crypto.getRandomValues(new Uint8Array(32))),
+      code_challenge_method: "S256",
+      scope: "wiki",
+      resource: `${ORIGIN}${MCP_ROUTE}`,
+    });
+    const consent = await browser.get(`/authorize?${query}`);
+    const html = await consent.text();
+    return { browser, consent, handle: html.match(/name="handle" value="([^"]+)"/)![1]! };
+  }
+
+  it("lets the form go only to us, the identity provider and the app that asked", async () => {
+    const { consent } = await openConsent();
+    expect(consent.headers.get("content-security-policy")).toContain("form-action 'self' https://idp.test https://client.test;");
+  });
+
+  it("Continue's redirect to the identity provider is allowed by the page", async () => {
+    const { browser, consent, handle } = await openConsent();
+    const res = await browser.post("/authorize", { handle, decision: "approve", scope: "wiki" });
+    expect(res.status).toBe(302);
+    expect(new URL(res.headers.get("location")!).origin).toBe("https://idp.test");
+    expectFormMayRedirectTo(consent, res.headers.get("location")!);
+  });
+
+  it("Cancel sends access_denied back to the app, and the page allows that redirect", async () => {
+    const { browser, consent, handle } = await openConsent();
+    const res = await browser.post("/authorize", { handle, decision: "deny" });
+    expect(res.status).toBe(302);
+    const back = new URL(res.headers.get("location")!);
+    expect(back.origin + back.pathname).toBe(CLIENT_REDIRECT);
+    expect(back.searchParams.get("error")).toBe("access_denied");
+    expectFormMayRedirectTo(consent, back.href);
+  });
+
+  it("pages without a redirecting form keep form-action 'self' only", async () => {
+    const res = await call("/");
+    expect(res.headers.get("content-security-policy")).toContain("form-action 'self';");
   });
 });
 

@@ -79,7 +79,14 @@ Server address: `https://<your-worker-address>/mcp`.
 - **ChatGPT:** Settings → Apps & Connectors → Advanced → Developer mode on → Create → paste the address, authentication OAuth.
 - Then ask the app to run the `whoami` tool.
 
-## Still to be proven (gate A1)
-- That Access accepts an "Everyone" policy with one-time PIN, so any email can prove itself.
-- That Access's id_token `aud` is the client id (standard OIDC; not stated in Cloudflare's docs). If it is not, step 5 fails with "The sign-in could not be verified."
-- That Claude web, Claude on a phone and ChatGPT all complete the flow.
+## Gate A1 progress
+Proven on the pilot install, 2026-12-04:
+- Access accepts an "Everyone" policy with one-time PIN, so any email can prove itself.
+- Access's id_token `aud` is the client id: our strict check passed.
+- Claude web completes the flow, and `whoami` returns the signed-in email. The first sign-in seeded the registry from `INSTALL_ADMINS`.
+- Found and fixed on the way: the consent page's `form-action 'self'` made Chrome block the redirect to Access after Continue. The page now also allows the identity provider and the client's redirect origin, and every test sign-in checks the redirect against the page's own policy.
+
+**A1 accepted as passed by Shahed on 2026-12-04 (D27).** Not run yet, to do when convenient:
+- Claude on a phone.
+- ChatGPT.
+- Revocation: disconnecting the connector ends access, and reconnecting asks for the email code again. The automated tests cover revocation against the real OAuth library.

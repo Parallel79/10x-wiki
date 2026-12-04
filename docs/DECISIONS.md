@@ -163,3 +163,8 @@ Permissions methods now take a `CallContext`, `{ principal, credential }`, first
 - The permissions suite takes an optional `contextFor(email)` so a Drive harness can call with real tokens; by default the credential is `null`.
 - Spec 2.2 and 5 updated to the new signatures.
 **Status:** approved by Shahed, 2026-12-04.
+
+### D27. Gate A1 accepted on Claude web (2026-12-04)
+Shahed connected Claude web to the pilot install: consent, Access email code, then `whoami` returned the signed-in email. That also proved that Access accepts an "Everyone" policy with one-time PIN and that its id_token `aud` is our client id. Shahed accepted A1 as passed on this evidence. Claude on a phone, ChatGPT and a live revocation check were not run; they are listed in `docs/IDENTITY.md` to do when convenient.
+Found on the way: the consent page's CSP `form-action 'self'` made Chrome block the redirect to Access after Continue (Chrome applies form-action to redirects after a form submission). The consent page now allows exactly our origin, the identity provider's sign-in origin and the client's redirect origin. Every test sign-in now checks its redirect against the page's own policy; with the old policy, 26 tests fail.
+**Status:** accepted by Shahed, 2026-12-04.
