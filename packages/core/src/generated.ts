@@ -50,7 +50,7 @@ export function renderIndex(bundleName: string, entries: ReadonlyMap<string, Ind
   return `${lines.join("\n")}\n`;
 }
 
-export type LogKind = "sync" | "save" | "undo";
+export type LogKind = "sync" | "save" | "undo" | "remove";
 
 export interface LogEntry {
   readonly kind: LogKind;
@@ -64,6 +64,8 @@ export interface LogEntry {
   readonly deleted: number;
   /** For a sync: the first source it added, linked from the log. */
   readonly source?: string;
+  /** Shown instead of the page counts, for changes that are not about pages (a removed source). */
+  readonly detail?: string;
 }
 
 function counts(e: LogEntry): string {
@@ -78,7 +80,7 @@ function counts(e: LogEntry): string {
 export function appendLog(existing: string | null, bundleName: string, entry: LogEntry): string {
   const day = entry.time.slice(0, 10);
   const title = entry.kind === "sync" && entry.source ? `[${plain(entry.summary) || "untitled"}](../${entry.source.split("/").map(encodeURIComponent).join("/")})` : plain(entry.summary) || "untitled";
-  const line = `- **${entry.kind}** ${title}: ${counts(entry)} (${plain(entry.who) || "unknown"})`;
+  const line = `- **${entry.kind}** ${title}: ${entry.detail ? plain(entry.detail) : counts(entry)} (${plain(entry.who) || "unknown"})`;
 
   const lines = existing?.includes(NOTE) ? existing.replace(/\n+$/, "").split("\n") : [`# ${plain(bundleName)}: log`, NOTE];
   const firstDay = lines.findIndex((l) => l.startsWith("## "));

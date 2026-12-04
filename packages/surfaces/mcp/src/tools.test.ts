@@ -37,6 +37,9 @@ describe("MCP tools", () => {
     await rpc(handler, 1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } });
     const list = await rpc(handler, 2, "tools/list", {});
     expect(list.result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["changes", "get_guide", "list_bundles", "ping", "read", "save", "search", "undo", "whoami"]);
+    // Only core sets undo's options (D28), and removing a source is web-app only (D36): neither reaches MCP.
+    const undo = list.result.tools.find((t: { name: string }) => t.name === "undo") as { inputSchema: { properties: Record<string, unknown> } };
+    expect(Object.keys(undo.inputSchema.properties).sort()).toEqual(["bundle", "change_id"]);
   });
 
   it("passes read through to core and returns content and revision", async () => {

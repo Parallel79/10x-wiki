@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
-import { createCore, type Core, type Principal } from "@10x-wiki/core";
+import { createCore, PERSONAL, type Core, type Principal } from "@10x-wiki/core";
 import type { Identity, Storage } from "@10x-wiki/interfaces";
 import type { Env } from "./env";
 
@@ -212,6 +212,81 @@ for (const [name, make] of adapters) {
     });
   });
 
+  describe(`raw/ sources: re-filing and removal (D36): ${name}`, () => {
+    const sourceId = "meeting:evt7:2026-12-04T09:00:00Z";
+    const sync = (s: Setup, raw: string, body: string) =>
+      s.core.save(ana, { bundle: s.bundle, summary: "sync: Board call", sourceId, changes: [create("raw/board.md", raw), create("memory/board.md", page("Board", body, ["raw/board.md"]))] }, ai);
+
+    it("an undone source is filed again while its raw/ file still exists, sending the same copy again", async () => {
+      const s = await setup(make);
+      const first = await sync(s, "transcript", "b1");
+      await refusedWith(sync(s, "transcript", "b2"), "duplicate_source");
+      await s.core.undo(ana, s.bundle, first.changeId, ai);
+      expect((await s.core.read(ana, s.bundle, "raw/board.md")).content).toBe("transcript"); // undo keeps sources
+
+      // The same sync, raw copy included, as an AI would send it: already filed, so left out of the change.
+      const again = await sync(s, "transcript", "b2");
+      const record = (await s.core.changes(ana, { bundles: [s.bundle] })).changes.find((c) => c.id === again.changeId)!;
+      expect(record.paths).toEqual(["memory/board.md", "memory/index.md", "memory/log.md"]);
+      expect(record.meta.sourceId).toBe(sourceId);
+      expect((await s.core.read(ana, s.bundle, "raw/board.md")).revision).toBe(first.revisions["raw/board.md"]);
+      expect((await s.core.read(ana, s.bundle, "memory/board.md")).content).toContain("b2");
+      expect((await s.core.read(ana, s.bundle, "memory/log.md")).content).toContain("[Board call](../raw/board.md)");
+      // Filed again, so a third time is a duplicate.
+      await refusedWith(sync(s, "transcript", "b3"), "duplicate_source");
+    });
+
+    it("refuses a re-filed copy whose content differs, and a re-filing with no pages, saving nothing", async () => {
+      const s = await setup(make);
+      const first = await sync(s, "transcript", "b1");
+      await s.core.undo(ana, s.bundle, first.changeId, ai);
+      const before = (await s.core.changes(ana, { bundles: [s.bundle] })).changes.length;
+      const differs = await refusedWith(sync(s, "edited transcript", "b2"), "bad_format");
+      expect(differs.paths).toEqual(["raw/board.md"]);
+      expect(differs.message).toContain("already filed with different content");
+      await refusedWith(s.core.save(ana, { bundle: s.bundle, summary: "sync: Board call", sourceId, changes: [create("raw/board.md", "transcript")] }, ai), "bad_format");
+      expect((await s.core.changes(ana, { bundles: [s.bundle] })).changes).toHaveLength(before);
+      expect((await s.core.read(ana, s.bundle, "raw/board.md")).content).toBe("transcript");
+    });
+
+    it("a bundle admin removes a filed source; it is logged, stays in history, and undo puts it back", async () => {
+      const s = await setup(make);
+      const filed = await s.core.save(
+        ana,
+        { bundle: s.other, summary: "sync: Call", sourceId, changes: [create("raw/call.md", "the call"), create("memory/call.md", page("Call", "c", ["raw/call.md"]))] },
+        ai,
+      );
+      const removed = await s.core.removeSource(ana, s.other, "raw/call.md", { trigger: "web" });
+      expect(removed.citedBy).toEqual(["memory/call.md"]);
+      expect(removed.message).toContain("stays in this bundle's history");
+      await refusedWith(s.core.read(ana, s.other, "raw/call.md"), "not_found");
+      expect((await s.core.read(ana, s.other, "memory/log.md")).content).toContain("- **remove** raw/call.md: source removed, still cited by 1 page (ana)");
+
+      // It stays in history: the change records the revision it removed.
+      const [latest] = (await s.core.changes(ana, { bundles: [s.other] })).changes;
+      expect(latest).toMatchObject({ id: removed.changeId, paths: ["memory/log.md", "raw/call.md"], meta: { summary: "remove: raw/call.md", trigger: "web" } });
+      const ctx = { principal: ana, credential: null };
+      const detail = await s.storage.getChange(ctx, s.other, removed.changeId);
+      expect(detail?.pages.find((p) => p.path === "raw/call.md")).toEqual({ path: "raw/call.md", before: filed.revisions["raw/call.md"], after: null });
+
+      // Undo puts it back, byte for byte (with a new revision, D24).
+      await s.core.undo(ana, s.other, removed.changeId, ai);
+      expect((await s.core.read(ana, s.other, "raw/call.md")).content).toBe("the call");
+      expect((await s.core.read(ana, s.other, "memory/log.md")).content).toContain("- **undo** raw/call.md");
+    });
+
+    it("only a bundle admin may remove a source, only from raw/, and only one that exists", async () => {
+      const s = await setup(make);
+      await sync(s, "transcript", "b1");
+      await refusedWith(s.core.removeSource(ana, s.bundle, "raw/board.md", { trigger: "web" }), "read_only"); // contributor
+      await refusedWith(s.core.removeSource(bo, s.bundle, "raw/board.md", { trigger: "web" }), "read_only"); // viewer
+      await refusedWith(s.core.removeSource(cy, s.bundle, "raw/board.md", { trigger: "web" }), "no_access");
+      expect((await s.core.read(ana, s.bundle, "raw/board.md")).content).toBe("transcript");
+      await refusedWith(s.core.removeSource(ana, s.other, "memory/index.md", { trigger: "web" }), "bad_format");
+      await refusedWith(s.core.removeSource(ana, s.other, "raw/none.md", { trigger: "web" }), "not_found");
+    });
+  });
+
   describe(`undo: ${name}`, () => {
     it("restores every page the change touched and regenerates the index and log in the same change", async () => {
       const s = await setup(make);
@@ -369,6 +444,10 @@ for (const [name, make] of adapters) {
         ["Personal (ana@example.com)", "admin"],
       ]);
       expect((await s.core.listBundles(bo)).filter((b) => !b.personal).map((b) => [b.name, b.role])).toEqual([["Leadership", "viewer"]]);
+      // A personal bundle says plainly that it is company property, like a work inbox (D37).
+      const personal = first.find((b) => b.personal)!;
+      expect(personal).toMatchObject({ description: PERSONAL.description, audience: PERSONAL.audience });
+      expect(personal.description).toContain("belongs to the company");
     });
   });
 }

@@ -8,13 +8,13 @@ import { guide, TOPICS } from "./guides";
 import { ping, type PingResult } from "./ping";
 import { admit, authenticate, resume, whoami, type WhoAmI } from "./session";
 import * as wiki from "./wiki";
-import type { Acting, BundleSummary, ChangesQuery, SaveInput, Saved } from "./wiki";
+import type { Acting, BundleSummary, ChangesQuery, SaveInput, Saved, SourceRemoved } from "./wiki";
 
 export { ping, type PingResult } from "./ping";
 export { Refused, type RefusalCode } from "./errors";
 export type { WhoAmI } from "./session";
 export { TOPICS, type Topic } from "./guides";
-export { SOURCE_ID, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved } from "./wiki";
+export { PERSONAL, SOURCE_ID, type SourceRemoved, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved } from "./wiki";
 export type { BundleId, ChangeId, ChangeRecord, Principal, Revision, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
@@ -44,6 +44,8 @@ export interface Core {
   save(principal: Principal, input: SaveInput, acting: Acting): Promise<Saved>;
   changes(principal: Principal, query?: ChangesQuery): ReturnType<typeof wiki.changes>;
   undo(principal: Principal, bundle: BundleId, change: ChangeId, acting: Acting): Promise<Saved>;
+  /** Bundle admins only; for the web app, never MCP (D36). */
+  removeSource(principal: Principal, bundle: BundleId, path: string, acting: Acting): Promise<SourceRemoved>;
   /** Admins: rebuild a bundle's search index from storage. Returns pages indexed. */
   rebuildSearch(principal: Principal, bundle: BundleId): Promise<number>;
 }
@@ -66,6 +68,7 @@ export function createCore(deps: CoreDeps): Core {
     save: (principal, input, acting) => wiki.save(deps, principal, input, acting),
     changes: (principal, query) => wiki.changes(deps, principal, query),
     undo: (principal, bundle, change, acting) => wiki.undo(deps, principal, bundle, change, acting),
+    removeSource: (principal, bundle, path, acting) => wiki.removeSource(deps, principal, bundle, path, acting),
     rebuildSearch: (principal, bundle) => wiki.rebuildSearch(deps, principal, bundle),
   };
 }

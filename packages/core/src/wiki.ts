@@ -144,13 +144,15 @@ export async function changes(deps: WikiDeps, principal: Principal, query: Chang
 export async function save(deps: WikiDeps, principal: Principal, input: SaveInput, acting: Acting): Promise<Saved> {
   // 1. Authorise and validate.
   const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, input.bundle, "write");
-  const edits = validate(input);
+  let edits = validate(input);
   const sourceId = input.sourceId ?? null;
 
   // 2. Take the bundle lock.
   return deps.coordination
     .withBundleLock(input.bundle, async () => {
       if (sourceId) await refuseDuplicate(deps, ctx, input.bundle, sourceId);
+      const source = edits.find((e) => isRaw(e.path))?.path;
+      edits = await dropFiledCopies(deps, ctx, input.bundle, edits);
       await checkSources(deps, ctx, input.bundle, edits);
 
       // 3. The change set, with the regenerated index and log.
@@ -171,7 +173,7 @@ export async function save(deps: WikiDeps, principal: Principal, input: SaveInpu
         created: pages.filter((e) => !("delete" in e) && e.baseRevision === null).length,
         changed: pages.filter((e) => !("delete" in e) && e.baseRevision !== null).length,
         deleted: pages.filter((e) => "delete" in e).length,
-        ...(edits.find((e) => isRaw(e.path)) ? { source: edits.find((e) => isRaw(e.path))!.path } : {}),
+        ...(source ? { source } : {}),
       });
       const meta: ChangeMeta = { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId, summary: input.summary.trim() };
 
@@ -190,9 +192,10 @@ export async function save(deps: WikiDeps, principal: Principal, input: SaveInpu
 
 /**
  * Undo (spec 6): a new change restoring every page the change touched,
- * refused if a later change touched one of them. Its raw/ sources stay (they
- * are read-only once filed), and the index and log are regenerated in the
- * same change rather than restored (D28).
+ * refused if a later change touched one of them. Sources it added to raw/
+ * stay (they are read-only once filed); a source it removed (removeSource)
+ * comes back. The index and log are regenerated in the same change rather
+ * than restored (D28).
  */
 export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleId, changeId: ChangeId, acting: Acting): Promise<Saved> {
   const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, bundle, "write");
@@ -200,7 +203,8 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
     .withBundleLock(bundle, async () => {
       const target = await deps.storage.getChange(ctx, bundle, changeId);
       if (!target) throw new Refused("not_found", "There is no such change in this bundle. Use changes to find its id.");
-      const skip = target.paths.filter((p) => GENERATED.includes(p) || isRaw(p));
+      const added = new Set(target.pages.filter((p) => p.before === null).map((p) => p.path));
+      const skip = target.paths.filter((p) => GENERATED.includes(p) || (isRaw(p) && added.has(p)));
       if (target.paths.every((p) => skip.includes(p))) throw new Refused("bad_format", "That change only added sources or regenerated the index; there is nothing to undo.");
       const time = now(deps).toISOString();
       const generated = await readGenerated(deps, ctx, bundle);
@@ -241,6 +245,51 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
     .catch(refusalFrom);
 }
 
+export interface SourceRemoved extends Saved {
+  /** Pages whose sources still name the removed file. */
+  readonly citedBy: readonly string[];
+  readonly message: string;
+}
+
+/**
+ * Removes a filed source from raw/ (D36). Bundle admins only, and only
+ * through core and the web app, never MCP. Logged like any change, and
+ * undone like one: undo puts the file back. The file stays in the bundle's
+ * history and in any clone or export of the history.
+ */
+export async function removeSource(deps: WikiDeps, principal: Principal, bundle: BundleId, path: string, acting: Acting): Promise<SourceRemoved> {
+  const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, bundle, "administer");
+  const bad = pathProblem(path);
+  if (bad || !isRaw(path)) throw new Refused("bad_format", bad ?? "Only a source in raw/ can be removed this way. Pages are deleted with save.", [path]);
+  return deps.coordination
+    .withBundleLock(bundle, async () => {
+      const file = await deps.storage.read(ctx, bundle, path);
+      if (!file) throw new Refused("not_found", `There is no source ${path} in this bundle.`, [path]);
+      const citedBy: string[] = [];
+      for (const ref of await deps.storage.list(ctx, bundle, "memory/")) {
+        if (!isPage(ref.path)) continue;
+        const page = await deps.storage.read(ctx, bundle, ref.path);
+        if (page && pageProblems(ref.path, page.content).sources.includes(path)) citedBy.push(ref.path);
+      }
+      const time = now(deps).toISOString();
+      const generated = await readGenerated(deps, ctx, bundle);
+      const cited = citedBy.length ? `, still cited by ${citedBy.length} page${citedBy.length === 1 ? "" : "s"}` : "";
+      const log = appendLog(generated.log?.content ?? null, generated.name, { kind: "remove", summary: path, who: principal.email.split("@")[0]!, time, created: 0, changed: 0, deleted: 0, detail: `source removed${cited}` });
+      const applied = await deps.storage.applyChange(ctx, bundle, {
+        edits: [{ path, delete: true, baseRevision: file.revision }, generatedEdit(LOG, log, generated.log)],
+        meta: { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `remove: ${path}` },
+      });
+      return {
+        changeId: applied.changeId,
+        revisions: applied.revisions,
+        searchUpdated: true, // raw/ is not in the search index
+        citedBy,
+        message: `${path} is removed from the bundle. It stays in this bundle's history and in any clone or export of the history. Undo puts it back.`,
+      };
+    })
+    .catch(refusalFrom);
+}
+
 /** Rebuilds a bundle's search index from storage (spec 6: the index can be rebuilt from the repo). */
 export async function rebuildSearch(deps: WikiDeps, principal: Principal, bundle: BundleId): Promise<number> {
   const { ctx } = await authorise(deps, principal, null, bundle, "administer");
@@ -249,8 +298,19 @@ export async function rebuildSearch(deps: WikiDeps, principal: Principal, bundle
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
+/**
+ * What a personal bundle says about itself (D37). Shown from here, not from
+ * what was stored at creation, so every personal bundle says the same.
+ */
+export const PERSONAL = {
+  description:
+    "Your own notes. Other members can't see them. Like a work inbox, it belongs to the company: an install admin can give someone access or download it, and each time is recorded in the install's audit log.",
+  audience: "You, and anyone an install admin gives access",
+} as const;
+
 function summary(b: BundleInfo, role: BundleRole): BundleSummary {
-  return { id: b.id, name: b.name, description: b.description, audience: b.audience, owner: b.owner, personal: b.personal, role };
+  const text = b.personal ? PERSONAL : { description: b.description, audience: b.audience };
+  return { id: b.id, name: b.name, description: text.description, audience: text.audience, owner: b.owner, personal: b.personal, role };
 }
 
 async function ensurePersonal(deps: WikiDeps, ctx: CallContext, all: BundleInfo[]): Promise<BundleInfo[]> {
@@ -263,8 +323,8 @@ async function ensurePersonal(deps: WikiDeps, ctx: CallContext, all: BundleInfo[
       mine(now) ??
       (await deps.storage.createBundle(ctx, {
         name: `Personal (${ctx.principal.email})`,
-        description: "Your own notes. Nobody else can see them.",
-        audience: "Only you",
+        description: PERSONAL.description,
+        audience: PERSONAL.audience,
         personal: true,
       }));
     // Also repairs a personal bundle whose role was never set (a crash after create).
@@ -354,6 +414,31 @@ async function checkSources(deps: WikiDeps, ctx: CallContext, bundle: BundleId, 
   if (missing.length) throw new Refused("bad_format", `Nothing was saved. Fix these and save again:\n- ${missing.join("\n- ")}`, [...cited.keys()]);
 }
 
+/**
+ * Re-filing a source whose change was undone (spec 6): its raw/ copy is still
+ * there, because undo keeps sources. A copy sent again with exactly the same
+ * content is already filed, so it is left out of the change; different
+ * content at the same path is refused (raw/ is read-only once filed).
+ */
+async function dropFiledCopies(deps: WikiDeps, ctx: CallContext, bundle: BundleId, edits: PageEdit[]): Promise<PageEdit[]> {
+  const kept: PageEdit[] = [];
+  const clash: string[] = [];
+  for (const e of edits) {
+    if (!isRaw(e.path) || "delete" in e || e.baseRevision !== null) {
+      kept.push(e);
+      continue;
+    }
+    const existing = await deps.storage.read(ctx, bundle, e.path);
+    if (!existing) kept.push(e);
+    else if (existing.content !== e.content) clash.push(e.path);
+  }
+  if (clash.length) {
+    throw new Refused("bad_format", `Nothing was saved. ${clash.join(", ")} ${clash.length === 1 ? "is" : "are"} already filed with different content, and sources in raw/ are read-only. File the new version under a new name.`, clash);
+  }
+  if (!kept.some((e) => !isRaw(e.path))) throw new Refused("bad_format", "Nothing was saved: those sources are already filed and the save has no pages. Add the pages to file from them.");
+  return kept;
+}
+
 interface Generated {
   name: string;
   index: { content: string; revision: Revision } | null;
@@ -382,7 +467,7 @@ function generatedEdit(path: string, content: string, current: { revision: Revis
 }
 
 function kindOf(summary: string, sourceId: string | null): { kind: LogKind; text: string } {
-  const m = /^(sync|save|undo):\s*([\s\S]*)$/.exec(summary.trim());
+  const m = /^(sync|save|undo|remove):\s*([\s\S]*)$/.exec(summary.trim());
   if (m) return { kind: m[1] as LogKind, text: m[2]!.trim() };
   return { kind: sourceId ? "sync" : "save", text: summary.trim() };
 }

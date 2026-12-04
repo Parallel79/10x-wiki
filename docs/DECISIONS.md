@@ -190,7 +190,7 @@ The interface also gains `RestoredPage { path, content | null }`.
 
 The S3 tests are unchanged. Both adapters, memory and Artifacts, pass them.
 
-**Status:** proposed. Changes an approved interface (D20/D24); needs Shahed's approval.
+**Status:** approved by Shahed, 2026-12-04, on these terms: only core sets `skip` and `alsoApply`; neither is exposed through MCP or the web app. (MCP `undo` takes only `bundle` and `change_id`.) Two follow-ups were asked for with it, an admin-only removal of a filed raw/ document and a test of re-filing an undone source while its raw/ file still exists. Not built yet: they change spec 9 and current behaviour, so questions went to Shahed first.
 
 ### D29. Writes are a thin git push, without a clone or isomorphic-git (S4, needs approval)
 Spec 5 says writes use isomorphic-git in memory. Spec 6 says "shallow clone, apply, one commit … push". The adapter does neither.
@@ -218,7 +218,7 @@ Spec 5 says writes use isomorphic-git in memory. Spec 6 says "shallow clone, app
 
 **Risk:** the local simulator runs real git. The live service has not yet seen one of these pushes. Two things are unconfirmed there: a POST without the usual GET `info/refs` first, and whether an upload killed midway is all or nothing. These are the first live checks.
 
-**Status:** proposed. Departs from the spec 5/6 wording; needs Shahed's approval. If it is not approved, the fallback is isomorphic-git with a shallow clone, behind the same adapter.
+**Status:** approved by Shahed, 2026-12-04, on condition that four checks pass live on Artifacts before further work, and that any failure means switching to isomorphic-git. All four passed the same day (D35). Spec 5 and 6 updated.
 
 ### D30. The bundle lock is a lease. The push is the last guard
 `BundleLock` is one Durable Object per bundle. It keeps a FIFO queue and gives out a lease (default 60 s, waits up to 10 s). The save itself runs in the Worker, not inside the object, because a Durable Object does not hold its input gates across an outbound fetch (DOC-CHECK item 4).
@@ -238,6 +238,8 @@ If a lease expires mid-save, correctness still holds. Every push names the head 
 Spec 5 gives install admins the install, its members and its bundles to administer. It does not give them the content. `authorise` uses the bundle role only. An install admin who is not a member of a bundle is refused `no_access` for read, write and search, the same as anyone else. The refusal does not say whether the bundle exists.
 
 An agent acting for a person gets the overlap of its own role and the person's role, the lower of the two (spec 11.2).
+
+**Status:** approved by Shahed, 2026-12-04, with two additions not yet built (not built yet: they conflict with the spec and with built text, so questions went to Shahed first): an admin adding themselves to a bundle must appear in that bundle's change history, and the install admin's full export covers every bundle, personal ones included, is logged, and the app says so.
 
 ### D32. How the Artifacts adapter maps the Storage interface
 - **Bundle:** one repo, named `b-<16 hex>`. Bundle id `artifacts:b-…`. The bundle details are JSON in the repo description (`{v:1, name, description, audience, owner, personal, createdAt}`), so `listBundles` is one `list()` call per 200 repos.
@@ -268,3 +270,80 @@ An agent acting for a person gets the overlap of its own role and the person's r
 - Search indexes `memory/` pages only. Each `SearchIndex` Durable Object holds one bundle's FTS5 index, and queries fan out per bundle.
 - A member's personal bundle is created on their first `list_bundles`, under a lock. A non-member is refused `not_a_member` and gets nothing created.
 - MCP calls are recorded with trigger `ai`.
+
+### D34. S4 checked live from Claude (2026-12-04)
+Version `62897aef` was deployed, and the spec 8 tools were run from Claude against the pilot install:
+- `list_bundles` created the personal bundle on the real Artifacts service.
+- `save` wrote one page as commit `85b8293`, with the index and log rewritten.
+- `read` returned the page, `search` found it, and `changes` listed the commit.
+- `undo` wrote commit `95fc42a`. Afterwards, the page reads as not found, search returns nothing, the index is empty again, and the two changes link to each other.
+
+This settles three live questions from D29 and D32:
+- Artifacts accepts the thin push (a POST without a GET `info/refs` first).
+- A read right after a push sees the new commit.
+- The `10x-wiki` namespace needed no setup, and the bundle details fit in the repo description.
+
+**Still unproven live:** whether a push killed midway is all or nothing. It is proven on the local simulator only.
+
+A Claude chat that connected before a deploy keeps its old tool list. Reconnecting the connector reloads it.
+
+### D35. D29 checked live on Artifacts (2026-12-04)
+These checks ran against the real service, on a scratch repo `check-d29-…` in the `10x-wiki` namespace, which was deleted afterwards. The script is `scripts/artifacts-live-check.ts`.
+
+| Check | Result |
+|---|---|
+| 1. Push with no GET `info/refs` first | Pass: one POST, branch created |
+| 2. Upload killed midway | Pass, 5 of 5: cut at 10%, 50% and 95% with a content-length body, and at 50% and 95% chunked, on a 1.8 MB pack. Each time the branch was unchanged 3 s later, and a normal push afterwards landed |
+| 3. Two racing pushes from the same head | Pass, 5 of 5 rounds: one `ok`, the other refused `ng refs/heads/main stale ref`, and the branch is the winner |
+| 4. Fresh clone, `git fsck --strict --full` | Pass: clean. The history is exactly the 2 base commits plus the 5 race winners. No killed or losing commit is reachable |
+
+The live personal bundle written by the deployed Worker (D34) was also cloned and passed `git fsck --strict --full`, with its trailers intact.
+
+The stay on the thin push stands; no switch to isomorphic-git is needed.
+
+### D36. Removing a filed source, and filing an undone source again (D28 follow-ups, 2026-12-04)
+**Removing a source:** `core.removeSource(principal, bundle, path, acting)` removes one file from raw/ (spec 9 exception, approved by Shahed).
+- **Who:** bundle admins only. An install admin needs a role on the bundle like anyone else (D31).
+- **Where:** core and the web app, never MCP, for the same reason as member admin (spec 8). The MCP tool list and `undo`'s input (bundle and change_id only) are checked by a test.
+- **What happens:** one change that deletes the file and adds a log line, such as "remove raw/call.md: source removed, still cited by 1 page". Pages that cite it are listed, not blocked.
+- **What it tells the admin:** the file stays in the bundle's history and in any clone or export of the history.
+- **Undo:** puts the file back (Shahed, 2026-12-04). Undo restores a raw/ file the change removed, and still keeps any raw/ file the change added.
+
+**Filing an undone source again (spec 6):** undo keeps sources, so the raw/ file is still there when a sync is filed again. Before, re-sending it was refused because the file already exists.
+- Now a raw/ copy byte-identical to the filed one is left out of the change, and the log still links the source.
+- A different copy at the same path is refused, naming the path: file it under a new name.
+- A re-filing with no pages is refused.
+- The sync guide says so.
+
+Tested on both adapters (`apps/worker/src/wiki.test.ts`, "raw/ sources: re-filing and removal (D36)").
+
+### D37. Personal bundles follow Exchange's rules for a work inbox (2026-12-04)
+Shahed: a personal bundle is the company's property, like a work inbox, and admin access to it follows how Exchange treats a personal mailbox. How Exchange Online works, from Microsoft's documentation:
+
+| Exchange | 10x Wiki |
+|---|---|
+| Admins have no access to mailbox content by default; it takes an explicit Full Access grant, or an eDiscovery search | An install admin has no access to any bundle by default (D31). A personal bundle is reached only by a role grant or the full export |
+| Granting Full Access is logged in the admin audit log ("Added delegate mailbox permissions"), on by default. The mailbox owner is not notified | An install admin may give any member, themselves included, a role on a personal bundle. Each grant is recorded in the install's audit log, which install admins can read. The owner is not notified one by one |
+| Actions taken with that access are audited as the delegate's | Changes made with that access are in the bundle's history under the person who made them, as for any change |
+| eDiscovery searches and exports cover every mailbox and are recorded in the audit log | "Download everything" covers every bundle, personal ones included, and each download is recorded in the install's audit log |
+| Exchange itself shows the owner nothing; companies say it in their policies | Shahed's rule: the app says so. Every personal bundle's description now reads: "Your own notes. Other members can't see them. Like a work inbox, it belongs to the company: an install admin can give someone access or download it, and each time is recorded in the install's audit log." The audience reads "You, and anyone an install admin gives access" |
+
+**Shared bundles:** Shahed's D31 rule stands. An admin adding themselves shows in that bundle's change history, visible to its members. Every other membership change on the bundle shows there too (my recommendation, not objected to), and is also recorded in the install's audit log.
+
+**Not copied from Exchange:**
+- Exchange gives eDiscovery its own role, which even a global admin must be given. Here the install admin role covers export: the install is small, and every export is recorded.
+- Exchange keeps audit records for 90 days (E3) or a year (E5). Here the audit log is kept for the life of the install. Like change history, it is visibility, not tamper-proof (spec 6).
+
+**Built now:**
+- The personal bundle wording. Core shows it for every personal bundle, so bundles created earlier, yours included, show the new text.
+- The no-access default (D31).
+
+**Built with the actions that need them:**
+- The audit log and the role grant on personal bundles, in member admin (S6).
+- The export record, in export (S7).
+
+Until then neither action exists, so nothing goes unrecorded. Spec 3, 5, 7, 9 and 10 updated.
+
+User-guide text: `docs/user-guide/personal-bundles-and-privacy.md`.
+
+Sources: [Audit log activities](https://learn.microsoft.com/en-us/purview/audit-log-activities); [Manage mailbox auditing](https://learn.microsoft.com/en-us/purview/audit-mailboxes); [Permissions in Exchange Online](https://learn.microsoft.com/en-us/exchange/permissions-exo/permissions-exo); [Export search results in eDiscovery](https://learn.microsoft.com/en-us/purview/edisc-search-export).
