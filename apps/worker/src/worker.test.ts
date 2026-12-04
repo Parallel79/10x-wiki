@@ -515,3 +515,82 @@ describe("discovery", () => {
     expect(resource).toMatchObject({ resource: `${ORIGIN}/mcp`, authorization_servers: [ORIGIN], scopes_supported: ["wiki"] });
   });
 });
+
+/** Calls one MCP tool over /mcp with a signed-in token. */
+async function tool(token: string, name: string, args: Record<string, unknown> = {}) {
+  const res = await call(MCP_ROUTE, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+  });
+  expect(res.status).toBe(200);
+  const text = await res.text();
+  const json = JSON.parse(text.trimStart().startsWith("{") ? text : text.split("\n").find((l) => l.startsWith("data:"))!.slice(5));
+  const result = json.result as { isError?: boolean; content: { text: string }[]; structuredContent?: Record<string, any> };
+  return { error: result.isError ? result.content[0]!.text : null, data: result.structuredContent ?? {}, text: result.content[0]?.text ?? "" };
+}
+
+describe("spec 8 tools end to end: OAuth, /mcp, core, Artifacts (S4)", () => {
+  const page = (title: string, body: string) =>
+    `---\ntype: decision\ntitle: "${title}"\ndescription: "${title}."\nsources:\n  - session:2026-12-04\norigin: save\ngenerated: { by: "/save", at: "2026-12-04" }\n---\n\n${body}\n`;
+
+  it("list_bundles, get_guide, save, read, search, changes and undo work for a member", async () => {
+    const { access_token: token } = await connect("ana@example.com");
+    const listed = await tool(token, "list_bundles");
+    expect(listed.error).toBeNull();
+    const mine = listed.data.bundles.find((b: { personal: boolean }) => b.personal);
+    expect(mine).toMatchObject({ name: "Personal (ana@example.com)", my_role: "admin", owner: "ana@example.com" });
+    const bundle = mine.id as string;
+    expect(bundle).toMatch(/^artifacts:b-[0-9a-f]{16}$/);
+
+    expect((await tool(token, "get_guide", { topic: "conventions" })).text).toContain("## Page format");
+    expect((await tool(token, "get_guide", { topic: "nonsense" })).error).toBeTruthy();
+
+    const saved = await tool(token, "save", {
+      bundle,
+      summary: "save: Staff shoe rental",
+      changes: [{ path: "memory/staff-shoe-rental.md", content: page("Staff shoe rental", "Staff climb in rental shoes for free from 1 January 2027."), base_revision: null }],
+    });
+    expect(saved.error).toBeNull();
+    const changeId = saved.data.change_id as string;
+    expect(Object.keys(saved.data.revisions).sort()).toEqual(["memory/index.md", "memory/log.md", "memory/staff-shoe-rental.md"]);
+
+    const read = await tool(token, "read", { bundle, path: "memory/staff-shoe-rental.md" });
+    expect(read.data).toMatchObject({ path: "memory/staff-shoe-rental.md", revision: saved.data.revisions["memory/staff-shoe-rental.md"] });
+    expect((await tool(token, "read", { bundle, path: "memory/index.md" })).data.content).toContain("[Staff shoe rental](staff-shoe-rental.md)");
+
+    const found = await tool(token, "search", { query: "rental shoes" });
+    expect(found.data.results.map((r: { path: string }) => r.path)).toEqual(["memory/staff-shoe-rental.md"]);
+
+    const recent = await tool(token, "changes", {});
+    expect(recent.data.changes[0]).toMatchObject({ change_id: changeId, actor: "ana@example.com", trigger: "ai", summary: "save: Staff shoe rental", undone_by: null });
+
+    const undone = await tool(token, "undo", { bundle, change_id: changeId });
+    expect(undone.error).toBeNull();
+    expect((await tool(token, "read", { bundle, path: "memory/staff-shoe-rental.md" })).error).toMatch(/^Refused \(not_found\)/);
+    expect((await tool(token, "search", { query: "rental" })).data.results).toEqual([]);
+    expect((await tool(token, "changes", {})).data.changes[1]).toMatchObject({ change_id: changeId, undone_by: undone.data.change_id });
+  });
+
+  it("over /mcp, a viewer can read but not save, and someone without a role gets nothing (A4)", async () => {
+    const { access_token: ana } = await connect("ana@example.com");
+    const bundle = (await tool(ana, "list_bundles")).data.bundles[0].id as string;
+    const saved = await tool(ana, "save", { bundle, summary: "save: plan", changes: [{ path: "memory/plan.md", content: page("Plan", "The secret plan."), base_revision: null }] });
+
+    await registry().setRole("ana@example.com", INSTALL, "cy@example.com", "member");
+    await registry().setRole("ana@example.com", bundle, "bo@example.com", "viewer");
+    const { access_token: bo } = await connect("bo@example.com");
+    const { access_token: cy } = await connect("cy@example.com");
+
+    expect((await tool(bo, "read", { bundle, path: "memory/plan.md" })).data.content).toContain("The secret plan.");
+    expect((await tool(bo, "save", { bundle, summary: "save: x", changes: [{ path: "memory/x.md", content: page("X", "x") }] })).error).toMatch(/^Refused \(read_only\)/);
+    expect((await tool(bo, "undo", { bundle, change_id: saved.data.change_id })).error).toMatch(/^Refused \(read_only\)/);
+
+    expect((await tool(cy, "read", { bundle, path: "memory/plan.md" })).error).toMatch(/^Refused \(no_access\)/);
+    expect((await tool(cy, "save", { bundle, summary: "save: x", changes: [{ path: "memory/x.md", content: page("X", "x") }] })).error).toMatch(/^Refused \(no_access\)/);
+    expect((await tool(cy, "search", { query: "secret" })).data.results).toEqual([]);
+    expect((await tool(cy, "search", { query: "secret", bundles: [bundle] })).error).toMatch(/^Refused \(no_access\)/);
+    expect((await tool(cy, "changes", { bundles: [bundle] })).error).toMatch(/^Refused \(no_access\)/);
+    expect((await tool(cy, "list_bundles")).data.bundles.map((b: { id: string }) => b.id)).not.toContain(bundle);
+  });
+});

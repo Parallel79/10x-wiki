@@ -12,6 +12,8 @@ import { createWorker, NotConfigured } from "./worker";
 
 // The Durable Object class must be exported from the Worker's entry module.
 export { MemberRegistry } from "@10x-wiki/adapter-member-registry";
+export { ChangeIndex } from "@10x-wiki/adapter-artifacts";
+export { BundleLock, SearchIndex } from "@10x-wiki/adapter-durable-objects";
 
 export const VERSION = "0.1.0";
 

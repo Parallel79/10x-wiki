@@ -14,7 +14,8 @@
     "src"
   ],
   "exclude": [
-    "src/**/*.test.ts"
+    "src/**/*.test.ts",
+    "src/**/*.measure.ts"
   ],
   "references": [
     {
@@ -31,6 +32,12 @@
     },
     {
       "path": "../../packages/adapters/member-registry"
+    },
+    {
+      "path": "../../packages/adapters/artifacts"
+    },
+    {
+      "path": "../../packages/adapters/durable-objects"
     }
   ]
 }

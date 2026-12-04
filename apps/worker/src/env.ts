@@ -1,5 +1,7 @@
 import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
 import type { MemberRegistry } from "@10x-wiki/adapter-member-registry";
+import type { ChangeIndex } from "@10x-wiki/adapter-artifacts";
+import type { BundleLock, SearchIndex } from "@10x-wiki/adapter-durable-objects";
 
 /** Bindings and install settings. Settings are Worker secrets, never in the repo. */
 export interface Env {
@@ -7,6 +9,14 @@ export interface Env {
   OAUTH_KV: KVNamespace;
   /** The member registry: the only source of membership (D19). */
   MEMBERS: DurableObjectNamespace<MemberRegistry>;
+  /** Bundles: one Artifacts repo each. */
+  ARTIFACTS: Artifacts;
+  /** Per bundle: the change index, a cache of the repo's history (rebuildable). */
+  CHANGES: DurableObjectNamespace<ChangeIndex>;
+  /** Per bundle: the lock that orders saves. */
+  LOCKS: DurableObjectNamespace<BundleLock>;
+  /** Per bundle: our search index (rebuildable from the repo). */
+  SEARCH: DurableObjectNamespace<SearchIndex>;
   /** Injected by the OAuth library on every request. */
   OAUTH_PROVIDER: OAuthHelpers;
 

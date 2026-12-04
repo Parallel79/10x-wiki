@@ -1,7 +1,8 @@
 /**
- * Cloudflare Artifacts adapter (spec 2.1, 2.2). The only layer that may use
- * vendor SDKs. Implements @10x-wiki/interfaces; never imports core or surfaces.
- *
- * Empty in S1. Built in S4.
+ * Cloudflare Artifacts adapter (spec 2.1, 2.2, 6). Implements Storage over
+ * one repo per bundle, with a per-bundle Durable Object as the change index.
+ * Never imports core or surfaces.
  */
+export { ArtifactsStorage, type ArtifactsStorageOptions, type ArtifactsUsage } from "./storage";
+export { ChangeIndex } from "./change-index";
 export const backend = "artifacts" as const;

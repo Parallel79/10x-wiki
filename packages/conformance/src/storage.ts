@@ -271,6 +271,63 @@ export function storageConformance(name: string, makeHarness: () => Promise<Stor
         expect(record?.revertedBy).not.toBeNull();
       });
 
+      describe("with options (D28)", () => {
+        it("neither restores skipped paths nor lets later edits to them block", async () => {
+          const c1 = await s.applyChange(ctx, bundle, { edits: [write("a.md", "a"), write("log.md", "log 1")], meta: meta("1") });
+          const c2 = await s.applyChange(ctx, bundle, { edits: [write("log.md", "log 2", c1.revisions["log.md"]!)], meta: meta("2") });
+          const undo = await s.revertChange(ctx, bundle, c1.changeId, meta("undo 1"), { skip: ["log.md"] });
+          expect(await s.read(ctx, bundle, "a.md")).toBeNull();
+          expect((await s.read(ctx, bundle, "log.md"))?.revision).toBe(c2.revisions["log.md"]);
+          expect(Object.keys(undo.revisions)).toEqual(["a.md"]);
+          expect((await s.listChanges(ctx, bundle)).changes.at(-1)?.paths).toEqual(["a.md"]);
+        });
+
+        it("applies added edits in the same change, built from the pages as the undo leaves them", async () => {
+          const c1 = await s.applyChange(ctx, bundle, { edits: [write("a.md", "a"), write("b.md", "b"), write("log.md", "log 1")], meta: meta("1") });
+          const c2 = await s.applyChange(ctx, bundle, { edits: [write("a.md", "a2", c1.revisions["a.md"]!), write("c.md", "c"), write("log.md", "log 2", c1.revisions["log.md"]!)], meta: meta("2") });
+          let seen: unknown;
+          const undo = await s.revertChange(ctx, bundle, c2.changeId, meta("undo 2"), {
+            skip: ["log.md"],
+            alsoApply: (restored) => {
+              seen = [...restored].sort((x, y) => (x.path < y.path ? -1 : 1));
+              return [write("log.md", "log 3", c2.revisions["log.md"]!)];
+            },
+          });
+          expect(seen).toEqual([
+            { path: "a.md", content: "a" },
+            { path: "c.md", content: null },
+          ]);
+          expect((await s.read(ctx, bundle, "log.md"))?.content).toBe("log 3");
+          expect((await s.read(ctx, bundle, "a.md"))?.content).toBe("a");
+          expect(await s.read(ctx, bundle, "c.md")).toBeNull();
+          const { changes } = await s.listChanges(ctx, bundle);
+          expect(changes).toHaveLength(3);
+          expect(changes.at(-1)).toMatchObject({ id: undo.changeId, revertOf: c2.changeId, paths: ["a.md", "c.md", "log.md"] });
+        });
+
+        it("refuses as stale, applying nothing, when an added edit's base is not current", async () => {
+          const c1 = await s.applyChange(ctx, bundle, { edits: [write("a.md", "a"), write("log.md", "log 1")], meta: meta("1") });
+          await s.applyChange(ctx, bundle, { edits: [write("log.md", "log 2", c1.revisions["log.md"]!)], meta: meta("2") });
+          const before = await snapshot();
+          const error = await rejectsWith(
+            s.revertChange(ctx, bundle, c1.changeId, meta("undo"), { skip: ["log.md"], alsoApply: () => [write("log.md", "log x", c1.revisions["log.md"]!)] }),
+            "stale",
+          );
+          expect(error.paths).toEqual(["log.md"]);
+          expect(await snapshot()).toEqual(before);
+          expect((await s.listChanges(ctx, bundle)).changes.map((c) => c.revertedBy)).toEqual([null, null]);
+        });
+
+        it("refuses an added edit to a page the undo restores", async () => {
+          const c1 = await s.applyChange(ctx, bundle, { edits: [write("a.md", "a")], meta: meta("1") });
+          await rejectsWith(
+            s.revertChange(ctx, bundle, c1.changeId, meta("undo"), { alsoApply: () => [write("a.md", "x", c1.revisions["a.md"]!)] }),
+            "invalid",
+          );
+          expect((await s.read(ctx, bundle, "a.md"))?.content).toBe("a");
+        });
+      });
+
       it("leaves nothing behind when an undo dies part-way", async (t) => {
         if (!h.failNextWriteAfter) return t.skip();
         const c1 = await s.applyChange(ctx, bundle, { edits: [write("a.md", "a"), write("b.md", "b")], meta: meta("1") });

@@ -22,6 +22,8 @@ import { createCore, Refused, type Core } from "@10x-wiki/core";
 import { createMcpServer } from "@10x-wiki/surface-mcp";
 import type { Env } from "./env";
 import { registryPermissions } from "@10x-wiki/adapter-member-registry";
+import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
+import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
 import { consentPage, page, refusalPage } from "./pages";
 import { endAllSessions, sessionUserId } from "./sessions";
 
@@ -58,7 +60,14 @@ export function createWorker(options: HostOptions): ExportedHandler<Env> {
 
 function services(env: Env, options: HostOptions): { core: Core; identity: Identity } {
   const identity = options.identity(env, (principal) => endAllSessions(env.OAUTH_PROVIDER, principal));
-  const core = createCore({ version: options.version, identity, permissions: registryPermissions(env.MEMBERS, env.INSTALL_ADMINS) });
+  const core = createCore({
+    version: options.version,
+    identity,
+    permissions: registryPermissions(env.MEMBERS, env.INSTALL_ADMINS),
+    storage: new ArtifactsStorage({ artifacts: env.ARTIFACTS, changes: env.CHANGES }),
+    search: durableSearch(env.SEARCH),
+    coordination: durableCoordination(env.LOCKS),
+  });
   return { core, identity };
 }
 

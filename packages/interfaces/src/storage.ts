@@ -126,6 +126,28 @@ export interface ChangePage {
   readonly cursor: string | null;
 }
 
+/** A page as an undo leaves it; content null where the undo removes it. */
+export interface RestoredPage {
+  readonly path: string;
+  readonly content: string | null;
+}
+
+/**
+ * Optional parts of an undo (D28). Core regenerates the index and log pages in
+ * every change, so an undo must neither restore them nor be blocked by later
+ * edits to them, and must write their regenerated versions in the same change.
+ */
+export interface RevertOptions {
+  /** Paths the change touched that are neither restored nor checked for later edits. */
+  readonly skip?: readonly string[];
+  /**
+   * Called once the pages to restore are known, before anything is written.
+   * The edits it returns go into the same change, all or nothing, with the
+   * usual base-revision checks. They may not touch a restored path.
+   */
+  readonly alsoApply?: (restored: readonly RestoredPage[]) => readonly PageEdit[] | Promise<readonly PageEdit[]>;
+}
+
 export interface BundleExport {
   readonly bundle: BundleInfo;
   /** Every current page, sorted by path. */
@@ -165,9 +187,10 @@ export interface Storage {
    * A new change that restores every page the given change touched to its
    * state before it (spec 6 undo). All or nothing. Refused with conflict if
    * any of those pages has changed since, by us or outside the app; with
-   * already_undone if it was reverted before.
+   * already_undone if it was reverted before. Options (D28) skip paths and
+   * add edits to the same change.
    */
-  revertChange(ctx: StorageContext, bundle: BundleId, change: ChangeId, meta: ChangeMeta): Promise<AppliedChange>;
+  revertChange(ctx: StorageContext, bundle: BundleId, change: ChangeId, meta: ChangeMeta, options?: RevertOptions): Promise<AppliedChange>;
 
   /** Everything needed to rebuild the bundle elsewhere (spec 10, rule 8). */
   export(ctx: StorageContext, bundle: BundleId): Promise<BundleExport>;

@@ -1,17 +1,7 @@
 import type { CallContext, Identity, Permissions, Principal } from "@10x-wiki/interfaces";
+import { Refused } from "./errors";
 
-export type RefusalCode = "not_signed_in" | "not_a_member";
-
-/** A refusal core makes on purpose. Its message is safe to show the person. */
-export class Refused extends Error {
-  constructor(
-    readonly code: RefusalCode,
-    message: string,
-  ) {
-    super(message);
-    this.name = "Refused";
-  }
-}
+export { Refused, type RefusalCode } from "./errors";
 
 export interface SessionDeps {
   identity: Identity;

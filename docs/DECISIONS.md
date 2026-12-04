@@ -168,3 +168,103 @@ Permissions methods now take a `CallContext`, `{ principal, credential }`, first
 Shahed connected Claude web to the pilot install: consent, Access email code, then `whoami` returned the signed-in email. That also proved that Access accepts an "Everyone" policy with one-time PIN and that its id_token `aud` is our client id. Shahed accepted A1 as passed on this evidence. Claude on a phone, ChatGPT and a live revocation check were not run; they are listed in `docs/IDENTITY.md` to do when convenient.
 Found on the way: the consent page's CSP `form-action 'self'` made Chrome block the redirect to Access after Continue (Chrome applies form-action to redirects after a form submission). The consent page now allows exactly our origin, the identity provider's sign-in origin and the client's redirect origin. Every test sign-in now checks its redirect against the page's own policy; with the old policy, 26 tests fail.
 **Status:** accepted by Shahed, 2026-12-04.
+
+### D28. Undo takes options: skip some paths, add edits in the same change (S4, needs approval)
+**What changed:** `Storage.revertChange(ctx, bundle, change, meta, options?)` takes optional `RevertOptions`:
+- `skip`: paths neither restored nor allowed to block the undo;
+- `alsoApply(restored)`: returns extra edits, which are applied in the same change and checked like any other.
+
+The interface also gains `RestoredPage { path, content | null }`.
+
+**Why:** every change rewrites `memory/index.md` and `memory/log.md` (spec 6). Under D24, the next change to anything would block undo of every earlier change, and undo could never write its own log line.
+
+**How core uses it:**
+- Core skips the generated pages and `raw/`. Sources stay filed (spec 6: raw/ is read-only once filed).
+- `alsoApply` writes the patched index and the undo's log line in the same commit. So an undo is still one change, all or nothing.
+
+**Conformance:** the storage suite gains four tests under "undo, with options (D28)":
+- skipped paths neither restore nor block;
+- added edits land in the same change, built from the pages as the undo leaves them;
+- a stale added edit is refused, and nothing is applied;
+- an added edit to a page the undo restores is refused.
+
+The S3 tests are unchanged. Both adapters, memory and Artifacts, pass them.
+
+**Status:** proposed. Changes an approved interface (D20/D24); needs Shahed's approval.
+
+### D29. Writes are a thin git push, without a clone or isomorphic-git (S4, needs approval)
+Spec 5 says writes use isomorphic-git in memory. Spec 6 says "shallow clone, apply, one commit … push". The adapter does neither.
+
+**How a write works instead:**
+- It reads the head tree through the binding, as it does for every read.
+- It hashes only the new blobs, the trees on the changed paths and the commit. SHA-1 comes from Web Crypto.
+- It packs them undeltified, deflated with `CompressionStream`.
+- It POSTs one git receive-pack v1 request to the repo's remote, with a short-lived write token.
+
+**What stays as the spec says:** the outcome. One commit per change, with metadata as trailers, pushed to the repo; a rejected push is a refusal.
+
+**Why:**
+- A clone downloads and inflates the whole bundle in a 128 MB Worker on every save. A thin push sends about what changed: 28 KB for a 5-page save on a 1,000-page bundle, and 76 KB on 5,000 pages (A2).
+- A clone or fetch is also a billed operation (DOC-CHECK item 5). With a thin push, a save is 1 push plus binding reads, about 1.4 operations (A2).
+- No git library is needed. The pack writer is about 200 lines (`packages/adapters/artifacts/src/git.ts`).
+- `git.test.ts` checks it against real git, in 7 tests:
+  - object ids match `git hash-object`;
+  - `git fsck --strict` is clean;
+  - a push creates the branch;
+  - a push sends only new objects;
+  - a push is refused as stale when the ref has moved;
+  - a push that would create an existing branch is refused;
+  - a killed upload leaves the ref unchanged.
+
+**Risk:** the local simulator runs real git. The live service has not yet seen one of these pushes. Two things are unconfirmed there: a POST without the usual GET `info/refs` first, and whether an upload killed midway is all or nothing. These are the first live checks.
+
+**Status:** proposed. Departs from the spec 5/6 wording; needs Shahed's approval. If it is not approved, the fallback is isomorphic-git with a shallow clone, behind the same adapter.
+
+### D30. The bundle lock is a lease. The push is the last guard
+`BundleLock` is one Durable Object per bundle. It keeps a FIFO queue and gives out a lease (default 60 s, waits up to 10 s). The save itself runs in the Worker, not inside the object, because a Durable Object does not hold its input gates across an outbound fetch (DOC-CHECK item 4).
+
+If a lease expires mid-save, correctness still holds. Every push names the head it was built on (`old new refs/heads/main`), so git applies it only if the branch has not moved: a compare-and-swap.
+
+**Handling a push that does not land:** the adapter re-reads the head.
+- Head is our commit: the push landed.
+- Head is unchanged: nothing applied, refused as `unavailable`.
+- Head has moved: the save is rebuilt on the new head and tried again, up to 3 attempts. Base revisions are re-checked each time, so the same page edited from both sides comes back `stale`.
+
+`artifacts.test.ts` races two saves with no lock at all:
+- one page from the same base: one lands, the other is stale, and nothing partial is left;
+- different pages: both land.
+
+### D31. An install admin has no access to bundle content
+Spec 5 gives install admins the install, its members and its bundles to administer. It does not give them the content. `authorise` uses the bundle role only. An install admin who is not a member of a bundle is refused `no_access` for read, write and search, the same as anyone else. The refusal does not say whether the bundle exists.
+
+An agent acting for a person gets the overlap of its own role and the person's role, the lower of the two (spec 11.2).
+
+### D32. How the Artifacts adapter maps the Storage interface
+- **Bundle:** one repo, named `b-<16 hex>`. Bundle id `artifacts:b-…`. The bundle details are JSON in the repo description (`{v:1, name, description, audience, owner, personal, createdAt}`), so `listBundles` is one `list()` call per 200 repos.
+- **Revision:** the page's git blob id. Change id: the commit hash.
+- **Undo:** a page's revision stays the same if a later change writes the same bytes back (A→B→A). So undo also asks the change index whether a later change touched any of the paths (`touchedAfter`), so it cannot miss that A→B→A case.
+- **Change record:** the commit, with trailers `10x-Actor`, `10x-On-Behalf-Of`, `10x-Trigger`, `10x-Time`, `10x-Source-Id`, `10x-Summary` and `10x-Reverts`. Values that could break a trailer are written as JSON strings.
+- **Change index:** one `ChangeIndex` Durable Object per bundle, holding a SQLite cache of the history, including the source-id lookup.
+  - The index is not the record: before each use it catches up from the repo head.
+  - If it does not recognise the history, it rebuilds from scratch.
+  - So a Worker that dies after its push loses nothing (tested).
+- **Namespace:** the Artifacts namespace is `10x-wiki`.
+
+### D33. Write path details in core (spec 6)
+**Pages**
+- Pages live under `memory/`; sources under `raw/`. Both are checked against the 10x Brain page format:
+  - required frontmatter: type, title, description of at most 200 characters, sources, origin, and generated;
+  - a source cited from `raw/` must exist in the bundle or in the same change.
+- Limits: a page is at most 256 KB, a source at most 5 MB, and a change at most 100 pages and 20 MB.
+
+**Generated pages**
+- `memory/index.md` and `memory/log.md` are generated, in the `brain_index.py` format.
+- They are patched, not rebuilt from every page:
+  - the index is re-read and its entries changed;
+  - the log gets one line at the top.
+- If the index is missing, or was not written by us, it is rebuilt from the pages.
+
+**Other rules**
+- Search indexes `memory/` pages only. Each `SearchIndex` Durable Object holds one bundle's FTS5 index, and queries fan out per bundle.
+- A member's personal bundle is created on their first `list_bundles`, under a lock. A non-member is refused `not_a_member` and gets nothing created.
+- MCP calls are recorded with trigger `ai`.

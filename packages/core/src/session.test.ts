@@ -25,7 +25,9 @@ function setup(members: string[], credential: StorageCredential | null = null) {
     removeMember: refuse,
     listMembers: refuse,
   };
-  return { core: createCore({ version: "t", identity, permissions }), revoke, isMember };
+  // Session tests touch no bundle; storage, search and the lock are never called.
+  const unused = {} as never;
+  return { core: createCore({ version: "t", identity, permissions, storage: unused, search: unused, coordination: unused }), revoke, isMember };
 }
 
 const refusal = (code: string) => expect.objectContaining({ name: "Refused", code });

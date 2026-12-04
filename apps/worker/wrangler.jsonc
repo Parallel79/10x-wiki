@@ -16,10 +16,22 @@
   // The member registry: one strongly consistent object per install.
   // Declared with `exports` (not `migrations`); the two cannot be mixed.
   "exports": {
-    "MemberRegistry": { "type": "durable-object", "storage": "sqlite" }
+    "MemberRegistry": { "type": "durable-object", "storage": "sqlite" },
+    "ChangeIndex": { "type": "durable-object", "storage": "sqlite" },
+    "BundleLock": { "type": "durable-object", "storage": "sqlite" },
+    "SearchIndex": { "type": "durable-object", "storage": "sqlite" }
   },
   "durable_objects": {
-    "bindings": [{ "name": "MEMBERS", "class_name": "MemberRegistry" }]
+    "bindings": [
+      { "name": "MEMBERS", "class_name": "MemberRegistry" },
+      // One object per bundle each: change index (a cache of the repo's
+      // history), the bundle lock, and our search index.
+      { "name": "CHANGES", "class_name": "ChangeIndex" },
+      { "name": "LOCKS", "class_name": "BundleLock" },
+      { "name": "SEARCH", "class_name": "SearchIndex" }
+    ]
   },
+  // One repo per bundle. Writes are git pushes from the Worker (D29).
+  "artifacts": [{ "binding": "ARTIFACTS", "namespace": "10x-wiki" }],
   "observability": { "enabled": true }
 }

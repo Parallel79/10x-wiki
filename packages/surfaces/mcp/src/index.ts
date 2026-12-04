@@ -1,11 +1,15 @@
 /**
- * MCP surface (spec 2.1, 8). Thin: every tool calls core and formats the
- * result. Imports only @10x-wiki/core and, per decision D4, the protocol
- * libraries @modelcontextprotocol/server and zod.
+ * MCP surface (spec 2.1, 8). Thin: every tool validates its input, calls one
+ * core function and formats the result. Core decides everything; a refusal
+ * comes back as a tool error in plain words. Imports only @10x-wiki/core and,
+ * per decision D4, the protocol libraries @modelcontextprotocol/server and zod.
+ *
+ * Member administration is deliberately not here (spec 8): an AI cannot be
+ * talked into granting access.
  */
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import type { Core, Principal } from "@10x-wiki/core";
+import { Refused, TOPICS, type Core, type Principal } from "@10x-wiki/core";
 
 export interface McpSurfaceOptions {
   version: string;
@@ -14,10 +18,28 @@ export interface McpSurfaceOptions {
   principal: Principal;
 }
 
+type Result = { content: { type: "text"; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
+
+/** Runs a tool body; a refusal becomes a tool error the AI can read and act on. */
+async function tool(body: () => Promise<{ text: string; data: Record<string, unknown> }>): Promise<Result> {
+  try {
+    const { text, data } = await body();
+    return { content: [{ type: "text", text }], structuredContent: data };
+  } catch (error) {
+    if (error instanceof Refused) {
+      return { content: [{ type: "text", text: `Refused (${error.code}): ${error.message}` }], isError: true };
+    }
+    throw error;
+  }
+}
+
+const bundleId = z.string().min(1).describe('A bundle id from list_bundles, such as "artifacts:b-1a2b3c4d".');
+
 /** Builds a fresh MCP server for one signed-in person. The host calls this once per request. */
 export function createMcpServer({ version, core, principal }: McpSurfaceOptions): McpServer {
   const server = new McpServer({ name: "10x-wiki", version });
   const readOnly = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const;
+  const acting = { trigger: "ai" } as const;
 
   server.registerTool(
     "ping",
@@ -29,10 +51,7 @@ export function createMcpServer({ version, core, principal }: McpSurfaceOptions)
     },
     async () => {
       const result = core.ping();
-      return {
-        content: [{ type: "text", text: `pong (10x-wiki ${result.version})` }],
-        structuredContent: { ...result },
-      };
+      return { content: [{ type: "text", text: `pong (10x-wiki ${result.version})` }], structuredContent: { ...result } };
     },
   );
 
@@ -46,11 +65,166 @@ export function createMcpServer({ version, core, principal }: McpSurfaceOptions)
     },
     async () => {
       const me = core.whoami(principal);
-      return {
-        content: [{ type: "text", text: `Signed in to 10x Wiki as ${me.email}.` }],
-        structuredContent: { ...me },
-      };
+      return { content: [{ type: "text", text: `Signed in to 10x Wiki as ${me.email}.` }], structuredContent: { ...me } };
     },
+  );
+
+  server.registerTool(
+    "list_bundles",
+    {
+      title: "List bundles",
+      description: "List the 10x Wiki bundles you can read, with your role in each. Start here. Read get_guide('conventions') before working in a bundle.",
+      annotations: readOnly,
+    },
+    () =>
+      tool(async () => {
+        const bundles = await core.listBundles(principal);
+        const text = bundles.length
+          ? bundles.map((b) => `- ${b.name} (${b.id}), your role: ${b.role}. ${b.description} Audience: ${b.audience}.`).join("\n")
+          : "You don't belong to any bundle yet. Ask an admin to add you.";
+        return { text, data: { bundles: bundles.map((b) => ({ id: b.id, name: b.name, description: b.description, audience: b.audience, owner: b.owner, personal: b.personal, my_role: b.role })) } };
+      }),
+  );
+
+  server.registerTool(
+    "get_guide",
+    {
+      title: "Get a procedure",
+      description: "The procedure to follow for a task. conventions: rules for every task (read first). query: answering a question. save: filing what was decided in a conversation. sync: adding a source. meeting: filing a meeting.",
+      inputSchema: z.object({ topic: z.enum(TOPICS) }),
+      annotations: readOnly,
+    },
+    ({ topic }) =>
+      tool(async () => {
+        const text = core.guide(topic);
+        return { text, data: { topic, text } };
+      }),
+  );
+
+  server.registerTool(
+    "search",
+    {
+      title: "Search",
+      description: "Find wiki pages by words. Every word must match (word starts count: 'price' finds 'pricing'). Searches all your bundles unless you name some.",
+      inputSchema: z.object({ query: z.string().min(1), bundles: z.array(bundleId).optional() }),
+      annotations: readOnly,
+    },
+    ({ query, bundles }) =>
+      tool(async () => {
+        const hits = await core.search(principal, query, bundles);
+        const text = hits.length ? hits.map((h) => `- ${h.title} (${h.bundle}, ${h.path}): ${h.snippet}`).join("\n") : "No pages match.";
+        return { text, data: { results: hits.map((h) => ({ ...h })) } };
+      }),
+  );
+
+  server.registerTool(
+    "read",
+    {
+      title: "Read a page",
+      description: "Read one page or source. Returns its content and revision; pass the revision as base_revision when you save a change to it.",
+      inputSchema: z.object({ bundle: bundleId, path: z.string().min(1).describe('Such as "memory/index.md" or "memory/pricing.md".') }),
+      annotations: readOnly,
+    },
+    ({ bundle, path }) =>
+      tool(async () => {
+        const page = await core.read(principal, bundle, path);
+        return { text: `${page.path} (revision ${page.revision})\n\n${page.content}`, data: { bundle: page.bundle, path: page.path, content: page.content, revision: page.revision } };
+      }),
+  );
+
+  server.registerTool(
+    "save",
+    {
+      title: "Save a change",
+      description:
+        "Save pages to one bundle as one change, all or nothing. Follow get_guide('save') or get_guide('sync') first, and show the person the change before saving. New pages: base_revision null. Changed or deleted pages: the revision you read. The index and log pages are updated for you.",
+      inputSchema: z.object({
+        bundle: bundleId,
+        changes: z
+          .array(
+            z.object({
+              path: z.string().min(1),
+              content: z.string().optional().describe("The page's full new content. Omit when deleting."),
+              delete: z.boolean().optional(),
+              base_revision: z.string().nullable().optional().describe("The revision you read; null for a new page."),
+            }),
+          )
+          .min(1),
+        source_id: z.string().optional().describe("For a source: meeting:<event id>:<instance start>, rec:<recorder>:<recording id> or doc:<file id or hash>."),
+        summary: z.string().min(1).describe('One line, such as "sync: Board call 4 December" or "save: Staff shoe rental".'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ({ bundle, changes, source_id, summary }) =>
+      tool(async () => {
+        const saved = await core.save(
+          principal,
+          {
+            bundle,
+            summary,
+            sourceId: source_id ?? null,
+            changes: changes.map((c) => ({
+              path: c.path,
+              ...(c.content !== undefined ? { content: c.content } : {}),
+              ...(c.delete ? { delete: true } : {}),
+              baseRevision: c.base_revision ?? null,
+            })),
+          },
+          acting,
+        );
+        const lines = Object.entries(saved.revisions).map(([path, rev]) => `- ${path}: ${rev ?? "deleted"}`);
+        const note = saved.searchUpdated ? "" : "\nSearch may miss this change for a while.";
+        return { text: `Saved as change ${saved.changeId}. New revisions:\n${lines.join("\n")}${note}`, data: { change_id: saved.changeId, revisions: saved.revisions, search_updated: saved.searchUpdated } };
+      }),
+  );
+
+  server.registerTool(
+    "changes",
+    {
+      title: "Recent changes",
+      description: "Changes saved to your bundles, newest first: who, when, why and which pages. Use it to find a change to undo, or what is new since a date.",
+      inputSchema: z.object({
+        since: z.string().optional().describe("ISO date or time. Default: seven days ago."),
+        bundles: z.array(bundleId).optional(),
+      }),
+      annotations: readOnly,
+    },
+    ({ since, bundles }) =>
+      tool(async () => {
+        const found = await core.changes(principal, { ...(since ? { since } : {}), ...(bundles ? { bundles } : {}) });
+        const rows = found.changes.map((c) => ({
+          change_id: c.id,
+          bundle: c.bundle,
+          time: c.meta.time,
+          actor: c.meta.actor,
+          on_behalf_of: c.meta.onBehalfOf,
+          trigger: c.meta.trigger,
+          source_id: c.meta.sourceId,
+          summary: c.meta.summary,
+          pages: [...c.paths],
+          undoes: c.revertOf,
+          undone_by: c.revertedBy,
+        }));
+        const text = rows.length
+          ? rows.map((r) => `- ${r.time} ${r.summary} by ${r.actor} (${r.change_id}, ${r.bundle})${r.undone_by ? " [undone]" : ""}: ${r.pages.join(", ")}`).join("\n") + (found.more ? "\n(more: narrow with since)" : "")
+          : "No changes in that time.";
+        return { text, data: { changes: rows, more: found.more } };
+      }),
+  );
+
+  server.registerTool(
+    "undo",
+    {
+      title: "Undo a change",
+      description: "Undo one change as a new change. Refused if a later change edited the same pages. Only when the person asks: show them the change (from changes) and confirm first.",
+      inputSchema: z.object({ bundle: bundleId, change_id: z.string().min(1) }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    ({ bundle, change_id }) =>
+      tool(async () => {
+        const done = await core.undo(principal, bundle, change_id, acting);
+        return { text: `Undone. The undo is change ${done.changeId}.`, data: { change_id: done.changeId, revisions: done.revisions } };
+      }),
   );
 
   return server;

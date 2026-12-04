@@ -23,6 +23,7 @@ import {
   type Page,
   type PageEdit,
   type PageRef,
+  type RevertOptions,
   type Revision,
   type Storage,
   type StorageCapabilities,
@@ -126,16 +127,29 @@ export class MemoryStorage implements Storage {
     return { ...c.record, pages: c.pages.map((p) => ({ path: p.path, before: p.before?.revision ?? null, after: p.after?.revision ?? null })) };
   }
 
-  async revertChange(_ctx: StorageContext, bundle: BundleId, id: ChangeId, meta: ChangeMeta): Promise<AppliedChange> {
+  async revertChange(_ctx: StorageContext, bundle: BundleId, id: ChangeId, meta: ChangeMeta, options: RevertOptions = {}): Promise<AppliedChange> {
     const state = this.state(bundle);
     const target = state.changes.find((x) => x.record.id === id);
     if (!target) throw new AdapterError("not_found", "No such change in this bundle.");
     if (target.record.revertedBy) throw new AdapterError("already_undone", "This change was already undone.");
 
-    const moved = target.pages.filter((p) => (state.pages.get(p.path)?.revision ?? null) !== (p.after?.revision ?? null)).map((p) => p.path);
+    const skip = new Set(options.skip ?? []);
+    const pages = target.pages.filter((p) => !skip.has(p.path));
+    const moved = pages.filter((p) => (state.pages.get(p.path)?.revision ?? null) !== (p.after?.revision ?? null)).map((p) => p.path);
     if (moved.length) throw new AdapterError("conflict", "Later edits changed the same pages.", moved);
 
-    const applied = this.commit(state, target.pages.map((p) => ({ path: p.path, content: p.before?.content ?? null })), meta, id);
+    const restored = pages.map((p) => ({ path: p.path, content: p.before?.content ?? null }));
+    const extra = options.alsoApply ? await options.alsoApply(restored.map((r) => ({ ...r }))) : [];
+    if (extra.some((e) => restored.some((r) => r.path === e.path))) {
+      throw new AdapterError("invalid", "An added edit touches a page the undo restores.");
+    }
+    if (new Set(extra.map((e) => e.path)).size !== extra.length) throw new AdapterError("invalid", "A change may touch each page once.");
+    const stale = extra.filter((e) => !baseMatches(state.pages.get(e.path), e)).map((e) => e.path);
+    if (stale.length) throw new AdapterError("stale", "Some pages changed since they were read.", stale.sort(compare));
+    if (restored.length + extra.length === 0) throw new AdapterError("invalid", "Nothing to undo.");
+
+    const writes = [...restored, ...extra.map((e) => ({ path: e.path, content: "delete" in e ? null : e.content }))];
+    const applied = this.commit(state, writes, meta, id);
     target.record.revertedBy = applied.changeId;
     return applied;
   }

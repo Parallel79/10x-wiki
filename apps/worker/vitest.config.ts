@@ -11,5 +11,6 @@ export default defineConfig({
       miniflare: { bindings: { INSTALL_ADMINS: "Ana@Example.com, bo@example.com" } },
     }),
   ],
-  test: { name: "worker", include: ["src/**/*.test.ts"] },
+  // The local Artifacts simulator runs real git processes: about 2 s per save.
+  test: { name: "worker", include: ["src/**/*.test.ts"], testTimeout: 60_000 },
 });
