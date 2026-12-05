@@ -157,7 +157,11 @@ export class ArtifactsStorage implements Storage {
   getChange(_ctx: StorageContext, bundle: BundleId, id: ChangeId): Promise<ChangeDetail | null> {
     return this.withRepo(bundle, async (repo) => {
       const found = await (await this.synced(bundle, repo)).get(id);
-      return found ? { ...withBundle(bundle, found), pages: found.pages } : null;
+      try {
+        return found ? { ...withBundle(bundle, found), pages: found.pages.map((p) => ({ ...p })) } : null;
+      } finally {
+        release(found);
+      }
     });
   }
 
@@ -165,15 +169,19 @@ export class ArtifactsStorage implements Storage {
     return this.withRepo(bundle, async (repo) => {
       const index = await this.synced(bundle, repo);
       const target = await index.get(id);
-      if (!target) throw new AdapterError("not_found", "No such change in this bundle.");
-      if (target.revertedBy) throw new AdapterError("already_undone", "This change was already undone.");
+      const found = target ? { revertedBy: target.revertedBy, pages: target.pages.map((p) => ({ ...p })) } : null;
+      release(target);
+      if (!found) throw new AdapterError("not_found", "No such change in this bundle.");
+      if (found.revertedBy) throw new AdapterError("already_undone", "This change was already undone.");
       const skip = new Set(options.skip ?? []);
-      const pages = target.pages.filter((p) => !skip.has(p.path));
+      const pages = found.pages.filter((p) => !skip.has(p.path));
 
       return this.write(bundle, repo, meta, id, async (head, reader) => {
         // Refused if a page moved since the change, or a later change touched it
         // (revisions are blob ids, so content that came back would hide that).
-        const moved = new Set(await index.touchedAfter(id, pages.map((p) => p.path)));
+        const touched = await index.touchedAfter(id, pages.map((p) => p.path));
+        const moved = new Set([...touched]);
+        release(touched);
         for (const p of pages) if ((await reader.file(head.tree, p.path)) !== p.after) moved.add(p.path);
         if (moved.size) throw new AdapterError("conflict", "Later edits changed the same pages.", [...moved].sort(compare));
 
@@ -236,7 +244,11 @@ export class ArtifactsStorage implements Storage {
   private async changes(bundle: BundleId, repo: ArtifactsRepo, query: ChangeQuery): Promise<ChangePage> {
     const index = await this.synced(bundle, repo);
     const page = await index.list({ ...query });
-    return { changes: page.changes.map((r) => withBundle(bundle, r)), cursor: page.cursor };
+    try {
+      return { changes: page.changes.map((r) => withBundle(bundle, r)), cursor: page.cursor };
+    } finally {
+      release(page); // Durable Object RPC results hold resources too
+    }
   }
 
   /** The repo handle is an RPC stub: released when the operation ends. */
@@ -291,8 +303,12 @@ export class ArtifactsStorage implements Storage {
       const packed = await pack(objects);
 
       const info = await repo.info();
-      const token = await repo.createToken("write", Math.max(60, this.options.tokenTtl ?? 120));
-      release(info);
+      let token: Awaited<ReturnType<ArtifactsRepo["createToken"]>>;
+      try {
+        token = await repo.createToken("write", Math.max(60, this.options.tokenTtl ?? 120));
+      } finally {
+        release(info);
+      }
       release(token);
       this.usage.reads++;
       this.usage.tokens++;
@@ -349,19 +365,25 @@ export class ArtifactsStorage implements Storage {
     const fresh: ArtifactsCommitMetadata[] = [];
     let found = indexed === null;
     if (head.commit) {
-      outer: for (let offset = 0; ; offset += 100) {
+      for (let offset = 0; ; offset += 100) {
         const page = await repo.log({ ref: head.commit, limit: 100, offset });
         this.usage.reads++;
-        for (const c of page) {
-          if (c.hash === indexed) {
-            found = true;
-            break outer;
+        let full = false;
+        // Released on every way out, including finding the indexed commit
+        // part-way through the page (it used to leak there).
+        try {
+          for (const c of page) {
+            if (c.hash === indexed) {
+              found = true;
+              break;
+            }
+            fresh.push(c);
           }
-          fresh.push(c);
+          full = page.length === 100;
+        } finally {
+          release(page);
         }
-        const full = page.length === 100;
-        release(page);
-        if (!full) break;
+        if (found || !full) break;
       }
     }
     let from = indexed;
@@ -618,7 +640,7 @@ function unavailable(error: unknown): never {
   throw new AdapterError("unavailable", `Artifacts failed (${code}); nothing was applied.`);
 }
 
-/** RPC stubs and results hold resources until disposed. Symbol.dispose is not in our TypeScript lib yet; workerd has it. */
+/** RPC stubs and results (the Artifacts binding's and our Durable Objects') hold resources until disposed. Symbol.dispose is not in our TypeScript lib yet; workerd has it. */
 function release(value: unknown): void {
   const dispose = (Symbol as unknown as { dispose?: symbol }).dispose;
   if (dispose && value && typeof value === "object") (value as Record<symbol, (() => void) | undefined>)[dispose]?.();

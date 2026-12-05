@@ -79,6 +79,13 @@ describe("Cloudflare Access sign-in", () => {
     });
   });
 
+  it("signs out of Access on the team domain, then comes back to us (D44)", () => {
+    const { identity } = access(respondWith(idToken()));
+    const url = new URL(identity.signOutUrl!("https://wiki.test/signed-out"));
+    expect(url.origin + url.pathname).toBe(`${new URL(issuer).origin}/cdn-cgi/access/logout`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({ returnTo: "https://wiki.test/signed-out" });
+  });
+
   it("exchanges the code and proves a lower-cased email", async () => {
     const { identity, calls } = access(respondWith(idToken()));
     await expect(identity.completeSignIn(callback)).resolves.toEqual({

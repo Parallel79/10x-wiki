@@ -18,6 +18,7 @@
     "@10x-wiki/core": "0.0.0",
     "@10x-wiki/interfaces": "0.0.0",
     "@10x-wiki/surface-mcp": "0.0.0",
+    "@10x-wiki/surface-web": "0.0.0",
     "@cloudflare/workers-oauth-provider": "1.4.0",
     "@modelcontextprotocol/server": "2.4.0",
     "agents": "0.35.0",

@@ -27,7 +27,13 @@
         "@10x-wiki/core",
         "@modelcontextprotocol/server",
         "zod"
-      ]
+      ],
+      "$packageAllow": "Extra libraries for one package of the layer only (D38).",
+      "packageAllow": {
+        "packages/surfaces/web": [
+          "markdown-it"
+        ]
+      }
     },
     "adapters": {
       "packages": [

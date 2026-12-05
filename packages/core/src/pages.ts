@@ -80,6 +80,53 @@ export function titleOf(path: string, content: string): { title: string; descrip
   return { title: title || path.split("/").pop()!.replace(/\.md$/, ""), description };
 }
 
+/**
+ * The version of searchText. Change it whenever searchText or titleOf
+ * changes what gets indexed: every index built with another version is
+ * rebuilt at its next search (D43). 1 was the whole file, frontmatter included.
+ */
+export const SEARCH_FORMAT = 2;
+
+/**
+ * The text search indexes and quotes snippets from: the description, the
+ * page text with markdown marks taken out, then the aliases. Never the
+ * frontmatter block, so a snippet is something a person wrote. Generated
+ * pages and pages with no frontmatter use their text as it is.
+ */
+export function searchText(content: string): string {
+  const fm = readFrontmatter(content);
+  const body = plainText(fm ? fm.body : content);
+  if (!fm) return body;
+  const d = fm.data;
+  const description = text(d.description) ? d.description.trim() : "";
+  const aliases = Array.isArray(d.aliases) ? d.aliases.filter(text).join(", ") : "";
+  return [description, body, aliases].filter(Boolean).join("\n\n");
+}
+
+/** Markdown to the words a reader sees. Not a renderer: good enough for search and snippets. */
+export function plainText(markdown: string): string {
+  return markdown
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/^[ \t]*(```|~~~).*$/gm, "")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, "$1")
+    .replace(/^[ \t]*\[[^\]]+\]:\s+\S+.*$/gm, "")
+    .replace(/^[ \t]{0,3}#{1,6}\s+/gm, "")
+    .replace(/^[ \t]{0,3}>\s?/gm, "")
+    .replace(/^[ \t]*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/gm, "")
+    .replace(/^[ \t]*(?:[-*_][ \t]*){3,}$/gm, "")
+    .replace(/^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$\n?/gm, "")
+    .replace(/[ \t]*\|[ \t]*/g, " ")
+    .replace(/(\*\*|__|~~|`)/g, "")
+    .replace(/(^|[^\w*])[*_](?=\S)([^*_\n]*\S)[*_](?=[^\w*]|$)/g, "$1$2")
+    .replace(/\\([\\`*_{}\[\]()#+\-.!|<>~])/g, "$1")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /** Bytes the text takes as UTF-8. (Core is runtime-neutral: no TextEncoder.) */
 export function utf8Length(s: string): number {
   let n = 0;

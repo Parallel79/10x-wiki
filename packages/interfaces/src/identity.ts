@@ -76,6 +76,16 @@ export interface Identity {
   /** signIn, step 2. Proves who the person is, or throws IdentityError. */
   completeSignIn(callback: SignInCallback): Promise<Principal>;
 
+  /**
+   * Optional (D44). Where to send the browser to end the person's session
+   * with the provider itself, so the next sign-in proves the email again.
+   * Signing out of our app alone leaves that session, and a shared computer
+   * would sign the next person straight back in. `returnTo` is a full
+   * address on our site to come back to. Absent when the provider keeps no
+   * sign-in session of its own.
+   */
+  signOutUrl?(returnTo: string): string;
+
   /** Rebuilds the principal from what a session stored; null if it is not a valid record. */
   principal(sessionRecord: unknown): Principal | null;
 

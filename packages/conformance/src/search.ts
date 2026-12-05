@@ -75,6 +75,17 @@ export function searchConformance(name: string, makeHarness: () => Promise<Searc
       expect(await paths("pricing", [B])).toEqual([`${B}/secret.md`]);
     });
 
+    it("keeps the format of the last rebuild, and only a rebuild changes it (D43)", async () => {
+      expect(await s.format(A)).toBeNull();
+      await s.index({ bundle: A, changeId: null, upserts: [{ path: "only.md", title: "Only", content: "discount" }], deletes: [], replace: true, format: 7 });
+      expect(await s.format(A)).toBe(7);
+      expect(await s.format(B)).toBeNull();
+      await s.index({ bundle: A, changeId: "c5", upserts: [{ path: "more.md", title: "More", content: "more" }], deletes: [], format: 8 });
+      expect(await s.format(A)).toBe(7);
+      await s.index({ bundle: A, changeId: null, upserts: [], deletes: [], replace: true });
+      expect(await s.format(A)).toBeNull();
+    });
+
     it("respects the limit", async () => {
       const upserts = Array.from({ length: 10 }, (_, i) => ({ path: `n${i}.md`, title: `Note ${i}`, content: "common word" }));
       await s.index({ bundle: A, changeId: "c4", upserts, deletes: [] });

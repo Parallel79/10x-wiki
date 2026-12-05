@@ -20,6 +20,17 @@ How a person signs in, where their tokens live, and how access is taken away. Sp
 7. Members get a grant, and the app gets an access token (one hour) and a refresh token.
 8. Every `/mcp` request: the library checks the token, core rebuilds the person from the grant and re-checks membership with the registry, then the tool runs.
 
+## Signing in to the web app (S5, D39)
+The web app uses the same sign-in, through our own OAuth server, as a first-party client:
+1. `/sign-in` → **Continue with email** → `/sign-in/start`. There is no consent page: it is the install's own app.
+2. Access emails a code, as in steps 4 and 5 above, and comes back to the same `/callback`. Core admits members only. Anyone else sees "*email* isn't a member of this 10x Wiki" and gets no session.
+3. `/sign-in/done` checks that this browser started the sign-in, then swaps the code for tokens on the server. The browser gets one cookie, `__Host-wiki` (HttpOnly, Secure, SameSite=Lax, 30 days). No token appears in any URL.
+4. Every page: the access token is checked and refreshed when it is an hour old. Core re-checks membership with the registry.
+
+A web session can't be used at `/mcp`, and an AI app's token can't be used in the web app. **Sign out** revokes the session's grant. Removing a member ends their web sessions along with their AI connections.
+
+Access remembers a sign-in for 24 hours. So **Sign out** also ends the Access session: after revoking our grant, it sends the browser to the Access logout address, which comes back to `/signed-out`. **Sign in with another email** does the same, then starts a new sign-in. The next sign-in asks for an email and code again (D44).
+
 ## Who is a member
 The member registry is the only source. The `INSTALL_ADMINS` secret seeds it once, as install admins, on an install that has never been seeded, when someone it lists first signs in. (Not on any sign-in attempt, so a typo in `INSTALL_ADMINS` can be corrected without locking in the wrong email.) After that `INSTALL_ADMINS` is ignored: changing it adds nobody, and someone removed from the registry cannot get back in through it, even if every member has been removed. While `INSTALL_ADMINS` is empty, nobody gets in and the install stays unseeded. Adding and removing members comes with the web app (S6).
 

@@ -187,10 +187,27 @@ export function registryPermissions(namespace: DurableObjectNamespace<MemberRegi
     roleFor: async (ctx: CallContext, scope: Scope) => (await registry().roleFor(ctx.principal.email, scope)) as Role | null,
     setRole: async (ctx: CallContext, scope: Scope, email: string, role: Role) => {
       const result = (await registry().setRole(ctx.principal.id, scope, email, role)) as Result<Member>;
-      if (!result.ok) throw new AdapterError(result.code, result.message);
-      return result.value;
+      try {
+        if (!result.ok) throw new AdapterError(result.code, result.message);
+        return { ...result.value };
+      } finally {
+        release(result);
+      }
     },
     removeMember: async (_ctx: CallContext, scope: Scope, id: string) => registry().removeMember(scope, id),
-    listMembers: async (_ctx: CallContext, scope: Scope) => (await registry().listMembers(scope)) as Member[],
+    listMembers: async (_ctx: CallContext, scope: Scope) => {
+      const members = (await registry().listMembers(scope)) as Member[];
+      try {
+        return members.map((m) => ({ ...m }));
+      } finally {
+        release(members);
+      }
+    },
   };
+}
+
+/** A Durable Object's RPC result holds resources until disposed; plain copies are kept instead. */
+function release(value: unknown): void {
+  const dispose = (Symbol as unknown as { dispose?: symbol }).dispose;
+  if (dispose && value && typeof value === "object") (value as Record<symbol, (() => void) | undefined>)[dispose]?.();
 }

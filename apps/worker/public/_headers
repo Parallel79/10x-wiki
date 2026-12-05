@@ -1,0 +1,8 @@
+# Static assets only (Workers static assets apply _headers to assets, not to
+# Worker responses). Stylesheet, fonts and icons: no page content, so they
+# may be cached. The stylesheet URL carries the version (?v=), so a deploy
+# is picked up at once.
+/assets/*
+  X-Content-Type-Options: nosniff
+  Cache-Control: public, max-age=86400
+  Cross-Origin-Resource-Policy: same-origin

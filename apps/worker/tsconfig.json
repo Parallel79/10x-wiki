@@ -28,6 +28,9 @@
       "path": "../../packages/surfaces/mcp"
     },
     {
+      "path": "../../packages/surfaces/web"
+    },
+    {
       "path": "../../packages/adapters/cloudflare-access"
     },
     {

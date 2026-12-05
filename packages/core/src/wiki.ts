@@ -22,7 +22,7 @@ import type {
 import { authorise, bundleRole } from "./authorise";
 import { Refused, refusalFrom } from "./errors";
 import { appendLog, parseIndex, renderIndex, type IndexEntry, type LogKind } from "./generated";
-import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, pageProblems, pathProblem, titleOf, utf8Length } from "./pages";
+import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, pageProblems, pathProblem, SEARCH_FORMAT, searchText, titleOf, utf8Length } from "./pages";
 import { callContext, type SessionDeps } from "./session";
 
 export interface WikiDeps extends SessionDeps {
@@ -106,6 +106,7 @@ export async function read(deps: WikiDeps, principal: Principal, bundle: BundleI
 export async function search(deps: WikiDeps, principal: Principal, text: string, bundles?: readonly BundleId[], limit = 20): Promise<SearchHit[]> {
   const ctx = await callContext(deps, principal);
   const ids = bundles?.length ? await allReadable(deps, principal, bundles) : (await listBundles(deps, principal)).map((b) => b.id);
+  await upgradeSearch(deps, ctx, ids);
   return deps.search.query(ctx, text, ids, Math.min(Math.max(limit, 1), 50)).catch(refusalFrom);
 }
 
@@ -478,7 +479,7 @@ async function updateSearch(deps: WikiDeps, ctx: CallContext, bundle: BundleId, 
     await deps.search.index({
       bundle,
       changeId,
-      upserts: pages.filter((p) => p.content !== null).map((p) => ({ path: p.path, title: titleOf(p.path, p.content!).title, content: p.content! })),
+      upserts: pages.filter((p) => p.content !== null).map((p) => ({ path: p.path, title: titleOf(p.path, p.content!).title, content: searchText(p.content!) })),
       deletes: pages.filter((p) => p.content === null).map((p) => p.path),
     });
     return true;
@@ -497,8 +498,33 @@ async function rebuildSearchIndex(deps: WikiDeps, ctx: CallContext, bundle: Bund
   for (const ref of await deps.storage.list(ctx, bundle, "memory/")) {
     if (!isPage(ref.path)) continue;
     const page = await deps.storage.read(ctx, bundle, ref.path);
-    if (page) upserts.push({ path: page.path, title: titleOf(page.path, page.content).title, content: page.content });
+    if (page) upserts.push({ path: page.path, title: titleOf(page.path, page.content).title, content: searchText(page.content) });
   }
-  await deps.search.index({ bundle, changeId: null, upserts, deletes: [], replace: true });
+  await deps.search.index({ bundle, changeId: null, upserts, deletes: [], replace: true, format: SEARCH_FORMAT });
   return upserts.length;
+}
+
+/**
+ * D43: an index built by another version of searchText (or never rebuilt) is
+ * rebuilt from storage before it is searched, so nobody has to remember a
+ * deploy step. Only bundles the person may read get here, and the rebuild
+ * reads with their context. It holds the bundle lock, so a save can't land
+ * between reading storage and replacing the index. If it fails or the lock
+ * is busy, the search uses the index as it is and the next search tries again.
+ */
+async function upgradeSearch(deps: WikiDeps, ctx: CallContext, bundles: readonly BundleId[]): Promise<void> {
+  if (deps.search.capabilities.native) return;
+  const current = async (bundle: BundleId) => (await deps.search.format(bundle)) === SEARCH_FORMAT;
+  await Promise.all(
+    [...new Set(bundles)].map(async (bundle) => {
+      try {
+        if (await current(bundle)) return;
+        await deps.coordination.withBundleLock(bundle, async () => {
+          if (!(await current(bundle))) await rebuildSearchIndex(deps, ctx, bundle);
+        });
+      } catch {
+        // Search what is there; this is retried at the next search.
+      }
+    }),
+  );
 }

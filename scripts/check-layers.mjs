@@ -6,7 +6,8 @@
 // test files, the test runner. Anything else fails, including `cloudflare:*`,
 // `node:*`, vendor SDKs, other workspace packages and relative paths that
 // escape the package. Packages marked allowVendor may also import any package
-// that is not one of ours. The same rules apply to package.json dependencies.
+// that is not one of ours. A layer's packageAllow adds libraries for one named
+// package only (D38). The same rules apply to package.json dependencies.
 //
 // Allow-listing (not deny-listing) means a new vendor SDK cannot slip in
 // under a name nobody thought to block.
@@ -31,10 +32,11 @@ export function checkLayers(root) {
       seen.add(pkgDir);
       const pkg = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
       const where = relative(root, pkgDir);
+      const extra = rule.packageAllow?.[where.split(sep).join("/")] ?? [];
 
       for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
         for (const dep of Object.keys(pkg[field] ?? {})) {
-          if (!allowed(dep, rule, false, config))
+          if (!allowed(dep, rule, false, config, extra))
             violations.push(`${where}/package.json: ${layer} may not depend on "${dep}" (${field})`);
         }
       }
@@ -49,7 +51,7 @@ export function checkLayers(root) {
             const target = resolve(dirname(file), spec);
             if (target !== pkgDir && !target.startsWith(pkgDir + sep))
               violations.push(`${rel}:${line}: relative import "${spec}" leaves the package`);
-          } else if (!allowed(spec, rule, isTest, config)) {
+          } else if (!allowed(spec, rule, isTest, config, extra)) {
             violations.push(`${rel}:${line}: ${layer} may not import "${spec}"`);
           }
         }
@@ -66,9 +68,10 @@ export function checkLayers(root) {
   return violations;
 }
 
-function allowed(spec, rule, isTest, config) {
+function allowed(spec, rule, isTest, config, extra = []) {
   const name = packageName(spec);
   if (rule.allow.includes(name)) return true;
+  if (extra.includes(name)) return true; // packageAllow: this one package only
   if (isTest && config.testOnlyImports.includes(name)) return true;
   if (rule.allowVendor && !name.startsWith(OURS)) return true;
   return false;

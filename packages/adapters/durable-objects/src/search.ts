@@ -3,6 +3,9 @@
  * full-text search (FTS5). Core rebuilds it from the repo with `replace`, so
  * losing it loses nothing.
  *
+ * Each index also keeps the format core built its text with (D43), so core
+ * can rebuild an index made by an older version.
+ *
  * A query names its bundles; each is asked separately, so a bundle the
  * caller may not read is never even opened. Words match whole words or word
  * starts ("price" finds "pricing"), case and accents ignored.
@@ -26,14 +29,21 @@ export class SearchIndex extends DurableObject<unknown> {
     `);
   }
 
-  update(update: { changeId: string | null; upserts: { path: string; title: string; content: string }[]; deletes: string[]; replace: boolean }): void {
+  update(update: { changeId: string | null; upserts: { path: string; title: string; content: string }[]; deletes: string[]; replace: boolean; format: number | null }): void {
     const sql = this.ctx.storage.sql;
     this.ctx.storage.transactionSync(() => {
       if (update.replace) sql.exec("DELETE FROM pages");
       for (const path of [...update.deletes, ...update.upserts.map((u) => u.path)]) sql.exec("DELETE FROM pages WHERE path = ?", path);
       for (const u of update.upserts) sql.exec("INSERT INTO pages (path, title, content) VALUES (?, ?, ?)", u.path, u.title, u.content);
       sql.exec("INSERT INTO state (k, v) VALUES ('change', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", update.changeId);
+      if (update.replace) sql.exec("INSERT INTO state (k, v) VALUES ('format', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", update.format === null ? null : String(update.format));
     });
+  }
+
+  /** The format of the last rebuild (D43), or null. */
+  format(): number | null {
+    const row = this.ctx.storage.sql.exec<{ v: string | null }>("SELECT v FROM state WHERE k = 'format'").toArray()[0];
+    return row?.v == null ? null : Number(row.v);
   }
 
   query(words: string[], limit: number): Hit[] {
@@ -62,14 +72,25 @@ export function durableSearch(namespace: DurableObjectNamespace<SearchIndex>): S
         upserts: update.upserts.map((u) => ({ ...u })),
         deletes: [...update.deletes],
         replace: update.replace ?? false,
+        format: update.replace ? (update.format ?? null) : null,
       });
+    },
+    async format(bundle: BundleId): Promise<number | null> {
+      return (await stub(bundle).format()) as number | null;
     },
     async query(_ctx: StorageContext, text: string, bundles: readonly BundleId[], limit = 20): Promise<SearchHit[]> {
       // Words with no letter or digit have nothing to match (and would be an empty FTS phrase).
       const words = text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 20);
       if (words.length === 0) return [];
       const perBundle = await Promise.all(
-        [...new Set(bundles)].map(async (bundle) => ((await stub(bundle).query(words, limit)) as Hit[]).map((h) => ({ ...h, bundle }))),
+        [...new Set(bundles)].map(async (bundle) => {
+          const hits = (await stub(bundle).query(words, limit)) as Hit[];
+          try {
+            return hits.map((h) => ({ path: h.path, title: h.title, snippet: h.snippet, score: h.score, bundle }));
+          } finally {
+            release(hits);
+          }
+        }),
       );
       return perBundle
         .flat()
@@ -78,4 +99,10 @@ export function durableSearch(namespace: DurableObjectNamespace<SearchIndex>): S
         .map(({ bundle, path, title, snippet }) => ({ bundle, path, title, snippet }));
     },
   };
+}
+
+/** A Durable Object's RPC result holds resources until disposed; plain copies are kept instead. */
+function release(value: unknown): void {
+  const dispose = (Symbol as unknown as { dispose?: symbol }).dispose;
+  if (dispose && value && typeof value === "object") (value as Record<symbol, (() => void) | undefined>)[dispose]?.();
 }

@@ -68,6 +68,16 @@ export function createAccessIdentity(config: AccessIdentityConfig): Identity {
       return url.toString();
     },
 
+    // D44: Access remembers a sign-in (24 hours by default). Its logout
+    // address ends that session for every Access application on the team,
+    // then returns to returnTo, which Access accepts only on the team domain
+    // or a domain of an application in the same account.
+    signOutUrl(returnTo: string): string {
+      const url = new URL("/cdn-cgi/access/logout", new URL(issuer).origin);
+      url.searchParams.set("returnTo", returnTo);
+      return url.toString();
+    },
+
     async completeSignIn({ code, codeVerifier, redirectUri }: SignInCallback): Promise<Principal> {
       let response: Response;
       try {

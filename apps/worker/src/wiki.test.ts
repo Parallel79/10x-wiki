@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import { MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
-import { createCore, PERSONAL, type Core, type Principal } from "@10x-wiki/core";
-import type { Identity, Storage } from "@10x-wiki/interfaces";
+import { createCore, PERSONAL, SEARCH_FORMAT, type Core, type Principal } from "@10x-wiki/core";
+import type { Identity, Search, Storage } from "@10x-wiki/interfaces";
 import type { Env } from "./env";
 
 const e = env as Env;
@@ -32,6 +32,7 @@ const identity: Identity = {
 interface Setup {
   core: Core;
   storage: Storage;
+  search: Search;
   bundle: string;
   other: string;
   /** The next storage write dies part-way (a killed push on Artifacts). */
@@ -59,7 +60,7 @@ async function setup(make: Adapters): Promise<Setup> {
   await permissions.setRole(ctx, bundle, bo.email, "viewer");
   await permissions.setRole(ctx, other, ana.email, "admin");
   await permissions.setRole(ctx, "install", cy.email, "member");
-  return { core, storage, bundle, other, killNextWrite: () => storage.failNextWriteAfter(1) };
+  return { core, storage, search, bundle, other, killNextWrite: () => storage.failNextWriteAfter(1) };
 }
 
 const page = (title: string, body: string, sources = ["session:2026-12-04"]) =>
@@ -113,6 +114,60 @@ for (const [name, make] of adapters) {
       expect(changes).toHaveLength(1);
       expect(changes[0]).toMatchObject({ id: saved.changeId, meta: { actor: ana.id, onBehalfOf: null, trigger: "ai", sourceId: null, summary: "save: Prices and travel" } });
       expect([...changes[0]!.paths].sort()).toEqual(Object.keys(saved.revisions).sort());
+    });
+
+    it("quotes snippets from the page text, never the frontmatter", async () => {
+      const s = await setup(make);
+      const content = page("Seat prices", "## How we charge\n\nWe charge **per seat**, and [the annual plan](other.md) has a discount.").replace("origin: save", "aliases: [Rates]\norigin: save");
+      await s.core.save(ana, { bundle: s.bundle, summary: "save: prices", changes: [create("memory/seats.md", content)] }, ai);
+      for (const q of ["seat", "charge", "rates", "prices"]) {
+        const [hit] = await s.core.search(ana, q);
+        expect(hit, q).toBeDefined();
+        expect(hit!.snippet, q).not.toMatch(/---|type:|origin:|generated:|sources:|session:|\*\*|\]\(/);
+      }
+      expect((await s.core.search(ana, "charge"))[0]!.snippet).toContain("We charge per seat, and the annual plan has a discount");
+      expect(await s.core.search(ana, "reference")).toEqual([]); // the type field is not page text
+      expect(await s.core.search(ana, "origin")).toEqual([]);
+    });
+
+    it("rebuilds an index left by an older version at its next search (D43)", async () => {
+      const s = await setup(make);
+      const content = page("Seat prices", "We charge per seat.");
+      await s.core.save(ana, { bundle: s.bundle, summary: "save: prices", changes: [create("memory/seats.md", content)] }, ai);
+      // What an index built before D41 holds: the whole file, frontmatter and all.
+      const old = { bundle: s.bundle, changeId: null, upserts: [{ path: "memory/seats.md", title: "Seat prices", content }], deletes: [], replace: true, format: 1 };
+      await s.search.index(old);
+      expect(await s.search.format(s.bundle)).toBe(1);
+      expect(await s.core.search(ana, "origin")).toEqual([]);
+      expect(await s.search.format(s.bundle)).toBe(SEARCH_FORMAT);
+      const [hit] = await s.core.search(ana, "charge");
+      expect(hit!.snippet).toContain("We charge per seat.");
+      expect(hit!.snippet).not.toMatch(/---|origin:/);
+    });
+
+    it("leaves an index built by this version alone", async () => {
+      const s = await setup(make);
+      await s.core.save(ana, { bundle: s.bundle, summary: "save: prices", changes: [create("memory/seats.md", page("Seat prices", "We charge per seat."))] }, ai);
+      await s.core.search(ana, "seat"); // first search: brings the new bundle's index to this version
+      // An entry only the index has: a rebuild from storage would drop it.
+      await s.search.index({ bundle: s.bundle, changeId: null, upserts: [{ path: "memory/marker.md", title: "Marker", content: "zebra" }], deletes: [], replace: true, format: SEARCH_FORMAT });
+      expect((await s.core.search(ana, "zebra")).map((h) => h.path)).toEqual(["memory/marker.md"]);
+    });
+
+    it("searches the old index when a rebuild fails, and tries again next time", async () => {
+      const s = await setup(make);
+      const content = page("Seat prices", "We charge per seat.");
+      await s.core.save(ana, { bundle: s.bundle, summary: "save: prices", changes: [create("memory/seats.md", content)] }, ai);
+      await s.search.index({ bundle: s.bundle, changeId: null, upserts: [{ path: "memory/seats.md", title: "Seat prices", content }], deletes: [], replace: true, format: 1 });
+      const list = s.storage.list.bind(s.storage);
+      s.storage.list = async () => {
+        throw new Error("storage is down");
+      };
+      expect((await s.core.search(ana, "origin")).map((h) => h.path)).toEqual(["memory/seats.md"]); // the old index, still searchable
+      expect(await s.search.format(s.bundle)).toBe(1);
+      s.storage.list = list;
+      expect(await s.core.search(ana, "origin")).toEqual([]);
+      expect(await s.search.format(s.bundle)).toBe(SEARCH_FORMAT);
     });
 
     it("patches the index on later changes: updates titles, drops deleted pages", async () => {

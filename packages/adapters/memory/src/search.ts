@@ -9,12 +9,18 @@ interface Doc {
 export class MemorySearch implements Search {
   readonly capabilities = { native: false };
   private docs = new Map<BundleId, Map<string, Doc>>();
+  private formats = new Map<BundleId, number | null>();
 
   async index(update: IndexUpdate): Promise<void> {
     const docs = update.replace ? new Map<string, Doc>() : new Map(this.docs.get(update.bundle) ?? []);
     for (const path of update.deletes) docs.delete(path);
     for (const u of update.upserts) docs.set(u.path, { title: u.title, content: u.content });
     this.docs.set(update.bundle, docs);
+    if (update.replace) this.formats.set(update.bundle, update.format ?? null);
+  }
+
+  async format(bundle: BundleId): Promise<number | null> {
+    return this.formats.get(bundle) ?? null;
   }
 
   async query(_ctx: StorageContext, text: string, bundles: readonly BundleId[], limit = 20): Promise<SearchHit[]> {

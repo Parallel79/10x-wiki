@@ -27,6 +27,7 @@ searchConformance("durable object (SQLite FTS5)", async () => {
     search: {
       capabilities: search.capabilities,
       index: (u) => search.index({ ...u, bundle: rename(u.bundle) }),
+      format: (bundle) => search.format(rename(bundle)),
       query: async (ctx, text, bundles, limit) =>
         (await search.query(ctx, text, bundles.map(rename), limit)).map((h) => ({ ...h, bundle: h.bundle.slice(0, -prefix.length - 1) })),
     },

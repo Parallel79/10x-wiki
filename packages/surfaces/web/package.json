@@ -1,0 +1,13 @@
+{
+  "name": "@10x-wiki/surface-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@10x-wiki/core": "0.0.0",
+    "markdown-it": "15.0.3"
+  }
+}

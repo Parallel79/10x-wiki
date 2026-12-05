@@ -145,6 +145,19 @@ describe("check-layers: other layers (spec 2.1)", () => {
     expect(checkLayers(root)).toEqual([expect.stringContaining('surfaces may not depend on "agents"')]);
   });
 
+  it("lets only the web surface import markdown-it (D38)", () => {
+    const config = JSON.parse(readFileSync(join(repoRoot, "layers.json"), "utf8"));
+    expect(config.layers.surfaces.packageAllow).toEqual({ "packages/surfaces/web": ["markdown-it"] });
+    for (const [name, rule] of Object.entries(config.layers) as [string, { packageAllow?: object }][]) {
+      if (name !== "surfaces") expect(rule.packageAllow, `${name} has no package allowances`).toBeUndefined();
+    }
+    const web = fixture({ "packages/surfaces/web/package.json": JSON.stringify({ dependencies: { "markdown-it": "15.0.3" } }), "packages/surfaces/web/src/index.ts": 'import MarkdownIt from "markdown-it";\nimport { ping } from "@10x-wiki/core";' });
+    expect(checkLayers(web)).toEqual([]);
+    expect(checkLayers(fixture({ "packages/surfaces/mcp/src/index.ts": 'import MarkdownIt from "markdown-it";' }))).toEqual([expect.stringContaining('surfaces may not import "markdown-it"')]);
+    expect(checkLayers(core('import MarkdownIt from "markdown-it";'))).toEqual([expect.stringContaining('core may not import "markdown-it"')]);
+    expect(checkLayers(fixture({ "packages/surfaces/web/package.json": "{}", "packages/surfaces/web/src/index.ts": 'import sanitize from "sanitize-html";' }))).toEqual([expect.stringContaining('surfaces may not import "sanitize-html"')]);
+  });
+
   it.each(["@modelcontextprotocol/server", "zod"])("still rejects %s in core", (spec) => {
     expect(checkLayers(core(`import x from "${spec}";`))).toEqual([expect.stringContaining(`core may not import "${spec}"`)]);
   });

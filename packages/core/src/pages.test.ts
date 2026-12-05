@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFrontmatter } from "./frontmatter";
 import { appendLog, NOTE, parseIndex, renderIndex } from "./generated";
-import { pageProblems, pathProblem, titleOf, utf8Length } from "./pages";
+import { pageProblems, pathProblem, plainText, searchText, titleOf, utf8Length } from "./pages";
 
 const good = `---
 type: reference
@@ -147,5 +147,21 @@ describe("generated log", () => {
         "",
       ].join("\n"),
     );
+  });
+});
+
+describe("searchText", () => {
+  it("is the description, the page text without markdown marks, then the aliases; no frontmatter", () => {
+    const text = searchText(`${good}\nWe charge **per seat** since [June](other.md).\n\n- one\n- two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n<!-- note -->\n`);
+    expect(text).toBe("What each class costs, and since when.\n\nClass prices\n\nWe charge per seat since June.\n\none\ntwo\n\na b\n1 2\n\nRates, Fees");
+    expect(text).not.toMatch(/type:|origin|generated|raw\/|session:/);
+  });
+
+  it("uses the text as it is when there is no frontmatter (the generated index and log)", () => {
+    expect(searchText("# Index\n\n- [A](a.md): about a")).toBe("Index\n\nA: about a");
+  });
+
+  it("keeps words with underscores and code", () => {
+    expect(plainText("Use `snake_case` and my_var, *em* and _em_.")).toBe("Use snake_case and my_var, em and em.");
   });
 });

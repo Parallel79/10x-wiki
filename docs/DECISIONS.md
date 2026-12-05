@@ -347,3 +347,93 @@ Until then neither action exists, so nothing goes unrecorded. Spec 3, 5, 7, 9 an
 User-guide text: `docs/user-guide/personal-bundles-and-privacy.md`.
 
 Sources: [Audit log activities](https://learn.microsoft.com/en-us/purview/audit-log-activities); [Manage mailbox auditing](https://learn.microsoft.com/en-us/purview/audit-mailboxes); [Permissions in Exchange Online](https://learn.microsoft.com/en-us/exchange/permissions-exo/permissions-exo); [Export search results in eDiscovery](https://learn.microsoft.com/en-us/purview/edisc-search-export).
+
+### D38. markdown-it for the web surface only (S5, approved 2026-12-04)
+Shahed chose decision 3 of the S5 mocks: "add the library and create a good user experience."
+- `markdown-it` 15.0.3, pinned exactly, is allowed in `packages/surfaces/web` only. `layers.json` gained `packageAllow` for that one package. Every other surface still gets exactly core plus the two D4 protocol libraries. A test checks that the MCP surface, core and adapters can't import it and that the web package can't import anything else (`scripts/test/check-layers.test.ts`).
+- It runs with raw HTML off. Its output then goes through our own allow-list sanitiser (`packages/surfaces/web/src/markdown.ts`), which keeps only the tags and attributes our renderer writes, in balanced pairs. So a renderer bug can't let markup through.
+- Links are rewritten as they render:
+  - A relative link to a page or source opens it in the app.
+  - http(s), mailto and protocol-relative links go through the leaving step.
+  - Anything else (javascript:, data:, a link that climbs out of memory/ and raw/) becomes plain text.
+- Images never load. A placeholder names the image, and for remote ones says why it is blocked.
+- Fuzzy linking (`www.example.com` without a scheme) is off in this version. Only full URLs are linked.
+- The web package's tsconfig adds the `dom` lib for the web-standard Request, Response and URL. No browser code ships.
+
+### D39. Signing a person into the web app (S5, approved 2026-12-04)
+Decision 1 of the S5 mocks. The web app is a first-party public client of our own OAuth server (`apps/worker/src/web.ts`).
+- **Flow:**
+  1. `/sign-in` shows "Continue with email".
+  2. `/sign-in/start` builds an authorization request from the web client to our own server (PKCE). It approves it on the spot, with no consent page because it is our own app, and goes to Access through the existing `/callback`.
+  3. The callback admits members only, as for AI apps.
+  4. `/sign-in/done` checks the code against a 10-minute `__Host-wiki-signin` cookie (same browser, same attempt) and exchanges it on the server.
+- **Session:** the access and refresh tokens are in one cookie, `__Host-wiki` (HttpOnly, Secure, SameSite=Lax, Path=/, 30 days). No token ever appears in a URL. KV holds them hashed, as for AI apps.
+- **Every request:**
+  1. The access token is unwrapped. After an hour it is refreshed, and the refresh re-checks membership through core.
+  2. `core.authenticate` checks the member registry.
+  3. A removed member's next request revokes every grant they hold, and they see "isn't a member".
+  4. A grant still ends 30 days after sign-in.
+- **Web and MCP don't mix:** a web grant's props carry `via: "web"`. `/mcp` refuses such a token, and the web app refuses any token without it. Tested both ways.
+- **Sign out:** `POST /sign-out`. A different Origin header, or none, is refused. It revokes the grant and clears the cookie.
+- **The web client** is created on first use and its id is kept in OAUTH_KV under `web-client:<origin>`. One client per hostname, so a session on one hostname never works on another.
+- **After sign-in:** `next` is accepted only as a path on this site. `//host`, `/\host` and full URLs go to `/`.
+- **Access remembers a sign-in for 24 hours**, so sign-out alone could leave the next person on a shared computer signed straight back in. Closed by D44.
+
+### D40. The web app's read side (S5)
+Decisions 2 and 5 of the S5 mocks, as built.
+- **No JavaScript.** The server builds every page. Search, the account menu (`<details>`) and sign-out (a form) work without script.
+- **Headers on every web response, refusals and redirects included:**
+  - CSP: `default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
+  - `cache-control: no-store, private`, plus nosniff, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, COOP and CORP same-origin, a Permissions-Policy and HSTS.
+  - No inline style either: table alignment is a class.
+- **Static assets:** the stylesheet, fonts (DejaVu Serif and Inter, licences beside them) and icons are in `apps/worker/public` and served as Workers static assets, without running the Worker. `_headers` lets them be cached for a day. They hold no bundle content, and the stylesheet URL carries the version.
+- **Logs:** our console lines carry event codes only. Workers invocation logs are off (`observability.logs.invocation_logs: false`) because they record each request's URL, which holds search words and page paths. A test signs in, searches and opens pages, then checks that no log line holds a search word, path, email, cookie or token.
+- **Calls core only:** `listBundles`, `read`, `search` and `changes`. The surface decides nothing about access.
+  - The bundle view reads `memory/index.md` first, so core authorises the bundle before anything else is shown.
+  - A member with no role gets the same status and the same page for a bundle that exists and one that doesn't. That holds for the bundle, its pages and its sources, a missing page, and a search narrowed to it. Tested on the in-memory adapters and through the whole Worker on Artifacts.
+  - The leaving step names the page a link came from only after core lets the person read it.
+- **Addresses** copy the bundle layout: `/b/<bundle>/memory/…` and `/b/<bundle>/raw/…`, each part encoded. An encoded slash is not found. `memory/index.md` redirects to the bundle view.
+- **Page view:** frontmatter appears as details, never as YAML:
+  - Sources: raw/ links to the read-only source view; memory/ links to the page by title; session: reads "Conversation on <date>".
+  - Also called, Kind, Filed.
+  - A first heading that repeats the title is dropped, and the text's headings start at h2.
+- **Personal bundles (D37):** the owner sees the personal description. Anyone else given a role later sees "Personal notes of <owner>." rather than "Your own notes".
+- **Search:** up to 50 results, every word must match. Words that start with a searched word are marked, and the search words are escaped wherever they are shown.
+
+### D41. Search indexes page text, not frontmatter (S5)
+Decision 4 of the S5 mocks. Core now hands search `searchText(content)`: the description, then the page text with Markdown marks taken out, then the aliases. Never the frontmatter block (`packages/core/src/pages.ts`). The Search interface comment says so. Snippets are therefore always words a person or the AI wrote. Tested in core, and on both adapter sets in `apps/worker/src/wiki.test.ts`.
+- **Indexes built before this change** still hold frontmatter. They are rebuilt automatically at their next search (D43), so there is no deploy step.
+
+### D42. The last "RPC result was not disposed" warning (S5 cleanup)
+- **Fixed in our code:** results we received and never released.
+  - Artifacts adapter: change index list/get/touchedAfter results, every page of the sync log loop (an early `break` used to skip the release), and `info()` around `createToken`.
+  - `durableSearch.query` and the member registry's `setRole` and `listMembers`. Each now copies what it needs and releases the result.
+- **Why one warning can't be fixed here:** it still prints once in `adapters.test.ts` and once in `wiki.test.ts`.
+  - A probe that wrapped every binding and stub showed every object result we receive disposed.
+  - Isolated, the warning comes from `repo.log()` on the Artifacts binding (local simulator): 600 `log()` calls warn even when the code disposes everything it can. 600 `get()`, `info()`, `list()` or `create()` calls don't.
+  - `log()` returns a plain array that has no `Symbol.dispose`, so the caller has nothing to call.
+  - We could only avoid it by not calling `log()`, which the adapter needs for the branch head. Worth reporting to Cloudflare with the reproduction.
+
+### D43. Old search indexes rebuild themselves (approved 2026-12-04)
+Follows D41. No deploy step to remember, on any install.
+- **Core:** `SEARCH_FORMAT` (now 2) versions what `searchText` and `titleOf` put in the index. Change it whenever they change.
+- **Search interface:** a rebuild (`replace`) carries `format`, and `format(bundle)` returns the last one, or null. An update without `replace` leaves it alone. Both adapters store it (the Durable Object in its `state` table). Conformance tests cover it.
+- **When:** `core.search` checks each bundle it is about to search. An index with another format, or one never rebuilt, is rebuilt from storage first. So the first search after a deploy that changes the format is slower for each bundle once. A new bundle's index is rebuilt at its first search.
+- **Safety:**
+  - Only bundles the person may read get here, and the rebuild reads with their context. It changes the index, never the content, so it is not an access decision. The admin-only `core.rebuildSearch` stays as it was.
+  - It holds the bundle lock and checks the format again inside it, so a save can't land between reading storage and replacing the index, and two searches don't both rebuild.
+  - If the rebuild fails or the lock is busy, the search uses the index as it is and the next search tries again. Tested on both adapter sets.
+- **Native search** (Drive, later) is never rebuilt.
+- **Cost:** one extra call per bundle per search, to read the format. Fine for the pilot. If it shows up later, core can remember current bundles for the life of the Worker.
+- **Spec 2.2's interface table** lists Search as `index(change), query(ctx, text, bundles)`. It now also has `format(bundle)`.
+
+### D44. Signing out of Access too (approved 2026-12-04)
+Closes the gap in D39. Checked against Cloudflare's session management docs on 2026-12-04.
+- **Identity interface:** optional `signOutUrl(returnTo)`: where to end the person's session with the provider itself. A provider with no session of its own leaves it out, and nothing changes. Spec 2.2's table lists Identity as `signIn, principal, revoke, storageCredential(principal)`; this is one more, optional.
+- **Access adapter:** `https://<team>.cloudflareaccess.com/cdn-cgi/access/logout?returnTo=<our page>`. The team domain comes from `ACCESS_ISSUER`. Per the docs, it ends the session "across all applications" and then goes to `returnTo`.
+- **Web app:**
+  - **Sign out:** revokes our grant and clears the cookie as before, then sends the browser to the Access logout, which comes back to `/signed-out`.
+  - **Sign in with another email** (the not-a-member page): goes to the Access logout first, which comes back to `/sign-in/start`, so Access asks for an email and code again.
+  - **CSP:** browsers apply `form-action` to the redirects that follow a form, so pages add the Access origin to `form-action`, and only that. `csp()` accepts a plain https origin only.
+- **Needs one live check:** the docs say Access accepts `returnTo` only on the team domain or on "an application domain in the same Access account", and refuses others with a 400. They don't say whether a SaaS application's redirect domain (our workers.dev address) counts. If Access refuses it, the person sees a Cloudflare error page after signing out. Our session has ended by then either way; whether the Access session ends too isn't documented. The fix would be to drop `returnTo`, or to add our domain to the Access account as a self-hosted application. Check before the pilot.
+- **Tests:** the adapter's address, sign-out and "another email" through the whole Worker with a provider that has a sign-out, the CSP, and the same flows without one.

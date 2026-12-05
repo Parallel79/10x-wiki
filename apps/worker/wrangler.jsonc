@@ -33,5 +33,13 @@
   },
   // One repo per bundle. Writes are git pushes from the Worker (D29).
   "artifacts": [{ "binding": "ARTIFACTS", "namespace": "10x-wiki" }],
-  "observability": { "enabled": true }
+  // The web app's stylesheet, fonts and icons (S5). A request that matches a
+  // file is served without running the Worker; everything else runs it.
+  // public/_headers sets these files' headers; pages get theirs from the
+  // web surface.
+  "assets": { "directory": "./public" },
+  // Our own console lines carry event codes only. Invocation logs are off:
+  // they record each request's URL, which holds search words and page paths
+  // (spec 7.1: no content in logs).
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
 }

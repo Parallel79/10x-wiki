@@ -14,6 +14,10 @@ export { ping, type PingResult } from "./ping";
 export { Refused, type RefusalCode } from "./errors";
 export type { WhoAmI } from "./session";
 export { TOPICS, type Topic } from "./guides";
+/** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
+export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
+export { INDEX, LOG, isPage, isRaw, titleOf, plainText, SEARCH_FORMAT } from "./pages";
+export { parseIndex, NOTE as GENERATED_NOTE, type IndexEntry } from "./generated";
 export { PERSONAL, SOURCE_ID, type SourceRemoved, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved } from "./wiki";
 export type { BundleId, ChangeId, ChangeRecord, Principal, Revision, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
