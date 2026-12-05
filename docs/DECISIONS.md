@@ -377,7 +377,7 @@ Decision 1 of the S5 mocks. The web app is a first-party public client of our ow
 - **Sign out:** `POST /sign-out`. A different Origin header, or none, is refused. It revokes the grant and clears the cookie.
 - **The web client** is created on first use and its id is kept in OAUTH_KV under `web-client:<origin>`. One client per hostname, so a session on one hostname never works on another.
 - **After sign-in:** `next` is accepted only as a path on this site. `//host`, `/\host` and full URLs go to `/`.
-- **Access remembers a sign-in for 24 hours**, so sign-out alone could leave the next person on a shared computer signed straight back in. Closed by D44.
+- **Access remembers a sign-in for 24 hours**, so sign-out alone could leave the next person on a shared computer signed straight back in. Still open: D44 tried to close it, and D45 explains why it isn't closed yet.
 
 ### D40. The web app's read side (S5)
 Decisions 2 and 5 of the S5 mocks, as built.
@@ -435,5 +435,16 @@ Closes the gap in D39. Checked against Cloudflare's session management docs on 2
   - **Sign out:** revokes our grant and clears the cookie as before, then sends the browser to the Access logout, which comes back to `/signed-out`.
   - **Sign in with another email** (the not-a-member page): goes to the Access logout first, which comes back to `/sign-in/start`, so Access asks for an email and code again.
   - **CSP:** browsers apply `form-action` to the redirects that follow a form, so pages add the Access origin to `form-action`, and only that. `csp()` accepts a plain https origin only.
-- **Needs one live check:** the docs say Access accepts `returnTo` only on the team domain or on "an application domain in the same Access account", and refuses others with a 400. They don't say whether a SaaS application's redirect domain (our workers.dev address) counts. If Access refuses it, the person sees a Cloudflare error page after signing out. Our session has ended by then either way; whether the Access session ends too isn't documented. The fix would be to drop `returnTo`, or to add our domain to the Access account as a self-hosted application. Check before the pilot.
+- **Live check failed (D45):** the docs say Access accepts `returnTo` only on the team domain or on "an application domain in the same Access account", and refuses others with a 400. They don't say whether a SaaS application's redirect domain (our workers.dev address) counts. If Access refuses it, the person sees a Cloudflare error page after signing out. Our session has ended by then either way; whether the Access session ends too isn't documented. The fix would be to drop `returnTo`, or to add our domain to the Access account as a self-hosted application. Check before the pilot.
 - **Tests:** the adapter's address, sign-out and "another email" through the whole Worker with a provider that has a sign-out, the CSP, and the same flows without one.
+
+### D45. The Access logout can't send people back to us; sign-out restored (2026-12-05)
+The live check D44 needed, done after deploying version `3f9c53e3` on 2026-12-05.
+- **What happened:** the team domain's `/cdn-cgi/access/logout?returnTo=…` answered **400 Invalid redirect URL** for our workers.dev address (`/signed-out` and `/sign-in/start`), and for `example.com`. A SaaS application's redirect domain doesn't count as an application domain. Without `returnTo`, Access shows its own page and leaves the person there.
+- **Effect while it was live:** Sign out revoked our grant and cleared the cookie, then ended on Cloudflare's error page. Nothing was exposed.
+- **Decision (approved 2026-12-05):** the Access adapter no longer implements `signOutUrl`. Sign-out ends at `/signed-out`, and "Sign in with another email" goes to `/sign-in/start`, as before D44.
+  - The optional `Identity.signOutUrl`, the Worker's use of it and the CSP's `form-action` handling stay, with their tests, for a provider that can send people back.
+- **Still open:** the 24-hour Access session in D39. On a shared computer, the next person can be signed straight back in. Ways to close it, each needing its own decision:
+  - A custom domain for the install, protected as a self-hosted Access application, so Access accepts the return address. It must not put Access in front of `/mcp`.
+  - A shorter Access session for the SaaS application. The docs don't say whether this makes Access ask for the code again, so it needs a test.
+  - A link on our signed-out page to Cloudflare's own logout, with no return.
