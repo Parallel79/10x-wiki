@@ -41,6 +41,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
 | Search | index(change), query(ctx, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
+| Audit | record(ctx, entry), list(ctx, query) | Our member registry (append-only, same Durable Object) | Same (D50) |
 
 `ctx` is the caller's context, `{ principal, credential }`. Every Storage, Search and Permissions call takes it (decision D26). A backend with no identity of its own (Drive) acts as the caller with the credential, so it enforces its own access rules as well; the Artifacts adapter and our member registry use the principal and ignore the credential (null). `scope` is a bundle id or the whole install.
 
@@ -116,10 +117,11 @@ Only core sets undo's options (paths to skip, edits to add in the same change); 
 - History and undo.
 - Remove a filed source from raw/ (bundle admins; logged, undoable, kept in history; D36).
 - The install's audit log (install admins).
-- Invite members (copy a link), set roles, remove, create bundle.
+- Invite members (copy a link; install admins only), set roles, remove, create bundle (install admins). Bundle admins give roles to existing install members on shared bundles; only install admins give roles on personal ones (D49).
 - Download everything.
 - Works at phone width. Parallel79 style.
 - Saves use section 6, including the stale-revision refusal, shown in plain words without losing the person's text.
+- Every form that changes something checks its origin and a per-session token (D52). Buttons come from core's role table, which core also checks (D51).
 - Page content is untrusted: sanitise rendered HTML.
 - Not in MVP: co-editing, comments, approvals, chat.
 

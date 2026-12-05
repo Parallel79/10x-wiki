@@ -8,7 +8,7 @@
  */
 import { env } from "cloudflare:test";
 import { afterAll, describe, expect, it } from "vitest";
-import { MemoryPermissions } from "@10x-wiki/adapter-memory";
+import { MemoryAudit, MemoryPermissions } from "@10x-wiki/adapter-memory";
 import { ArtifactsStorage, type ArtifactsUsage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
 import { createCore, type Principal } from "@10x-wiki/core";
@@ -68,7 +68,7 @@ describe("A2: save 5 pages to a bundle of realistic size", () => {
     it(size.name, async () => {
       const storage = new ArtifactsStorage({ artifacts: e.ARTIFACTS, changes: e.CHANGES });
       const permissions = new MemoryPermissions();
-      const core = createCore({ version: "a2", identity, permissions, storage, search: durableSearch(e.SEARCH), coordination: durableCoordination(e.LOCKS) });
+      const core = createCore({ version: "a2", identity, permissions, storage, search: durableSearch(e.SEARCH), coordination: durableCoordination(e.LOCKS), audit: new MemoryAudit() });
       const bundle = (await storage.createBundle(ctx, { name: "A2 bundle", description: "", audience: "" })).id;
       created.push(bundle);
       await permissions.setRole(ctx, bundle, ana.email, "contributor");

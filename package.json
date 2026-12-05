@@ -16,12 +16,14 @@
   "scripts": {
     "check:layers": "node scripts/check-layers.mjs",
     "typecheck": "tsc -b",
-    "build": "npm run check:layers && npm run typecheck",
-    "test": "vitest run",
+    "build": "npm run check:layers && npm run typecheck && npm run build:assets",
+    "test": "npm run build:assets && vitest run",
     "dev": "npm run dev -w @10x-wiki/worker",
-    "deploy": "npm run build && npm run deploy -w @10x-wiki/worker"
+    "deploy": "npm run build && npm run deploy -w @10x-wiki/worker",
+    "build:assets": "node scripts/build-assets.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "typescript": "7.0.2",
     "vitest": "4.1.12"
   }

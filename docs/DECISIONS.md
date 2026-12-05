@@ -448,3 +448,63 @@ The live check D44 needed, done after deploying version `3f9c53e3` on 2026-12-05
   - A custom domain for the install, protected as a self-hosted Access application, so Access accepts the return address. It must not put Access in front of `/mcp`.
   - A shorter Access session for the SaaS application. The docs don't say whether this makes Access ask for the code again, so it needs a test.
   - A link on our signed-out page to Cloudflare's own logout, with no return.
+
+### D46. The page editor: ProseMirror, and Markdown never shown (S6, 2026-12-05)
+Approved before S6 was built.
+- **Editor:** ProseMirror with prosemirror-markdown, and markdown-it 15.0.3 (the same parser the read side uses, D38). Versions are pinned exactly in `packages/surfaces/web-editor/package.json`. The package is a surface; `layers.json` allows the ProseMirror packages there and nowhere else, and the layer test checks it.
+- **Build:** esbuild bundles it to `/assets/editor.js` (and a small `/assets/copy.js` for copy buttons). `scripts/build-assets.mjs` runs before tests, in `npm run build`, and as Wrangler's `build.command`, so a deploy can't ship without it. The outputs are gitignored. A test builds them and checks they contain no `eval`, no `new Function`, no style injection and no source map, and that the licence notices are kept.
+- **JavaScript is required to edit.** There is no Markdown fallback: without the script, the Save button stays disabled and the page says the editor needs JavaScript. Reading works without it.
+- **Strict CSP kept (spec 7.1):** `script-src 'self'`, no inline script, no inline handlers. The page body travels as JSON in a `data-body` attribute, and comes back as JSON in a hidden `body_json` field.
+
+### D47. What the editor guarantees about a page's bytes (S6, 2026-12-05)
+- **Frontmatter never goes to the browser.** The browser gets the title, the description and the text below the frontmatter. Core (`core/edit.ts`) puts the page back together from the stored bytes: the frontmatter is kept byte for byte, except the value on the title or description line when the person changed it, written in the same quoting style. Line breaks of every kind (including U+2028) in a title or description become spaces.
+- **Untouched blocks keep their exact bytes.** The editor remembers each top-level block's source and the gaps between blocks. Saving with no change returns the original text exactly; editing one block changes only that block.
+- **Links keep their form:** inline, reference (full, collapsed, shortcut), autolink and bare. A collapsed or shortcut reference becomes a full one only if its text changes. Reference definitions are kept even when the block that used them is deleted.
+- **Locked blocks:** tables, raw HTML, and any block that wouldn't read back the same after a round trip through the editor are shown but can't be edited in place. They are saved unchanged.
+- **Tests:** a corpus of pages the AI wrote (`/sync`, `/save`), generated pages (index and log, made by core's own functions), hostile content, CRLF, no trailing newline and empty pages. Every one survives a no-op byte for byte, every block edit reads back, and hostile content renders the same after editing.
+- **Empty title or description refused** by core's `editPage`: "Nothing was saved. Give the page a title. Give the page a one-line description."
+
+### D48. Pages created on the web; a stale save (S6, 2026-12-05)
+- **New pages** get the same frontmatter as `/save`: `sources: [session:<today>]`, `origin: save`, `generated: { by: "/save", at: <today> }`. The file name follows the title, the same way core names `/save` pages.
+- **Stale save (gate A9):** core refuses it as it does for the AI (spec 6). The web app answers 409 in plain words, keeps the person's text in the editor, and shows the current version below. Saving again replaces the current version with theirs. A delete or undo that has gone stale is refused the same way. Tested on both adapter sets, with the AI saving the same page in between.
+
+### D49. Members, invites and personal bundles (S6, 2026-12-05)
+Approved before S6 was built (the user's answer of 2026-12-05).
+- **Only install admins invite new people.** An invite adds the email to the member registry and shows a link to copy: `/sign-in?next=/b/<bundle>`. No email is sent.
+- **Bundle admins**, on their bundle's Members tab, give a role to someone who is already an install member, change roles, and remove people from the bundle. Install admins can do the same on any bundle.
+- **Personal bundles (D37):** only install admins give roles on them; the owner can't share their own. A grant goes in the audit log only, not the bundle's history.
+- **Shared bundles:** every membership change is written to that bundle's history (a `members` log line, so its members see it) and to the audit log.
+- **Guards in core:** a bundle keeps at least one admin; the install keeps at least one install admin; nobody removes themselves from the install ("Ask another install admin").
+- **Removing someone from the install ends their sessions at once:** core calls `Identity.revoke` for them after the removal is recorded. Under Access the principal id is the email. If revoke fails, the removal still stands: every request checks membership anyway (section 11).
+- **Create bundle:** install admins only. Names are unique in the install. The first admin is the creator unless they name someone else.
+
+### D50. The audit log is a new interface (S6, 2026-12-05) — spec 2.2 change
+- **Interface:** `Audit` with `record(ctx, entry)` and `list(ctx, query)`, in `interfaces/audit.ts`. Actions: invited, install_role, removed_from_install, bundle_role, removed_from_bundle, bundle_created (S7 adds downloads).
+- **Stored** in the member registry Durable Object, in an append-only table, so it shares that object's strong consistency. The memory adapter keeps it in memory; the conformance suite runs on both.
+- **Written before the change**, so nothing goes unrecorded. If the change then fails, a second entry names the first: it did not happen.
+- **Read** by install admins only, newest first, 50 at a time with a "before" cursor, filterable by kind (the filter applies to the page shown).
+
+### D51. One role table; history and undo (S6, 2026-12-05)
+- **One table** (`core/actions.ts`): what each role may do. Core's checks use it, and the web app uses the same table (`bundleActions`) to decide which buttons to show. Showing a button is never the check. Each role's view and each refused action is tested, and a bundle that doesn't exist gets the same refusal as one you can't see (A4), for every action route, GET and POST.
+- **History:** the latest 100 changes, no paging (core's `ChangesQuery` has no cursor). No diff view in MVP.
+- **Undo** asks for confirmation, then goes through core's undo. A conflict is shown in plain words on the history page.
+- **Remove a filed source (D36):** the confirm page lists the pages that cite it, through a new `core.citedBy` (needs read access; raw/ paths only).
+
+### D52. Forms are protected against cross-site requests (S6, 2026-12-05)
+- **Two checks on every POST,** made by the host before the surface sees the form:
+  - The `Origin` header must be our own; if it's missing or `null`, `Sec-Fetch-Site` must be `same-origin`. Our pages send `Referrer-Policy: no-referrer` (S5), and under it browsers send `Origin: null` on a form post even to the same origin. The tests missed this; the screenshot run in a real browser found it. A browser without `Sec-Fetch-Site` (Safari before 16.4) can't send our forms.
+  - A per-session form token, made at sign-in and kept in the session's grant props (`csrf`), must match the form's hidden `csrf` field (constant-time compare).
+- **Also:** `application/x-www-form-urlencoded` only, at most 4 MB. Only the paths that change something take a POST; everything else answers 405.
+- **Old web sessions** (made before S6, with no token) are signed out and sent to sign in again.
+- **A refused form** gets a plain 403 ("This form can't be sent"), and the log records the code only: no token, cookie, email, bundle or path. Tested through the whole Worker: each POST route against nine attacks, with nothing changed.
+
+### D53. Smaller S6 choices (2026-12-05)
+- **Action routes** live under the bundle: `/b/<bundle>/edit/<path>`, `/new`, `/delete/<path>`, `/history`, `/undo/<change>`, `/remove/<path>`, `/members`. Bundle files sit under `memory/` and `raw/`, so these words can't clash with a file. Install admin pages are `/admin/people`, `/admin/bundles`, `/admin/bundles/new` and `/admin/audit`.
+- **After a form,** the app redirects (303) with a short code (`?done=saved`), never content in the address.
+- **Test runtime:** the Workers test pool doesn't serve static assets through `SELF`, so the asset headers (JavaScript type, `nosniff`) are checked by the build test and under `wrangler dev`.
+
+### D54. A local-only entry for screenshots (S6, 2026-12-05)
+- **What:** `apps/worker/src/dev-screens.ts` with `wrangler.screens.jsonc`, run with `npx wrangler dev -c wrangler.screens.jsonc`. It is the real Worker (OAuth server, session cookie, form checks, core, the local Artifacts simulator and Durable Objects) with a fake identity provider that lets you pick who to sign in as. `/__dev/seed` adds sample people, a bundle and pages; `/__dev/ai-save` saves a page as the AI, to show an A9 clash.
+- **Kept out of the deploy:** it answers on localhost only; its config has `workers_dev: false`, `preview_urls: false`, no routes and a different name; and `scripts/test/dev-screens.test.ts` checks that `wrangler.jsonc` and everything `src/index.ts` imports never reach it, and that no npm deploy script uses its config.
+- **Found with it, fixed in S6:** browsers send `Origin: null` on our form posts (D52); a text utility class turned every small primary button's label grey; the editor toolbar was squeezed at phone width (it now wraps); the copy button lost its icon after copying; the audit filter didn't sit on one row.
+- **Wrangler note:** with `build.watch_dir` set, `wrangler dev` reloads only on editor changes, so restart it after changing other Worker code.

@@ -1,0 +1,79 @@
+/**
+ * Audit interface (spec 5, D37; S6 decision 9): the install's audit log.
+ *
+ * Records who changed membership and roles, and which bundles were created
+ * (S7 adds downloads). Install admins read it. Like change history it is
+ * visibility, not tamper-proof (spec 6), and it is kept for the life of the
+ * install.
+ *
+ * Adapters store entries in order and hand them back newest first. They
+ * never decide what is recorded or who may read it: that is core's job.
+ */
+import type { Scope } from "./common";
+import type { CallContext } from "./identity";
+import type { Role } from "./permissions";
+
+/** Opaque. */
+export type AuditId = string;
+
+export type AuditAction =
+  /** Someone new added to the install. role: their install role. */
+  | "invited"
+  /** An install role changed (member or admin). */
+  | "install_role"
+  /** Removed from the install, and so from every bundle. */
+  | "removed_from_install"
+  /** A role given or changed on a bundle. */
+  | "bundle_role"
+  /** Removed from a bundle. */
+  | "removed_from_bundle"
+  /** A bundle was created. */
+  | "bundle_created";
+
+export interface NewAuditEntry {
+  readonly action: AuditAction;
+  /** ISO 8601, set by core. */
+  readonly time: string;
+  /** Email of the person it is about; null for bundle_created. */
+  readonly subject: string | null;
+  /** The install, or the bundle it is about. */
+  readonly scope: Scope;
+  /** The bundle's name at the time, so the log reads well later. Null for the install. */
+  readonly bundleName: string | null;
+  /** The bundle is someone's personal bundle (D37): access to it is flagged. */
+  readonly personal: boolean;
+  /** The role given, where there is one. */
+  readonly role: Role | null;
+  /**
+   * Null for a change, written before it is made so nothing goes unrecorded.
+   * If that change then fails, a second entry with the same action names the
+   * first here: it did not happen.
+   */
+  readonly failedOf: AuditId | null;
+}
+
+export interface AuditEntry extends NewAuditEntry {
+  readonly id: AuditId;
+  /** Email of who made the change: the caller's principal. */
+  readonly actor: string;
+}
+
+export interface AuditQuery {
+  /** Default 50, at most 200. */
+  readonly limit?: number;
+  /** From a previous page. Opaque. */
+  readonly cursor?: string;
+}
+
+export interface AuditPage {
+  /** Newest first. */
+  readonly entries: readonly AuditEntry[];
+  readonly cursor: string | null;
+}
+
+export interface Audit {
+  /** Appends an entry. The actor is ctx.principal. Entries never change once written. */
+  record(ctx: CallContext, entry: NewAuditEntry): Promise<AuditEntry>;
+  /** Entries newest first, a page at a time. */
+  list(ctx: CallContext, query?: AuditQuery): Promise<AuditPage>;
+}

@@ -20,6 +20,7 @@ import type {
   Trigger,
 } from "@10x-wiki/interfaces";
 import { authorise, bundleRole } from "./authorise";
+import { fileNameFor, newPageContent, setFrontmatterValue, splitPage } from "./edit";
 import { Refused, refusalFrom } from "./errors";
 import { appendLog, parseIndex, renderIndex, type IndexEntry, type LogKind } from "./generated";
 import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, pageProblems, pathProblem, SEARCH_FORMAT, searchText, titleOf, utf8Length } from "./pages";
@@ -116,6 +117,8 @@ export interface ChangesQuery {
   readonly bundles?: readonly BundleId[];
   /** Default 50, at most 200. */
   readonly limit?: number;
+  /** Only changes that touched this path (a page's history). */
+  readonly path?: string;
 }
 
 /** Changes newest first, across the bundles asked for (default: all the person can read). */
@@ -134,7 +137,8 @@ export async function changes(deps: WikiDeps, principal: Principal, query: Chang
       mine.push(...page.changes);
       cursor = page.cursor ?? undefined;
     } while (cursor);
-    found.push(...mine.reverse()); // storage gives oldest first; ties in time keep this order
+    const touched = query.path ? mine.filter((c) => c.paths.includes(query.path!)) : mine;
+    found.push(...touched.reverse()); // storage gives oldest first; ties in time keep this order
   }
   found.sort((a, b) => Date.parse(b.meta.time) - Date.parse(a.meta.time)); // stable
   return { changes: found.slice(0, limit), more: found.length > limit };
@@ -206,7 +210,7 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
       if (!target) throw new Refused("not_found", "There is no such change in this bundle. Use changes to find its id.");
       const added = new Set(target.pages.filter((p) => p.before === null).map((p) => p.path));
       const skip = target.paths.filter((p) => GENERATED.includes(p) || (isRaw(p) && added.has(p)));
-      if (target.paths.every((p) => skip.includes(p))) throw new Refused("bad_format", "That change only added sources or regenerated the index; there is nothing to undo.");
+      if (target.paths.every((p) => skip.includes(p))) throw new Refused("bad_format", "That change only added sources, regenerated the index or recorded a membership change; there is nothing to undo.");
       const time = now(deps).toISOString();
       const generated = await readGenerated(deps, ctx, bundle);
       const before = new Map(target.pages.map((p) => [p.path, p]));
@@ -258,6 +262,23 @@ export interface SourceRemoved extends Saved {
  * undone like one: undo puts the file back. The file stays in the bundle's
  * history and in any clone or export of the history.
  */
+async function pagesCiting(deps: WikiDeps, ctx: CallContext, bundle: BundleId, path: string): Promise<string[]> {
+  const out: string[] = [];
+  for (const ref of await deps.storage.list(ctx, bundle, "memory/")) {
+    if (!isPage(ref.path)) continue;
+    const page = await deps.storage.read(ctx, bundle, ref.path);
+    if (page && pageProblems(ref.path, page.content).sources.includes(path)) out.push(ref.path);
+  }
+  return out;
+}
+
+/** Pages whose sources name this file, for the confirm step before removing it. */
+export async function citedBy(deps: WikiDeps, principal: Principal, bundle: BundleId, path: string): Promise<string[]> {
+  const { ctx } = await authorise(deps, principal, null, bundle, "read");
+  if (pathProblem(path) || !isRaw(path)) throw new Refused("bad_format", "Only sources in raw/ are cited.", [path]);
+  return pagesCiting(deps, ctx, bundle, path).catch(refusalFrom);
+}
+
 export async function removeSource(deps: WikiDeps, principal: Principal, bundle: BundleId, path: string, acting: Acting): Promise<SourceRemoved> {
   const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, bundle, "administer");
   const bad = pathProblem(path);
@@ -266,12 +287,7 @@ export async function removeSource(deps: WikiDeps, principal: Principal, bundle:
     .withBundleLock(bundle, async () => {
       const file = await deps.storage.read(ctx, bundle, path);
       if (!file) throw new Refused("not_found", `There is no source ${path} in this bundle.`, [path]);
-      const citedBy: string[] = [];
-      for (const ref of await deps.storage.list(ctx, bundle, "memory/")) {
-        if (!isPage(ref.path)) continue;
-        const page = await deps.storage.read(ctx, bundle, ref.path);
-        if (page && pageProblems(ref.path, page.content).sources.includes(path)) citedBy.push(ref.path);
-      }
+      const citedBy = await pagesCiting(deps, ctx, bundle, path);
       const time = now(deps).toISOString();
       const generated = await readGenerated(deps, ctx, bundle);
       const cited = citedBy.length ? `, still cited by ${citedBy.length} page${citedBy.length === 1 ? "" : "s"}` : "";
@@ -295,6 +311,116 @@ export async function removeSource(deps: WikiDeps, principal: Principal, bundle:
 export async function rebuildSearch(deps: WikiDeps, principal: Principal, bundle: BundleId): Promise<number> {
   const { ctx } = await authorise(deps, principal, null, bundle, "administer");
   return rebuildSearchIndex(deps, ctx, bundle).catch(refusalFrom);
+}
+
+// ── Pages from the web app (S6) ───────────────────────────────────────────
+
+export interface EditPageInput {
+  readonly bundle: BundleId;
+  readonly path: string;
+  /** The revision the person opened. */
+  readonly baseRevision: Revision;
+  readonly title: string;
+  readonly description: string;
+  /** The text below the frontmatter, exactly as the editor gives it back. */
+  readonly body: string;
+  /** What changed, for the history. Default: "Edited <title>". */
+  readonly summary?: string;
+}
+
+const staleRefusal = (path: string) =>
+  new Refused("stale", `Someone changed these pages since you read them (${path}). Read them again, redo your edit on the new text, and save again. Nothing was saved.`, [path]);
+
+/**
+ * Saves a page edited in the web app (S6 decision 2). The frontmatter is
+ * taken from storage, not from the browser: kept byte for byte except the
+ * title and description values. Returns null when nothing changed. Goes
+ * through save, so the write path, its checks and the stale refusal are the
+ * AI's.
+ */
+export async function editPage(deps: WikiDeps, principal: Principal, input: EditPageInput, acting: Acting): Promise<Saved | null> {
+  const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, input.bundle, "write");
+  if (!isPage(input.path)) throw new Refused("bad_format", "Only wiki pages under memory/ can be edited here. The index and log are generated, and sources in raw/ are read-only.", [input.path]);
+  const current = await deps.storage.read(ctx, input.bundle, input.path).catch(refusalFrom);
+  if (!current) throw new Refused("not_found", `There is no page ${input.path} in this bundle.`, [input.path]);
+  if (current.revision !== input.baseRevision) throw staleRefusal(input.path);
+  const parts = splitPage(current.content);
+  if (!parts) throw new Refused("bad_format", "This page has no details block (frontmatter), so it can't be edited here. Ask your AI to fix the page first.", [input.path]);
+  const missing = [!input.title.trim() && "Give the page a title.", !input.description.trim() && "Give the page a one-line description."].filter(Boolean);
+  if (missing.length) throw new Refused("bad_format", `Nothing was saved. ${missing.join(" ")}`, [input.path]);
+  let head = setFrontmatterValue(parts.head, "title", input.title.trim());
+  head = setFrontmatterValue(head, "description", input.description.trim());
+  const content = head + input.body;
+  if (content === current.content) return null;
+  const title = input.title.trim() || titleOf(input.path, current.content).title;
+  return save(deps, principal, { bundle: input.bundle, changes: [{ path: input.path, content, baseRevision: input.baseRevision }], summary: input.summary?.trim() || `Edited ${title}` }, acting);
+}
+
+export interface CreatePageInput {
+  readonly bundle: BundleId;
+  /** File name under memory/, such as "hiring-plan-2027.md" or "people/ana.md". Default: from the title. */
+  readonly file?: string;
+  /** The page's kind, such as "reference" or "decision". */
+  readonly type: string;
+  readonly title: string;
+  readonly description: string;
+  readonly body: string;
+  readonly summary?: string;
+}
+
+/** Creates a page in the existing page format (S6 decision 4). Refused if the file exists. */
+export async function createPage(deps: WikiDeps, principal: Principal, input: CreatePageInput, acting: Acting): Promise<Saved & { path: string }> {
+  const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, input.bundle, "write");
+  const file = (input.file?.trim() || fileNameFor(input.title)).replace(/^memory\//, "");
+  const path = `memory/${file}`;
+  const problems: string[] = [];
+  if (!input.title.trim()) problems.push("Give the page a title.");
+  if (!input.description.trim()) problems.push("Give the page a one-line description.");
+  if (!input.type.trim() || input.type.length > 40 || /[\r\n]/.test(input.type)) problems.push("Choose what kind of page this is.");
+  const bad = pathProblem(path) ?? (isPage(path) ? null : "Wiki pages are markdown files ending in .md.");
+  if (bad) problems.push(`File name: ${bad}`);
+  else if (!/^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*\.md$/.test(file)) problems.push("File name: use lower-case letters, digits and hyphens, such as hiring-plan-2027.md.");
+  if (problems.length) throw new Refused("bad_format", `Nothing was saved. Fix these and save again:\n- ${problems.join("\n- ")}`, [path]);
+  if (await deps.storage.read(ctx, input.bundle, path).catch(refusalFrom)) {
+    throw new Refused("bad_format", `There's already a page called ${file} in this bundle. Choose another file name.`, [path]);
+  }
+  const today = now(deps).toISOString().slice(0, 10);
+  const content = newPageContent({ type: input.type, title: input.title, description: input.description, body: input.body, today });
+  const saved = await save(deps, principal, { bundle: input.bundle, changes: [{ path, content, baseRevision: null }], summary: input.summary?.trim() || `Created ${input.title.trim()}` }, acting);
+  return { ...saved, path };
+}
+
+/** Deletes a page through save. The revision must be the one the person saw. */
+export async function deletePage(deps: WikiDeps, principal: Principal, input: { bundle: BundleId; path: string; baseRevision: Revision }, acting: Acting): Promise<Saved> {
+  const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, input.bundle, "write");
+  if (!isPage(input.path)) throw new Refused("bad_format", "Only wiki pages under memory/ can be deleted. Sources are removed by a bundle admin.", [input.path]);
+  const current = await deps.storage.read(ctx, input.bundle, input.path).catch(refusalFrom);
+  if (!current) throw new Refused("not_found", `There is no page ${input.path} in this bundle.`, [input.path]);
+  if (current.revision !== input.baseRevision) throw staleRefusal(input.path);
+  const title = titleOf(input.path, current.content).title;
+  return save(deps, principal, { bundle: input.bundle, changes: [{ path: input.path, delete: true, baseRevision: input.baseRevision }], summary: `Deleted ${title}` }, acting);
+}
+
+/**
+ * Writes a membership change into a shared bundle's history (D31, D37; S6
+ * decision 8): one change that adds a line to the log, through the bundle
+ * lock and storage like any other change. It has nothing to undo.
+ */
+export async function recordMembership(deps: WikiDeps, ctx: CallContext, bundle: BundleId, text: string, acting: Acting): Promise<ChangeId> {
+  return deps.coordination
+    .withBundleLock(bundle, async () => {
+      const time = now(deps).toISOString();
+      const generated = await readGenerated(deps, ctx, bundle);
+      const log = appendLog(generated.log?.content ?? null, generated.name, { kind: "members", summary: text, who: ctx.principal.email.split("@")[0]!, time, created: 0, changed: 0, deleted: 0, detail: "membership changed" });
+      const edits: PageEdit[] = [generatedEdit(LOG, log, generated.log)];
+      if (!generated.index) edits.push(generatedEdit(INDEX, renderIndex(generated.name, generated.entries), null));
+      const applied = await deps.storage.applyChange(ctx, bundle, {
+        edits,
+        meta: { actor: ctx.principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `members: ${text}` },
+      });
+      return applied.changeId;
+    })
+    .catch(refusalFrom);
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
@@ -468,7 +594,7 @@ function generatedEdit(path: string, content: string, current: { revision: Revis
 }
 
 function kindOf(summary: string, sourceId: string | null): { kind: LogKind; text: string } {
-  const m = /^(sync|save|undo|remove):\s*([\s\S]*)$/.exec(summary.trim());
+  const m = /^(sync|save|undo|remove|members):\s*([\s\S]*)$/.exec(summary.trim());
   if (m) return { kind: m[1] as LogKind, text: m[2]!.trim() };
   return { kind: sourceId ? "sync" : "save", text: summary.trim() };
 }

@@ -6,3 +6,7 @@ dist/
 *.tsbuildinfo
 .dev.vars*
 !.dev.vars.example
+
+# Built by scripts/build-assets.mjs
+apps/worker/public/assets/editor.js
+apps/worker/public/assets/copy.js

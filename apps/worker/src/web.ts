@@ -137,8 +137,45 @@ export async function startWebSignIn(request: Request, env: Env, origin: string,
   return new Response(null, { status: 302, headers });
 }
 
-/** The props a web grant carries: the principal, marked as a web session. */
-export const webProps = (principal: Principal) => ({ ...principal, via: "web" as const });
+/**
+ * The props a web grant carries: the principal, marked as a web session,
+ * and the session's form token (S6). Every form that changes something
+ * carries the token, and every POST must match it. Props are encrypted at
+ * rest and never reach the browser except as that hidden form field.
+ */
+export const webProps = (principal: Principal) => ({ ...principal, via: "web" as const, csrf: random() });
+
+/** The session's form token, or null for a web session from before S6 (it must sign in again). */
+export const formToken = (props: Record<string, unknown>): string | null => (typeof props.csrf === "string" && props.csrf.length >= 32 ? props.csrf : null);
+
+/** Compares two tokens in time that doesn't depend on where they differ. */
+export function sameToken(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
+/** The most a form may send: a page's text (at most 1 MB as JSON) and its fields. */
+export const MAX_FORM_BYTES = 4 * 1024 * 1024;
+
+/**
+ * Reads a POST from our own pages, or says why not. Checked here, before
+ * the surface sees it (spec 7.1): the Origin names this site, the body is a
+ * normal form within the size limit, and its token matches the session's.
+ */
+export async function readForm(request: Request, origin: string, token: string): Promise<{ form: URLSearchParams } | { refused: "origin" | "type" | "size" | "token" }> {
+  if (!sameOrigin(request, origin)) return { refused: "origin" };
+  if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/x-www-form-urlencoded")) return { refused: "type" };
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (declared > MAX_FORM_BYTES) return { refused: "size" };
+  const body = await request.text();
+  if (body.length > MAX_FORM_BYTES) return { refused: "size" };
+  const form = new URLSearchParams(body);
+  if (!sameToken(form.get("csrf") ?? "", token)) return { refused: "token" };
+  return { form };
+}
 export const isWebProps = (props: unknown) => (props as { via?: unknown } | null)?.via === "web";
 
 /**
@@ -202,10 +239,17 @@ async function webSessionGrant(request: Request, env: Env, token: TokenEndpoint)
   return { grantId: summary.grantId, userId: summary.userId };
 }
 
-/** A POST from our own pages: the Origin header names us (SameSite=Lax already keeps cross-site cookies off). */
+/**
+ * A POST from our own pages: the Origin header names us (SameSite=Lax already
+ * keeps cross-site cookies off). Our pages send Referrer-Policy: no-referrer,
+ * and under it browsers send "Origin: null" on a form post, even to the same
+ * origin (Fetch standard, "serializing a request origin"). So "null", like a
+ * missing Origin, passes only with Sec-Fetch-Site: same-origin, which a
+ * cross-site page (a sandboxed frame included) can't send.
+ */
 export function sameOrigin(request: Request, origin: string): boolean {
   const from = request.headers.get("origin");
-  if (from) return from === origin;
+  if (from && from !== "null") return from === origin;
   return request.headers.get("sec-fetch-site") === "same-origin";
 }
 

@@ -29,6 +29,9 @@
       "path": "packages/surfaces/web"
     },
     {
+      "path": "packages/surfaces/web-editor"
+    },
+    {
       "path": "apps/worker"
     },
     {

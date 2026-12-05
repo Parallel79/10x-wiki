@@ -1,21 +1,37 @@
 /**
- * The web app's pages (spec 7, read side), from the approved S5 mocks.
- * Server-rendered HTML, no script. One set of markup: the stylesheet changes
- * the layout by width (container queries), so phone and desktop match.
+ * The web app's pages (spec 7), from the approved S5 and S6 mocks.
+ * Server-rendered HTML. One set of markup: the stylesheet changes the layout
+ * by width (container queries), so phone and desktop match. The only script
+ * is our own, from /assets (the editor and the copy-link button); read
+ * pages ship none.
  */
-import type { BundleSummary, ChangeRecord, FrontmatterValue, SearchHit } from "@10x-wiki/core";
+import type { BundleActions, BundleSummary, ChangeRecord, FrontmatterValue, SearchHit } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html } from "./html";
 
 // ── Icons (inline SVG: markup, not script or style) ───────────────────────
 
 const svg = (body: string) => trusted(`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`);
-const ICON = {
+export const ICON = {
   search: svg('<circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>'),
   lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path>'),
   alert: svg('<circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path>'),
   file: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path>'),
   out: svg('<path d="M14 4h6v6"></path><path d="M20 4 10 14"></path><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"></path>'),
   mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path>'),
+  edit: svg('<path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="m14 6 4 4"></path>'),
+  clock: svg('<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>'),
+  trash: svg('<path d="M4 7h16"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M6 7l1 13h10l1-13"></path><path d="M9 7V4h6v3"></path>'),
+  link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>'),
+  list: svg('<path d="M9 6h11"></path><path d="M9 12h11"></path><path d="M9 18h11"></path><circle cx="4.5" cy="6" r="1"></circle><circle cx="4.5" cy="12" r="1"></circle><circle cx="4.5" cy="18" r="1"></circle>'),
+  olist: svg('<path d="M10 6h10"></path><path d="M10 12h10"></path><path d="M10 18h10"></path><path d="M4 5h1v4"></path><path d="M4 15h2l-2 3h2"></path>'),
+  quote: svg('<path d="M7 7h4v4c0 3-2 5-4 6"></path><path d="M15 7h4v4c0 3-2 5-4 6"></path>'),
+  undo: svg('<path d="M9 14 4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>'),
+  redo: svg('<path d="m15 14 5-5-5-5"></path><path d="M20 9H10a6 6 0 0 0 0 12h3"></path>'),
+  check: svg('<circle cx="12" cy="12" r="9"></circle><path d="m8 12 3 3 5-6"></path>'),
+  plus: svg('<path d="M12 5v14"></path><path d="M5 12h14"></path>'),
+  copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path>'),
+  users: svg('<circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14c2 .7 3 2.8 3 6"></path>'),
+  shield: svg('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"></path>'),
 };
 
 // ── Frame ─────────────────────────────────────────────────────────────────
@@ -31,6 +47,10 @@ export interface Frame {
   readonly signOutOrigin?: string;
   /** Kept in the header search box. */
   readonly q?: string;
+  /** An install admin: the account menu links to Admin. */
+  readonly admin?: boolean;
+  /** Our own scripts this page loads from /assets, such as "editor". */
+  readonly scripts?: readonly ("editor" | "copy")[];
 }
 
 const brand = html`<a class="brand" href="/"><b><span>10x</span> Wiki</b></a>`;
@@ -41,7 +61,7 @@ function header(frame: Frame & { email: string }): Html {
 ${brand}
 <form class="top-search" role="search" method="get" action="/search"><label class="sr-only" for="top-q">Search your bundles</label><input type="search" id="top-q" name="q" placeholder="Search your bundles" value="${frame.q ?? ""}"><button class="btn" type="submit" aria-label="Search">${ICON.search}</button></form>
 <a class="top-search-link" href="/search" aria-label="Search">${ICON.search}</a>
-<details class="account"><summary><span class="who">${frame.email}</span><span class="avatar" aria-hidden="true">${initial}</span><span class="sr-only">Account</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
+<details class="account"><summary><span class="who">${frame.email}</span><span class="avatar" aria-hidden="true">${initial}</span><span class="sr-only">Account</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
 </div></header>`;
 }
 
@@ -54,7 +74,8 @@ export function documentHtml(title: string, main: Html, frame: Frame): string {
 <title>${title} · 10x Wiki</title>
 <link rel="stylesheet" href="/assets/app.css?v=${frame.version}">
 <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
-</head><body><div class="app">
+${(frame.scripts ?? []).map((s) => html`<script src="/assets/${s}.js?v=${frame.version}" defer></script>
+`)}</head><body><div class="app">
 ${signedIn ? header(frame as Frame & { email: string }) : ""}
 ${main}
 ${foot}
@@ -62,18 +83,18 @@ ${foot}
 `.value;
 }
 
-const crumbs = (...parts: (readonly [string, string] | string)[]) =>
+export const crumbs = (...parts: (readonly [string, string] | string)[]) =>
   html`<nav class="crumbs" aria-label="Breadcrumb">${parts.map((p, i) => html`${i ? html`<span aria-hidden="true">/</span>` : ""}${typeof p === "string" ? html`<span>${p}</span>` : html`<a href="${p[1]}">${p[0]}</a>`}`)}</nav>`;
 
-const ROLE = { viewer: "Viewer", contributor: "Contributor", admin: "Admin" } as const;
+export const ROLE = { viewer: "Viewer", contributor: "Contributor", admin: "Admin" } as const;
 
-const chips = (b: BundleSummary) => html`<div class="chips">${b.personal ? html`<span class="chip personal">Personal</span>` : ""}<span class="chip role">${ROLE[b.role]}</span></div>`;
+export const chips = (b: BundleSummary) => html`<div class="chips">${b.personal ? html`<span class="chip personal">Personal</span>` : ""}<span class="chip role">${ROLE[b.role]}</span></div>`;
 
 /**
  * What a bundle says about itself. A personal bundle's description is
  * written to its owner (D37), so others see whose it is instead.
  */
-function about(b: BundleSummary, me: string): { description: string; audience: string } {
+export function about(b: BundleSummary, me: string): { description: string; audience: string } {
   if (b.personal && b.owner !== me) return { description: `Personal notes of ${b.owner}.`, audience: b.owner };
   return { description: b.description, audience: b.audience };
 }
@@ -104,11 +125,33 @@ export interface IndexItem {
 
 const ROLE_SAYS = {
   viewer: "Viewer. You can read here.",
-  contributor: "Contributor. You can read here. Saving is from your AI for now.",
-  admin: "Admin. You can read here. Saving is from your AI for now.",
+  contributor: "Contributor. You can read, edit and add pages here.",
+  admin: "Admin. You can read, edit and add pages here, and manage its members.",
 } as const;
 
-export function bundleView(b: BundleSummary, me: string, items: readonly IndexItem[] | null, recent: readonly ChangeRecord[], now: Date, titles: ReadonlyMap<string, string>): Html {
+// ── Tabs, banners, actions (S6) ───────────────────────────────────────────
+
+export type BundleTab = "pages" | "history" | "members";
+
+/** Pages and History for anyone who can read; Members for those who manage members (one table in core). */
+export function bundleTabs(bundle: string, current: BundleTab, can: BundleActions, pageCount?: number, memberCount?: number): Html {
+  const tab = (id: BundleTab, label: string, href: string, count?: number) =>
+    html`<a href="${href}"${current === id ? trusted(' aria-current="page"') : ""}>${label}${count !== undefined ? html` <span class="count">${count}</span>` : ""}</a>`;
+  return html`<nav class="tabs" aria-label="Bundle">${can.read ? tab("pages", "Pages", bundleHref(bundle), pageCount) : ""}${can.read ? tab("history", "History", `${bundleHref(bundle)}/history`) : ""}${can.members ? tab("members", "Members", `${bundleHref(bundle)}/members`, memberCount) : ""}</nav>`;
+}
+
+export interface Banner {
+  readonly kind: "ok" | "warn";
+  readonly title: string;
+  readonly lines?: readonly (string | Html)[];
+}
+
+export const banner = (b: Banner | null | undefined) =>
+  b ? html`<div class="banner ${b.kind}" role="${b.kind === "warn" ? "alert" : "status"}">${b.kind === "ok" ? ICON.check : ICON.alert}<div><strong>${b.title}</strong>${(b.lines ?? []).map((l) => html`<p>${l}</p>`)}</div></div>` : "";
+
+const actionLink = (href: string, icon: Html, label: string, cls = "btn small ghost") => html`<a class="${cls}" href="${href}">${icon}${label}</a>`;
+
+export function bundleView(b: BundleSummary, me: string, items: readonly IndexItem[] | null, recent: readonly ChangeRecord[], now: Date, titles: ReadonlyMap<string, string>, can: BundleActions, done?: Banner | null): Html {
   const a = about(b, me);
   const pages = items?.length
     ? html`<ul class="index-list">${items.map((i) => {
@@ -126,8 +169,10 @@ export function bundleView(b: BundleSummary, me: string, items: readonly IndexIt
     : html`<p>No changes in the last 30 days.</p>`;
   return html`<main class="main">
 ${crumbs(["Bundles", "/"], b.name)}
-<div class="title-row"><h1>${b.name}</h1>${chips(b)}</div>
+<div class="title-row"><div class="title-chips"><h1>${b.name}</h1>${chips(b)}</div>${can.write ? html`<div class="page-actions">${actionLink(`${bundleHref(b.id)}/new`, ICON.plus, "New page", "btn small")}</div>` : ""}</div>
 <p class="lede">${a.description}</p>
+${bundleTabs(b.id, "pages", can, items?.length ?? 0)}
+${banner(done)}
 <div class="split">
 <section aria-labelledby="pages-h"><h2 id="pages-h" class="sr-only">Pages</h2>${pages}</section>
 <aside class="aside">
@@ -173,11 +218,15 @@ function details(bundle: string, d: Readonly<Record<string, FrontmatterValue>>, 
   return rows.length ? html`<dl class="details">${rows}</dl>` : html``;
 }
 
-export function pageView(b: BundleSummary, path: string, page: PageDetails, body: Html, titles: ReadonlyMap<string, string>): Html {
+export function pageView(b: BundleSummary, path: string, page: PageDetails, body: Html, titles: ReadonlyMap<string, string>, can: BundleActions, done?: Banner | null): Html {
+  const editable = can.write && path.startsWith("memory/") && path !== "memory/index.md" && path !== "memory/log.md";
+  const rest = path.split("/").map(encodeURIComponent).join("/");
+  const actions = html`<div class="page-actions">${editable ? actionLink(`${bundleHref(b.id)}/edit/${rest}`, ICON.edit, "Edit", "btn small") : ""}${actionLink(`${bundleHref(b.id)}/history?page=${encodeURIComponent(path)}`, ICON.clock, "History")}${editable ? actionLink(`${bundleHref(b.id)}/delete/${rest}`, ICON.trash, "Delete", "btn small ghost danger-text") : ""}</div>`;
   return html`<main class="main">
 ${crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], page.title)}
+${banner(done)}
 <article>
-<h1>${page.title}</h1>
+<div class="title-row"><h1>${page.title}</h1>${actions}</div>
 ${page.description ? html`<p class="lede">${page.description}</p>` : ""}
 ${page.data ? details(b.id, page.data, titles) : ""}
 <div class="prose">${body}</div>
@@ -186,10 +235,12 @@ ${page.data ? details(b.id, page.data, titles) : ""}
 </main>`;
 }
 
-export function sourceView(b: BundleSummary, path: string, content: string): Html {
+export function sourceView(b: BundleSummary, path: string, content: string, can: BundleActions, confirm?: Html): Html {
+  const remove = can.removeSource && path.startsWith("raw/") && !confirm ? html`<div class="page-actions">${actionLink(`${bundleHref(b.id)}/remove/${path.split("/").map(encodeURIComponent).join("/")}`, ICON.trash, "Remove source", "btn small ghost danger-text")}</div>` : "";
   return html`<main class="main">
 ${crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], "Source")}
-<h1 class="source-name">${path.split("/").pop() ?? path}</h1>
+<div class="title-row"><h1 class="source-name">${path.split("/").pop() ?? path}</h1>${remove}</div>
+${confirm ?? ""}
 <div class="source-banner">${ICON.lock}<span><strong>Source, read-only.</strong> Kept exactly as it was filed, in raw/. Pages cite it; nobody edits it.</span></div>
 <div class="source-text">${content}</div>
 <p class="small page-path">${path}</p>
@@ -275,6 +326,18 @@ export function message(o: MessageOptions): Html {
     : "";
   return html`<main class="center${o.full ? " full" : ""}"><div class="message">${icon}<h1>${o.title}</h1>${o.lines.map((l) => (typeof l === "string" ? html`<p>${l}</p>` : l))}${actions}</div></main>`;
 }
+
+export const notAllowed = (why: string, back: { label: string; href: string }) =>
+  message({ icon: "lock", title: "You can't do that here", lines: [why], actions: [{ label: back.label, href: back.href, ghost: true }] });
+
+export const formExpired = () =>
+  message({
+    icon: "alert",
+    warn: true,
+    title: "This form can't be sent",
+    lines: ["It came from another site, or it was opened before you last signed in. Nothing was changed. Go back, reload the page and try again."],
+    actions: [{ label: "Your bundles", href: "/", ghost: true }],
+  });
 
 export const NO_ACCESS_TITLE = "You don't have access to that bundle, or it doesn't exist";
 

@@ -22,9 +22,9 @@ import { createMcpHandler } from "agents/mcp/server";
 import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { createCore, Refused, type Core } from "@10x-wiki/core";
 import { createMcpServer } from "@10x-wiki/surface-mcp";
-import { handleWeb, isWebPath, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
+import { acceptsPost, handleWeb, isWebPath, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
-import { registryPermissions } from "@10x-wiki/adapter-member-registry";
+import { registryAudit, registryPermissions } from "@10x-wiki/adapter-member-registry";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
 import { consentPage, page, refusalPage } from "./pages";
@@ -32,8 +32,10 @@ import { endAllSessions, sessionUserId } from "./sessions";
 import {
   clearCookie,
   finishWebSignIn,
+  formToken,
   isWebProps,
   readCookie,
+  readForm,
   safeNext,
   sameOrigin,
   SESSION_COOKIE,
@@ -75,7 +77,7 @@ export function createWorker(options: HostOptions): ExportedHandler<Env> {
   };
 }
 
-function services(env: Env, options: HostOptions): { core: Core; identity: Identity } {
+export function services(env: Env, options: HostOptions): { core: Core; identity: Identity } {
   const identity = options.identity(env, (principal) => endAllSessions(env.OAUTH_PROVIDER, principal));
   const core = createCore({
     version: options.version,
@@ -84,6 +86,7 @@ function services(env: Env, options: HostOptions): { core: Core; identity: Ident
     storage: new ArtifactsStorage({ artifacts: env.ARTIFACTS, changes: env.CHANGES }),
     search: durableSearch(env.SEARCH),
     coordination: durableCoordination(env.LOCKS),
+    audit: registryAudit(env.MEMBERS),
   });
   return { core, identity };
 }
@@ -254,6 +257,21 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
   };
   const session = await webSession(request, env, token);
   if (!session) return toSignIn();
+  const csrf = formToken(session.props);
+  if (!csrf) {
+    // A web session from before forms had tokens (S6): end it and sign in again, once.
+    await signOut(request, env, token);
+    return toSignIn();
+  }
+  let form: URLSearchParams | undefined;
+  if (request.method === "POST" && acceptsPost(url.pathname)) {
+    const read = await readForm(request, origin, csrf);
+    if ("refused" in read) {
+      console.warn(JSON.stringify({ event: "web_form_refused", code: read.refused }));
+      return webPage(read.refused === "size" ? 413 : 403, "Form not sent", views.formExpired(), { version: options.version, email: String(session.props.email ?? "") });
+    }
+    form = read.form;
+  }
   const { core } = services(env, options);
   const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
   const notMember = (email: string) =>
@@ -263,6 +281,8 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
     const res = await handleWeb(request, {
       core,
       principal,
+      csrf,
+      ...(form ? { form } : {}),
       version: options.version,
       mcpUrl: `${origin}${MCP_ROUTE}`,
       ...(signOutTo ? { signOutOrigin: new URL(signOutTo).origin } : {}),

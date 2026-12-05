@@ -5,12 +5,13 @@
  * web-session.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
+import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { createCore, PERSONAL, Refused, type Core, type Principal } from "@10x-wiki/core";
 import { CSP, csp, handleWeb, isWebPath } from "@10x-wiki/surface-web";
 import type { Identity } from "@10x-wiki/interfaces";
 
 const ORIGIN = "https://wiki.test";
+const CSRF = "f".repeat(43);
 const person = (name: string): Principal => ({ type: "person", id: `${name}@example.com`, email: `${name}@example.com` });
 const ana = person("ana"); // contributor in Leadership, admin of Board
 const bo = person("bo"); // viewer in Leadership
@@ -52,7 +53,7 @@ const HOSTILE = [
 async function install() {
   const storage = new MemoryStorage();
   const permissions = new MemoryPermissions();
-  const core = createCore({ version: "t", identity, permissions, storage, search: new MemorySearch(), coordination: new MemoryCoordination() });
+  const core = createCore({ version: "t", identity, permissions, storage, search: new MemorySearch(), coordination: new MemoryCoordination(), audit: new MemoryAudit() });
   const ctx = { principal: ana, credential: null };
   const leadership = (await storage.createBundle(ctx, { name: "Leadership", description: "Decisions and board preparation.", audience: "Leadership team" })).id;
   const board = (await storage.createBundle(ctx, { name: "Board", description: "Board only", audience: "Board" })).id;
@@ -83,7 +84,7 @@ async function install() {
 }
 
 async function get(core: Core, who: Principal, path: string) {
-  const res = await handleWeb(new Request(new URL(path, ORIGIN)), { core, principal: who, version: "t", mcpUrl: `${ORIGIN}/mcp` });
+  const res = await handleWeb(new Request(new URL(path, ORIGIN)), { core, principal: who, csrf: CSRF, version: "t", mcpUrl: `${ORIGIN}/mcp` });
   return { status: res.status, headers: res.headers, html: await res.text() };
 }
 
@@ -195,7 +196,8 @@ describe("spec 7.1 on a hostile page", () => {
   it("renders no raw HTML, no script, no remote image, no javascript: or data: link", async () => {
     const s = await install();
     const { html } = await get(s.core, bo, `${b(s.leadership)}/memory/pricing.md`);
-    const article = html.slice(html.indexOf("<article>"), html.indexOf("</article>"));
+    // The page's own text, as rendered (the buttons above it are ours).
+    const article = html.slice(html.indexOf('<div class="prose">'), html.indexOf("</article>"));
     expect(article).not.toMatch(/<(script|img|iframe|object|embed|svg|style|link|meta|base|form|input)\b/i);
     for (const [tag] of article.matchAll(/<[a-z][^>]*>/gi)) expect(tag).not.toMatch(/\son[a-z]+=|style=|src=|javascript:|data:/i);
     expect(article).not.toContain("evil.example/pixel.png");
@@ -267,7 +269,7 @@ describe("spec 7.1 on a hostile page", () => {
 
   it("only GET: anything else is refused", async () => {
     const s = await install();
-    const res = await handleWeb(new Request(`${ORIGIN}/`, { method: "POST" }), { core: s.core, principal: ana, version: "t", mcpUrl: "" });
+    const res = await handleWeb(new Request(`${ORIGIN}/`, { method: "POST" }), { core: s.core, principal: ana, csrf: CSRF, version: "t", mcpUrl: "" });
     expect(res.status).toBe(405);
   });
 
@@ -275,7 +277,7 @@ describe("spec 7.1 on a hostile page", () => {
     const s = await install();
     const logged: unknown[] = [];
     const broken = { ...s.core, read: async () => { throw new Error("The acquisition target is Zebra Ltd."); } } as Core;
-    const res = await handleWeb(new Request(`${ORIGIN}${b(s.board)}/memory/secret.md?q=zebra`), { core: broken, principal: ana, version: "t", mcpUrl: "", log: (e) => logged.push(e) });
+    const res = await handleWeb(new Request(`${ORIGIN}${b(s.board)}/memory/secret.md?q=zebra`), { core: broken, principal: ana, csrf: CSRF, version: "t", mcpUrl: "", log: (e) => logged.push(e) });
     expect(res.status).toBe(500);
     expect(await res.text()).not.toContain("Zebra");
     expect(logged).toEqual([{ event: "web_error", code: "Error" }]);
