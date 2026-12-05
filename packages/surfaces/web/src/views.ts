@@ -37,7 +37,7 @@ export const ICON = {
 // ── Frame ─────────────────────────────────────────────────────────────────
 
 export interface Frame {
-  /** Cache-busts the stylesheet between versions. */
+  /** Cache-busts the stylesheet and scripts: the host passes a hash of their contents. */
   readonly version: string;
   /** The signed-in person; absent on sign-in and signed-out pages. */
   readonly email?: string;

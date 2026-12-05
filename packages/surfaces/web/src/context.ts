@@ -9,7 +9,7 @@ import * as views from "./views";
 export interface WebApp {
   readonly core: Core;
   readonly principal: Principal;
-  /** The install's version, to cache-bust the stylesheet and scripts. */
+  /** Cache-busts the stylesheet and scripts: the host passes a hash of their contents. */
   readonly version: string;
   /** The install's MCP address, shown in the footer. */
   readonly mcpUrl: string;

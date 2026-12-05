@@ -52,12 +52,17 @@ const CALLBACK_ROUTE = "/callback";
 
 export class NotConfigured extends Error {}
 
+/** What web pages put in their stylesheet and script addresses. */
+const webVersion = (options: HostOptions) => options.assetVersion ?? options.version;
+
 export interface HostOptions {
   version: string;
   /** Builds the identity provider for this request. Throws NotConfigured if settings are missing. */
   identity(env: Env, endSessions: (principal: Principal) => Promise<number>): Identity;
   /** Seconds. Default one hour. */
   accessTokenTTL?: number;
+  /** A hash of the stylesheet and scripts, for their addresses (?v=). Defaults to version. */
+  assetVersion?: string;
 }
 
 export function createWorker(options: HostOptions): ExportedHandler<Env> {
@@ -170,7 +175,7 @@ async function mcp(
 
 async function authorizationPages(request: Request, env: Env, origin: string, options: HostOptions, token: TokenEndpoint): Promise<Response> {
   const { pathname } = new URL(request.url);
-  const signedOutFrame = { version: options.version };
+  const signedOutFrame = { version: webVersion(options) };
   try {
     if (pathname === "/authorize" && request.method === "GET") return await showConsent(request, env, origin, options);
     if (pathname === "/authorize" && request.method === "POST") return await afterConsent(request, env, origin, options);
@@ -239,7 +244,7 @@ async function signInPage(request: Request, env: Env, options: HostOptions, toke
   const next = safeNext(new URL(request.url).searchParams.get("next"));
   if (await webSession(request, env, token)) return redirect(next);
   const start = next === "/" ? "/sign-in/start" : `/sign-in/start?next=${encodeURIComponent(next)}`;
-  return webPage(200, "Sign in", views.signIn(start), { version: options.version });
+  return webPage(200, "Sign in", views.signIn(start), { version: webVersion(options) });
 }
 
 /**
@@ -268,14 +273,14 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
     const read = await readForm(request, origin, csrf);
     if ("refused" in read) {
       console.warn(JSON.stringify({ event: "web_form_refused", code: read.refused }));
-      return webPage(read.refused === "size" ? 413 : 403, "Form not sent", views.formExpired(), { version: options.version, email: String(session.props.email ?? "") });
+      return webPage(read.refused === "size" ? 413 : 403, "Form not sent", views.formExpired(), { version: webVersion(options), email: String(session.props.email ?? "") });
     }
     form = read.form;
   }
   const { core } = services(env, options);
   const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
   const notMember = (email: string) =>
-    webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin)), { version: options.version }, new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
+    webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin)), { version: webVersion(options) }, new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
   try {
     const principal = await core.authenticate(session.props);
     const res = await handleWeb(request, {
@@ -283,7 +288,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       principal,
       csrf,
       ...(form ? { form } : {}),
-      version: options.version,
+      version: webVersion(options),
       mcpUrl: `${origin}${MCP_ROUTE}`,
       ...(signOutTo ? { signOutOrigin: new URL(signOutTo).origin } : {}),
       log: (e) => console.warn(JSON.stringify(e)),
@@ -341,7 +346,7 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
   const { request: original, data, headers } = await oauth.finishUpstream<{ verifier: string; web?: boolean }>(request);
   const deny = (description: string) => authorizationErrorRedirect(original, "access_denied", description);
   const web = data.web === true;
-  const frame = { version: options.version };
+  const frame = { version: webVersion(options) };
 
   const code = url.searchParams.get("code");
   if (url.searchParams.get("error") || !code) {

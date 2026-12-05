@@ -508,3 +508,9 @@ Approved before S6 was built (the user's answer of 2026-12-05).
 - **Kept out of the deploy:** it answers on localhost only; its config has `workers_dev: false`, `preview_urls: false`, no routes and a different name; and `scripts/test/dev-screens.test.ts` checks that `wrangler.jsonc` and everything `src/index.ts` imports never reach it, and that no npm deploy script uses its config.
 - **Found with it, fixed in S6:** browsers send `Origin: null` on our form posts (D52); a text utility class turned every small primary button's label grey; the editor toolbar was squeezed at phone width (it now wraps); the copy button lost its icon after copying; the audit filter didn't sit on one row.
 - **Wrangler note:** with `build.watch_dir` set, `wrangler dev` reloads only on editor changes, so restart it after changing other Worker code.
+
+### D55. Stylesheet and script addresses follow their contents (2026-12-05)
+- **What happened:** after the S6 deploy, the edit page showed with no layout and the Edit button was unreadable. The stylesheet's address was `app.css?v=0.1.0`, the same as in S5, and browsers may keep `/assets/*` for a day (`_headers`), so browsers kept the S5 stylesheet.
+- **Decision:** `scripts/build-assets.mjs` hashes `app.css`, `editor.js` and `copy.js` and writes `apps/worker/src/assets.generated.ts` (not committed). The deploy entry passes it to the host as `assetVersion`, and every page puts it in `?v=`. Any change to these files gives them a new address. The build test checks the hash matches the files.
+- **Build order:** `typecheck` now runs `build:assets` first, because the entry imports the generated file.
+- **Editor look, same day:** no gap above the first block, tighter lists, a smaller top heading, and the locked-block note sits above its table instead of over it.

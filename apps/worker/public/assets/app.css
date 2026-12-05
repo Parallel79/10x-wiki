@@ -248,9 +248,16 @@ textarea { resize: vertical; line-height: 1.5; }
 .toolbar > * { flex: none; } /* never squeeze a tool; at phone width the row wraps instead */
 @media (max-width: 520px) { .toolbar { flex-wrap: wrap; overflow-x: visible; } }
 .ProseMirror { padding: 20px 24px 28px; min-height: 320px; outline: none; margin-top: 0; max-width: none; }
-.locked { position: relative; padding: 34px 12px 12px; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--subtle); user-select: none; }
-.locked-label { position: absolute; top: 8px; left: 12px; right: 12px; display: flex; gap: 6px; align-items: center; font-size: .75rem; font-weight: 600; color: var(--muted); }
-.locked-label .icon { width: 14px; height: 14px; }
+/* Text in the editor reads like the page, a little calmer: no gap above the first block, tight lists */
+.ProseMirror > :first-child { margin-top: 0; }
+.ProseMirror h1 { font-size: 1.6rem; }
+.ProseMirror li > p { margin: 0; }
+.ProseMirror li > p + p { margin-top: .4em; }
+.ProseMirror li > ul, .ProseMirror li > ol { margin-top: .3em; }
+.ProseMirror blockquote > p + p { margin-top: .6em; }
+.locked { position: relative; padding: 10px 12px 12px; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--subtle); user-select: none; }
+.locked-label { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 8px; font-size: .75rem; line-height: 1.4; font-weight: 600; color: var(--muted); }
+.locked-label .icon { width: 14px; height: 14px; flex: none; margin-top: 1px; }
 .locked .table-wrap { background: var(--bg); }
 
 /* Banners: saved, not saved */

@@ -4,6 +4,8 @@
 // deploy` (build.command in apps/worker/wrangler.jsonc). Outputs are not
 // committed.
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -25,3 +27,13 @@ await build({
   charset: "utf8",
   logLevel: "warning",
 });
+
+// The stylesheet and script addresses carry a hash of their contents (?v=),
+// so a deploy that changes any of them is picked up at once, even by a
+// browser that cached the old file for a day (public/_headers).
+const hash = createHash("sha256");
+for (const file of ["app.css", "editor.js", "copy.js"]) hash.update(readFileSync(`${root}apps/worker/public/assets/${file}`));
+writeFileSync(
+  `${root}apps/worker/src/assets.generated.ts`,
+  `// Written by scripts/build-assets.mjs. Not committed.\nexport const ASSET_VERSION = "${hash.digest("hex").slice(0, 12)}";\n`,
+);
