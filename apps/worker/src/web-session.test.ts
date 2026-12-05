@@ -1,0 +1,405 @@
+/**
+ * Signing in to the web app through the whole Worker (S5, D39): our OAuth
+ * server, the session cookie, refresh, sign-out, revocation, the split
+ * between web and MCP tokens, gate A4 on the real adapters, and logs.
+ */
+import { env, createExecutionContext, reset } from "cloudflare:test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { INSTALL, type Identity, type Principal } from "@10x-wiki/interfaces";
+import { memberRegistry } from "@10x-wiki/adapter-member-registry";
+import { CSP, csp } from "@10x-wiki/surface-web";
+import type { Env } from "./env";
+import { createWorker, MCP_ROUTE } from "./worker";
+
+const ORIGIN = "https://wiki.test";
+const CLIENT_REDIRECT = "https://client.test/callback";
+
+function fakeIdentity(endSessions: (p: Principal) => Promise<number>): Identity {
+  return {
+    provider: "fake",
+    signInUrl: ({ state, redirectUri }) => `https://idp.test/authorize?state=${encodeURIComponent(state)}&redirect_uri=${encodeURIComponent(redirectUri)}`,
+    async completeSignIn({ code }) {
+      const email = code.replace(/^email:/, "").toLowerCase();
+      return { type: "person", id: email, email };
+    },
+    principal(record) {
+      const r = record as Principal | undefined;
+      return r?.type === "person" && r.id === r.email ? { type: "person", id: r.id, email: r.email } : null;
+    },
+    revoke: endSessions,
+    storageCredential: async () => null,
+  };
+}
+
+const plain = createWorker({ version: "test", identity: (_env, endSessions) => fakeIdentity(endSessions) });
+/** A provider that keeps its own sign-in session, as Access does (D44). */
+const remembering = createWorker({
+  version: "test",
+  identity: (_env, endSessions) => ({ ...fakeIdentity(endSessions), signOutUrl: (returnTo) => `https://idp.test/logout?returnTo=${encodeURIComponent(returnTo)}` }),
+});
+let worker = plain;
+const registry = () => memberRegistry((env as Env).MEMBERS);
+
+function call(path: string, init: RequestInit = {}) {
+  const request = new Request(new URL(path, ORIGIN), { redirect: "manual", ...init });
+  return worker.fetch!(request as Request<unknown, IncomingRequestCfProperties>, env as Env, createExecutionContext());
+}
+
+/** Keeps cookies between requests, like the person's browser. */
+class Browser {
+  jar = new Map<string, string>();
+  setCookies: string[] = [];
+  async get(path: string) {
+    return this.store(await call(path, { headers: this.header() }));
+  }
+  async post(path: string, headers: Record<string, string> = {}) {
+    return this.store(await call(path, { method: "POST", headers: this.header(headers) }));
+  }
+  header(extra: Record<string, string> = {}) {
+    const cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    return cookie ? { ...extra, cookie } : extra;
+  }
+  store(res: Response) {
+    for (const line of res.headers.getSetCookie()) {
+      this.setCookies.push(line);
+      const [pair, ...attrs] = line.split(";");
+      const [name, value] = [pair!.slice(0, pair!.indexOf("=")), pair!.slice(pair!.indexOf("=") + 1)];
+      if (attrs.some((a) => /max-age=0/i.test(a.trim())) || value === "") this.jar.delete(name.trim());
+      else this.jar.set(name.trim(), value);
+    }
+    return res;
+  }
+  get session() {
+    return this.jar.get("__Host-wiki");
+  }
+}
+
+const tokensIn = (cookie: string) => JSON.parse(atob(cookie.replace(/-/g, "+").replace(/_/g, "/"))) as { a: string; r: string; c: string };
+const cookieOf = (t: { a: string; r: string; c: string }) => btoa(JSON.stringify(t)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+/** Signs in through the web app's own flow. Returns the browser and the last response. */
+async function webSignIn(email: string, browser = new Browser(), next?: string) {
+  const start = await browser.get(next ? `/sign-in/start?next=${encodeURIComponent(next)}` : "/sign-in/start");
+  expect(start.status).toBe(302);
+  const idp = new URL(start.headers.get("location")!);
+  expect(idp.origin).toBe("https://idp.test");
+  expect(idp.searchParams.get("redirect_uri")).toBe(`${ORIGIN}/callback`);
+  const back = await browser.get(`/callback?code=email:${encodeURIComponent(email)}&state=${encodeURIComponent(idp.searchParams.get("state")!)}`);
+  if (back.status !== 302) return { browser, res: back };
+  const done = new URL(back.headers.get("location")!);
+  expect(done.origin + done.pathname).toBe(`${ORIGIN}/sign-in/done`);
+  return { browser, res: await browser.get(done.pathname + done.search), done };
+}
+
+// ── MCP side, for seeding content and the token split ─────────────────────
+
+const b64url = (bytes: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+async function connect(email: string) {
+  const reg = await call("/oauth/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ client_name: "Test AI", redirect_uris: [CLIENT_REDIRECT], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"] }),
+  });
+  const clientId = ((await reg.json()) as { client_id: string }).client_id;
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const browser = new Browser();
+  const q = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: CLIENT_REDIRECT, state: "s", code_challenge: challenge, code_challenge_method: "S256", scope: "wiki", resource: `${ORIGIN}${MCP_ROUTE}` });
+  const consent = await browser.get(`/authorize?${q}`);
+  const handle = (await consent.text()).match(/name="handle" value="([^"]+)"/)![1]!;
+  const toIdp = await browser.store(await call("/authorize", { method: "POST", body: new URLSearchParams({ handle, decision: "approve", scope: "wiki" }), headers: browser.header({ "content-type": "application/x-www-form-urlencoded" }) }));
+  const state = new URL(toIdp.headers.get("location")!).searchParams.get("state")!;
+  const cb = await browser.get(`/callback?code=email:${encodeURIComponent(email)}&state=${encodeURIComponent(state)}`);
+  const code = new URL(cb.headers.get("location")!).searchParams.get("code")!;
+  const res = await call("/oauth/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: CLIENT_REDIRECT, client_id: clientId, code_verifier: verifier, resource: `${ORIGIN}${MCP_ROUTE}` }),
+  });
+  return { ...((await res.json()) as { access_token: string; refresh_token: string }), clientId };
+}
+
+async function tool(token: string, name: string, args: Record<string, unknown> = {}) {
+  const res = await call(MCP_ROUTE, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+  });
+  if (res.status !== 200) return { status: res.status, data: {} as Record<string, any> };
+  const text = await res.text();
+  const json = JSON.parse(text.trimStart().startsWith("{") ? text : text.split("\n").find((l) => l.startsWith("data:"))!.slice(5));
+  return { status: 200, data: (json.result.structuredContent ?? {}) as Record<string, any> };
+}
+
+const grantKeys = async () => (await env.OAUTH_KV.list({ prefix: "grant:" })).keys.map((k) => k.name);
+async function removeMember(email: string) {
+  const member = (await registry().listMembers(INSTALL)).find((m) => m.email === email);
+  return member ? registry().removeMember(INSTALL, member.id) : false;
+}
+
+beforeEach(async () => {
+  await reset();
+  let cursor: string | undefined;
+  do {
+    const page = await env.OAUTH_KV.list(cursor ? { cursor } : {});
+    await Promise.all(page.keys.map((k) => env.OAUTH_KV.delete(k.name)));
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+});
+
+afterEach(() => {
+  worker = plain;
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("signing in to the web app", () => {
+  it("sends a signed-out person to sign in, then back where they were going", async () => {
+    const browser = new Browser();
+    const first = await browser.get("/search?q=pricing");
+    expect(first.status).toBe(303);
+    expect(first.headers.get("location")).toBe("/sign-in?next=%2Fsearch%3Fq%3Dpricing");
+
+    const signIn = await browser.get(first.headers.get("location")!);
+    expect(signIn.status).toBe(200);
+    const html = await signIn.text();
+    expect(html).toContain("Continue with email");
+    expect(html).toContain('href="/sign-in/start?next=%2Fsearch%3Fq%3Dpricing"');
+    expect(signIn.headers.get("content-security-policy")).toBe(CSP);
+
+    const { res } = await webSignIn("ana@example.com", browser, "/search?q=pricing");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/search?q=pricing");
+    const cookie = browser.setCookies.find((c) => c.startsWith("__Host-wiki="))!;
+    expect(cookie).toMatch(/; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000$/);
+    expect(browser.jar.has("__Host-wiki-signin")).toBe(false);
+
+    const search = await browser.get("/search?q=pricing");
+    expect(search.status).toBe(200);
+    expect(await search.text()).toContain("ana@example.com");
+    const home = await browser.get("/");
+    expect(home.status).toBe(200);
+    expect(await home.text()).toContain("Personal (ana@example.com)");
+  });
+
+  it("matches the member list without regard to case", async () => {
+    const { browser } = await webSignIn("ANA@Example.com");
+    expect(await (await browser.get("/")).text()).toContain("Signed in as ana@example.com");
+  });
+
+  it("never redirects off the site after sign-in", async () => {
+    for (const next of ["//evil.example/x", "https://evil.example", "/\\evil.example", "javascript:alert(1)"]) {
+      const { res } = await webSignIn("ana@example.com", new Browser(), next);
+      expect(res.headers.get("location"), next).toBe("/");
+    }
+  });
+
+  it("an already signed-in person going to /sign-in goes straight on", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    const res = await browser.get("/sign-in?next=%2Fsearch");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/search");
+  });
+
+  it("a sign-in finished in another browser does nothing", async () => {
+    const mine = new Browser();
+    const start = await mine.get("/sign-in/start");
+    const state = new URL(start.headers.get("location")!).searchParams.get("state")!;
+    const back = await mine.get(`/callback?code=email:ana%40example.com&state=${encodeURIComponent(state)}`);
+    const done = new URL(back.headers.get("location")!);
+    const thief = new Browser();
+    const res = await thief.get(done.pathname + done.search);
+    expect(res.status).toBe(400);
+    expect(thief.session).toBeUndefined();
+  });
+
+  it("someone who isn't a member is told so and given nothing", async () => {
+    const { browser, res } = await webSignIn("dan@example.com");
+    expect(res.status).toBe(403);
+    const html = await res.text();
+    expect(html).toContain("dan@example.com isn&#39;t a member of this 10x Wiki");
+    expect(html).toContain('href="/sign-in/start">Sign in with another email</a>');
+    expect(browser.session).toBeUndefined();
+    expect(await grantKeys()).toEqual([]);
+  });
+
+  it("the old landing page is the bundle list now, behind sign-in", async () => {
+    const res = await call("/");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/sign-in");
+  });
+});
+
+describe("web and MCP sessions don't mix (D39)", () => {
+  it("the web app's token is refused at /mcp", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    const { a } = tokensIn(browser.session!);
+    expect((await tool(a, "whoami")).status).toBe(401);
+  });
+
+  it("an AI app's token is refused by the web app", async () => {
+    const mcp = await connect("ana@example.com");
+    const browser = new Browser();
+    browser.jar.set("__Host-wiki", cookieOf({ a: mcp.access_token, r: mcp.refresh_token, c: mcp.clientId }));
+    const res = await browser.get("/");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/sign-in");
+    expect(browser.session).toBeUndefined();
+  });
+
+  it("a made-up cookie is no session", async () => {
+    const browser = new Browser();
+    for (const value of ["x", cookieOf({ a: "a:b:c", r: "a:b:d", c: "nope" }), "%00"]) {
+      browser.jar.set("__Host-wiki", value);
+      expect((await browser.get("/")).status).toBe(303);
+    }
+  });
+});
+
+describe("the session's life", () => {
+  it("an expired access token is refreshed on the next page, and the cookie updated", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    const before = browser.session;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 3601 * 1000);
+    const res = await browser.get("/");
+    expect(res.status).toBe(200);
+    expect(browser.session).not.toBe(before);
+    expect((await browser.get("/")).status).toBe(200);
+  });
+
+  it("after 30 days the person signs in again", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 31 * 24 * 3600 * 1000);
+    const res = await browser.get("/");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/sign-in");
+  });
+
+  it("sign out revokes the grant: the old cookie no longer works", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    const old = browser.session!;
+    expect(await grantKeys()).toHaveLength(1);
+    const res = await browser.post("/sign-out", { origin: ORIGIN });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/signed-out");
+    expect(browser.session).toBeUndefined();
+    expect(await grantKeys()).toEqual([]);
+    expect(await (await browser.get("/signed-out")).text()).toContain("You&#39;re signed out");
+
+    browser.jar.set("__Host-wiki", old);
+    expect((await browser.get("/")).status).toBe(303);
+  });
+
+  it("a sign-out posted from another site is refused", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    expect((await browser.post("/sign-out", { origin: "https://evil.example" })).status).toBe(403);
+    expect((await browser.post("/sign-out")).status).toBe(403);
+    expect((await browser.get("/")).status).toBe(200);
+  });
+
+  it("someone removed from the install is signed out at their next request", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    expect((await browser.get("/")).status).toBe(200);
+    await removeMember("ana@example.com");
+    const res = await browser.get("/");
+    expect(res.status).toBe(403);
+    expect(await res.text()).toContain("ana@example.com isn&#39;t a member");
+    expect(browser.session).toBeUndefined();
+    expect(await grantKeys()).toEqual([]);
+  });
+});
+
+describe("gate A4 through the whole Worker, on Artifacts", () => {
+  const page = (title: string, body: string) =>
+    `---\ntype: decision\ntitle: "${title}"\ndescription: "${title}."\nsources:\n  - session:2026-12-04\norigin: save\ngenerated: { by: "/save", at: "2026-12-04" }\n---\n\n${body}\n`;
+
+  it("a viewer reads; a member with no role gets the same refusal as for a bundle that doesn't exist; a non-member can't sign in", async () => {
+    const { access_token } = await connect("ana@example.com");
+    const bundle = (await tool(access_token, "list_bundles")).data.bundles[0].id as string;
+    await tool(access_token, "save", { bundle, summary: "save: plan", changes: [{ path: "memory/plan.md", content: page("Plan", "The secret plan is Zebra."), base_revision: null }] });
+    await registry().setRole("ana@example.com", INSTALL, "cy@example.com", "member");
+    await registry().setRole("ana@example.com", bundle, "bo@example.com", "viewer");
+
+    const bo = (await webSignIn("bo@example.com")).browser;
+    const viewed = await bo.get(`/b/${encodeURIComponent(bundle)}/memory/plan.md`);
+    expect(viewed.status).toBe(200);
+    expect(await viewed.text()).toContain("The secret plan is Zebra.");
+    expect(await (await bo.get("/search?q=zebra")).text()).toContain("<mark>Zebra</mark>");
+
+    const cy = (await webSignIn("cy@example.com")).browser;
+    const fake = "artifacts:b-0000000000000000";
+    for (const suffix of ["", "/memory/plan.md", "/memory/none.md"]) {
+      const real = await cy.get(`/b/${encodeURIComponent(bundle)}${suffix}`);
+      const none = await cy.get(`/b/${encodeURIComponent(fake)}${suffix}`);
+      expect(real.status).toBe(403);
+      expect(none.status).toBe(403);
+      expect(await real.text()).toBe(await none.text());
+    }
+    expect(await (await cy.get("/search?q=zebra")).text()).toContain("No pages match");
+    expect((await cy.get(`/search?q=zebra&b=${encodeURIComponent(bundle)}`)).status).toBe(403);
+    expect(await (await cy.get("/")).text()).not.toContain(bundle);
+
+    const dan = await webSignIn("dan@example.com");
+    expect(dan.res.status).toBe(403);
+    expect(dan.browser.session).toBeUndefined();
+  });
+});
+
+describe("logs (spec 7.1)", () => {
+  it("carry no page content, search words, paths, emails, cookies or tokens", async () => {
+    const lines: string[] = [];
+    for (const level of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, level).mockImplementation((...args: unknown[]) => void lines.push(args.map(String).join(" ")));
+    }
+    const { browser } = await webSignIn("ana@example.com");
+    await browser.get("/search?q=confidential-word");
+    await browser.get("/b/artifacts%3Ab-0000000000000000/memory/secret-path.md");
+    await webSignIn("dan@example.com");
+    await browser.post("/sign-out", { origin: "https://evil.example" });
+    const { a, r } = tokensIn(browser.session!);
+    for (const line of lines) {
+      for (const secret of ["confidential-word", "secret-path", "ana@example.com", "dan@example.com", browser.session!, a, r, a.split(":").at(-1)!]) {
+        expect(line).not.toContain(secret);
+      }
+    }
+  });
+});
+
+describe("signing out of the identity provider too (D44)", () => {
+  beforeEach(() => {
+    worker = remembering;
+  });
+
+  it("sign-out ends our session, then the provider's, then comes back to the signed-out page", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    const res = await browser.post("/sign-out", { origin: ORIGIN });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`https://idp.test/logout?returnTo=${encodeURIComponent(`${ORIGIN}/signed-out`)}`);
+    expect(browser.session).toBeUndefined();
+    expect(await grantKeys()).toEqual([]);
+  });
+
+  it("pages let the sign-out form reach the provider, and nothing else changes in the CSP", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    const res = await browser.get("/");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-security-policy")).toBe(csp("https://idp.test"));
+    expect(res.headers.get("content-security-policy")).toBe(CSP.replace("form-action 'self'", "form-action 'self' https://idp.test"));
+  });
+
+  it("\"Sign in with another email\" goes through the provider's sign-out first", async () => {
+    const { res } = await webSignIn("dan@example.com");
+    expect(res.status).toBe(403);
+    expect(await res.text()).toContain(`href="https://idp.test/logout?returnTo=${encodeURIComponent(`${ORIGIN}/sign-in/start`)}">Sign in with another email</a>`);
+  });
+
+  it("without a provider sign-out, nothing changes", async () => {
+    worker = plain;
+    const { browser } = await webSignIn("ana@example.com");
+    expect((await browser.get("/")).headers.get("content-security-policy")).toBe(CSP);
+    expect((await browser.post("/sign-out", { origin: ORIGIN })).headers.get("location")).toBe("/signed-out");
+  });
+});

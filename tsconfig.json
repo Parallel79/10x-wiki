@@ -1,0 +1,38 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/interfaces"
+    },
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/conformance"
+    },
+    {
+      "path": "packages/adapters/memory"
+    },
+    {
+      "path": "packages/adapters/artifacts"
+    },
+    {
+      "path": "packages/adapters/cloudflare-access"
+    },
+    {
+      "path": "packages/adapters/member-registry"
+    },
+    {
+      "path": "packages/surfaces/mcp"
+    },
+    {
+      "path": "packages/surfaces/web"
+    },
+    {
+      "path": "apps/worker"
+    },
+    {
+      "path": "packages/adapters/durable-objects"
+    }
+  ]
+}

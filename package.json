@@ -1,0 +1,28 @@
+{
+  "name": "10x-wiki",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/interfaces",
+    "packages/core",
+    "packages/conformance",
+    "packages/adapters/*",
+    "packages/surfaces/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check:layers": "node scripts/check-layers.mjs",
+    "typecheck": "tsc -b",
+    "build": "npm run check:layers && npm run typecheck",
+    "test": "vitest run",
+    "dev": "npm run dev -w @10x-wiki/worker",
+    "deploy": "npm run build && npm run deploy -w @10x-wiki/worker"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vitest": "4.1.12"
+  }
+}

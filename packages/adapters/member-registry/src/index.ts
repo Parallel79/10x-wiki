@@ -1,0 +1,213 @@
+/**
+ * Member registry (spec 2.2 Permissions, spec 5; decisions D13, D19, D23).
+ *
+ * One Durable Object per install, with SQLite storage. A Durable Object is a
+ * single instance with strongly consistent storage, so a removal is seen by
+ * the very next request anywhere in the world. Membership and roles are never
+ * read from KV or cached in the Worker. It is the only source of membership.
+ *
+ * Bootstrap: INSTALL_ADMINS seeds the registry once, on an install that has
+ * never been seeded, at the moment someone it lists proves their email. (Not
+ * on any sign-in attempt: a typo in INSTALL_ADMINS must not lock in the wrong
+ * people.) Seeded people are install admins. After that INSTALL_ADMINS is
+ * ignored, so someone removed from the registry cannot come back through it,
+ * even if every member is removed.
+ *
+ * Every method runs synchronously inside the object, so no two can interleave.
+ * Errors cross the RPC boundary as result objects; the Permissions wrapper
+ * below turns them into AdapterError.
+ */
+import { DurableObject } from "cloudflare:workers";
+import {
+  AdapterError,
+  INSTALL,
+  normaliseEmail,
+  roleFits,
+  type CallContext,
+  type Member,
+  type Permissions,
+  type Role,
+  type Scope,
+} from "@10x-wiki/interfaces";
+
+type Result<T> = { ok: true; value: T } | { ok: false; code: "invalid"; message: string };
+
+export class MemberRegistry extends DurableObject<unknown> {
+  /** Once seeded, always seeded: skip the check after the first time. */
+  private seeded = false;
+
+  constructor(ctx: DurableObjectState, env: unknown) {
+    super(ctx, env);
+    const sql = this.ctx.storage.sql;
+    sql.exec(`
+      CREATE TABLE IF NOT EXISTS members (
+        email TEXT PRIMARY KEY,
+        added_at INTEGER NOT NULL,
+        added_by TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS bundle_roles (
+        bundle TEXT NOT NULL,
+        email TEXT NOT NULL,
+        role TEXT NOT NULL,
+        PRIMARY KEY (bundle, email)
+      );
+    `);
+    // S2 created members without id and install_role. Add them in place; S2's
+    // only members came from INSTALL_ADMINS, so they become admins.
+    const columns = sql.exec<{ name: string }>("PRAGMA table_info(members)").toArray().map((c) => c.name);
+    if (!columns.includes("id")) sql.exec("ALTER TABLE members ADD COLUMN id TEXT");
+    if (!columns.includes("install_role")) sql.exec("ALTER TABLE members ADD COLUMN install_role TEXT NOT NULL DEFAULT 'member'");
+    for (const { email, added_by } of sql.exec<{ email: string; added_by: string }>("SELECT email, added_by FROM members WHERE id IS NULL").toArray()) {
+      sql.exec("UPDATE members SET id = ?, install_role = ? WHERE email = ?", newId(), added_by === "install" ? "admin" : "member", email);
+    }
+    sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS members_id ON members (id)");
+  }
+
+  /**
+   * Whether `email` is a member. On a never-seeded install, if `email` is one
+   * of `bootstrapAdmins`, first seeds the registry with all of them as admins.
+   */
+  isMember(email: string, bootstrapAdmins: string[]): boolean {
+    const who = normaliseEmail(email);
+    if (!who) return false;
+    this.seedOnce(who, bootstrapAdmins);
+    return this.row(who) !== null;
+  }
+
+  roleFor(email: string, scope: Scope): Role | null {
+    const who = normaliseEmail(email);
+    const member = who ? this.row(who) : null;
+    if (!who || !member) return null;
+    if (scope === INSTALL) return member.install_role as Role;
+    const row = this.ctx.storage.sql.exec<{ role: string }>("SELECT role FROM bundle_roles WHERE bundle = ? AND email = ?", scope, who).toArray()[0];
+    return (row?.role as Role | undefined) ?? null;
+  }
+
+  setRole(by: string, scope: Scope, rawEmail: string, role: string): Result<Member> {
+    const email = normaliseEmail(rawEmail);
+    if (!email) return { ok: false, code: "invalid", message: "Not an email address." };
+    if (!roleFits(scope, role)) return { ok: false, code: "invalid", message: `"${role}" is not a role here.` };
+    const sql = this.ctx.storage.sql;
+    return this.ctx.storage.transactionSync(() => {
+      let member = this.row(email);
+      if (!member) {
+        member = { id: newId(), install_role: "member" };
+        sql.exec("INSERT INTO members (email, added_at, added_by, id, install_role) VALUES (?, ?, ?, ?, 'member')", email, Date.now(), by, member.id);
+      }
+      if (scope === INSTALL) sql.exec("UPDATE members SET install_role = ? WHERE email = ?", role, email);
+      else sql.exec("INSERT INTO bundle_roles (bundle, email, role) VALUES (?, ?, ?) ON CONFLICT (bundle, email) DO UPDATE SET role = excluded.role", scope, email, role);
+      return { ok: true, value: { id: member.id, email, role: role as Role } };
+    });
+  }
+
+  /** From one bundle, or with INSTALL from the install and every bundle. Returns whether they were there. */
+  removeMember(scope: Scope, id: string): boolean {
+    const sql = this.ctx.storage.sql;
+    const email = sql.exec<{ email: string }>("SELECT email FROM members WHERE id = ?", id).toArray()[0]?.email;
+    if (email === undefined) return false;
+    if (scope !== INSTALL) return sql.exec("DELETE FROM bundle_roles WHERE bundle = ? AND email = ?", scope, email).rowsWritten > 0;
+    this.ctx.storage.transactionSync(() => {
+      sql.exec("DELETE FROM bundle_roles WHERE email = ?", email);
+      sql.exec("DELETE FROM members WHERE email = ?", email);
+    });
+    return true;
+  }
+
+  listMembers(scope: Scope): Member[] {
+    const sql = this.ctx.storage.sql;
+    const rows =
+      scope === INSTALL
+        ? sql.exec<{ id: string; email: string; role: string }>("SELECT id, email, install_role AS role FROM members ORDER BY email").toArray()
+        : sql
+            .exec<{ id: string; email: string; role: string }>(
+              "SELECT m.id, m.email, b.role FROM bundle_roles b JOIN members m ON m.email = b.email WHERE b.bundle = ? ORDER BY m.email",
+              scope,
+            )
+            .toArray();
+    return rows.map((r) => ({ id: r.id, email: r.email, role: r.role as Role }));
+  }
+
+  /** Read-only view for tests and the doctor check. */
+  state(): { seeded: boolean; members: string[] } {
+    const seeded = this.ctx.storage.sql.exec("SELECT 1 FROM meta WHERE key = 'seeded'").toArray().length > 0;
+    const members = this.listMembers(INSTALL).map((m) => m.email);
+    return { seeded, members };
+  }
+
+  private row(email: string): { id: string; install_role: string } | null {
+    return this.ctx.storage.sql.exec<{ id: string; install_role: string }>("SELECT id, install_role FROM members WHERE email = ?", email).toArray()[0] ?? null;
+  }
+
+  private seedOnce(who: string, bootstrapAdmins: string[]): void {
+    if (this.seeded) return;
+    const admins = [...new Set(bootstrapAdmins.map(normaliseEmail).filter((e): e is string => e !== null))];
+    if (!admins.includes(who)) return; // only a listed admin's sign-in seeds; stay unseeded
+    this.ctx.storage.transactionSync(() => {
+      if (this.ctx.storage.sql.exec("SELECT 1 FROM meta WHERE key = 'seeded'").toArray().length > 0) {
+        this.seeded = true;
+        return;
+      }
+      const now = Date.now();
+      for (const email of admins) {
+        this.ctx.storage.sql.exec(
+          "INSERT OR IGNORE INTO members (email, added_at, added_by, id, install_role) VALUES (?, ?, 'install', ?, 'admin')",
+          email,
+          now,
+          newId(),
+        );
+      }
+      this.ctx.storage.sql.exec("INSERT INTO meta (key, value) VALUES ('seeded', ?)", String(now));
+      this.seeded = true;
+    });
+  }
+}
+
+/** Opaque member id (rule 2): random, never derived from the email. */
+function newId(): string {
+  return crypto.randomUUID();
+}
+
+/** The registry for this install. */
+export function memberRegistry(namespace: DurableObjectNamespace<MemberRegistry>): DurableObjectStub<MemberRegistry> {
+  return namespace.get(namespace.idFromName(INSTALL));
+}
+
+/**
+ * Permissions backed by the registry. `installAdmins` is the INSTALL_ADMINS
+ * secret: used only to seed a never-seeded install.
+ */
+export function registryPermissions(namespace: DurableObjectNamespace<MemberRegistry>, installAdmins: string | undefined): Permissions {
+  const seed = (installAdmins ?? "").split(",");
+  const registry = () => memberRegistry(namespace);
+  return {
+    capabilities: { managesMembers: true },
+    // The registry answers on its own authority: it uses the caller's principal, never their credential.
+    isMember: async (ctx: CallContext) => registry().isMember(ctx.principal.email, seed),
+    roleFor: async (ctx: CallContext, scope: Scope) => (await registry().roleFor(ctx.principal.email, scope)) as Role | null,
+    setRole: async (ctx: CallContext, scope: Scope, email: string, role: Role) => {
+      const result = (await registry().setRole(ctx.principal.id, scope, email, role)) as Result<Member>;
+      try {
+        if (!result.ok) throw new AdapterError(result.code, result.message);
+        return { ...result.value };
+      } finally {
+        release(result);
+      }
+    },
+    removeMember: async (_ctx: CallContext, scope: Scope, id: string) => registry().removeMember(scope, id),
+    listMembers: async (_ctx: CallContext, scope: Scope) => {
+      const members = (await registry().listMembers(scope)) as Member[];
+      try {
+        return members.map((m) => ({ ...m }));
+      } finally {
+        release(members);
+      }
+    },
+  };
+}
+
+/** A Durable Object's RPC result holds resources until disposed; plain copies are kept instead. */
+function release(value: unknown): void {
+  const dispose = (Symbol as unknown as { dispose?: symbol }).dispose;
+  if (dispose && value && typeof value === "object") (value as Record<symbol, (() => void) | undefined>)[dispose]?.();
+}

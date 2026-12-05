@@ -1,0 +1,13 @@
+{
+  "name": "@10x-wiki/adapter-durable-objects",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@10x-wiki/interfaces": "0.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261202.1"
+  }
+}

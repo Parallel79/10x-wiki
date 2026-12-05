@@ -26,21 +26,23 @@ This is a requirement, not an option. The MVP has one backend (Cloudflare Artifa
 ### 2.1 Layers
 | Layer | Holds | May depend on |
 |---|---|---|
-| Surfaces | MCP tools, web app | Core only |
+| Surfaces | MCP tools, web app | Core, plus two protocol libraries: `@modelcontextprotocol/server` and `zod` |
 | Core | Bundle rules, page format, index and log generation, filing procedures, validation, authorisation entry point | The interfaces below, nothing else |
 | Interfaces | Storage, permissions, identity, search, coordination (lock) | Nothing |
 | Adapters | Artifacts now; Drive next | Vendor SDKs |
 
-Surfaces never call a vendor SDK. Core never imports one.
+Surfaces never call a vendor SDK. Their only outside imports are the two protocol libraries above (MCP's own SDK and its schema language; decision D4). Cloudflare's `agents` package is a vendor SDK, so it stays in the host Worker. Core never imports a vendor SDK or a protocol library. The build check enforces these rules (`layers.json`), and adding a library to any list is a recorded decision.
 
 ### 2.2 Interfaces
 | Interface | Operations | Artifacts adapter | Drive adapter (next) |
 |---|---|---|---|
 | Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
-| Permissions | roleFor(principal, bundle), setRole, removeMember, listMembers | Our member registry; fully writable | Drive roles; may be read-only to us |
+| Permissions | isMember(ctx), roleFor(ctx, scope), setRole(ctx, scope, email, role), removeMember(ctx, scope, member), listMembers(ctx, scope) | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
-| Search | index(change), query(principal, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
+| Search | index(change), query(ctx, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
+
+`ctx` is the caller's context, `{ principal, credential }`. Every Storage, Search and Permissions call takes it (decision D26). A backend with no identity of its own (Drive) acts as the caller with the credential, so it enforces its own access rules as well; the Artifacts adapter and our member registry use the principal and ignore the credential (null). `scope` is a bundle id or the whole install.
 
 ### 2.3 Contract rules
 1. `applyChange` is all or nothing. How an adapter achieves it is its own business.
@@ -63,20 +65,27 @@ Surfaces never call a vendor SDK. Core never imports one.
 | Visible and reversible is enough | No approvals, proposals or `propose` tool |
 | Meeting automation is a scheduled task in the user's AI | Runs as a person; up to about an hour's lag accepted |
 | No service identity in MVP | No server-side model or agent |
-| Personal bundle per user | A one-member bundle |
+| Personal bundle per user | One person's bundle. Company property, private like a work inbox: Exchange's rules for admin access apply (D37) |
 
 ## 4. Scope
 **In:** sign-in, bundle discovery, guide, search, read, save, changes, undo, web app (section 7), member administration, manual export, installer and doctor check, scheduled meeting filing.
 **Out:** Drive, GitHub and other adapters (interfaces only), approvals, comments, real-time co-editing, semantic search, health-check, server-side agents, our own hosting.
 
 ## 5. Platform and identity
-- TypeScript on Cloudflare Workers, Durable Objects and Artifacts. Workers Paid plan.
-- Artifacts is in beta. The Worker binding reads but cannot write; writes are git pushes from the Worker (isomorphic-git, in memory). Plan on 1 GB per repo (sources conflict) and 128 MB Worker memory.
+- TypeScript on Cloudflare Workers, Durable Objects, Workers KV and Artifacts. Workers Paid plan.
+- Workers KV holds the OAuth server's state only: one namespace per install, bound as `OAUTH_KV` (clients, grants, tokens stored as hashes, grant data encrypted). It is required by the OAuth library and is eventually consistent, so it is never the source of membership or permissions.
+- Artifacts is in beta. The Worker binding reads but cannot write; writes are git pushes from the Worker. A push sends only the new objects (blobs, trees on the changed paths, the commit) in one receive-pack request, with no clone and no git library (D29, checked live 4 December). If a live check of this ever fails, the fallback is isomorphic-git in memory behind the same adapter. 1 GB per repo (repos created from 29 September 2026) and 128 MB Worker memory.
 - Our server is the OAuth server to AI clients and the web app. Identity provider sits behind the identity interface; MVP uses Cloudflare Access with email one-time code.
 - Recommended, to be proven: Access lets a person prove their email; our member registry decides what they get. Unknown email gets nothing. This avoids editing Cloudflare policy for each invite.
-- The installer is the first admin.
+- Every request, and every token refresh, checks membership against the member registry, a strongly consistent store (a Durable Object), never KV. Removal therefore takes effect on the next request even while KV still holds a valid session; the removed person's sessions are then revoked.
+- `isMember(ctx)` answers whether the caller belongs to the install at all; roles per bundle come from `roleFor`.
+- The installer is the first admin. The `INSTALL_ADMINS` setting seeds the member registry once, on an install that has never been seeded, when someone it lists first signs in, and is ignored after that. The registry is the only source of membership, so a removed admin cannot regain access through `INSTALL_ADMINS`, even if every member has been removed.
 - Cloudflare Access "Managed OAuth" is not relied on (anthropics/claude-ai-mcp issue 410).
 - Roles: viewer reads; contributor saves and undoes; admin also manages members and bundles.
+- Install admins manage the install, its members and its bundles, but have no access to bundle content by default (D31). They reach a bundle's content only by giving someone a role on it (themselves included) or through the full export.
+  - Shared bundles: every membership change shows in that bundle's change history, visible to its members, and in the install's audit log.
+  - Personal bundles follow Exchange's rules for a work inbox (D37). An install admin may give any member a role on one, or export it. Each grant or export is recorded in the install's audit log, which install admins can read. The owner is not notified one by one; the bundle says so in its description instead. Changes made with that access appear in the bundle's history under the person who made them, like any change.
+  - The install's audit log records membership changes, role grants and exports. Like change history, it is visibility, not tamper-proof.
 - Repo tokens never leave the Worker, except a short-lived read token an admin requests for export.
 
 ### Scheduled (unattended) connections
@@ -94,15 +103,19 @@ Same for AI and web app.
 4. `applyChange` with actor, on_behalf_of, trigger, time, source_id, summary.
 5. Update the search index; release the lock.
 
-Artifacts adapter: shallow clone, apply, one commit with the metadata as trailers, push. A rejected push is a refusal. Index and source_id lookup live in Durable Object SQLite and can be rebuilt from the repo. If step 5 fails after the push, the index is repaired from the repo.
+Artifacts adapter: read the head tree through the binding; build only the new blobs, the trees on the changed paths and one commit with the metadata as trailers; push it naming the head it was built on. Git applies it only if the branch has not moved (compare-and-swap), so the lock is a lease and the push is the last guard (D30). If the branch moved, the change is rebuilt on the new head and base revisions are checked again; a page changed by both is refused as stale. A push that does not land leaves nothing behind. The change index and source_id lookup live in Durable Object SQLite, catch up from the repo before each use, and can be rebuilt from it. If step 5 fails after the push, the index is repaired from the repo.
 
-Undo is a new change reverting an earlier one; refused if later changes touch the same pages. An undone source can be filed again. Change history is visibility, not a tamper-proof audit.
+Undo is a new change reverting an earlier one; refused if later changes touch the same pages. Sources the change added stay in raw/; a source it removed comes back. An undone source can be filed again: a raw/ copy identical to the one already filed is left out of the change, and a different one at the same path is refused (D36). Change history is visibility, not a tamper-proof audit.
+
+Only core sets undo's options (paths to skip, edits to add in the same change); neither MCP nor the web app exposes them (D28).
 
 ## 7. Web app
 - Browse and search bundles the person can access.
 - View and edit pages in an editor that hides Markdown. Preserve frontmatter and links exactly.
 - Create and delete pages.
 - History and undo.
+- Remove a filed source from raw/ (bundle admins; logged, undoable, kept in history; D36).
+- The install's audit log (install admins).
 - Invite members (copy a link), set roles, remove, create bundle.
 - Download everything.
 - Works at phone width. Parallel79 style.
@@ -137,11 +150,12 @@ Member administration is in the web app only, so an AI cannot be talked into gra
 
 ## 9. Sources and raw files
 - A page filed from a Drive document stores the summary and a link.
-- Links can break, change, or be closed to some teammates. Meeting transcripts and anything needed as evidence get a text copy under `raw/`, which is read-only after filing.
+- Links can break, change, or be closed to some teammates. Meeting transcripts and anything needed as evidence get a text copy under `raw/`, which is read-only after filing. A bundle admin can remove a filed source in the web app (never through MCP). The removal is a logged change that undo reverses, and the file stays in the bundle's history and in any clone or export of the history (D36).
 
 ## 10. Export
 The only backend is in beta, so a copy must exist outside Cloudflare.
-- MVP: manual only. An admin uses "Download everything" (zip) in the web app; a short-lived clone token is also available. The app shows when the last download was.
+- MVP: manual only. An install admin uses "Download everything" (zip) in the web app; a short-lived clone token is also available. The app shows when the last download was.
+- Download everything covers every bundle, personal ones included, like an eDiscovery export of all mailboxes. Each download is recorded in the install's audit log, and the app says so: on the download page and in every personal bundle's description (D37).
 - Agreed 4 December: manual for the pilot. The pilot is told plainly that the storage is in beta and that they own the backup. Do not tell customers their data is backed up.
 - **Condition of the second install:** an automatic nightly zip to R2 in the customer's account (30 daily copies, admins only: pages, raw text, member list, change log), with a tested restore. It protects against Artifacts failing, not against losing the Cloudflare account, so the manual download stays.
 
