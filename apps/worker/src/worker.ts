@@ -22,6 +22,8 @@ import { createMcpHandler } from "agents/mcp/server";
 import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { createCore, Refused, type Core } from "@10x-wiki/core";
 import { createMcpServer } from "@10x-wiki/surface-mcp";
+import { makeOps } from "./ops";
+import { setupPage } from "./setup";
 import { acceptsPost, acceptsUpload, handleWeb, isWebPath, MAX_UPLOAD_BYTES, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
 import { registryAudit, registryPermissions } from "@10x-wiki/adapter-member-registry";
@@ -64,6 +66,8 @@ export interface HostOptions {
   accessTokenTTL?: number;
   /** A hash of the stylesheet and scripts, for their addresses (?v=). Defaults to version. */
   assetVersion?: string;
+  /** Outgoing requests made for setup and Admin → Health (S8). Tests pass a fake Cloudflare. */
+  fetch?: typeof fetch;
 }
 
 export function createWorker(options: HostOptions): ExportedHandler<Env> {
@@ -178,6 +182,7 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
   const { pathname } = new URL(request.url);
   const signedOutFrame = { version: webVersion(options) };
   try {
+    if (pathname === "/setup") return await setupPage(request, env, origin, { assetVersion: webVersion(options), ...(options.fetch ? { fetch: options.fetch } : {}), log: (e) => console.warn(JSON.stringify(e)) });
     if (pathname === "/authorize" && request.method === "GET") return await showConsent(request, env, origin, options);
     if (pathname === "/authorize" && request.method === "POST") return await afterConsent(request, env, origin, options);
     if (pathname === CALLBACK_ROUTE && request.method === "GET") return await callback(request, env, origin, options);
@@ -300,6 +305,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       mcpUrl: `${origin}${MCP_ROUTE}`,
       ...(signOutTo ? { signOutOrigin: new URL(signOutTo).origin } : {}),
       log: (e) => console.warn(JSON.stringify(e)),
+      ops: makeOps(env, origin, { release: options.version, ...(options.fetch ? { fetch: options.fetch } : {}) }),
     });
     if (session.setCookie) res.headers.append("set-cookie", session.setCookie);
     return res;

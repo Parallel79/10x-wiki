@@ -54,6 +54,10 @@ export interface Frame {
   readonly admin?: boolean;
   /** Our own scripts this page loads from /assets, such as "editor". */
   readonly scripts?: readonly ("editor" | "copy")[];
+  /** The released version, shown in the footer (S8). */
+  readonly release?: string;
+  /** A line above the page for install admins, such as "a newer version is out" (S8). */
+  readonly notice?: Html | null;
 }
 
 const brand = html`<a class="brand" href="/"><b><span>10x</span> Wiki</b></a>`;
@@ -71,7 +75,8 @@ ${brand}
 /** A whole HTML document. */
 export function documentHtml(title: string, main: Html, frame: Frame): string {
   const signedIn = frame.email !== undefined;
-  const foot = signedIn && frame.mcpUrl ? html`<footer class="foot">Connect your AI app to <code>${frame.mcpUrl}</code>.</footer>` : "";
+  const version = frame.release ? html`<span class="version">10x Wiki ${frame.release}</span>` : "";
+  const foot = signedIn && frame.mcpUrl ? html`<footer class="foot"><span>Connect your AI app to <code>${frame.mcpUrl}</code>.</span>${version}</footer>` : "";
   return html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>${title} · 10x Wiki</title>
@@ -80,6 +85,7 @@ export function documentHtml(title: string, main: Html, frame: Frame): string {
 ${(frame.scripts ?? []).map((s) => html`<script src="/assets/${s}.js?v=${frame.version}" defer></script>
 `)}</head><body><div class="app">
 ${signedIn ? header(frame as Frame & { email: string }) : ""}
+${frame.notice ? html`<div class="notice-bar">${frame.notice}</div>` : ""}
 ${main}
 ${foot}
 </div></body></html>
@@ -387,4 +393,11 @@ export const signInFailed = (reason: string, retry: string) =>
   message({ full: true, icon: "alert", warn: true, title: "Sign-in didn't work", lines: [reason], actions: [{ label: "Try again", href: retry }] });
 
 export const signInUnavailable = () =>
-  message({ full: true, icon: "alert", warn: true, title: "Sign-in is not set up yet", lines: ["Your install's admin needs to finish setting up sign-in. See docs/IDENTITY.md."] });
+  message({
+    full: true,
+    icon: "alert",
+    warn: true,
+    title: "Sign-in is not set up yet",
+    lines: ["Whoever installed this 10x Wiki finishes setting it up on its setup page. It takes about five minutes and needs the Cloudflare account that runs it."],
+    actions: [{ label: "Set up sign-in", href: "/setup" }],
+  });

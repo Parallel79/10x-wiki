@@ -8,6 +8,7 @@ import { signInLink } from "./bundle-actions";
 import { field, type Ctx } from "./context";
 import * as forms from "./forms";
 import * as exportViews from "./export-views";
+import { healthView } from "./health-views";
 import { BUNDLE_FOLDER_HINT, openUpload } from "./restore-upload";
 import { bundleHref } from "./html";
 import { page, redirect, securityHeaders } from "./respond";
@@ -24,6 +25,7 @@ export async function route(ctx: Ctx): Promise<Response> {
   if (path === "/admin/people") return people(ctx);
   if (path === "/admin/download") return download(ctx);
   if (path === "/admin/restore") return restore(ctx);
+  if (path === "/admin/health") return health(ctx);
   if (ctx.post && path !== "/admin/bundles/new") return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "GET" }));
   if (path === "/admin/bundles") return bundles(ctx);
   if (path === "/admin/bundles/new") return newBundle(ctx);
@@ -164,3 +166,38 @@ async function restore(ctx: Ctx): Promise<Response> {
 }
 
 const MAX_UPLOAD_MB = 32;
+
+// ── Health: the doctor (S8) ───────────────────────────────────────────────
+
+/**
+ * GET runs every check; POST (do=deep) adds the deeper sign-in checks with
+ * the token the admin pasted. Core refuses anyone but an install admin
+ * before a check runs. The token goes to the host's checks only: it is
+ * never shown, stored or logged.
+ */
+async function health(ctx: Ctx): Promise<Response> {
+  const { app } = ctx;
+  const ops = app.ops;
+  let host = ops?.checks() ?? [];
+  let problem: views.Banner | null = null;
+  let deepDone = false;
+  let status = 200;
+  if (ctx.post) {
+    requireAdmin(ctx);
+    const token = field(ctx, "token", 300).trim();
+    if (field(ctx, "do", 20) !== "deep") [problem, status] = [{ kind: "warn", title: "That form wasn't understood. Reload the page and try again." }, 400];
+    else if (!ops?.accessChecks) [problem, status] = [{ kind: "warn", title: "This 10x Wiki can't make that check." }, 400];
+    else if (!token) [problem, status] = [{ kind: "warn", title: "Paste the Cloudflare token first." }, 400];
+    else {
+      host = [...host, ...ops.accessChecks(token)];
+      deepDone = true;
+    }
+  }
+  const report = await app.core.health(app.principal, {
+    host,
+    latestVersion: () => ops?.latestVersion() ?? Promise.resolve(null),
+    updateLink: ops?.updateLink ?? null,
+  });
+  const deep = ops?.accessChecks ? { tokenLink: ops.checkTokenLink, tokensPage: ops.tokensPage } : null;
+  return page(status, "Admin: health", healthView({ report, csrf: app.csrf, problem, deepDone, deep }, ctx.now), { ...ctx.frame, admin: true });
+}

@@ -224,4 +224,11 @@ export interface Storage {
    * unsupported when capabilities.clones is false. Not stored anywhere.
    */
   cloneAccess(ctx: StorageContext, bundle: BundleId, seconds: number): Promise<CloneAccess>;
+
+  /**
+   * The doctor's storage check (S8): save a small file somewhere that is not
+   * a bundle, and read it back. Throws AdapterError unavailable if storage
+   * can't save. Never adds, changes or lists a bundle.
+   */
+  selfTest(ctx: StorageContext): Promise<void>;
 }

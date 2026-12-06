@@ -292,11 +292,11 @@ ${personalNote}
 
 // ── Admin (install admins) ────────────────────────────────────────────────
 
-type AdminTab = "people" | "bundles" | "audit" | "download";
+type AdminTab = "people" | "bundles" | "audit" | "download" | "health";
 export const adminTabs = (current: AdminTab, people?: number, bundles?: number) => {
   const tab = (id: AdminTab, label: string, count?: number) =>
     html`<a href="/admin/${id}"${current === id ? trusted(' aria-current="page"') : ""}>${label}${count !== undefined ? html` <span class="count">${count}</span>` : ""}</a>`;
-  return html`<nav class="tabs" aria-label="Admin">${tab("people", "People", people)}${tab("bundles", "Bundles", bundles)}${tab("audit", "Audit log")}${tab("download", "Download")}</nav>`;
+  return html`<nav class="tabs" aria-label="Admin">${tab("people", "People", people)}${tab("bundles", "Bundles", bundles)}${tab("audit", "Audit log")}${tab("download", "Download")}${tab("health", "Health")}</nav>`;
 };
 
 export interface PeopleView {

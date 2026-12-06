@@ -396,3 +396,66 @@ input[type=file] { font: inherit; padding: 8px 0; }
 .banner ul { margin: 4px 0 0; padding-left: 20px; }
 .banner p + ul { margin-top: 2px; }
 .banner + .form-actions { margin-top: 16px; }
+/* Admin → Health, the version line and the update notice (S8) */
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; }
+.foot .version { white-space: nowrap; }
+.notice-bar { max-width: 1200px; margin: 0 auto; padding: 16px 24px 0; }
+.notice-bar .banner { margin-top: 0; }
+.banner.update > .icon { color: var(--primary); }
+.health-summary { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: var(--radius); margin-top: 20px; background: var(--wash); }
+.health-summary.warn, .health-summary.fail { background: var(--warn-wash); }
+.health-summary > .icon { color: var(--primary); flex: none; }
+.health-summary.warn > .icon { color: var(--warn); }
+.health-summary.fail > .icon { color: var(--danger); }
+.health-summary > div { flex: 1; min-width: 0; }
+.health-summary strong { display: block; }
+.health-summary p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.checks { list-style: none; margin: 16px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--card-radius); }
+.check { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 16px; padding: 16px 18px; border-top: 1px solid var(--border); }
+.check:first-child { border-top: 0; }
+.check .state { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: .875rem; align-self: start; padding-top: 1px; }
+.check.ok .state { color: var(--primary); }
+.check.warn .state { color: var(--warn); }
+.check.fail .state { color: var(--danger); }
+.check.skipped .state { color: var(--muted); }
+.check h3 { margin: 0; font-size: 1rem; }
+.check p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.check p.fix { color: var(--fg); }
+.check.ok p, .check.skipped p { color: var(--muted); }
+.steps { margin: 0 0 16px; padding-left: 22px; }
+.steps li { margin: 6px 0; }
+.inline-form.token { grid-template-columns: minmax(0, 26rem) auto; justify-content: start; }
+@container (max-width: 720px) {
+  .notice-bar { padding: 12px 16px 0; }
+  .health-summary { flex-wrap: wrap; }
+  .health-summary .btn { width: 100%; }
+  .check { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 14px 16px; }
+  .inline-form.token { grid-template-columns: minmax(0, 1fr); }
+}
+/* First-run setup and the installer (S8) */
+.main.setup { max-width: 46rem; }
+.main.setup > .brand { display: inline-block; margin-bottom: 24px; }
+.main.setup h1 { font-family: var(--serif); font-size: 2rem; margin: 0 0 8px; }
+.main.setup > h2 { font-family: var(--serif); font-size: 1.3rem; margin: 28px 0 0; }
+.lead { font-size: 1.05rem; color: var(--muted); margin: 0; }
+.setup-steps { list-style: none; counter-reset: step; margin: 24px 0 0; padding: 0; display: grid; gap: 14px; }
+.setup-step { counter-increment: step; position: relative; border: 1px solid var(--border); border-radius: var(--card-radius); padding: 18px 20px 18px 64px; }
+.setup-step::before { content: counter(step); position: absolute; left: 20px; top: 16px; width: 30px; height: 30px; border-radius: 50%; background: var(--wash); color: var(--primary); font-weight: 700; display: grid; place-items: center; }
+.setup-step.attention { border-color: var(--warn); background: var(--warn-wash); }
+.setup-step.attention::before { background: #fff; color: var(--warn); }
+.setup-step h2 { font-size: 1.05rem; margin: 3px 0 6px; font-family: var(--sans); }
+.setup-step p { margin: 6px 0 0; }
+.setup-step .steps { margin: 10px 0 0; }
+.setup-step .form { margin-top: 10px; gap: 16px; }
+.setup-step .form label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
+.setup-step .form label .hint { font-weight: 400; color: var(--muted); font-size: .8rem; }
+.setup-step .form label.check-line { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+.setup-progress { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.setup-progress li { display: flex; gap: 8px; align-items: center; }
+.setup-progress .icon { color: var(--primary); }
+@container (max-width: 720px) {
+  .setup-step { padding: 16px 16px 16px 54px; }
+  .setup-step::before { left: 14px; }
+  .main.setup h1 { font-size: 1.6rem; }
+}
+input[type=password] { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; min-height: 44px; width: 100%; font-family: var(--mono); }

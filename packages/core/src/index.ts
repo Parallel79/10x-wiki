@@ -10,6 +10,7 @@ import { admit, authenticate, resume, whoami, type WhoAmI } from "./session";
 import * as members from "./members";
 import * as wiki from "./wiki";
 import * as exporting from "./export";
+import * as doctor from "./health";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
 export { ping, type PingResult } from "./ping";
@@ -26,6 +27,8 @@ export { bundleActions, isInstallAdmin, managesMembers, ROLE_ACTIONS, type Bundl
 export { splitPage, setFrontmatterValue, newPageContent, fileNameFor, type PageParts } from "./edit";
 export type { BundleMembers, BundleOverview, InstallMember, InviteInput, MembershipResult, NewBundleInput } from "./members";
 export { AUDIT_FILE, BUNDLES, CLONE_SECONDS, EXPORT_FORMAT, MANIFEST, README, REMIND_AFTER_DAYS, RESTORE_LIMITS, folderFor, type ArchiveEntry, type CloneLink, type Download, type DownloadReminder, type LastDownload, type RestoreArchive, type RestoreChoice, type RestoreOutcome, type Restored } from "./export";
+export { compareVersions, type CheckResult, type HealthInput, type HealthItem, type HealthReport, type HealthStatus, type HostCheck, type UpdateNotice } from "./health";
+export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
 export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeRecord, InstallRole, Member, MemberId, Principal, Revision, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
@@ -91,6 +94,10 @@ export interface Core {
   cloneLink(principal: Principal, bundle: BundleId): Promise<exporting.CloneLink>;
   /** Restores one bundle from a download into a new bundle. */
   restoreBundle(principal: Principal, archive: exporting.RestoreArchive, choice: string | null): Promise<exporting.RestoreOutcome>;
+  /** The doctor (S8): install admins only. Host checks come in; every result is plain words with a fix. */
+  health(principal: Principal, input: doctor.HealthInput): Promise<doctor.HealthReport>;
+  /** "A newer version exists", for install admins only. */
+  updateNotice(principal: Principal, latest: string | null, link: string | null): Promise<doctor.UpdateNotice | null>;
 }
 
 export function createCore(deps: CoreDeps): Core {
@@ -133,5 +140,7 @@ export function createCore(deps: CoreDeps): Core {
     downloadReminder: (principal) => exporting.downloadReminder(deps, principal),
     cloneLink: (principal, bundle) => exporting.cloneLink(deps, principal, bundle),
     restoreBundle: (principal, archive, choice) => exporting.restoreBundle(deps, principal, archive, choice),
+    health: (principal, input) => doctor.health(deps, principal, input),
+    updateNotice: (principal, latest, link) => doctor.updateNotice(deps, principal, latest, link),
   };
 }

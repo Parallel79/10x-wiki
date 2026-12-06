@@ -248,6 +248,46 @@ export class ArtifactsStorage implements Storage {
     });
   }
 
+  /**
+   * The doctor's test save (S8): one commit to a repo called "doctor", which
+   * has no bundle record so it is never listed as a bundle, then read back.
+   */
+  async selfTest(_ctx: StorageContext): Promise<void> {
+    const name = "doctor";
+    let repo: ArtifactsRepo;
+    try {
+      repo = await this.options.artifacts.get(name);
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (code !== "NOT_FOUND") unavailable(error);
+      release(await this.options.artifacts.create(name, { setDefaultBranch: BRANCH }).catch(unavailable));
+      repo = await this.options.artifacts.get(name).catch(unavailable);
+    }
+    try {
+      const head = await this.head(repo).catch(unavailable);
+      const stamp = `checked ${new Date().toISOString()} ${randomHex(4)}\n`;
+      const b = await blob(stamp);
+      const t = await tree([{ name: "check.txt", mode: "100644", oid: b.oid }]);
+      const seconds = Math.floor(Date.now() / 1000);
+      const c = await commit({ tree: t.oid, parents: head.commit ? [head.commit] : [], author: { ...COMMITTER, time: seconds }, committer: { ...COMMITTER, time: seconds }, message: "doctor: test save\n" });
+      const packed = await pack([b, t, c]);
+      const info = await repo.info().catch(unavailable);
+      const remote = info.remote;
+      release(info);
+      const token = await repo.createToken("write", 60).catch(unavailable);
+      const plaintext = token.plaintext;
+      release(token);
+      const outcome = await push({ remote, token: plaintext, ref: REF, oldOid: head.commit ?? ZERO_OID, newOid: c.oid, pack: packed.bytes, ...(this.options.fetch ? { fetch: this.options.fetch } : {}) });
+      if (outcome.kind !== "ok") throw new AdapterError("unavailable", "Storage didn't accept a test save.");
+      const after = await this.head(repo).catch(unavailable);
+      if (after.commit !== c.oid) throw new AdapterError("unavailable", "Storage took the test save but doesn't show it.");
+      const oid = await this.reader(repo).file(after.tree, "check.txt");
+      if (!oid || (await this.text(repo, oid)) !== stamp) throw new AdapterError("unavailable", "Storage gave back something other than the test save.");
+    } finally {
+      release(repo);
+    }
+  }
+
   // Test hook (StorageHarness): the next push dies after sending this many
   // page blobs. Not part of the Storage interface.
   failNextWriteAfter(pages: number): void {

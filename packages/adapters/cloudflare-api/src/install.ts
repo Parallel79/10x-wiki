@@ -1,0 +1,251 @@
+/**
+ * What setup, the doctor and the installer do with the Cloudflare API (S8).
+ * Replaces the hand steps in docs/INSTALL-NOTES.md: A2 to A6 (sign-in),
+ * S1 to S4 (secrets), and W1 and W3 (deploy).
+ */
+import { CloudflareError, type AccessOrganization, type AccessApp, type AssetFile, type CloudflareApi, type ScriptModule, type Subscription } from "./api";
+
+export const APP_NAME = "10x Wiki";
+export const POLICY_NAME = "10x Wiki: anyone proves their email";
+export const SECRET_NAMES = ["ACCESS_ISSUER", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET"] as const;
+
+/** Where an install runs: its account, Worker name and address. */
+export interface InstallPlace {
+  readonly accountId: string;
+  readonly script: string;
+  readonly subdomain: string;
+  readonly origin: string;
+}
+
+/** <script>.<subdomain>.workers.dev, or null for any other address. */
+export function parseWorkersHost(host: string): { script: string; subdomain: string } | null {
+  const m = /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.workers\.dev$/.exec(host.toLowerCase());
+  return m ? { script: m[1]!, subdomain: m[2]! } : null;
+}
+
+/**
+ * Finds the account that runs the Worker at `origin`, with this token. If
+ * the token can't see it, the token is from another account (or lacks a
+ * permission): that is how setup knows the person owns this install.
+ */
+export async function locate(api: CloudflareApi, origin: string): Promise<InstallPlace | null> {
+  const url = new URL(origin);
+  const parsed = parseWorkersHost(url.hostname);
+  if (!parsed) throw new CloudflareError("bad_request", "Set up 10x Wiki from its workers.dev address (…workers.dev), then add any other address later.");
+  for (const account of await api.accounts()) {
+    const sub = await api.workersSubdomain(account.id).catch(() => null);
+    if (sub !== parsed.subdomain) continue;
+    if (await api.scriptSettings(account.id, parsed.script)) return { accountId: account.id, script: parsed.script, subdomain: sub, origin: url.origin };
+  }
+  return null;
+}
+
+// ── Before setup: the plan and Zero Trust ───────────────────────────────
+
+export type PlanCheck = "paid" | "free" | "unknown";
+
+export interface Prerequisites {
+  readonly plan: PlanCheck;
+  /** Null until the account has signed up for Zero Trust (the Free plan is enough). */
+  readonly zeroTrust: AccessOrganization | null;
+}
+
+/**
+ * Workers Paid, from the account's subscriptions. The API reference
+ * doesn't say how Workers Paid is named there; the dashboard calls it
+ * "Workers Paid", so that name, or a plan id with both words, counts
+ * (D64, needs Shahed's approval).
+ */
+export function hasWorkersPaid(subs: readonly Subscription[]): boolean {
+  return subs.some((s) => {
+    const words = `${s.rate_plan?.id ?? ""} ${s.rate_plan?.public_name ?? ""}`.toLowerCase();
+    const live = !s.state || !/cancel|expired|failed/i.test(s.state);
+    return live && /workers/.test(words) && /paid/.test(words);
+  });
+}
+
+export async function prerequisites(api: CloudflareApi, accountId: string): Promise<Prerequisites> {
+  const [plan, zeroTrust] = await Promise.all([
+    api
+      .subscriptions(accountId)
+      .then((subs): PlanCheck => (hasWorkersPaid(subs) ? "paid" : "free"))
+      .catch((error: unknown): PlanCheck => {
+        if (error instanceof CloudflareError && (error.kind === "permission" || error.kind === "not_found")) return "unknown";
+        throw error;
+      }),
+    api.accessOrganization(accountId),
+  ]);
+  return { plan, zeroTrust };
+}
+
+// ── Sign-in: Access for SaaS (OIDC) with One-time PIN ───────────────────
+
+export interface SignInSettings {
+  readonly issuer: string;
+  readonly clientId: string;
+  /** Handed to the Worker as a secret, then dropped. */
+  readonly clientSecret: string;
+  readonly team: string;
+}
+
+/** Steps done, in plain words, for the page. */
+export type Progress = (step: string) => void;
+
+/**
+ * Creates the One-time PIN login method (if missing), the policy (if
+ * missing) and the app, exactly as INSTALL-NOTES A2 to A5 describe, and
+ * returns the issuer, client id and client secret. An earlier 10x Wiki app
+ * for this address is replaced: its secret can't be read back (A6).
+ */
+export async function createSignIn(api: CloudflareApi, place: InstallPlace, progress: Progress = () => {}): Promise<SignInSettings> {
+  const org = await api.accessOrganization(place.accountId);
+  if (!org) throw new CloudflareError("not_found", "This Cloudflare account hasn't signed up for Zero Trust yet. Do step 1 on this page first.");
+
+  const idps = await api.identityProviders(place.accountId);
+  const otp = idps.find((i) => i.type === "onetimepin") ?? (await api.createOneTimePin(place.accountId));
+  progress("One-time PIN login is on");
+
+  const policies = await api.accessPolicies(place.accountId);
+  const policy = policies.find((p) => p.name === POLICY_NAME) ?? (await api.createAllowEveryonePolicy(place.accountId, POLICY_NAME));
+  progress("The sign-in policy is ready");
+
+  const callback = `${place.origin}/callback`;
+  const name = `${APP_NAME} (${new URL(place.origin).hostname})`;
+  for (const old of await api.accessApps(place.accountId)) {
+    if (isOurs(old, name, callback)) await api.deleteAccessApp(place.accountId, old.id);
+  }
+  const app = await api.createAccessApp(place.accountId, {
+    name,
+    type: "saas",
+    app_launcher_visible: false,
+    allowed_idps: [otp.id],
+    auto_redirect_to_identity: true,
+    policies: [{ id: policy.id, precedence: 1 }],
+    saas_app: {
+      auth_type: "oidc",
+      redirect_uris: [callback],
+      scopes: ["openid", "email"],
+      grant_types: ["authorization_code_with_pkce"],
+      allow_pkce_without_client_secret: false,
+      access_token_lifetime: "5m",
+    },
+  });
+  const clientId = app.saas_app?.client_id;
+  const clientSecret = app.saas_app?.client_secret;
+  if (!clientId || !clientSecret) throw new CloudflareError("bad_request", "Cloudflare made the sign-in app but didn't give its client secret. Run setup again.");
+  progress("The 10x Wiki sign-in app is made");
+  return { issuer: `https://${org.auth_domain}/cdn-cgi/access/sso/oidc/${clientId}`, clientId, clientSecret, team: org.auth_domain };
+}
+
+function isOurs(app: AccessApp, name: string, callback: string): boolean {
+  if (app.type !== "saas" || !app.name.startsWith(APP_NAME)) return false;
+  return app.name === name || (app.saas_app?.redirect_uris ?? []).includes(callback);
+}
+
+/** Hands the sign-in settings (and, on first setup, the first admin) to the Worker as secrets. */
+export async function storeSecrets(api: CloudflareApi, place: InstallPlace, s: SignInSettings, firstAdmin: string | null, progress: Progress = () => {}): Promise<void> {
+  await api.putSecret(place.accountId, place.script, "ACCESS_ISSUER", s.issuer);
+  await api.putSecret(place.accountId, place.script, "ACCESS_CLIENT_ID", s.clientId);
+  await api.putSecret(place.accountId, place.script, "ACCESS_CLIENT_SECRET", s.clientSecret);
+  if (firstAdmin) await api.putSecret(place.accountId, place.script, "INSTALL_ADMINS", firstAdmin);
+  progress("The settings are stored in the Worker");
+}
+
+// ── The doctor's look at the Access app ─────────────────────────────────
+
+export interface Finding {
+  readonly id: string;
+  readonly ok: boolean;
+  readonly detail: string;
+  readonly fix: string | null;
+}
+
+const REPAIR = "Choose Repair sign-in on the setup page: it makes the sign-in app again, exactly as it should be.";
+
+/** Compares the Access app behind this install with INSTALL-NOTES A3 and A4. */
+export async function inspectSignIn(api: CloudflareApi, place: InstallPlace, clientId: string): Promise<Finding[]> {
+  const apps = await api.accessApps(place.accountId);
+  const app = apps.find((a) => a.saas_app?.client_id === clientId);
+  if (!app) return [{ id: "app", ok: false, detail: "Cloudflare has no sign-in app with this 10x Wiki's client ID. It may have been deleted.", fix: REPAIR }];
+  const s = app.saas_app ?? {};
+  const callback = `${place.origin}/callback`;
+  const idps = await api.identityProviders(place.accountId);
+  const otp = idps.filter((i) => i.type === "onetimepin").map((i) => i.id);
+  const allowed = app.allowed_idps ?? [];
+  const scopes = [...(s.scopes ?? [])].sort();
+  const out: Finding[] = [];
+  const add = (id: string, ok: boolean, good: string, bad: string, fix: string = REPAIR) => out.push({ id, ok, detail: ok ? good : bad, fix: ok ? null : fix });
+  add("redirect", (s.redirect_uris ?? []).includes(callback), `The return address is ${callback}.`, `The return address isn't ${callback}, so sign-in fails after the email code. It is: ${(s.redirect_uris ?? []).join(", ") || "none"}.`);
+  add("scopes", scopes.join(" ") === "email openid", "It asks for the email address only (openid, email).", `It asks for ${scopes.join(", ") || "nothing"}; it should ask for openid and email only.`);
+  add("pkce", (s.grant_types ?? []).includes("authorization_code_with_pkce"), "PKCE is on.", "PKCE is off. Sign-in needs it.");
+  add("secret", s.allow_pkce_without_client_secret !== true, "The client secret is required.", "\"Allow PKCE without client secret\" is on, so anyone could act as this 10x Wiki at sign-in.");
+  add(
+    "methods",
+    allowed.length > 0 && allowed.every((id) => otp.includes(id)),
+    "Only the emailed code (One-time PIN) is offered.",
+    allowed.length === 0 ? "Every login method on the account is offered, not only the emailed code." : "A login method other than the emailed code is offered.",
+  );
+  add("instant", app.auto_redirect_to_identity === true, "People go straight to the email code.", "People see a \"choose a login method\" screen first.", "Optional. Repair sign-in turns on going straight to the email code.");
+  return out;
+}
+
+// ── The installer: deploy or update the Worker ──────────────────────────
+
+/** One release of the app, as the installer carries it (built by scripts/build-installer.mjs). */
+export interface Release {
+  readonly version: string;
+  readonly mainModule: string;
+  readonly modules: readonly ScriptModule[];
+  readonly assets: readonly AssetFile[];
+  readonly compatibilityDate: string;
+  readonly compatibilityFlags: readonly string[];
+  /** wrangler.jsonc's `exports`: the Durable Object classes, SQLite. */
+  readonly exports: Record<string, unknown>;
+  readonly durableObjects: readonly { readonly name: string; readonly class_name: string }[];
+  readonly assetConfig?: Record<string, unknown>;
+  readonly observability?: Record<string, unknown>;
+}
+
+export interface DeployOptions {
+  readonly accountId: string;
+  readonly script: string;
+  /** This installer's address, so the install can offer updates (D63). */
+  readonly installerUrl: string;
+}
+
+/**
+ * Uploads the release as the Worker `script`, with every binding the app
+ * needs, and puts it on workers.dev. On an update the Worker's secrets are
+ * kept (keep_bindings), and so are its KV namespace and storage.
+ */
+export async function deploy(api: CloudflareApi, release: Release, o: DeployOptions, progress: Progress = () => {}): Promise<void> {
+  const existing = await api.scriptSettings(o.accountId, o.script);
+  const kvBinding = existing?.bindings?.find((b) => b.name === "OAUTH_KV" && b.type === "kv_namespace");
+  let kvId = typeof kvBinding?.["namespace_id"] === "string" ? (kvBinding["namespace_id"] as string) : null;
+  if (!kvId) {
+    const title = `${o.script}-oauth-kv`;
+    kvId = (await api.kvNamespaces(o.accountId)).find((n) => n.title === title)?.id ?? (await api.createKvNamespace(o.accountId, title)).id;
+  }
+  progress("Storage for sign-in sessions is ready");
+  const jwt = await api.uploadAssets(o.accountId, o.script, release.assets);
+  progress("The app's look (stylesheet, fonts, icons) is uploaded");
+  const metadata = {
+    main_module: release.mainModule,
+    compatibility_date: release.compatibilityDate,
+    compatibility_flags: release.compatibilityFlags,
+    bindings: [
+      { name: "OAUTH_KV", type: "kv_namespace", namespace_id: kvId },
+      ...release.durableObjects.map((d) => ({ name: d.name, type: "durable_object_namespace", class_name: d.class_name })),
+      { name: "ARTIFACTS", type: "artifacts", namespace: o.script },
+      { name: "INSTALLER_URL", type: "plain_text", text: o.installerUrl },
+    ],
+    exports: release.exports,
+    keep_bindings: ["secret_text"],
+    assets: { jwt, ...(release.assetConfig ? { config: release.assetConfig } : {}) },
+    ...(release.observability ? { observability: release.observability } : {}),
+  };
+  await api.uploadScript(o.accountId, o.script, metadata, release.modules);
+  progress(`10x Wiki ${release.version} is uploaded`);
+  await api.enableWorkersDev(o.accountId, o.script);
+  progress("It has its workers.dev address");
+}

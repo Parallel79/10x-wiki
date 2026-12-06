@@ -3,7 +3,7 @@
  * who may do what: core does, through the calls below and the one role
  * table (bundleActions) that also decides which buttons a page shows.
  */
-import { bundleActions, INDEX, parseIndex, Refused, type BundleActions, type BundleId, type BundleSummary, type Core, type InstallRole, type Principal } from "@10x-wiki/core";
+import { bundleActions, INDEX, parseIndex, Refused, type BundleActions, type BundleId, type BundleSummary, type Core, type HostCheck, type InstallRole, type Principal } from "@10x-wiki/core";
 import * as views from "./views";
 
 export interface WebApp {
@@ -33,6 +33,34 @@ export interface WebApp {
    * search words, emails or tokens (spec 7.1).
    */
   readonly log?: (event: { event: string; code: string }) => void;
+  /** The host's running checks and release facts (S8). Absent in tests that don't need them. */
+  readonly ops?: WebOps;
+}
+
+/**
+ * What the host knows about running this install (S8): its checks for
+ * Admin → Health, and the newest release. The surface shows them; core
+ * decides who may see them.
+ */
+export interface WebOps {
+  /** The released version this install runs, such as 0.1.0. Shown in the footer. */
+  readonly release: string;
+  /** The host's checks (secrets, the sign-in provider, KV, Durable Objects), not yet run. */
+  checks(): readonly HostCheck[];
+  /**
+   * The deeper sign-in checks, made with a read-only Cloudflare token the
+   * admin pastes for this one check. Never stored or logged. Null when the
+   * host can't make them.
+   */
+  readonly accessChecks: ((token: string) => readonly HostCheck[]) | null;
+  /** The newest released version, or null if it isn't known. */
+  latestVersion(): Promise<string | null>;
+  /** Where an install admin applies an update, or null. */
+  readonly updateLink: string | null;
+  /** The read-only token's template link, for the deeper check. */
+  readonly checkTokenLink: string;
+  /** Where the person deletes that token afterwards. */
+  readonly tokensPage: string;
 }
 
 export interface Ctx {

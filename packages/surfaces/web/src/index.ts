@@ -17,15 +17,16 @@
 import { INDEX, LOG, isPage, isRaw, readFrontmatter, Refused, titleOf, type BundleId, type BundleSummary } from "@10x-wiki/core";
 import * as admin from "./admin";
 import { reminderBanner } from "./export-views";
+import { updateBanner } from "./health-views";
 import * as bundleActions from "./bundle-actions";
 import { actionsFor, indexOf, readableSummary, type Ctx, type WebApp } from "./context";
-import { bundleHref, trusted } from "./html";
+import { bundleHref, trusted, type Html } from "./html";
 import { leaveHref, renderMarkdown } from "./markdown";
 import { page, securityHeaders } from "./respond";
 import * as views from "./views";
 
 export { views };
-export type { WebApp } from "./context";
+export type { WebApp, WebOps } from "./context";
 export { renderMarkdown, sanitize, linkTarget } from "./markdown";
 export { html, escape, type Html } from "./html";
 export { CSP, csp, securityHeaders, page, redirect } from "./respond";
@@ -33,6 +34,8 @@ export { leaveHref };
 export { zipStream, openZip, ZipRefused } from "./zip";
 export { openUpload } from "./restore-upload";
 export { cloneCommand } from "./export-views";
+export { updateBanner } from "./health-views";
+export * as setupViews from "./setup-views";
 
 /** Paths this surface answers. Everything else is the host's. */
 export function isWebPath(pathname: string): boolean {
@@ -49,7 +52,7 @@ export function isWebPath(pathname: string): boolean {
 
 /** Paths that take a POST: the forms that change something. Everything else is GET only. */
 export function acceptsPost(pathname: string): boolean {
-  if (pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/download" || acceptsUpload(pathname)) return true;
+  if (pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/download" || pathname === "/admin/health" || acceptsUpload(pathname)) return true;
   const route = bundleRoute(pathname);
   return route !== null && route.action !== null && bundleActions.POST_ACTIONS.has(route.action);
 }
@@ -71,7 +74,13 @@ export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
  */
 export async function handleWeb(request: Request, app: WebApp): Promise<Response> {
   const url = new URL(request.url);
-  const base: views.Frame = { version: app.version, email: app.principal.email, mcpUrl: app.mcpUrl, ...(app.signOutOrigin ? { signOutOrigin: app.signOutOrigin } : {}) };
+  const base: views.Frame = {
+    version: app.version,
+    email: app.principal.email,
+    mcpUrl: app.mcpUrl,
+    ...(app.signOutOrigin ? { signOutOrigin: app.signOutOrigin } : {}),
+    ...(app.ops ? { release: app.ops.release } : {}),
+  };
   const post = request.method === "POST";
   if ((request.method !== "GET" && !post) || (post && !acceptsPost(url.pathname))) {
     return page(405, "Not allowed", views.notFound(), base, new Headers({ allow: acceptsPost(url.pathname) ? "GET, POST" : "GET" }));
@@ -81,7 +90,7 @@ export async function handleWeb(request: Request, app: WebApp): Promise<Response
   let frame = base;
   try {
     const installRole = await app.core.installRole(app.principal);
-    frame = { ...base, admin: installRole === "admin" };
+    frame = { ...base, admin: installRole === "admin", notice: installRole === "admin" && !post ? await updateLine(app, url.pathname) : null };
     const ctx: Ctx = { app, url, frame, post, form: app.form ?? new URLSearchParams(), now: (app.now ?? (() => new Date()))(), installRole };
     if (url.pathname === "/") return await home(ctx);
     if (url.pathname === "/search") return await search(ctx);
@@ -116,6 +125,21 @@ export async function handleWeb(request: Request, app: WebApp): Promise<Response
         app.log?.({ event: "web_refused", code: error.code });
         return page(500, "Something went wrong", views.broken(), frame);
     }
+  }
+}
+
+/**
+ * "A newer version is out", for install admins on the home page and the
+ * admin pages (S8). Core decides who sees it. A version feed that doesn't
+ * answer shows nothing: it never stops a page.
+ */
+async function updateLine(app: WebApp, pathname: string): Promise<Html | null> {
+  if (!app.ops || !(pathname === "/" || pathname === "/admin" || pathname.startsWith("/admin/"))) return null;
+  try {
+    const notice = await app.core.updateNotice(app.principal, await app.ops.latestVersion(), app.ops.updateLink);
+    return notice ? updateBanner(notice) : null;
+  } catch {
+    return null;
   }
 }
 

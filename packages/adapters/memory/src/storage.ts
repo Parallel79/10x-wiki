@@ -170,6 +170,9 @@ export class MemoryStorage implements Storage {
     };
   }
 
+  /** Nothing to reach: memory always answers. */
+  async selfTest(_ctx: StorageContext): Promise<void> {}
+
   async cloneAccess(_ctx: StorageContext, bundle: BundleId, _seconds: number): Promise<CloneAccess> {
     this.state(bundle);
     throw new AdapterError("unsupported", "This backend has no git history to clone.");

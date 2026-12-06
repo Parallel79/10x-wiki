@@ -41,6 +41,9 @@
     },
     {
       "path": "../../packages/adapters/durable-objects"
+    },
+    {
+      "path": "../../packages/adapters/cloudflare-api"
     }
   ]
 }

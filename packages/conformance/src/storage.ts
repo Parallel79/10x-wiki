@@ -66,6 +66,14 @@ export function storageConformance(name: string, makeHarness: () => Promise<Stor
         expect(mine.id).not.toBe(bundle);
       });
 
+      it("the doctor's test save works, twice, and never shows as a bundle (S8)", async () => {
+        const before = await s.listBundles(ctx);
+        await s.selfTest(ctx);
+        await s.selfTest(ctx);
+        expect(await s.listBundles(ctx)).toEqual(before);
+        expect(await snapshot()).toEqual([]);
+      });
+
       it("keeps a given owner, as a restore needs (S7)", async () => {
         const theirs = await s.createBundle(ctx, { name: "Bo", description: "", audience: "Bo", personal: true, owner: "bo@example.com" });
         expect(theirs.owner).toBe("bo@example.com");

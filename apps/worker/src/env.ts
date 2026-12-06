@@ -29,4 +29,11 @@ export interface Env {
    * install (the installer is the first admin, spec 5). Ignored afterwards.
    */
   INSTALL_ADMINS?: string;
+  /**
+   * The installer that deployed this install (S8, D63): its /version.json
+   * says which release is newest, and its /update applies it. A plain
+   * setting the installer writes, not a secret. Absent on installs deployed
+   * with wrangler.
+   */
+  INSTALLER_URL?: string;
 }
