@@ -425,7 +425,7 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
     const sources = edits.filter((e) => isRaw(e.path)).length;
     contentWritten = await deps.coordination
       .withBundleLock(bundle.id, () =>
-        writeChange(deps, ctx, bundle.id, edits, { summary, sourceId: null, acting, previousLog, detail: `restored from a download${from}: ${pages} page${pages === 1 ? "" : "s"}, ${sources} source${sources === 1 ? "" : "s"}`, replaceSearch: true }),
+        writeChange(deps, ctx, bundle.id, edits, { summary, sourceId: null, acting, previousLog, detail: `${pages} page${pages === 1 ? "" : "s"}, ${sources} source${sources === 1 ? "" : "s"}`, replaceSearch: true }),
       )
       .then(
         () => true,

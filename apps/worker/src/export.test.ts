@@ -272,7 +272,7 @@ for (const [name, make] of adapters) {
         expect(got.get(path), path).toBe(content);
       }
       const log = got.get("memory/log.md")!;
-      expect(log).toContain("**restore** from a download of 2026-12-05: restored from a download of 2026-12-05: 3 pages, 1 source (sam)");
+      expect(log).toContain("**restore** from a download of 2026-12-05: 3 pages, 1 source (sam)");
       expect(log).toContain(want.get("memory/log.md")!.split("\n").find((l) => l.includes("**save** pricing"))!);
 
       // One change for the content, then one line for the roles; bo reads and searches it; sam has no role (D31).
