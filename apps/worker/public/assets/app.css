@@ -459,3 +459,8 @@ input[type=file] { font: inherit; padding: 8px 0; }
   .main.setup h1 { font-size: 1.6rem; }
 }
 input[type=password] { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; min-height: 44px; width: 100%; font-family: var(--mono); }
+/* Five admin tabs: on a phone they wrap instead of hiding the current one off-screen (S8). */
+@container (max-width: 720px) {
+  .tabs { flex-wrap: wrap; overflow-x: visible; gap: 0 2px; }
+  .tabs a { padding: 10px 9px; font-size: .875rem; }
+}

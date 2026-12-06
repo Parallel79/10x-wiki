@@ -36,8 +36,8 @@ try {
   execFileSync("npx", ["wrangler", "deploy", "--dry-run", "--outdir", out], { cwd: worker, stdio: ["ignore", "ignore", "inherit"] });
 
   const config = parseJsonc(readFileSync(join(worker, "wrangler.jsonc"), "utf8"));
-  const version = /export const VERSION = "([^"]+)"/.exec(readFileSync(join(worker, "src/index.ts"), "utf8"))?.[1];
-  if (!version) throw new Error("VERSION not found in apps/worker/src/index.ts");
+  const version = /export const VERSION = "([^"]+)"/.exec(readFileSync(join(worker, "src/version.ts"), "utf8"))?.[1];
+  if (!version) throw new Error("VERSION not found in apps/worker/src/version.ts");
   const assetVersion = /ASSET_VERSION = "([^"]+)"/.exec(readFileSync(join(worker, "src/assets.generated.ts"), "utf8"))?.[1];
 
   const modules = readdirSync(out)

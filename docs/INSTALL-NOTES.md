@@ -1,5 +1,7 @@
 # Install notes: every manual step so far (input for S8)
 
+> **S8 status (5 December 2026).** The installer (D62) and `/setup` (D65) now do W1, W3, A2–A6 and S1–S4 through the Cloudflare API with one pasted token, and the doctor (Admin → Health, D66) checks the results in the list at the end. What stays by hand: P1 (an account), Workers Paid, A1 (Zero Trust sign-up), and making the token from our pre-filled link. P2 is done by the installer when the account has no workers.dev address. P3 and P4 are no longer needed. The tables below are kept as the record of the hand install.
+
 What it took to stand up the pilot install by hand, December 2026, in the order it was done. S8's installer must do or remove each step, and the doctor must check each result. Gate A6 means a non-technical person does all of it in under 20 minutes without help.
 
 `<account>`, `<team>`, `<worker-host>` and `<client-id>` stand for install-specific values. None of them, and no secret, belongs in the repo (D8).
@@ -53,10 +55,10 @@ What it took to stand up the pilot install by hand, December 2026, in the order 
 ## What S8 has to solve
 1. **Access permissions for the installer.** Wrangler's login cannot manage Access. The installer needs a Cloudflare credential with Access scopes: an API token the customer creates (itself a manual step), or an OAuth app of ours with those scopes. Decide in S8; this is the open question in spec 13.
 2. **API calls that should replace A1 to A6** (*all to verify against current Cloudflare API docs in S8*):
-   - Zero Trust organization: `POST /accounts/<account>/access/organizations`.
+   - Zero Trust organization: `POST /accounts/<account>/access/organizations`. **S8:** not created by us. Sign-up goes through Cloudflare's onboarding (team name, plan, card), so it stays a guided step; we only read it (`GET …/access/organizations`) to check it's done (D70).
    - One-time PIN: `POST /accounts/<account>/access/identity_providers` with type `onetimepin`.
    - Policy: `POST /accounts/<account>/access/policies`.
-   - App: `POST /accounts/<account>/access/apps` with type `saas` and an OIDC `saas_app` (redirect URIs, scopes, PKCE), allowed identity providers and instant authentication. Check whether the create response returns the client secret, which would avoid the reset in A6.
+   - App: `POST /accounts/<account>/access/apps` with type `saas` and an OIDC `saas_app` (redirect URIs, scopes, PKCE), allowed identity providers and instant authentication. Check whether the create response returns the client secret, which would avoid the reset in A6. **S8:** the API reference lists `client_secret` in the create response; `/setup` uses it, and fails in plain words if it's ever missing. Not yet seen live (it needs a token, D69).
    - Secrets: Workers script secrets API, or `wrangler secret bulk`.
 3. **Order matters.** The Worker address (W3) must exist before the Access app (A3) because of the redirect URL. The Access app must exist before the secrets (S1 to S3). `INSTALL_ADMINS` can be set at any time.
 4. **Things the doctor should report in plain words:**
@@ -67,3 +69,14 @@ What it took to stand up the pilot install by hand, December 2026, in the order 
    - the issuer's discovery document not loading;
    - an install that was never seeded with `INSTALL_ADMINS` empty.
 5. **Updates** (spec 13, open): redeploying runs the member registry's in-place schema upgrade (D23). No manual step, but the doctor should confirm the registry answers after an update.
+
+## S8: what the doctor checks now (D66)
+| Item above | Check |
+|---|---|
+| A missing secret (C3) | Sign-in settings: all three present, the issuer an Access address, the client ID matching it. |
+| Discovery not loading | Sign-in provider: `<issuer>/.well-known/openid-configuration` answers with this issuer. 404 means the app is gone; the fix is Repair sign-in. |
+| Redirect URL, login methods, PKCE without secret, scopes | The deeper check with a read-only token: each one named, with Repair as the fix. |
+| Never seeded / no admin | Member list: answers, and has at least one install admin. |
+| Registry after an update | Member list (the same check). |
+| Plan (P1) | Workers plan, in the deeper check (D64). |
+| — | KV, Durable Objects, a storage test save, the last download, the version. |

@@ -89,7 +89,7 @@ export class FakeCloudflare {
     // The asset upload takes the session's token, not an API token.
     if (method === "POST" && path.endsWith("/workers/assets/upload")) return this.assetUpload(bearer, init.body);
     const token = this.tokens.get(bearer);
-    if (!token) return err(401, 10000, "Authentication error");
+    if (!token) return err(403, 9109, "Invalid access token"); // what the real API answers (checked live, S8)
     const json = async () => (typeof init.body === "string" ? JSON.parse(init.body) : {});
     const page = (list: unknown[]) => ok(list, { page: 1, per_page: 50, total_pages: 1, count: list.length, total_count: list.length });
 

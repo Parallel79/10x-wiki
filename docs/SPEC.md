@@ -36,7 +36,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 ### 2.2 Interfaces
 | Interface | Operations | Artifacts adapter | Drive adapter (next) |
 |---|---|---|---|
-| Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export (streamed, D56), cloneAccess (D57) | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
+| Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export (streamed, D56), cloneAccess (D57), selfTest (the doctor's test save, D66) | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
 | Permissions | isMember(ctx), roleFor(ctx, scope), setRole(ctx, scope, email, role), removeMember(ctx, scope, member), listMembers(ctx, scope) | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
 | Search | index(change), query(ctx, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
@@ -82,6 +82,8 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 - `isMember(ctx)` answers whether the caller belongs to the install at all; roles per bundle come from `roleFor`.
 - The installer is the first admin. The `INSTALL_ADMINS` setting seeds the member registry once, on an install that has never been seeded, when someone it lists first signs in, and is ignored after that. The registry is the only source of membership, so a removed admin cannot regain access through `INSTALL_ADMINS`, even if every member has been removed.
 - Cloudflare Access "Managed OAuth" is not relied on (anthropics/claude-ai-mcp issue 410).
+- Installing (S8, D62–D65): an installer page Parallel79 runs deploys the Worker into the customer's account with a token they make from a pre-filled link (used once, never kept), then sets up sign-in. An install deployed another way sets up sign-in on its own `/setup` page with the same kind of token. Only a token that can see that very Worker may set it up, and once it's set up only "Repair sign-in" (which keeps members and roles) may change it. Workers Paid and a Zero Trust organization (Free plan) are prerequisites, checked and explained in plain words.
+- Running (S8, D66–D67): install admins have Admin → Health, which checks each part (sign-in settings, the sign-in provider, KV, Durable Objects, the member list, a storage test save, the last download, the version) and gives the fix for each. Install admins are told when a newer version exists, with the route to update; an update changes only code and look.
 - Roles: viewer reads; contributor saves and undoes; admin also manages members and bundles.
 - Install admins manage the install, its members and its bundles, but have no access to bundle content by default (D31). They reach a bundle's content only by giving someone a role on it (themselves included) or through the full export.
   - Shared bundles: every membership change shows in that bundle's change history, visible to its members, and in the install's audit log.
@@ -119,6 +121,7 @@ Only core sets undo's options (paths to skip, edits to add in the same change); 
 - The install's audit log (install admins).
 - Invite members (copy a link; install admins only), set roles, remove, create bundle (install admins). Bundle admins give roles to existing install members on shared bundles; only install admins give roles on personal ones (D49).
 - Download everything, a one-hour read-only clone link per bundle, and restore a bundle from the zip into a new bundle (install admins; D56–D59).
+- Admin → Health, the doctor (install admins; D66); the version in the footer and the update notice (install admins; D67); first-run sign-in setup at `/setup` (D65).
 - Works at phone width. Parallel79 style.
 - Saves use section 6, including the stale-revision refusal, shown in plain words without losing the person's text.
 - Every form that changes something checks its origin and a per-session token (D52). Buttons come from core's role table, which core also checks (D51).
@@ -193,7 +196,7 @@ D1 to D3 are throwaway code run during the MVP to check the interfaces fit Drive
 ## 13. Open
 - Copying backups outside Cloudflare (for example to Drive, once that adapter exists).
 - Does the pilot accept the web app instead of Drive? Based on Shahed's reading of the conversation; **not yet confirmed**.
-- How does the installer create the Access setup without hand steps?
+- ~~How does the installer create the Access setup without hand steps?~~ Through the Cloudflare API with a token the customer makes from our link (D62, D63, D65).
 - Operations billed per save.
-- How installs receive updates.
+- How installs receive updates: through the installer's update page today (D67). One click needs a decision (D67).
 - Who receives the changes digest.

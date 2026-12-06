@@ -311,7 +311,8 @@ export class CloudflareApi {
 }
 
 function classify(status: number, codes: number[]): CloudflareError {
-  if (status === 401 || (status === 400 && (codes.includes(6003) || codes.includes(6111)))) {
+  // A token Cloudflare doesn't know: 401, 400 with 6003/6111, or (seen live, S8) 403 with 9109 "Invalid access token" or 1000 "Invalid API Token".
+  if (status === 401 || (status === 400 && (codes.includes(6003) || codes.includes(6111))) || (status === 403 && (codes.includes(9109) || codes.includes(1000)))) {
     return new CloudflareError("token", "Cloudflare didn't accept the token. It may have been copied only in part, deleted or expired. Make a new one from the link on this page.", codes, status);
   }
   // Cloudflare answers 403 (often with code 10000) both for a token from another account and for a missing permission.

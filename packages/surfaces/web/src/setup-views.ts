@@ -55,7 +55,7 @@ export function tokenStep(links: SetupLinks, what: string): Html {
 <p>A token lets this page ${what} in your Cloudflare account, once. The link opens Cloudflare's form with everything already ticked.</p>
 <ol class="steps">
 <li><a class="btn ghost" href="${links.tokenLink}"${out}>${ICON.link}Make the token in Cloudflare</a></li>
-<li>Choose your account if Cloudflare asks, press <strong>Continue to summary</strong>, then <strong>Create Token</strong>.</li>
+<li>Choose your account if Cloudflare asks. Under <strong>Token expiration</strong>, choose <strong>7 days</strong> (it's only needed today). Then press <strong>Review token</strong> and <strong>Create token</strong>.</li>
 <li>Press <strong>Copy</strong> next to the token.</li>
 </ol>
 </li>`;

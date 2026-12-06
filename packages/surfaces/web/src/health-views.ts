@@ -58,7 +58,7 @@ export function healthView(v: HealthView, now: Date): Html {
 <h2>Check the sign-in settings in Cloudflare</h2>
 <p>The checks above can't see how the sign-in app is set up inside Cloudflare. This one can: it compares it with how 10x Wiki needs it. It needs a read-only Cloudflare token, used for this one check and never kept.</p>
 <ol class="steps">
-<li><a href="${v.deep.tokenLink}" rel="noopener noreferrer">Make a read-only token</a> in Cloudflare. The permissions are already ticked: choose your account, then <strong>Continue to summary</strong> and <strong>Create Token</strong>.</li>
+<li><a href="${v.deep.tokenLink}" rel="noopener noreferrer">Make a read-only token</a> in Cloudflare. The permissions are already ticked: choose <strong>7 days</strong> under Token expiration, then press <strong>Review token</strong> and <strong>Create token</strong>.</li>
 <li>Copy the token, paste it here and press <strong>Check sign-in settings</strong>.</li>
 <li>Afterwards, <a href="${v.deep.tokensPage}" rel="noopener noreferrer">delete the token</a> in Cloudflare.</li>
 </ol>
