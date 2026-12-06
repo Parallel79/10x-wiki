@@ -21,6 +21,10 @@ import { DurableObject } from "cloudflare:workers";
 import {
   AdapterError,
   INSTALL,
+  type Audit,
+  type AuditEntry,
+  type AuditPage,
+  type NewAuditEntry,
   normaliseEmail,
   roleFits,
   type CallContext,
@@ -51,6 +55,13 @@ export class MemberRegistry extends DurableObject<unknown> {
         email TEXT NOT NULL,
         role TEXT NOT NULL,
         PRIMARY KEY (bundle, email)
+      );
+      -- The install's audit log (S6). Append-only: rows are never updated or deleted.
+      CREATE TABLE IF NOT EXISTS audit (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        id TEXT NOT NULL UNIQUE,
+        actor TEXT NOT NULL,
+        entry TEXT NOT NULL
       );
     `);
     // S2 created members without id and install_role. Add them in place; S2's
@@ -128,6 +139,35 @@ export class MemberRegistry extends DurableObject<unknown> {
     return rows.map((r) => ({ id: r.id, email: r.email, role: r.role as Role }));
   }
 
+  /** Appends one audit entry. */
+  recordAudit(actor: string, entry: NewAuditEntry): AuditEntry {
+    const id = newId();
+    this.ctx.storage.sql.exec("INSERT INTO audit (id, actor, entry) VALUES (?, ?, ?)", id, actor, JSON.stringify(entry));
+    return { ...entry, id, actor };
+  }
+
+  /** Audit entries newest first; `before` is the seq to continue below, as a string. `actions` filters (S7). */
+  listAudit(limit: number, before: string | null, actions: string[] | null = null): AuditPage {
+    const n = Math.min(Math.max(Math.floor(limit) || 50, 1), 200);
+    const below = before !== null && /^\d+$/.test(before) ? Number(before) : Number.MAX_SAFE_INTEGER;
+    const only = actions?.length ? actions.filter((a) => /^[a-z_]{1,40}$/.test(a)) : null;
+    const rows = (
+      only
+        ? this.ctx.storage.sql.exec<{ seq: number; id: string; actor: string; entry: string }>(
+            `SELECT seq, id, actor, entry FROM audit WHERE seq < ? AND json_extract(entry, '$.action') IN (${only.map(() => "?").join(", ")}) ORDER BY seq DESC LIMIT ?`,
+            below,
+            ...only,
+            n + 1,
+          )
+        : this.ctx.storage.sql.exec<{ seq: number; id: string; actor: string; entry: string }>("SELECT seq, id, actor, entry FROM audit WHERE seq < ? ORDER BY seq DESC LIMIT ?", below, n + 1)
+    ).toArray();
+    const page = rows.slice(0, n);
+    return {
+      entries: page.map((r) => ({ ...(JSON.parse(r.entry) as NewAuditEntry), id: r.id, actor: r.actor })),
+      cursor: rows.length > n ? String(page[page.length - 1]!.seq) : null,
+    };
+  }
+
   /** Read-only view for tests and the doctor check. */
   state(): { seeded: boolean; members: string[] } {
     const seeded = this.ctx.storage.sql.exec("SELECT 1 FROM meta WHERE key = 'seeded'").toArray().length > 0;
@@ -201,6 +241,29 @@ export function registryPermissions(namespace: DurableObjectNamespace<MemberRegi
         return members.map((m) => ({ ...m }));
       } finally {
         release(members);
+      }
+    },
+  };
+}
+
+/** The install's audit log, kept in the same object as membership (S6 decision 9). */
+export function registryAudit(namespace: DurableObjectNamespace<MemberRegistry>): Audit {
+  const registry = () => memberRegistry(namespace);
+  return {
+    record: async (ctx: CallContext, entry: NewAuditEntry) => {
+      const stored = (await registry().recordAudit(ctx.principal.email, entry)) as AuditEntry;
+      try {
+        return { ...stored };
+      } finally {
+        release(stored);
+      }
+    },
+    list: async (_ctx: CallContext, query = {}) => {
+      const page = (await registry().listAudit(query.limit ?? 50, query.cursor ?? null, query.actions ? [...query.actions] : null)) as AuditPage;
+      try {
+        return { entries: page.entries.map((e) => ({ ...e })), cursor: page.cursor };
+      } finally {
+        release(page);
       }
     },
   };

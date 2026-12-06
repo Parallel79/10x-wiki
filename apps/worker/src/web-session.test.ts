@@ -293,6 +293,18 @@ describe("the session's life", () => {
     expect((await browser.get("/")).status).toBe(303);
   });
 
+  it("signing in on a second browser keeps the first signed in; signing out ends only that browser (D60)", async () => {
+    const laptop = (await webSignIn("ana@example.com")).browser;
+    const phone = (await webSignIn("ana@example.com")).browser;
+    expect(await grantKeys()).toHaveLength(2);
+    expect((await laptop.get("/")).status).toBe(200);
+    expect((await phone.get("/")).status).toBe(200);
+    expect((await phone.post("/sign-out", { origin: ORIGIN })).status).toBe(303);
+    expect((await phone.get("/")).status).toBe(303);
+    expect((await laptop.get("/")).status).toBe(200);
+    expect(await grantKeys()).toHaveLength(1);
+  });
+
   it("a sign-out posted from another site is refused", async () => {
     const { browser } = await webSignIn("ana@example.com");
     expect((await browser.post("/sign-out", { origin: "https://evil.example" })).status).toBe(403);

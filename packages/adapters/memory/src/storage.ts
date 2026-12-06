@@ -19,6 +19,7 @@ import {
   type ChangeQuery,
   type ChangeRecord,
   type ChangeSet,
+  type CloneAccess,
   type NewBundle,
   type Page,
   type PageEdit,
@@ -63,7 +64,7 @@ export class MemoryStorage implements Storage {
   private failAfter: number | null = null;
 
   constructor(options: MemoryStorageOptions = {}) {
-    this.capabilities = { externalEdits: options.externalEdits ?? false, createsBundles: options.createsBundles ?? true };
+    this.capabilities = { externalEdits: options.externalEdits ?? false, createsBundles: options.createsBundles ?? true, clones: false };
   }
 
   async listBundles(_ctx: StorageContext): Promise<BundleInfo[]> {
@@ -78,7 +79,7 @@ export class MemoryStorage implements Storage {
       name: bundle.name,
       description: bundle.description,
       audience: bundle.audience,
-      owner: ctx.principal.id,
+      owner: bundle.owner ?? ctx.principal.id,
       personal: bundle.personal ?? false,
       createdAt: new Date().toISOString(),
     };
@@ -154,14 +155,27 @@ export class MemoryStorage implements Storage {
     return applied;
   }
 
-  async export(ctx: StorageContext, bundle: BundleId): Promise<BundleExport> {
+  async export(_ctx: StorageContext, bundle: BundleId): Promise<BundleExport> {
     const state = this.state(bundle);
-    const refs = await this.list(ctx, bundle);
+    // A snapshot: later changes swap in a new map, so this one stays as it was.
+    const pages = [...state.pages].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([path, p]) => ({ path, content: p.content, revision: p.revision }));
+    const at = state.changes.length ? state.changes[state.changes.length - 1]!.record.id : null;
     return {
       bundle: state.info,
-      pages: refs.map((r) => ({ path: r.path, content: state.pages.get(r.path)!.content, revision: r.revision })),
-      changes: state.changes.map((c) => ({ ...c.record })),
+      at,
+      count: pages.length,
+      async *files() {
+        for (const p of pages) yield { ...p };
+      },
     };
+  }
+
+  /** Nothing to reach: memory always answers. */
+  async selfTest(_ctx: StorageContext): Promise<void> {}
+
+  async cloneAccess(_ctx: StorageContext, bundle: BundleId, _seconds: number): Promise<CloneAccess> {
+    this.state(bundle);
+    throw new AdapterError("unsupported", "This backend has no git history to clone.");
   }
 
   // Test hooks (StorageHarness). Not part of the Storage interface.

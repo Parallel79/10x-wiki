@@ -29,10 +29,19 @@
       "path": "packages/surfaces/web"
     },
     {
+      "path": "packages/surfaces/web-editor"
+    },
+    {
       "path": "apps/worker"
     },
     {
       "path": "packages/adapters/durable-objects"
+    },
+    {
+      "path": "packages/adapters/cloudflare-api"
+    },
+    {
+      "path": "apps/installer"
     }
   ]
 }

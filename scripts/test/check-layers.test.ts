@@ -145,9 +145,27 @@ describe("check-layers: other layers (spec 2.1)", () => {
     expect(checkLayers(root)).toEqual([expect.stringContaining('surfaces may not depend on "agents"')]);
   });
 
-  it("lets only the web surface import markdown-it (D38)", () => {
+  it("lets only the web surface and its editor import markdown-it (D38), and only the editor ProseMirror (S6)", () => {
     const config = JSON.parse(readFileSync(join(repoRoot, "layers.json"), "utf8"));
-    expect(config.layers.surfaces.packageAllow).toEqual({ "packages/surfaces/web": ["markdown-it"] });
+    expect(config.layers.surfaces.packageAllow).toEqual({
+      "packages/surfaces/web": ["markdown-it"],
+      "packages/surfaces/web-editor": [
+        "markdown-it",
+        "prosemirror-commands",
+        "prosemirror-history",
+        "prosemirror-keymap",
+        "prosemirror-markdown",
+        "prosemirror-model",
+        "prosemirror-schema-list",
+        "prosemirror-state",
+        "prosemirror-transform",
+        "prosemirror-view",
+      ],
+    });
+    const editor = fixture({ "packages/surfaces/web-editor/package.json": JSON.stringify({ dependencies: { "prosemirror-view": "1.43.1" } }), "packages/surfaces/web-editor/src/index.ts": 'import { EditorView } from "prosemirror-view";' });
+    expect(checkLayers(editor)).toEqual([]);
+    expect(checkLayers(fixture({ "packages/surfaces/web/package.json": "{}", "packages/surfaces/web/src/index.ts": 'import { EditorView } from "prosemirror-view";' }))).toEqual([expect.stringContaining('surfaces may not import "prosemirror-view"')]);
+    expect(checkLayers(core('import { Schema } from "prosemirror-model";'))).toEqual([expect.stringContaining('core may not import "prosemirror-model"')]);
     for (const [name, rule] of Object.entries(config.layers) as [string, { packageAllow?: object }][]) {
       if (name !== "surfaces") expect(rule.packageAllow, `${name} has no package allowances`).toBeUndefined();
     }

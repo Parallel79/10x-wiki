@@ -13,6 +13,7 @@
   "dependencies": {
     "@10x-wiki/adapter-artifacts": "0.0.0",
     "@10x-wiki/adapter-cloudflare-access": "0.0.0",
+    "@10x-wiki/adapter-cloudflare-api": "0.0.0",
     "@10x-wiki/adapter-durable-objects": "0.0.0",
     "@10x-wiki/adapter-member-registry": "0.0.0",
     "@10x-wiki/core": "0.0.0",

@@ -66,6 +66,20 @@ export function storageConformance(name: string, makeHarness: () => Promise<Stor
         expect(mine.id).not.toBe(bundle);
       });
 
+      it("the doctor's test save works, twice, and never shows as a bundle (S8)", async () => {
+        const before = await s.listBundles(ctx);
+        await s.selfTest(ctx);
+        await s.selfTest(ctx);
+        expect(await s.listBundles(ctx)).toEqual(before);
+        expect(await snapshot()).toEqual([]);
+      });
+
+      it("keeps a given owner, as a restore needs (S7)", async () => {
+        const theirs = await s.createBundle(ctx, { name: "Bo", description: "", audience: "Bo", personal: true, owner: "bo@example.com" });
+        expect(theirs.owner).toBe("bo@example.com");
+        expect((await s.listBundles(ctx)).find((b) => b.id === theirs.id)?.owner).toBe("bo@example.com");
+      });
+
       it("starts empty", async () => {
         expect(await s.list(ctx, bundle)).toEqual([]);
         expect((await s.listChanges(ctx, bundle)).changes).toEqual([]);
@@ -358,14 +372,65 @@ export function storageConformance(name: string, makeHarness: () => Promise<Stor
       });
     });
 
-    describe("export (rule 8)", () => {
-      it("holds every current page and the bundle's details", async () => {
-        const c1 = await s.applyChange(ctx, bundle, { edits: [write("b.md", "b"), write("a.md", "a"), write("gone.md", "x")], meta: meta("1") });
-        await s.applyChange(ctx, bundle, { edits: [remove("gone.md", c1.revisions["gone.md"]!)], meta: meta("2") });
+    describe("export (rule 8, S7)", () => {
+      const all = async (files: AsyncIterable<{ path: string; content: string; revision: string }>) => {
+        const out = [];
+        for await (const f of files) out.push(f);
+        return out;
+      };
+
+      it("holds every current file and the bundle's details", async () => {
+        const c1 = await s.applyChange(ctx, bundle, { edits: [write("b.md", "b"), write("a.md", "a"), write("raw/x.md", "source"), write("gone.md", "x")], meta: meta("1") });
+        const c2 = await s.applyChange(ctx, bundle, { edits: [remove("gone.md", c1.revisions["gone.md"]!)], meta: meta("2") });
         const out = await s.export(ctx, bundle);
         expect(out.bundle.id).toBe(bundle);
-        expect(out.pages).toEqual(await snapshot());
-        expect(out.pages.map((p) => p.path)).toEqual(["a.md", "b.md"]);
+        expect(out.bundle.name).toBe("Leadership");
+        expect(out.at).toBe(c2.changeId);
+        expect(out.count).toBe(3);
+        const files = await all(out.files());
+        expect(files).toEqual(await snapshot());
+        expect(files.map((p) => p.path)).toEqual(["a.md", "b.md", "raw/x.md"]);
+      });
+
+      it("is one snapshot: a change made while reading doesn't show", async () => {
+        const c1 = await s.applyChange(ctx, bundle, { edits: [write("a.md", "a1"), write("b.md", "b1")], meta: meta("1") });
+        const out = await s.export(ctx, bundle);
+        await s.applyChange(ctx, bundle, { edits: [write("a.md", "a2", c1.revisions["a.md"]!), write("c.md", "c")], meta: meta("2") });
+        const files = await all(out.files());
+        expect(files.map((f) => [f.path, f.content])).toEqual([
+          ["a.md", "a1"],
+          ["b.md", "b1"],
+        ]);
+        expect(out.at).toBe(c1.changeId);
+      });
+
+      it("of an empty bundle is empty, at no change", async () => {
+        const out = await s.export(ctx, bundle);
+        expect(out.at).toBeNull();
+        expect(out.count).toBe(0);
+        expect(await all(out.files())).toEqual([]);
+      });
+
+      it("of an unknown bundle is not_found", async () => {
+        await rejectsWith(s.export(ctx, `${s.backend}:nope-${Date.now()}`), "not_found");
+      });
+    });
+
+    describe("clone access (S7)", () => {
+      it("is read-only, short-lived and holds no credential in the address, or unsupported", async () => {
+        await s.applyChange(ctx, bundle, { edits: [write("a.md", "a")], meta: meta("1") });
+        if (!s.capabilities.clones) {
+          await rejectsWith(s.cloneAccess(ctx, bundle, 3600), "unsupported");
+          return;
+        }
+        const before = Date.now();
+        const access = await s.cloneAccess(ctx, bundle, 3600);
+        expect(access.token.length).toBeGreaterThan(10);
+        expect(access.remote).not.toContain(access.token);
+        expect(access.remote).not.toMatch(/^[a-z]+:\/\/[^/]*@/i);
+        const ends = Date.parse(access.expiresAt) - before;
+        expect(ends).toBeGreaterThan(50 * 60_000);
+        expect(ends).toBeLessThanOrEqual(61 * 60_000);
       });
     });
   });

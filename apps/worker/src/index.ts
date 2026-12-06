@@ -8,6 +8,7 @@
  */
 import { createAccessIdentity } from "@10x-wiki/adapter-cloudflare-access";
 import type { Env } from "./env";
+import { ASSET_VERSION } from "./assets.generated";
 import { createWorker, NotConfigured } from "./worker";
 
 // The Durable Object class must be exported from the Worker's entry module.
@@ -15,10 +16,13 @@ export { MemberRegistry } from "@10x-wiki/adapter-member-registry";
 export { ChangeIndex } from "@10x-wiki/adapter-artifacts";
 export { BundleLock, SearchIndex } from "@10x-wiki/adapter-durable-objects";
 
-export const VERSION = "0.1.0";
+import { VERSION } from "./version";
+
+export { VERSION };
 
 export default createWorker({
   version: VERSION,
+  assetVersion: ASSET_VERSION,
   identity(env, endSessions) {
     const missing = (["ACCESS_ISSUER", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET"] as const).filter((k) => !env[k]);
     if (missing.length) throw new NotConfigured(`Missing Worker secrets: ${missing.join(", ")}. See docs/IDENTITY.md.`);

@@ -5,7 +5,7 @@
  */
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
+import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
 import { createCore, PERSONAL, SEARCH_FORMAT, type Core, type Principal } from "@10x-wiki/core";
@@ -52,7 +52,7 @@ const adapters: [string, Adapters][] = [
 async function setup(make: Adapters): Promise<Setup> {
   const { storage, search, coordination } = make();
   const permissions = new MemoryPermissions();
-  const core = createCore({ version: "t", identity, permissions, storage, search, coordination });
+  const core = createCore({ version: "t", identity, permissions, storage, search, coordination, audit: new MemoryAudit() });
   const ctx = { principal: ana, credential: null };
   const bundle = (await storage.createBundle(ctx, { name: "Leadership", description: "Decisions", audience: "Leadership team" })).id;
   const other = (await storage.createBundle(ctx, { name: "Board", description: "Board only", audience: "Board" })).id;
