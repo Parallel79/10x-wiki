@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>10x Wiki</title>
+  <script src="js/theme.js"></script>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body class="app">
+  <a class="skip" href="#main" id="skip">Skip to page</a>
+  <header class="top"><div class="top-in" id="top"></div></header>
+  <div class="shell" id="shell">
+    <nav class="left" id="left" aria-label="Bundles"></nav>
+    <main class="content" id="main" tabindex="-1"></main>
+    <aside class="right" id="right" aria-label="Page and bundle"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <div class="tip" id="tip" popover="auto" role="status"></div>
+  <div class="sr-only" aria-live="polite" id="live-polite"></div>
+  <div class="sr-only" aria-live="assertive" id="live-assert"></div>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

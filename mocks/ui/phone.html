@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phone frames</title>
+  <script src="js/theme.js"></script>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/review.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body class="review">
+  <main class="review-main wide">
+    <p class="crumbs"><a href="index.html">Review guide</a></p>
+    <div class="review-theme"><div class="theme-choice"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div></div>
+    <h1>Phone width, 390 px</h1>
+    <p class="lede">Each frame is the real mock at 390 × 844. They're live: tap around inside them. The drawer opens with ☰, closes on choosing a page, Esc, tapping the shade or swiping left.</p>
+    <div class="frames">
+      <figure><iframe src="app.html?mock=off#/b/leadership/memory/people/ana-ruiz.md" title="Phone: page, drawer closed"></iframe><figcaption><b>Drawer closed.</b> The page fills the screen. Properties start collapsed. Edit and the save state sit in the bar at the bottom.</figcaption></figure>
+      <figure><iframe src="app.html?mock=off&amp;drawer=open#/b/leadership/memory/people/ana-ruiz.md" title="Phone: drawer open"></iframe><figcaption><b>Drawer open.</b> ☰ opens the panel over the page, with a shade behind. Focus stays inside it until it closes.</figcaption></figure>
+      <figure><iframe src="app.html?mock=off&amp;demo=unsaved#/b/leadership/edit/memory/people/ana-ruiz.md" title="Phone: editing, unsaved"></iframe><figcaption><b>Editing, unsaved.</b> The toolbar wraps. The save bar stays above the keyboard.</figcaption></figure>
+      <figure><iframe src="app.html?mock=off&amp;demo=stale#/b/leadership/edit/memory/people/ana-ruiz.md" title="Phone: stale refusal with their version"></iframe><figcaption><b>Stale refusal.</b> Your text stays in the editor. “Their version” opens it as a full-screen sheet; close it to get back to yours.</figcaption></figure>
+    </div>
+  </main>
+</body>
+</html>

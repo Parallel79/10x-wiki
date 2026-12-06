@@ -1,0 +1,51 @@
+/* Dark mode for the Parallel79 style. A proposal: the deployed stylesheet is light only.
+   Same teal and neutrals, lifted for a dark background. base.css stays untouched; this file
+   redefines its tokens and the few colours it hard-codes. Load it after base.css and shell.css.
+   theme.js sets <html data-theme> before first paint; the media query covers a page without it. */
+
+:root { color-scheme: light; --on-primary: #fff; --warn-border: #edd9b5; }
+
+/* The dark tokens, twice: once for the system setting (unless light is chosen), once when dark is chosen. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121416; --fg: #e7e8ea; --muted: #a0a5ad; --subtle: #181b1e; --secondary: #23272c;
+    --primary: #66b9be; --primary-hover: #8acbcf; --primary-light: #3f8f94; --wash: #15292b;
+    --border: #2c3136; --danger: #f07a7e; --warn: #e2aa55; --warn-wash: #2a2115; --warn-border: #4d3c1f;
+    --on-primary: #0b1a1b;
+    --shadow-header: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121416; --fg: #e7e8ea; --muted: #a0a5ad; --subtle: #181b1e; --secondary: #23272c;
+  --primary: #66b9be; --primary-hover: #8acbcf; --primary-light: #3f8f94; --wash: #15292b;
+  --border: #2c3136; --danger: #f07a7e; --warn: #e2aa55; --warn-wash: #2a2115; --warn-border: #4d3c1f;
+  --on-primary: #0b1a1b;
+  --shadow-header: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
+}
+
+/* Colours base.css hard-codes. In dark mode the filled teal button is light with dark text
+   (white on the lighter teal would fail contrast); danger buttons keep the deep red. */
+:where(:root[data-theme="dark"]) .btn:not(.ghost):not(.danger),
+:where(:root[data-theme="dark"]) .btn:not(.ghost):not(.danger):hover { color: var(--on-primary); }
+:where(:root[data-theme="dark"]) .btn.danger { background: #b3191f; border-color: #b3191f; }
+:where(:root[data-theme="dark"]) mark { background: #4a3c12; }
+:where(:root[data-theme="dark"]) .chip.ai { background: #1f2442; color: #aeb8f2; }
+:where(:root[data-theme="dark"]) .chip.scheduled { background: #2a2142; color: #c9a9f0; }
+:where(:root[data-theme="dark"]) .setup-step.attention::before { background: var(--bg); }
+:where(:root[data-theme="dark"]) .blocked-img::before { opacity: .8; filter: invert(1); }
+
+/* The theme switch: a sun or a moon, whichever you'd switch to. */
+.theme-toggle .ic-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .ic-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .ic-moon { display: none; }
+.theme-choice { display: grid; gap: 6px; }
+.theme-choice > span { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.theme-seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; gap: 3px; border-radius: 10px; background: var(--secondary); }
+.theme-seg button { font: inherit; font-size: .85rem; font-weight: 600; min-height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.theme-seg button:hover { color: var(--fg); }
+.theme-seg button[aria-checked="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+@media (prefers-reduced-motion: no-preference) {
+  body, .top, .savebar { transition: background-color .2s ease, border-color .2s ease; }
+}

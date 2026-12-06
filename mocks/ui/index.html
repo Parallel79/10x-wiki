@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Layout mock</title>
+  <script src="js/theme.js"></script>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/review.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body class="review">
+  <main class="review-main">
+    <a class="brand" href="app.html"><b><span>10x</span> Wiki</b></a>
+    <h1>New layout: clickable mock</h1>
+    <p class="lede">A static mock of <code>docs/UI-SPEC.md</code> (draft of 6 December 2026): a navigation panel, the page, and a side panel, with editing in place. Plain HTML, CSS and JS with fake data and no backend. Nothing you do here is saved; a reload starts over, except for which folders are open and the panel widths, which are remembered as the spec describes.</p>
+    <p><a class="btn" href="app.html#/">Open the mock</a> <a class="btn ghost" href="phone.html">Phone frames</a></p>
+    <div class="review-theme"><div class="theme-choice"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div></div>
+
+    <h2>The states you asked for</h2>
+    <ul class="states">
+      <li><span class="tag req">Editing</span><a href="app.html?demo=editing#/b/leadership/edit/memory/people/ana-ruiz.md">Edit in place</a><p>Title and description become inputs where they stand. The toolbar sticks to the top of the pane. Tables stay locked.</p></li>
+      <li><span class="tag req">Unsaved</span><a href="app.html?demo=unsaved#/b/leadership/edit/memory/people/ana-ruiz.md">Unsaved changes</a><p>“Unsaved changes” in the save bar, a dot on the page in the tree, and “•” in the tab title.</p></li>
+      <li><span class="tag req">Saved</span><a href="app.html?demo=saved#/b/leadership/edit/memory/people/ana-ruiz.md">Saved · 10:42</a><p>After Save or ⌘S. The change appears at the top of this page's history in the side panel.</p></li>
+      <li><span class="tag req">Stale refusal</span><a href="app.html?demo=stale#/b/leadership/edit/memory/people/ana-ruiz.md">Sam's AI saved first</a><p>“Not saved. Sam's AI changed this page at 10:40.” Your text stays; their version opens in the side panel. Save over theirs or Discard mine.</p></li>
+      <li><span class="tag req">Empty bundle</span><a href="app.html#/b/my-notes">My notes (personal, no pages)</a><p>The tree says “No pages yet”. The page suggests what to ask your AI.</p></li>
+      <li><span class="tag req">Phone</span><a href="phone.html">Drawer closed and open, 390 px</a><p>Four live frames: page, drawer, editing, stale refusal.</p></li>
+      <li><span class="tag req">Viewer only</span><a href="app.html#/b/sales/memory/playbook.md">Sales playbook as a viewer</a><p>No Edit, New page, New folder, pencils or save bar. The chip “Viewer” explains why on hover.</p></li>
+      <li><span class="tag req">Long page</span><a href="app.html#/b/leadership/memory/projects/atlas/atlas-launch-plan.md">Atlas launch plan</a><p>Eleven frontmatter fields: the usual four shown, all eleven under “All properties”, every locked row says why.</p></li>
+      <li><span class="tag req">raw/ file</span><a href="app.html#/b/leadership/raw/2026-12-02-atlas-kickoff-call.md">Atlas kickoff call transcript</a><p>Not in the tree. Reached from a page's Sources. Read-only; Remove source is in the side panel.</p></li>
+    </ul>
+
+    <h2>Other save states from the spec</h2>
+    <ul class="states">
+      <li><span class="tag">Refused</span><a href="app.html?demo=readonly#/b/leadership/edit/memory/people/ana-ruiz.md">No access any more</a><p>Edit mode stays open, read-only. Copy my text puts it on the clipboard as Markdown.</p></li>
+      <li><span class="tag">Refused</span><a href="app.html?demo=busy#/b/leadership/edit/memory/people/ana-ruiz.md">Someone else is saving</a><p>Try again sends the same text.</p></li>
+      <li><span class="tag">Refused</span><a href="app.html?demo=signedout#/b/leadership/edit/memory/people/ana-ruiz.md">Signed out</a><p>Sign in opens in a new tab; Try again sends the same text.</p></li>
+      <li><span class="tag">Refused</span><a href="app.html?demo=badformat#/b/leadership/edit/memory/people/ana-ruiz.md">No title</a><p>“Give the page a title.” next to the field.</p></li>
+      <li><span class="tag">Ask</span><a href="app.html?demo=leave#/b/leadership/edit/memory/people/ana-ruiz.md">Leaving with unsaved changes</a><p>Save / Discard / Keep editing, in the page, not a browser dialog.</p></li>
+    </ul>
+
+    <h2>Things to try</h2>
+    <div class="facts-grid">
+      <section><h3>Keys</h3><ul><li><span class="kbd">?</span> lists them all</li><li><span class="kbd">e</span> edit, <span class="kbd">⌘S</span> save, <span class="kbd">Esc</span> done</li><li><span class="kbd">/</span> search the panel; Enter searches everything</li><li><span class="kbd">⌘\</span> and <span class="kbd">⌘⇧\</span> hide and show the panels</li><li>In the tree: arrows, Home, End, Enter, type a letter</li></ul></section>
+      <section><h3>The tree</h3><ul><li>Drag the panel's edge (200 to 480 px); double-click resets it</li><li>Opening Sales loads it on demand (“Loading…”)</li><li>Atlas risks has a warning mark: a broken link</li><li>New folder adds a placeholder and writes nothing until a page is saved in it</li></ul></section>
+      <section><h3>Mock controls</h3><ul><li>The yellow dashed box at the top right is for the mock only</li><li>“Next save will be” picks the outcome of your next Save</li><li>Undo on “Fixed Ana's job title” shows the conflict message; undo on the newest change works</li></ul></section>
+      <section><h3>Data</h3><ul><li>3 bundles: Leadership (you're admin, 32 pages), Sales playbook (viewer, 8), My notes (personal, empty)</li><li>40 pages, folders up to three deep</li><li>One raw/ source, cited by two pages</li><li>All names and companies are made up</li></ul></section>
+    </div>
+
+    <h2>What a static mock can't show</h2>
+    <div class="facts-grid">
+      <section><ul><li>The editor here is a plain editable area standing in for the ProseMirror build. The real one is unchanged (spec 2.3).</li><li>No-JavaScript reading and the <code>&lt;details&gt;</code> fallback for ☰.</li><li>Server checks, CSP headers and the JSON save answer. The mock fakes the answers locally.</li><li>Hashing of remembered keys. The mock stores plain bundle and folder ids so you can inspect them.</li></ul></section>
+    </div>
+  </main>
+</body>
+</html>
