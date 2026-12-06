@@ -1,0 +1,162 @@
+/* The app shell (docs/UI-SPEC.md, stage 1): header, left panel and content pane.
+   From the approved mock (mocks/ui/css/shell.css and theme.css). Uses app.css's tokens:
+   the Parallel79 style, no new fonts. app.css is unchanged; load this after it.
+   Breakpoints follow the spec: phone < 768, tablet 768–1023, desktop ≥ 1024.
+   shell.js sets on <html>: js (or no-js), left-hidden, drawer-open, data-theme, and --left-w. */
+
+/* ── Light and dark (the mock's proposal: app.css is light only) ───────── */
+:root { color-scheme: light; --on-primary: #fff; --warn-border: #edd9b5; --left-w: 280px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121416; --fg: #e7e8ea; --muted: #a0a5ad; --subtle: #181b1e; --secondary: #23272c;
+    --primary: #66b9be; --primary-hover: #8acbcf; --primary-light: #3f8f94; --wash: #15292b;
+    --border: #2c3136; --danger: #f07a7e; --warn: #e2aa55; --warn-wash: #2a2115; --warn-border: #4d3c1f;
+    --on-primary: #0b1a1b;
+    --shadow-header: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121416; --fg: #e7e8ea; --muted: #a0a5ad; --subtle: #181b1e; --secondary: #23272c;
+  --primary: #66b9be; --primary-hover: #8acbcf; --primary-light: #3f8f94; --wash: #15292b;
+  --border: #2c3136; --danger: #f07a7e; --warn: #e2aa55; --warn-wash: #2a2115; --warn-border: #4d3c1f;
+  --on-primary: #0b1a1b;
+  --shadow-header: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
+}
+/* Colours app.css hard-codes. In dark mode the filled teal button is light with dark text. */
+:where(:root[data-theme="dark"]) .btn:not(.ghost):not(.danger),
+:where(:root[data-theme="dark"]) .btn:not(.ghost):not(.danger):hover { color: var(--on-primary); }
+:where(:root[data-theme="dark"]) .btn.danger { background: #b3191f; border-color: #b3191f; }
+:where(:root[data-theme="dark"]) mark { background: #4a3c12; }
+:where(:root[data-theme="dark"]) .chip.ai { background: #1f2442; color: #aeb8f2; }
+:where(:root[data-theme="dark"]) .chip.scheduled { background: #2a2142; color: #c9a9f0; }
+:where(:root[data-theme="dark"]) .setup-step.attention::before { background: var(--bg); }
+:where(:root[data-theme="dark"]) .blocked-img::before { opacity: .8; filter: invert(1); }
+.theme-toggle .ic-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .ic-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .ic-moon { display: none; }
+.theme-choice { display: grid; gap: 6px; }
+.theme-choice > span { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.theme-seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; gap: 3px; border-radius: 10px; background: var(--secondary); }
+.theme-seg button { font: inherit; font-size: .85rem; font-weight: 600; min-height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.theme-seg button:hover { color: var(--fg); }
+.theme-seg button[aria-checked="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+
+/* Controls that need the script are hidden without it. */
+.no-js .js-only { display: none !important; }
+
+/* ── The frame: header on top, panel and content pane below; the pane scrolls ── */
+html.shelled, html.shelled body { height: 100%; }
+html.shelled body { overflow: hidden; }
+.app.shelled { height: 100dvh; min-height: 0; display: flex; flex-direction: column; }
+
+.skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--primary); color: var(--on-primary); padding: 10px 14px; border-radius: 10px; font-weight: 600; text-decoration: none; }
+.skip:focus { top: 12px; color: var(--on-primary); }
+
+/* Header */
+.shelled .top { position: relative; flex: none; }
+.shelled .top-in { max-width: none; padding: 12px 16px; gap: 10px; }
+.icon-btn { font: inherit; display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--fg); cursor: pointer; gap: 6px; text-decoration: none; }
+.icon-btn:hover { background: var(--secondary); color: var(--fg); }
+.top-title { display: none; font-family: var(--serif); font-weight: 700; font-size: 1.05rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.top-spacer { flex: 1; }
+.shelled .top .account { margin-left: 0; }
+.account-menu p { overflow-wrap: anywhere; }
+.kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; background: var(--bg); color: var(--fg); white-space: nowrap; }
+@media (min-width: 768px) { .no-js .btn-left { display: none; } } /* without the script, ☰ only opens the phone drawer */
+
+/* Shell grid */
+.shell { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--left-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); position: relative; }
+.shell:not(:has(> .left)) { grid-template-columns: minmax(0, 1fr); }
+.left-hidden .shell { grid-template-columns: 0 minmax(0, 1fr); }
+.left-hidden .shell > .left { visibility: hidden; }
+
+/* Left panel */
+.left { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--subtle); border-right: 1px solid var(--border); }
+.left-head { padding: 12px 12px 8px; display: grid; gap: 8px; }
+.left-head .drawer-top { display: none; }
+.panel-search { position: relative; margin: 0; }
+.panel-search .icon { position: absolute; left: 11px; top: 12px; width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+.panel-search input[type=search] { width: 100%; padding-left: 36px; padding-right: 34px; background: var(--bg); }
+.panel-search .kbd { position: absolute; right: 9px; top: 12px; }
+.no-js .panel-search .kbd, .panel-search input:focus ~ .kbd, .panel-search input:not(:placeholder-shown) ~ .kbd { display: none; }
+.filter-note { margin: 0 12px 8px; font-size: .78rem; color: var(--muted); }
+.tree-wrap { flex: 1; min-height: 0; overflow: auto; padding: 4px 8px 24px; }
+.left-foot { border-top: 1px solid var(--border); padding: 4px 4px 4px 12px; min-height: 52px; display: flex; justify-content: space-between; align-items: center; font-size: .78rem; color: var(--muted); }
+.resize { position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; cursor: col-resize; z-index: 3; background: none; border: 0; padding: 0; touch-action: none; }
+.resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background .15s; }
+.resize:hover::after, .resize:focus-visible::after, .resize.dragging::after { background: var(--primary-light); }
+.resize:focus-visible { outline: none; }
+
+/* Tree */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree [role=treeitem] { outline: none; }
+.tree .row { position: relative; display: flex; align-items: center; gap: 2px; min-height: 34px; padding: 2px 8px 2px 4px; border-radius: 8px; color: var(--fg); text-decoration: none; cursor: pointer; font-size: .9rem; user-select: none; }
+.tree .row:hover { background: var(--secondary); color: var(--fg); }
+.tree [role=treeitem]:focus-visible > .row { outline: 2px solid var(--primary-light); outline-offset: -2px; }
+.tree [role=treeitem][aria-selected=true] > .row { background: var(--secondary); }
+.tree .row[aria-current=page] { background: var(--wash); color: var(--primary); font-weight: 600; }
+.tree .twisty { width: 22px; height: 22px; display: grid; place-items: center; flex: none; color: var(--muted); border-radius: 6px; }
+.tree .twisty .icon { width: 14px; height: 14px; transition: transform .12s; }
+.tree [aria-expanded=true] > .row .twisty .icon, .tree.filtering .f-show > .row .twisty .icon { transform: rotate(90deg); }
+.tree [aria-expanded=false] > [role=group] { display: none; }
+.tree .leaf-dot { width: 22px; flex: none; display: grid; place-items: center; color: var(--muted); }
+.tree .leaf-dot .icon { width: 15px; height: 15px; }
+.tree .kind-icon { width: 16px; height: 16px; color: var(--muted); flex: none; margin-right: 6px; }
+.tree .row[aria-current=page] .kind-icon, .tree .row[aria-current=page] .leaf-dot { color: var(--primary); }
+.tree .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.tree .bundle-row { font-weight: 600; min-height: 38px; }
+.tree .bundle-row .name { font-family: var(--sans); font-size: .92rem; font-weight: 600; }
+.tree .chip { font-size: .68rem; padding: 1px 7px; margin-left: 4px; }
+.tree .fix { color: var(--warn); width: 15px; height: 15px; flex: none; margin-left: 4px; }
+.tree .loading, .tree .empty-level, .left .empty-level { padding: 6px 8px 6px 30px; color: var(--muted); font-size: .82rem; font-style: italic; }
+.tree .more-row { padding: 4px 8px 4px 30px; }
+.tree mark { padding: 0; }
+.linkish { font: inherit; font-style: normal; color: var(--primary); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+/* Indent by level with classes: markup never carries a style attribute (UI-SPEC 4) */
+.tree .row.l1 { padding-left: 20px; } .tree .l1:is(.loading, .empty-level, .more-row) { padding-left: 46px; }
+.tree .row.l2 { padding-left: 36px; } .tree .l2:is(.loading, .empty-level, .more-row) { padding-left: 62px; }
+.tree .row.l3 { padding-left: 52px; } .tree .l3:is(.loading, .empty-level, .more-row) { padding-left: 78px; }
+.tree .row.l4 { padding-left: 68px; } .tree .l4:is(.loading, .empty-level, .more-row) { padding-left: 94px; }
+.tree .row.l5 { padding-left: 84px; } .tree .l5:is(.loading, .empty-level, .more-row) { padding-left: 110px; }
+.tree .row.l6 { padding-left: 100px; } .tree .l6:is(.loading, .empty-level, .more-row) { padding-left: 126px; }
+/* Filtering: only matches and the way to them; collapsed levels that hold a match open up. */
+.tree.filtering [role=treeitem]:not(.f-show), .tree.filtering :is(.loading, .empty-level, .more-row) { display: none; }
+.tree.filtering .f-show > [role=group] { display: block; }
+
+/* Content pane: the page as the server rendered it, and the footer under it */
+.content { position: relative; min-width: 0; min-height: 0; overflow: auto; container-type: inline-size; display: flex; flex-direction: column; }
+.content:focus { outline: none; }
+.content > main { flex: 1 0 auto; width: 100%; }
+.content > .center { min-height: 0; }
+.content > .foot { width: 100%; }
+
+/* Scrim behind the phone drawer */
+.scrim { position: fixed; inset: 0; background: rgba(23, 24, 28, .42); z-index: 40; display: none; }
+
+/* Tablet: the panel docks as on a desktop but starts hidden (shell.js) */
+
+/* Phone: the panel is a drawer from the left */
+@media (max-width: 767px) {
+  .shelled .top-in { padding: 8px; gap: 4px; }
+  .shelled .top .brand, .hide-phone { display: none !important; }
+  .top-title { display: block; }
+  .shell, .left-hidden .shell { grid-template-columns: minmax(0, 1fr); }
+  .shell > .left { position: fixed; top: 0; left: 0; bottom: 0; width: min(88vw, 340px); z-index: 50; transform: translateX(-100%); transition: transform .2s ease, visibility 0s linear .2s; visibility: hidden; }
+  .drawer-open .shell > .left, .no-js .shell > .left:target { transform: none; box-shadow: var(--shadow-header); visibility: visible; transition: transform .2s ease; }
+  .drawer-open .scrim, .no-js .app:has(.left:target) .scrim { display: block; }
+  .left-head .drawer-top { display: flex; align-items: center; justify-content: space-between; }
+  .left-head .drawer-top b { font-family: var(--serif); font-size: 1.1rem; }
+  .left-head .drawer-top b span { color: var(--primary); }
+  .resize { display: none; }
+  .panel-search .kbd { display: none; }
+  .tree .row, .tree .bundle-row { min-height: 44px; font-size: .95rem; }
+  .shell > .left.swiping { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell > .left, .tree .twisty .icon { transition: none !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body, .top { transition: background-color .2s ease, border-color .2s ease; }
+}

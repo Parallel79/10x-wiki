@@ -150,6 +150,33 @@ async function seed(env: Env): Promise<Response> {
     { trigger: "ai" },
   );
   await core.save(bo!, { bundle: bundle.id, summary: "save: Onboarding steps", changes: [{ path: "memory/onboarding.md", content: ONBOARDING, baseRevision: null }] }, { trigger: "ai" });
+  // Pages in folders, so the left panel's tree has levels to open (UI-SPEC 2.2).
+  const FOLDERS: Record<string, string> = {
+    "memory/people/ana-ruiz.md": "Ana Ruiz",
+    "memory/people/bo-chen.md": "Bo Chen",
+    "memory/people/cy-okafor.md": "Cy Okafor",
+    "memory/projects/atlas/launch-plan.md": "Atlas launch plan",
+    "memory/projects/atlas/risks.md": "Atlas risks",
+    "memory/projects/atlas/budget/q1.md": "Atlas budget, first quarter",
+    "memory/projects/harbor.md": "Harbor migration",
+    "memory/decisions/seat-pricing.md": "Seat pricing",
+    "memory/decisions/hiring-freeze.md": "Hiring freeze",
+  };
+  await core.save(
+    ana!,
+    {
+      bundle: bundle.id,
+      summary: "save: People, projects and decisions",
+      changes: Object.entries(FOLDERS).map(([path, title]) => ({
+        path,
+        content: `---\ntype: note\ntitle: "${title}"\ndescription: "Sample page: ${title}."\nsources:\n  - session:2026-12-04\norigin: save\ngenerated: { by: "/save", at: "2026-12-04" }\n---\n\n${title}.\n`,
+        baseRevision: null,
+      })),
+    },
+    { trigger: "ai" },
+  );
+  const sales = await core.createBundle(sam!, { name: "Sales playbook", description: "How we sell.", audience: "Sales", firstAdmin: bo!.email });
+  await core.setBundleRole(bo!, sales.bundle.id, ana!.email, "viewer");
   for (const p of [sam, ana, bo, cy, dan]) await core.listBundles(p!); // makes each personal bundle
   return new Response(`Seeded. Sign in at /sign-in as one of: ${PEOPLE.join(", ")}\n`);
 }

@@ -1,0 +1,242 @@
+/**
+ * The app shell's left panel (UI-SPEC stage 1), through the web surface and
+ * core on the in-memory adapters:
+ *
+ * - the panel lists every bundle the person can read, and only those;
+ * - folders come from page paths, and the server opens the way to the
+ *   current page;
+ * - GET /b/<bundle>/tree?folder= returns one level, authorised by core: a
+ *   missing bundle and one with no role get the same answer (A4), and POST
+ *   gets 405;
+ * - pages carry only our own script files, and no style attribute;
+ * - a viewer's pages don't load the editor.
+ *
+ * Its markup alone (sorting, paging, the "needs fixing" mark) is tested in
+ * packages/surfaces/web/src/shell.test.ts.
+ */
+import { describe, expect, it } from "vitest";
+import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
+import { createCore, type Core, type Principal } from "@10x-wiki/core";
+import { CSP, handleWeb } from "@10x-wiki/surface-web";
+import type { Identity } from "@10x-wiki/interfaces";
+
+const ORIGIN = "https://wiki.test";
+const CSRF = "s".repeat(43);
+const person = (name: string): Principal => ({ type: "person", id: `${name}@example.com`, email: `${name}@example.com` });
+const sam = person("sam"); // install admin
+const ana = person("ana"); // admin of Leadership and of Board
+const bo = person("bo"); // contributor in Leadership
+const cy = person("cy"); // viewer in Leadership
+const dan = person("dan"); // install member, no bundle role
+const ai = { trigger: "ai" } as const;
+
+const identity: Identity = {
+  provider: "test",
+  signInUrl: () => "",
+  completeSignIn: async () => ana,
+  principal: () => null,
+  revoke: async () => 0,
+  storageCredential: async () => null,
+};
+
+const page = (title: string) =>
+  `---\ntype: note\ntitle: "${title}"\ndescription: "About ${title.toLowerCase()}."\nsources:\n  - session:2026-12-04\norigin: save\ngenerated: { by: "/save", at: "2026-12-04" }\n---\n\n${title}.\n`;
+
+async function install() {
+  const storage = new MemoryStorage();
+  const permissions = new MemoryPermissions();
+  const core = createCore({ version: "t", identity, permissions, storage, search: new MemorySearch(), coordination: new MemoryCoordination(), audit: new MemoryAudit() });
+  const ctx = { principal: sam, credential: null };
+  await permissions.setRole(ctx, "install", sam.email, "admin");
+  for (const p of [ana, bo, cy, dan]) await permissions.setRole(ctx, "install", p.email, "member");
+  const leadership = (await storage.createBundle(ctx, { name: "Leadership", description: "Decisions.", audience: "Leaders" })).id;
+  const board = (await storage.createBundle(ctx, { name: "Board", description: "Board only.", audience: "Board" })).id;
+  await permissions.setRole(ctx, leadership, ana.email, "admin");
+  await permissions.setRole(ctx, leadership, bo.email, "contributor");
+  await permissions.setRole(ctx, leadership, cy.email, "viewer");
+  await permissions.setRole(ctx, board, ana.email, "admin");
+  const files: Record<string, string> = {
+    "memory/pricing.md": "Pricing",
+    "memory/people/ana-ruiz.md": "Ana Ruiz",
+    "memory/people/sam-lee.md": "Sam Lee",
+    "memory/projects/atlas/plan.md": "Atlas plan",
+    "memory/projects/atlas/risks.md": "Atlas risks",
+    "memory/decisions/seats.md": "Seat pricing",
+  };
+  await core.save(
+    ana,
+    {
+      bundle: leadership,
+      summary: "sync: Kickoff",
+      sourceId: "doc:kickoff",
+      changes: [{ path: "raw/2026-12-02-kickoff.md", content: "Kickoff call.", baseRevision: null }, ...Object.entries(files).map(([path, title]) => ({ path, content: page(title), baseRevision: null }))],
+    },
+    ai,
+  );
+  await core.save(ana, { bundle: board, summary: "save: Target", changes: [{ path: "memory/target.md", content: page("Acquisition target"), baseRevision: null }] }, ai);
+  return { core, leadership, board };
+}
+
+async function get(core: Core, who: Principal, path: string, init: RequestInit = {}) {
+  const res = await handleWeb(new Request(new URL(path, ORIGIN), init), { core, principal: who, csrf: CSRF, version: "t", mcpUrl: `${ORIGIN}/mcp` });
+  return { status: res.status, headers: res.headers, html: await res.text() };
+}
+const b = (id: string, rest = "") => `/b/${encodeURIComponent(id)}${rest}`;
+/** The left panel, cut out of a page. */
+const panel = (html: string) => html.slice(html.indexOf('<nav class="left"'), html.indexOf("</nav>", html.indexOf('<nav class="left"')) + 6);
+/** Any <script> but one of our own files from /assets, empty, by address. */
+const NOT_OUR_SCRIPT = /<script(?! src="\/assets\/[a-z]+\.js\?v=[\w.-]*"(?: defer)?><\/script>)/i;
+
+describe("the left panel (UI-SPEC 2.2)", () => {
+  it("lists every bundle the person can read, and only those, their own personal bundle first", async () => {
+    const s = await install();
+    const forBo = panel((await get(s.core, bo, "/")).html);
+    expect(forBo).toContain(`href="${b(s.leadership)}"`);
+    expect(forBo).not.toContain(`href="${b(s.board)}"`);
+    expect(forBo).not.toContain("Board");
+    const items = [...forBo.matchAll(/aria-level="1"[^>]*data-bundle="([^"]+)"/g)].map((m) => m[1]);
+    expect(items).toHaveLength(2); // the personal bundle, then Leadership
+    expect(items[1]).toBe(s.leadership);
+    expect(forBo.indexOf('<span class="chip personal">personal</span>')).toBeLessThan(forBo.indexOf(">Leadership<"));
+
+    const forAna = panel((await get(s.core, ana, "/")).html);
+    expect(forAna.indexOf(">Board<")).toBeLessThan(forAna.indexOf(">Leadership<")); // A to Z after the personal one
+    // An install admin with no role reads no bundle: only their own.
+    const forSam = panel((await get(s.core, sam, "/admin/people")).html);
+    expect(forSam).not.toContain("Leadership");
+    expect(forSam).not.toContain("Board");
+  });
+
+  it("builds folders from page paths, and opens the way to the current page", async () => {
+    const s = await install();
+    const res = await get(s.core, bo, b(s.leadership, "/memory/projects/atlas/plan.md"));
+    expect(res.status).toBe(200);
+    const nav = panel(res.html);
+    expect(nav).toContain(`<a class="row l3" href="${b(s.leadership)}/memory/projects/atlas/plan.md" aria-current="page">`);
+    expect(nav).toMatch(/aria-expanded="true" data-kind="folder" data-bundle="[^"]+" data-folder="projects"/);
+    expect(nav).toMatch(/aria-expanded="true" data-kind="folder" data-bundle="[^"]+" data-folder="projects\/atlas"/);
+    expect(nav).toMatch(/aria-expanded="false" data-kind="folder" data-bundle="[^"]+" data-folder="people"/);
+    expect(nav).not.toContain("Ana Ruiz"); // a closed folder's level isn't sent
+    expect(nav).toContain(">Pricing<");
+    expect(nav).toContain(">Atlas risks<");
+    // Folders first, A to Z; then pages, A to Z by title.
+    const top = [...nav.matchAll(/aria-level="2"[^>]*data-(?:folder|path)="([^"]+)"/g)].map((m) => m[1]);
+    expect(top).toEqual(["decisions", "people", "projects", "memory/pricing.md"]);
+    // Never in the tree: the index, the log and raw/ (UI-SPEC answers 1 and 2).
+    expect(nav).not.toMatch(/memory\/index\.md|memory\/log\.md|raw\//);
+    // The description is the tooltip.
+    expect(nav).toContain('title="About atlas plan."');
+  });
+
+  it("scopes Enter in the panel's search to the current bundle, with one click to all bundles", async () => {
+    const s = await install();
+    expect(panel((await get(s.core, bo, b(s.leadership))).html)).toContain(`<input type="hidden" name="b" value="${s.leadership}">`);
+    expect(panel((await get(s.core, bo, "/")).html)).not.toContain('name="b"');
+    const results = await get(s.core, bo, `/search?q=atlas&b=${s.leadership}`);
+    expect(results.html).toContain('<a href="/search?q=atlas">Search all bundles</a>');
+  });
+
+  it("marks a viewer's bundle, and a viewer's pages don't load the editor (answer 4)", async () => {
+    const s = await install();
+    const forCy = await get(s.core, cy, b(s.leadership, "/memory/pricing.md"));
+    expect(panel(forCy.html)).toContain('<span class="chip role" title="You can read and search here. Ask a bundle admin to change pages.">Viewer</span>');
+    expect(forCy.html).not.toContain("editor.js");
+    expect(forCy.html).toContain('<script src="/assets/shell.js?v=t"></script>');
+    const forBo = await get(s.core, bo, b(s.leadership, "/edit/memory/pricing.md"));
+    expect(forBo.html).toContain('<script src="/assets/editor.js?v=t" defer></script>');
+    expect(panel(forBo.html)).toContain(`href="${b(s.leadership)}/memory/pricing.md" aria-current="page"`);
+  });
+
+  it("gives each person their own key for the panel's remembered state, without their email", async () => {
+    const s = await install();
+    const key = async (who: Principal) => /<meta name="wiki-user" content="([0-9a-f]+)">/.exec((await get(s.core, who, "/")).html)?.[1];
+    const [k1, k2] = [await key(bo), await key(cy)];
+    expect(k1).toMatch(/^[0-9a-f]{16}$/);
+    expect(k2).toMatch(/^[0-9a-f]{16}$/);
+    expect(k1).not.toBe(k2);
+    expect(await key(bo)).toBe(k1);
+  });
+});
+
+describe("GET /b/<bundle>/tree (UI-SPEC answer 3)", () => {
+  it("returns one level at a time, as list items", async () => {
+    const s = await install();
+    const level = async (folder: string) => {
+      const res = await get(s.core, bo, `${b(s.leadership, "/tree")}?folder=${encodeURIComponent(folder)}`);
+      expect(res.status).toBe(200);
+      expect(res.html).not.toMatch(/<html|<nav|<main/);
+      return res.html;
+    };
+    const top = await level("");
+    expect([...top.matchAll(/data-(?:folder|path)="([^"]+)"/g)].map((m) => m[1])).toEqual(["decisions", "people", "projects", "memory/pricing.md"]);
+    expect(top).toContain('aria-level="2"');
+    expect(top).not.toContain("Ana Ruiz");
+    const people = await level("people");
+    expect(people).toContain(">Ana Ruiz<");
+    expect(people).toContain(">Sam Lee<");
+    expect(people).toContain('aria-level="3"');
+    const projects = await level("projects");
+    expect(projects).toContain('data-folder="projects/atlas"');
+    expect(projects).not.toContain("Atlas plan"); // that's the next level
+    expect(await level("projects/atlas")).toContain('aria-level="4"');
+    expect(await level("nowhere")).toContain("No pages here");
+  });
+
+  it("has the strict headers, and refuses POST", async () => {
+    const s = await install();
+    const res = await get(s.core, bo, `${b(s.leadership, "/tree")}?folder=`);
+    expect(res.headers.get("content-security-policy")).toBe(CSP);
+    expect(res.headers.get("cache-control")).toBe("no-store, private");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    const post = await get(s.core, bo, `${b(s.leadership, "/tree")}?folder=`, { method: "POST" });
+    expect(post.status).toBe(405);
+    expect(post.headers.get("allow")).toBe("GET");
+  });
+
+  it("answers a bundle that doesn't exist and one you have no role on the same way (A4)", async () => {
+    const s = await install();
+    const board = await get(s.core, bo, `${b(s.board, "/tree")}?folder=`);
+    const missing = await get(s.core, bo, `${b("no-such-bundle", "/tree")}?folder=`);
+    expect(board.status).toBe(403);
+    expect([missing.status, missing.html]).toEqual([board.status, board.html]);
+    expect(board.html).not.toContain("Acquisition target");
+    // Someone with no role in Leadership gets the same for it too.
+    const dans = await get(s.core, dan, `${b(s.leadership, "/tree")}?folder=people`);
+    expect(dans.status).toBe(403);
+    expect(dans.html).not.toContain("Ana Ruiz");
+    // Malformed input is answered alike for every bundle.
+    for (const q of ["?folder=..", "?folder=people/../..", "?folder=%2Fetc", "?after=-1", "?after=x"]) {
+      const a = await get(s.core, bo, b(s.board, "/tree") + q);
+      const c = await get(s.core, bo, b(s.leadership, "/tree") + q);
+      expect([q, a.status, a.html]).toEqual([q, 404, c.html]);
+    }
+    expect((await get(s.core, bo, b(s.leadership, "/tree/memory/people"))).status).toBe(404);
+  });
+});
+
+describe("no page carries a style attribute or inline script (UI-SPEC 4)", () => {
+  it("on every kind of page, for every role", async () => {
+    const s = await install();
+    for (const [who, path] of [
+      [bo, "/"],
+      [bo, b(s.leadership)],
+      [bo, b(s.leadership, "/memory/people/ana-ruiz.md")],
+      [bo, b(s.leadership, "/edit/memory/people/ana-ruiz.md")],
+      [bo, b(s.leadership, "/new")],
+      [bo, b(s.leadership, "/history")],
+      [bo, b(s.leadership, "/raw/2026-12-02-kickoff.md")],
+      [cy, b(s.leadership, "/memory/pricing.md")],
+      [ana, b(s.leadership, "/members")],
+      [sam, "/admin/people"],
+      [bo, "/search?q=atlas"],
+      [bo, b(s.board)],
+      [bo, b(s.leadership, "/memory/nope.md")],
+      [bo, `${b(s.leadership, "/tree")}?folder=people`],
+    ] as const) {
+      const res = await get(s.core, who, path);
+      expect(res.html, path).not.toMatch(NOT_OUR_SCRIPT);
+      expect(res.html, path).not.toMatch(/\sstyle=|<style/i);
+      expect(res.html, path).not.toMatch(/\son[a-z]+=/i);
+    }
+  });
+});

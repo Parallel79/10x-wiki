@@ -14,15 +14,16 @@
  * carries the strict headers in respond.ts; the only script is our own,
  * from /assets.
  */
-import { INDEX, LOG, isPage, isRaw, readFrontmatter, Refused, titleOf, type BundleId, type BundleSummary } from "@10x-wiki/core";
+import { INDEX, LOG, isPage, isRaw, readFrontmatter, Refused, titleOf, type BundleId, type BundleSummary, type Core } from "@10x-wiki/core";
 import * as admin from "./admin";
 import { reminderBanner } from "./export-views";
 import { updateBanner } from "./health-views";
 import * as bundleActions from "./bundle-actions";
-import { actionsFor, indexOf, readableSummary, type Ctx, type WebApp } from "./context";
+import { actionsFor, indexFor, indexOf, readableSummary, type Ctx, type WebApp } from "./context";
 import { bundleHref, trusted, type Html } from "./html";
 import { leaveHref, renderMarkdown } from "./markdown";
 import { page, securityHeaders } from "./respond";
+import { leftPanel, type Index, type TreeAt } from "./shell";
 import * as views from "./views";
 
 export { views };
@@ -72,16 +73,22 @@ export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
  * Serves one request. Refusals core makes become pages. not_signed_in and
  * not_a_member are rethrown: the host ends the session and shows sign-in.
  */
-export async function handleWeb(request: Request, app: WebApp): Promise<Response> {
+export async function handleWeb(request: Request, given: WebApp): Promise<Response> {
   const url = new URL(request.url);
+  const post = request.method === "POST";
+  // A page and its left panel share one bundle list and one index read (UI-SPEC answer 3).
+  const app: WebApp = post ? given : { ...given, core: sharedReads(given.core) };
+  const route = bundleRoute(url.pathname);
+  // One level of the tree, fetched by the shell script: a fragment, so no panel around it.
+  const fragment = route?.action === "tree";
   const base: views.Frame = {
     version: app.version,
     email: app.principal.email,
     mcpUrl: app.mcpUrl,
+    user: await userKey(app.principal.id),
     ...(app.signOutOrigin ? { signOutOrigin: app.signOutOrigin } : {}),
     ...(app.ops ? { release: app.ops.release } : {}),
   };
-  const post = request.method === "POST";
   if ((request.method !== "GET" && !post) || (post && !acceptsPost(url.pathname))) {
     return page(405, "Not allowed", views.notFound(), base, new Headers({ allow: acceptsPost(url.pathname) ? "GET, POST" : "GET" }));
   }
@@ -89,14 +96,13 @@ export async function handleWeb(request: Request, app: WebApp): Promise<Response
   let known: BundleSummary | undefined;
   let frame = base;
   try {
-    const installRole = await app.core.installRole(app.principal);
-    frame = { ...base, admin: installRole === "admin", notice: installRole === "admin" && !post ? await updateLine(app, url.pathname) : null };
+    const [installRole, nav] = await Promise.all([app.core.installRole(app.principal), fragment ? null : panelFor(app, route)]);
+    frame = { ...base, nav, admin: installRole === "admin", notice: installRole === "admin" && !post ? await updateLine(app, url.pathname) : null };
     const ctx: Ctx = { app, url, frame, post, form: app.form ?? new URLSearchParams(), now: (app.now ?? (() => new Date()))(), installRole };
     if (url.pathname === "/") return await home(ctx);
     if (url.pathname === "/search") return await search(ctx);
     if (url.pathname === "/leave") return await leave(ctx);
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin.route(ctx);
-    const route = bundleRoute(url.pathname);
     if (!route) return page(404, "Not found", views.notFound(), frame);
     if (route.action) return await bundleActions.route(ctx, route.bundle, route.action, route.path, (b) => (known = b));
     if (!route.path) return await bundleView(ctx, route.bundle);
@@ -126,6 +132,56 @@ export async function handleWeb(request: Request, app: WebApp): Promise<Response
         return page(500, "Something went wrong", views.broken(), frame);
     }
   }
+}
+
+/**
+ * The left panel (UI-SPEC 2.2): every bundle the person can read, and in
+ * the bundle they're in, the levels on the way to the current page. Built
+ * from the same core calls as the page, so it lists only what core lets
+ * them read. A panel that can't be built leaves the page without it; it
+ * never stops the page or changes its answer.
+ */
+async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>): Promise<Html | null> {
+  try {
+    const bundles = await app.core.listBundles(app.principal);
+    const at: TreeAt | null = route && bundles.some((b) => b.id === route.bundle) ? { bundle: route.bundle, path: route.path, current: route.action === null || route.action === "edit" } : null;
+    let index: Index | undefined;
+    if (at) index = await indexFor(app, at.bundle).catch(() => undefined); // the page reports a refusal; the tree loads it later
+    return leftPanel({ bundles, me: app.principal.id, at, ...(index !== undefined ? { index } : {}) });
+  } catch (error) {
+    // The page decides what a refusal means (a non-member's bundle page is a 403, their home page ends the session).
+    if (!(error instanceof Refused)) app.log?.({ event: "web_panel_failed", code: error instanceof Error ? error.name : "unknown" });
+    return null;
+  }
+}
+
+/**
+ * Core, with the bundle list and bundle indexes read once per request:
+ * the panel and the page ask for the same ones. GET only, so nothing is
+ * written between the two reads.
+ */
+function sharedReads(core: Core): Core {
+  const lists = new Map<string, ReturnType<Core["listBundles"]>>();
+  const indexes = new Map<string, ReturnType<Core["read"]>>();
+  const once = <T>(cache: Map<string, T>, key: string, make: () => T): T => {
+    if (!cache.has(key)) cache.set(key, make());
+    return cache.get(key)!;
+  };
+  return {
+    ...core,
+    listBundles: (principal) => once(lists, principal.id, () => core.listBundles(principal)),
+    read: (principal, bundle, path) => (path === INDEX ? once(indexes, `${principal.id}\n${bundle}`, () => core.read(principal, bundle, path)) : core.read(principal, bundle, path)),
+  };
+}
+
+/**
+ * The key the shell script keeps this person's panel state under, in this
+ * browser (UI-SPEC 5): a short SHA-256 of their id, so two people on one
+ * browser don't share it and the id itself isn't in storage.
+ */
+async function userKey(id: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`10x-wiki panel\n${id}`)));
+  return [...digest.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /**
@@ -184,7 +240,7 @@ async function search(ctx: Ctx): Promise<Response> {
     app.core.listBundles(app.principal),
     q ? app.core.search(app.principal, q, scope ? [scope] : undefined, views.SEARCH_LIMIT) : Promise.resolve(null),
   ]);
-  return page(200, q ? `Search: ${q}` : "Search", views.searchView(q, scope, bundles, hits), { ...ctx.frame, q });
+  return page(200, q ? `Search: ${q}` : "Search", views.searchView(q, scope, bundles, hits), ctx.frame);
 }
 
 async function leave(ctx: Ctx): Promise<Response> {

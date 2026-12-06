@@ -9,15 +9,16 @@
  * would refuse; the POST is refused by core in any case.
  */
 import { INDEX, isPage, isRaw, LOG, readFrontmatter, Refused, splitPage, titleOf, type BundleId, type BundleRole, type BundleSummary } from "@10x-wiki/core";
-import { actionsFor, field, readableSummary, summaryOf, titlesOf, type Ctx } from "./context";
+import { actionsFor, field, indexOf, readableSummary, summaryOf, titlesOf, type Ctx } from "./context";
 import * as forms from "./forms";
 import { bundleHref, trusted } from "./html";
 import { renderMarkdown } from "./markdown";
-import { page, redirect } from "./respond";
+import { page, redirect, securityHeaders } from "./respond";
+import { levelItems, validFolder } from "./shell";
 import * as views from "./views";
 
-export type Action = "edit" | "new" | "delete" | "history" | "undo" | "remove" | "members";
-export const ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "history", "undo", "remove", "members"]);
+export type Action = "edit" | "new" | "delete" | "history" | "undo" | "remove" | "members" | "tree";
+export const ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "history", "undo", "remove", "members", "tree"]);
 export const POST_ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "undo", "remove", "members"]);
 
 const WEB = { trigger: "web" } as const;
@@ -41,7 +42,27 @@ export async function route(ctx: Ctx, bundle: BundleId, action: Action, path: st
       return removeSource(ctx, bundle, path, known);
     case "members":
       return members(ctx, bundle);
+    case "tree":
+      return tree(ctx, bundle, path);
   }
+}
+
+// ── Tree (UI-SPEC 2.2, answer 3) ─────────────────────────────────────────
+
+/**
+ * GET /b/<bundle>/tree?folder=<path>[&after=<n>]: one level of the left
+ * panel's tree, as <li> items. Read-only. The level comes from the
+ * bundle's index, read through core, so core authorises it like any read:
+ * a bundle that doesn't exist and one the person has no role on get the
+ * same refusal (A4). Malformed input gets the same answer for every bundle.
+ */
+async function tree(ctx: Ctx, bundle: BundleId, path: string): Promise<Response> {
+  const folder = ctx.url.searchParams.get("folder") ?? "";
+  const afterText = ctx.url.searchParams.get("after") ?? "0";
+  const after = /^\d{1,6}$/.test(afterText) ? Number(afterText) : -1;
+  if (path || after < 0 || !validFolder(folder)) return page(404, "Not found", views.notFound(), ctx.frame);
+  const index = await indexOf(ctx, bundle);
+  return new Response(levelItems(bundle, index, folder, null, after).value, { status: 200, headers: securityHeaders() });
 }
 
 /** The bundle, once core lets the person read it, and what they may do there. Refuses when the role table says no. */

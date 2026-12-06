@@ -3,7 +3,7 @@
  * who may do what: core does, through the calls below and the one role
  * table (bundleActions) that also decides which buttons a page shows.
  */
-import { bundleActions, INDEX, parseIndex, Refused, type BundleActions, type BundleId, type BundleSummary, type Core, type HostCheck, type InstallRole, type Principal } from "@10x-wiki/core";
+import { bundleActions, INDEX, parseIndex, Refused, type BundleActions, type IndexEntry, type BundleId, type BundleSummary, type Core, type HostCheck, type InstallRole, type Principal } from "@10x-wiki/core";
 import * as views from "./views";
 
 export interface WebApp {
@@ -91,9 +91,12 @@ export const actionsFor = (ctx: Ctx, summary: { role: BundleSummary["role"]; per
   bundleActions(summary?.role ?? null, ctx.installRole, personal);
 
 /** The bundle's index as page titles, or null if it has none of ours. Reading it authorises the read. */
-export async function indexOf(ctx: Ctx, bundle: BundleId): Promise<Map<string, { title: string; description: string | null }> | null> {
+export const indexOf = (ctx: Ctx, bundle: BundleId) => indexFor(ctx.app, bundle);
+
+/** As indexOf, for code that runs before a handler has its Ctx (the shell's tree). */
+export async function indexFor(app: WebApp, bundle: BundleId): Promise<Map<string, IndexEntry> | null> {
   try {
-    return parseIndex((await ctx.app.core.read(ctx.app.principal, bundle, INDEX)).content);
+    return parseIndex((await app.core.read(app.principal, bundle, INDEX)).content);
   } catch (error) {
     if (error instanceof Refused && error.code === "not_found") return null;
     throw error;

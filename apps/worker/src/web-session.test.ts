@@ -287,7 +287,11 @@ describe("the session's life", () => {
     expect(res.headers.get("location")).toBe("/signed-out");
     expect(browser.session).toBeUndefined();
     expect(await grantKeys()).toEqual([]);
-    expect(await (await browser.get("/signed-out")).text()).toContain("You&#39;re signed out");
+    const signedOut = await (await browser.get("/signed-out")).text();
+    expect(signedOut).toContain("You&#39;re signed out");
+    // UI-SPEC 5: the shell script forgets every person's panel state kept in this browser.
+    expect(signedOut).toContain('<meta name="wiki-clear" content="1">');
+    expect(signedOut).toMatch(/<script src="\/assets\/shell\.js\?v=[\w.-]+"><\/script>/);
 
     browser.jar.set("__Host-wiki", old);
     expect((await browser.get("/")).status).toBe(303);

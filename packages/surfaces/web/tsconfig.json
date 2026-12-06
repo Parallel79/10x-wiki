@@ -1,8 +1,9 @@
 {
   "extends": "../../../tsconfig.base.json",
   // dom: the web standard Request, Response, URL and URLSearchParams, which
-  // every runtime we target has. No browser code runs: pages ship no script.
-  "compilerOptions": { "rootDir": "src", "outDir": "dist", "lib": ["es2023", "dom"] },
+  // every runtime we target has; and src/browser/shell.ts, the one file here
+  // that runs in the browser (bundled to /assets/shell.js, UI-SPEC 4).
+  "compilerOptions": { "rootDir": "src", "outDir": "dist", "lib": ["es2023", "dom", "dom.iterable"] },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"],
   "references": [{ "path": "../../core" }]

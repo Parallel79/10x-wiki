@@ -1,12 +1,14 @@
 /**
  * The web app's pages (spec 7), from the approved S5 and S6 mocks.
  * Server-rendered HTML. One set of markup: the stylesheet changes the layout
- * by width (container queries), so phone and desktop match. The only script
- * is our own, from /assets (the editor and the copy-link button); read
- * pages ship none.
+ * by width (container queries), so phone and desktop match. Scripts are
+ * only our own, from /assets: shell.js on every page (the left panel, the
+ * theme; UI-SPEC 4), the editor and the copy-link button where needed.
+ * Reading works without any of them.
  */
 import type { BundleActions, BundleSummary, ChangeRecord, FrontmatterValue, SearchHit } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html } from "./html";
+import { SHELL_ICON } from "./shell";
 
 // ── Icons (inline SVG: markup, not script or style) ───────────────────────
 
@@ -48,8 +50,12 @@ export interface Frame {
   readonly mcpUrl?: string;
   /** The identity provider's sign-out origin, allowed in the CSP's form-action (D44). */
   readonly signOutOrigin?: string;
-  /** Kept in the header search box. */
-  readonly q?: string;
+  /** The left panel (UI-SPEC 2.2), on signed-in pages. Absent or null: the page fills the width. */
+  readonly nav?: Html | null;
+  /** The key shell.js keeps this person's panel state under in this browser (UI-SPEC 5). */
+  readonly user?: string;
+  /** The signed-out page: shell.js forgets every person's panel state in this browser (UI-SPEC 5). */
+  readonly clearState?: boolean;
   /** An install admin: the account menu links to Admin. */
   readonly admin?: boolean;
   /** Our own scripts this page loads from /assets, such as "editor". */
@@ -62,33 +68,67 @@ export interface Frame {
 
 const brand = html`<a class="brand" href="/"><b><span>10x</span> Wiki</b></a>`;
 
-function header(frame: Frame & { email: string }): Html {
+/**
+ * The shell's header (UI-SPEC 2): the panel button, the product name (the
+ * page's title on a phone), the theme switch and the account menu. Search
+ * lives in the left panel.
+ */
+function header(frame: Frame & { email: string }, title: string): Html {
   const initial = (frame.email[0] ?? "?").toUpperCase();
+  const panel = frame.nav
+    ? html`<a class="icon-btn btn-left" href="#left" id="btn-left" aria-controls="left" aria-label="Bundles panel">${SHELL_ICON.menu}</a>`
+    : "";
   return html`<header class="top"><div class="top-in">
-${brand}
-<form class="top-search" role="search" method="get" action="/search"><label class="sr-only" for="top-q">Search your bundles</label><input type="search" id="top-q" name="q" placeholder="Search your bundles" value="${frame.q ?? ""}"><button class="btn" type="submit" aria-label="Search">${ICON.search}</button></form>
-<a class="top-search-link" href="/search" aria-label="Search">${ICON.search}</a>
-<details class="account"><summary><span class="who">${frame.email}</span><span class="avatar" aria-hidden="true">${initial}</span><span class="sr-only">Account</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
+${panel}${brand}<span class="top-title">${title}</span><span class="top-spacer"></span>
+<button class="icon-btn hide-phone theme-toggle js-only" type="button" data-theme-toggle aria-label="Switch theme">${SHELL_ICON.moon}${SHELL_ICON.sun}</button>
+<details class="account"><summary aria-label="Account"><span class="avatar" aria-hidden="true">${initial}</span><span class="who">${frame.email}</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><div class="theme-choice js-only"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
 </div></header>`;
 }
 
-/** A whole HTML document. */
+/**
+ * A whole HTML document. Signed-in pages get the shell: the header, the
+ * left panel and the content pane, which holds the page and the footer
+ * (UI-SPEC 2.1). Every page is still whole at its own address; shell.js
+ * improves it and nothing needs it to read.
+ */
 export function documentHtml(title: string, main: Html, frame: Frame): string {
   const signedIn = frame.email !== undefined;
   const version = frame.release ? html`<span class="version">10x Wiki ${frame.release}</span>` : "";
   const foot = signedIn && frame.mcpUrl ? html`<footer class="foot"><span>Connect your AI app to <code>${frame.mcpUrl}</code>.</span>${version}</footer>` : "";
-  return html`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
-<title>${title} · 10x Wiki</title>
-<link rel="stylesheet" href="/assets/app.css?v=${frame.version}">
-<link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
-${(frame.scripts ?? []).map((s) => html`<script src="/assets/${s}.js?v=${frame.version}" defer></script>
-`)}</head><body><div class="app">
-${signedIn ? header(frame as Frame & { email: string }) : ""}
-${frame.notice ? html`<div class="notice-bar">${frame.notice}</div>` : ""}
+  const notice = frame.notice ? html`<div class="notice-bar">${frame.notice}</div>` : "";
+  const body = signedIn
+    ? html`<div class="app shelled">
+<a class="skip" href="#content">Skip to page</a>
+${header(frame as Frame & { email: string }, title)}
+<div class="shell" id="shell">
+${frame.nav ?? ""}
+<div class="content" id="content" tabindex="-1">
+${notice}
 ${main}
 ${foot}
-</div></body></html>
+</div>
+</div>
+${frame.nav ? html`<a class="scrim" id="scrim" href="#" tabindex="-1" aria-hidden="true"></a>` : ""}
+<div class="sr-only" aria-live="polite" id="live-polite"></div>
+</div>`
+    : html`<div class="app">
+${notice}
+${main}
+${foot}
+</div>`;
+  return html`<!doctype html>
+<html lang="en" class="no-js${signedIn ? " shelled" : ""}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer">
+<title>${title} · 10x Wiki</title>
+${frame.user && signedIn ? html`<meta name="wiki-user" content="${frame.user}">
+` : ""}${frame.clearState ? html`<meta name="wiki-clear" content="1">
+` : ""}<link rel="stylesheet" href="/assets/app.css?v=${frame.version}">
+<link rel="stylesheet" href="/assets/shell.css?v=${frame.version}">
+<link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+<script src="/assets/shell.js?v=${frame.version}"></script>
+${(frame.scripts ?? []).map((s) => html`<script src="/assets/${s}.js?v=${frame.version}" defer></script>
+`)}</head><body>
+${body}
+</body></html>
 `.value;
 }
 
@@ -292,7 +332,8 @@ export function searchView(q: string, scope: string, bundles: readonly BundleSum
     results = html`<p class="count">${count} Every word must match; word starts count, so “price” finds “pricing”.</p>
 <ul class="results">${hits.map((h) => html`<li><h2><a href="${bundleHref(h.bundle, h.path)}">${h.title}</a></h2><div class="where"><span class="chip">${names.get(h.bundle) ?? ""}</span><span>${h.path.replace(/^memory\//, "")}</span></div><p>${highlight(h.snippet, words)}</p></li>`)}</ul>`;
   }
-  return html`<main class="main"><h1>Search</h1>${form}${results}</main>`;
+  const everywhere = q && scope ? html`<p class="small"><a href="/search?q=${encodeURIComponent(q)}">Search all bundles</a></p>` : "";
+  return html`<main class="main"><h1>Search</h1>${form}${everywhere}${results}</main>`;
 }
 
 // ── Leaving the bundle ────────────────────────────────────────────────────

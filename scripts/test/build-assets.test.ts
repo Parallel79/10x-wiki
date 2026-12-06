@@ -10,7 +10,7 @@ const assets = join(repoRoot, "apps", "worker", "public", "assets");
 describe("the web app's scripts (S6, spec 7.1)", () => {
   execFileSync(process.execPath, [join(repoRoot, "scripts", "build-assets.mjs")], { cwd: repoRoot });
 
-  it.each(["editor.js", "copy.js"])("%s is built into the static assets, with no eval and no way to run strings as code", (file) => {
+  it.each(["editor.js", "copy.js", "shell.js"])("%s is built into the static assets, with no eval and no way to run strings as code", (file) => {
     const js = readFileSync(join(assets, file), "utf8");
     expect(statSync(join(assets, file)).size).toBeGreaterThan(100);
     expect(js).not.toMatch(/\beval\(|new Function\(|setTimeout\(\s*["'`]|document\.write/);
@@ -26,7 +26,7 @@ describe("the web app's scripts (S6, spec 7.1)", () => {
   it("gives the stylesheet and scripts addresses that change whenever their contents do", () => {
     const generated = readFileSync(join(repoRoot, "apps", "worker", "src", "assets.generated.ts"), "utf8");
     const hash = createHash("sha256");
-    for (const f of ["app.css", "editor.js", "copy.js"]) hash.update(readFileSync(join(assets, f)));
+    for (const f of ["app.css", "shell.css", "editor.js", "copy.js", "shell.js"]) hash.update(readFileSync(join(assets, f)));
     expect(generated).toContain(`export const ASSET_VERSION = "${hash.digest("hex").slice(0, 12)}";`);
     // The deploy entry hands it to the host, which puts it in every page's ?v=.
     expect(readFileSync(join(repoRoot, "apps", "worker", "src", "index.ts"), "utf8")).toMatch(/assetVersion: ASSET_VERSION/);

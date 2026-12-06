@@ -15,6 +15,8 @@ await build({
   entryPoints: {
     editor: "packages/surfaces/web-editor/src/browser.ts",
     copy: "packages/surfaces/web-editor/src/copy.ts",
+    // The app shell: left panel, theme (UI-SPEC 4). Loaded by every page.
+    shell: "packages/surfaces/web/src/browser/shell.ts",
   },
   outdir: "apps/worker/public/assets",
   bundle: true,
@@ -31,8 +33,9 @@ await build({
 // The stylesheet and script addresses carry a hash of their contents (?v=),
 // so a deploy that changes any of them is picked up at once, even by a
 // browser that cached the old file for a day (public/_headers).
+const ASSETS = ["app.css", "shell.css", "editor.js", "copy.js", "shell.js"];
 const hash = createHash("sha256");
-for (const file of ["app.css", "editor.js", "copy.js"]) hash.update(readFileSync(`${root}apps/worker/public/assets/${file}`));
+for (const file of ASSETS) hash.update(readFileSync(`${root}apps/worker/public/assets/${file}`));
 writeFileSync(
   `${root}apps/worker/src/assets.generated.ts`,
   `// Written by scripts/build-assets.mjs. Not committed.\nexport const ASSET_VERSION = "${hash.digest("hex").slice(0, 12)}";\n`,

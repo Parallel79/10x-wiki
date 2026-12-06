@@ -10,6 +10,9 @@ import { createCore, PERSONAL, Refused, type Core, type Principal } from "@10x-w
 import { CSP, csp, handleWeb, isWebPath } from "@10x-wiki/surface-web";
 import type { Identity } from "@10x-wiki/interfaces";
 
+/** Any <script> but one of our own files from /assets, empty, by address (spec 7.1, UI-SPEC 4). */
+const NOT_OUR_SCRIPT = /<script(?! src="\/assets\/[a-z]+\.js\?v=[\w.-]*"(?: defer)?><\/script>)/i;
+
 const ORIGIN = "https://wiki.test";
 const CSRF = "f".repeat(43);
 const person = (name: string): Principal => ({ type: "person", id: `${name}@example.com`, email: `${name}@example.com` });
@@ -179,7 +182,8 @@ describe("page view", () => {
     expect(source.status).toBe(200);
     expect(source.html).toContain("<strong>Source, read-only.</strong>");
     expect(source.html).toContain('<div class="source-text">Board call, 2 December 2026\n&#60;script&#62;alert(&#39;raw&#39;)&#60;/script&#62;');
-    expect(source.html).not.toContain("<script");
+    expect(source.html).not.toMatch(NOT_OUR_SCRIPT); // only the shell's own file (UI-SPEC 4)
+    expect(source.html).not.toContain("editor.js");
     expect(source.html).not.toMatch(/<form[^>]*method="post"(?! action="\/sign-out")/); // nothing to edit it with
   });
 
@@ -251,7 +255,8 @@ describe("spec 7.1 on a hostile page", () => {
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(res.headers.get("x-frame-options")).toBe("DENY");
       expect(res.headers.get("referrer-policy")).toBe("no-referrer");
-      expect(res.html).not.toMatch(/<script|style="|<style/i);
+      expect(res.html).not.toMatch(NOT_OUR_SCRIPT); // the shell's own file from /assets, and nothing inline (UI-SPEC 4)
+      expect(res.html).not.toMatch(/style="|<style/i);
     }
     expect(CSP).toContain("script-src 'self'");
     expect(CSP).toContain("connect-src 'self'");

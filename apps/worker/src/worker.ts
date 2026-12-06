@@ -201,7 +201,8 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
       // D44: then out of the identity provider too, so the next sign-in asks for the code again.
       return redirect(providerSignOut(env, options, `${origin}/signed-out`) ?? "/signed-out", new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
     }
-    if (pathname === "/signed-out" && request.method === "GET") return webPage(200, "Signed out", views.signedOut("/sign-in"), signedOutFrame);
+    // UI-SPEC 5: the signed-out page has shell.js forget the panel state kept in this browser.
+    if (pathname === "/signed-out" && request.method === "GET") return webPage(200, "Signed out", views.signedOut("/sign-in"), { ...signedOutFrame, clearState: true });
     if (isWebPath(pathname)) return await webApp(request, env, origin, options, token);
     return webPage(404, "Not found", views.notFound(), signedOutFrame);
   } catch (error) {
