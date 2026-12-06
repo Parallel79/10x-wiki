@@ -39,6 +39,9 @@
     },
     {
       "path": "packages/adapters/cloudflare-api"
+    },
+    {
+      "path": "apps/installer"
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assetHash, base64, CloudflareApi, CloudflareError } from "./api";
 import { FakeCloudflare } from "./fake";
-import { createSignIn, deploy, hasWorkersPaid, inspectSignIn, locate, parseWorkersHost, prerequisites, storeSecrets, type Release } from "./install";
+import { createSignIn, deploy, hasWorkersPaid, inspectSignIn, installFresh, locate, parseWorkersHost, prerequisites, storeSecrets, updateInstall, type Release } from "./install";
 import { tokenTemplateLink } from "./templates";
 
 const SETUP = ["access:edit", "access_acct:edit", "workers_scripts:edit", "account_settings:read", "billing:read"];
@@ -105,9 +105,9 @@ describe("setting up sign-in (INSTALL-NOTES A2 to A6, S1 to S4)", () => {
     expect(acct.policies).toHaveLength(1);
   });
 
-  it("without Zero Trust, nothing is made and the person is sent to step 1", async () => {
+  it("without Zero Trust, nothing is made and the person is sent to the Zero Trust step", async () => {
     const { cf, api } = world({ org: false });
-    await expect(createSignIn(api, (await locate(api, ORIGIN))!)).rejects.toThrow(/hasn't signed up for Zero Trust/);
+    await expect(createSignIn(api, (await locate(api, ORIGIN))!)).rejects.toThrow(/hasn't turned on Zero Trust yet/);
     expect(cf.accounts.get("acct1")!.apps).toEqual([]);
   });
 
@@ -201,6 +201,74 @@ describe("the installer's deploy and update", () => {
     const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${btoa("body{}")}css`));
     expect(h).toBe([...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32));
     expect(base64(new Uint8Array([0, 1, 2, 250, 251]))).toBe(btoa(String.fromCharCode(0, 1, 2, 250, 251)));
+  });
+});
+
+describe("the installer: a fresh install, then an update", () => {
+  const input = { script: "10x-wiki", firstAdmin: "owner@acme.com", installerUrl: "https://installer.example" };
+  let t = 0;
+  const clock = () => (t += 1000);
+
+  it("installs end to end with one token: checks, address, deploy, sign-in, first admin; each step timed", async () => {
+    const { cf, api } = world({ script: false });
+    cf.tokens.get(TOKEN)!.accounts = ["acct1"];
+    const out = await installFresh(api, release, input, clock);
+    expect(out.kind).toBe("done");
+    if (out.kind !== "done") return;
+    expect(out.origin).toBe(ORIGIN);
+    expect(out.steps.map((s) => s.step)).toEqual([
+      "The account has what 10x Wiki needs",
+      "The account's workers.dev address is acme.workers.dev",
+      "Storage for sign-in sessions is ready",
+      "The app's look (stylesheet, fonts, icons) is uploaded",
+      "10x Wiki 0.2.0 is uploaded",
+      "It has its workers.dev address",
+      "One-time PIN login is on",
+      "The sign-in policy is ready",
+      "The 10x Wiki sign-in app is made",
+      "The settings are stored in the Worker",
+    ]);
+    expect(out.steps.every((s) => s.ms === 1000)).toBe(true);
+    const s = cf.accounts.get("acct1")!.scripts.get("10x-wiki")!;
+    expect(s.secrets.get("INSTALL_ADMINS")).toBe("owner@acme.com");
+    expect((s.metadata!.bindings as { name: string; text?: string }[]).find((b) => b.name === "INSTALLER_URL")?.text).toBe("https://installer.example");
+  });
+
+  it("asks which account when the token sees several; a new account gets a workers.dev address", async () => {
+    const { cf, api } = world({ script: false });
+    expect(await installFresh(api, release, input, clock)).toEqual({ kind: "choose_account", accounts: [{ id: "other1", name: "Account other1" }, { id: "acct1", name: "Account acct1" }] });
+    cf.accounts.get("acct1")!.subdomain = null;
+    cf.accounts.get("acct1")!.name = "Acme Corp";
+    const out = await installFresh(api, release, { ...input, accountId: "acct1" }, clock);
+    expect(out).toMatchObject({ kind: "done", origin: "https://10x-wiki.acme-corp.workers.dev" });
+  });
+
+  it("stops before changing anything: no Zero Trust, the Free plan (unless the person says otherwise), a name in use", async () => {
+    let w = world({ script: false, org: false });
+    expect(await installFresh(w.api, release, { ...input, accountId: "acct1" }, clock)).toEqual({ kind: "need", need: "zero_trust" });
+    w = world({ script: false, paid: false });
+    expect(await installFresh(w.api, release, { ...input, accountId: "acct1" }, clock)).toEqual({ kind: "need", need: "workers_paid" });
+    expect(w.cf.calls.some((c) => !c.startsWith("GET "))).toBe(false);
+    expect((await installFresh(w.api, release, { ...input, accountId: "acct1", workersPaidConfirmed: true }, clock)).kind).toBe("done");
+    expect(await installFresh(w.api, release, { ...input, accountId: "acct1" , workersPaidConfirmed: true }, clock)).toEqual({ kind: "refused", message: "There's already a 10x Wiki called 10x-wiki in this account. To bring it up to date, use Update instead." });
+    w = world();
+    expect(await installFresh(w.api, release, { ...input, accountId: "acct1" }, clock)).toMatchObject({ kind: "refused", message: expect.stringMatching(/already has a Worker called 10x-wiki/) });
+    expect(await installFresh(w.api, release, { ...input, script: "-bad-" }, clock)).toMatchObject({ kind: "refused" });
+  });
+
+  it("updates in place: code and look only; secrets, KV and members' sign-in stay", async () => {
+    const { cf, api } = world({ script: false });
+    await installFresh(api, release, { ...input, accountId: "acct1" }, clock);
+    const s = cf.accounts.get("acct1")!.scripts.get("10x-wiki")!;
+    const secrets = new Map(s.secrets);
+    const out = await updateInstall(api, { ...release, version: "0.3.0" }, ORIGIN, "https://installer.example", clock);
+    expect(out).toMatchObject({ kind: "done", origin: ORIGIN, version: "0.3.0" });
+    expect(s.secrets).toEqual(secrets);
+    expect(cf.accounts.get("acct1")!.kv).toHaveLength(1);
+    expect(cf.accounts.get("acct1")!.apps).toHaveLength(1); // sign-in untouched
+    expect(await updateInstall(api, release, "https://other.acme.workers.dev", "https://installer.example", clock)).toMatchObject({ kind: "refused" });
+    cf.addScript("acct1", "blog");
+    expect(await updateInstall(api, release, "https://blog.acme.workers.dev", "https://installer.example", clock)).toEqual({ kind: "refused", message: "That address isn't a 10x Wiki, so nothing was changed." });
   });
 });
 

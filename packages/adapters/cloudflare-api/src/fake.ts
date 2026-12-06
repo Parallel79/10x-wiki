@@ -110,7 +110,9 @@ export class FakeCloudflare {
       }
       if (method === "PUT") {
         if (!need("workers_scripts", "edit")) return deny();
-        account.subdomain = (await json()).subdomain;
+        const wanted = (await json()).subdomain as string;
+        if ([...this.accounts.values()].some((a) => a !== account && a.subdomain === wanted)) return err(409, 10050, "subdomain unavailable");
+        account.subdomain = wanted;
         return ok({ subdomain: account.subdomain });
       }
     }

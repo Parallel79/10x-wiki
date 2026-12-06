@@ -3,7 +3,7 @@
  * Replaces the hand steps in docs/INSTALL-NOTES.md: A2 to A6 (sign-in),
  * S1 to S4 (secrets), and W1 and W3 (deploy).
  */
-import { CloudflareError, type AccessOrganization, type AccessApp, type AssetFile, type CloudflareApi, type ScriptModule, type Subscription } from "./api";
+import { CloudflareError, type AccessOrganization, type AccessApp, type AssetFile, type CloudflareApi, type ScriptModule, type ScriptSettings, type Subscription } from "./api";
 
 export const APP_NAME = "10x Wiki";
 export const POLICY_NAME = "10x Wiki: anyone proves their email";
@@ -99,7 +99,7 @@ export type Progress = (step: string) => void;
  */
 export async function createSignIn(api: CloudflareApi, place: InstallPlace, progress: Progress = () => {}): Promise<SignInSettings> {
   const org = await api.accessOrganization(place.accountId);
-  if (!org) throw new CloudflareError("not_found", "This Cloudflare account hasn't signed up for Zero Trust yet. Do step 1 on this page first.");
+  if (!org) throw new CloudflareError("not_found", "This Cloudflare account hasn't turned on Zero Trust yet. Turn it on (the Zero Trust step on this page), then try again.");
 
   const idps = await api.identityProviders(place.accountId);
   const otp = idps.find((i) => i.type === "onetimepin") ?? (await api.createOneTimePin(place.accountId));
@@ -248,4 +248,118 @@ export async function deploy(api: CloudflareApi, release: Release, o: DeployOpti
   progress(`10x Wiki ${release.version} is uploaded`);
   await api.enableWorkersDev(o.accountId, o.script);
   progress("It has its workers.dev address");
+}
+
+// ── The installer's two jobs: a fresh install, and an update ────────────
+
+/** A step done and how long it took, for the page and for timing the install. */
+export interface TimedStep {
+  readonly step: string;
+  readonly ms: number;
+}
+
+export interface InstallInput {
+  /** The Worker's name, which is also the first part of its address. */
+  readonly script: string;
+  /** The first install admin, already checked by core's firstAdmin. */
+  readonly firstAdmin: string;
+  /** This installer's address, given to the install for updates. */
+  readonly installerUrl: string;
+  /** Which account, when the token can see more than one. */
+  readonly accountId?: string | null;
+  /** The person says they have Workers Paid, though the check didn't find it. */
+  readonly workersPaidConfirmed?: boolean;
+}
+
+export type InstallOutcome =
+  | { readonly kind: "choose_account"; readonly accounts: readonly { readonly id: string; readonly name: string }[] }
+  | { readonly kind: "need"; readonly need: "zero_trust" | "workers_paid" }
+  | { readonly kind: "refused"; readonly message: string }
+  | { readonly kind: "done"; readonly origin: string; readonly steps: readonly TimedStep[]; readonly planUnknown: boolean };
+
+const SCRIPT_NAME = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+function timer(now: () => number) {
+  const steps: TimedStep[] = [];
+  let last = now();
+  return {
+    steps,
+    progress: ((step: string) => {
+      const t = now();
+      steps.push({ step, ms: t - last });
+      last = t;
+    }) as Progress,
+  };
+}
+
+const isTenX = (s: ScriptSettings | null) => !!s?.bindings?.some((b) => b.name === "MEMBERS" && b.type === "durable_object_namespace");
+
+/**
+ * A fresh install: checks the account (Zero Trust, Workers Paid), makes
+ * sure it has a workers.dev address, deploys the release, then sets up
+ * sign-in and the first admin, as one run with the same token.
+ */
+export async function installFresh(api: CloudflareApi, release: Release, input: InstallInput, now: () => number = Date.now): Promise<InstallOutcome> {
+  const script = input.script.trim().toLowerCase();
+  if (!SCRIPT_NAME.test(script)) return { kind: "refused", message: "The name can have lowercase letters, numbers and dashes, and can't start or end with a dash." };
+  const accounts = await api.accounts();
+  const account = input.accountId ? accounts.find((a) => a.id === input.accountId) : accounts.length === 1 ? accounts[0] : undefined;
+  if (!account) {
+    if (accounts.length === 0) return { kind: "refused", message: "That token can't see any Cloudflare account. Make it again from the link on this page." };
+    return { kind: "choose_account", accounts: accounts.map((a) => ({ id: a.id, name: a.name })) };
+  }
+  const t = timer(now);
+  const pre = await prerequisites(api, account.id);
+  if (!pre.zeroTrust) return { kind: "need", need: "zero_trust" };
+  if (pre.plan === "free" && !input.workersPaidConfirmed) return { kind: "need", need: "workers_paid" };
+  const existing = await api.scriptSettings(account.id, script);
+  if (existing) {
+    return {
+      kind: "refused",
+      message: isTenX(existing)
+        ? `There's already a 10x Wiki called ${script} in this account. To bring it up to date, use Update instead.`
+        : `This account already has a Worker called ${script}. Choose another name.`,
+    };
+  }
+  t.progress("The account has what 10x Wiki needs");
+  const subdomain = (await api.workersSubdomain(account.id)) ?? (await claimSubdomain(api, account.id, account.name));
+  t.progress(`The account's workers.dev address is ${subdomain}.workers.dev`);
+  await deploy(api, release, { accountId: account.id, script, installerUrl: input.installerUrl }, t.progress);
+  const place: InstallPlace = { accountId: account.id, script, subdomain, origin: `https://${script}.${subdomain}.workers.dev` };
+  const settings = await createSignIn(api, place, t.progress);
+  await storeSecrets(api, place, settings, input.firstAdmin, t.progress);
+  return { kind: "done", origin: place.origin, steps: t.steps, planUnknown: pre.plan === "unknown" };
+}
+
+/** A new account has no workers.dev address yet: make one from the account's name. */
+async function claimSubdomain(api: CloudflareApi, accountId: string, accountName: string): Promise<string> {
+  const base = accountName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "wiki";
+  for (const name of [base, `${base}-${rand4()}`, `${base}-${rand4()}`]) {
+    try {
+      await api.setWorkersSubdomain(accountId, name);
+      return name;
+    } catch (error) {
+      if (!(error instanceof CloudflareError) || (error.kind !== "conflict" && error.kind !== "bad_request")) throw error;
+    }
+  }
+  throw new CloudflareError("conflict", "Cloudflare couldn't give this account a workers.dev address. Open Workers & Pages in Cloudflare once (it makes one), then try again.");
+}
+
+const rand4 = () => Math.random().toString(36).slice(2, 6).padEnd(4, "0");
+
+export type UpdateOutcome =
+  | { readonly kind: "refused"; readonly message: string }
+  | { readonly kind: "done"; readonly origin: string; readonly version: string; readonly steps: readonly TimedStep[] };
+
+/**
+ * Brings the 10x Wiki at `site` up to `release`. Only that Worker's code
+ * and look change: its secrets, KV and storage stay (deploy keeps them).
+ */
+export async function updateInstall(api: CloudflareApi, release: Release, site: string, installerUrl: string, now: () => number = Date.now): Promise<UpdateOutcome> {
+  const place = await locate(api, site);
+  if (!place) return { kind: "refused", message: "That token can't see this 10x Wiki in Cloudflare. Make the token in the account that runs it, from the link on this page." };
+  if (!isTenX(await api.scriptSettings(place.accountId, place.script))) return { kind: "refused", message: "That address isn't a 10x Wiki, so nothing was changed." };
+  const t = timer(now);
+  await deploy(api, release, { accountId: place.accountId, script: place.script, installerUrl }, t.progress);
+  return { kind: "done", origin: place.origin, version: release.version, steps: t.steps };
 }
