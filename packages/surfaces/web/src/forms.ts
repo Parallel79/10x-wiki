@@ -9,7 +9,7 @@
  */
 import type { AuditEntry, BundleActions, BundleInfo, BundleSummary, ChangeRecord, FrontmatterValue, Member } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html } from "./html";
-import { banner, bundleTabs, crumbs, ICON, ROLE, type Banner } from "./views";
+import { banner, bundleTabs, crumbs, ICON, ROLE, type Banner, type InPlace } from "./views";
 
 const csrfField = (token: string) => html`<input type="hidden" name="csrf" value="${token}">`;
 const pathHref = (path: string) => path.split("/").map(encodeURIComponent).join("/");
@@ -29,10 +29,10 @@ export function when(iso: string, now: Date): string {
  * comes back JSON-encoded (body_json), so no line ending changes on the
  * way. Without its script the editor can't be used, and says so.
  */
-function editor(body: string, label: string, placeholder: string): Html {
+function editor(body: string, label: string, placeholder: string, hideLabel = false): Html {
   const button = (cmd: string, title: string, content: Html | string, cls = "") =>
     html`<button type="button" data-cmd="${cmd}"${cls ? trusted(` class="${cls}"`) : ""} aria-label="${title}" title="${title}" aria-pressed="false" disabled>${content}</button>`;
-  return html`<div class="field"><span class="label" id="editor-label">${label}</span>
+  return html`<div class="field"><span class="${hideLabel ? "sr-only" : "label"}" id="editor-label">${label}</span>
 <div class="editor" data-editor data-labelledby="editor-label" data-body="${JSON.stringify(body)}" data-placeholder="${placeholder}">
 <div class="toolbar" role="toolbar" aria-label="Formatting"><select data-cmd="style" aria-label="Text style" disabled><option value="paragraph">Paragraph</option><option value="heading">Heading</option><option value="subheading">Subheading</option><option value="" hidden>Mixed</option></select><span class="sep"></span>${button("bold", "Bold", "B", "b")}${button("italic", "Italic", "I", "i")}${button("link", "Link", ICON.link)}<span class="sep"></span>${button("bullet", "Bulleted list", ICON.list)}${button("ordered", "Numbered list", ICON.olist)}${button("quote", "Quote", ICON.quote)}<span class="sep end"></span>${button("undo", "Undo typing", ICON.undo)}${button("redo", "Redo typing", ICON.redo)}</div>
 <div class="link-panel" hidden><label>Link to<input type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… or a page, such as pricing.md"></label><button type="button" class="btn small" data-link="apply">Apply</button><button type="button" class="btn small ghost" data-link="remove">Remove link</button><button type="button" class="btn small ghost" data-link="cancel">Cancel</button></div>
@@ -108,6 +108,43 @@ ${f.theirs ? html`<details class="theirs" open><summary>Their version <small>sav
 </main>`;
 }
 
+export interface InPlaceForm {
+  readonly bundle: string;
+  readonly path: string;
+  readonly title: string;
+  readonly description: string;
+  /** The text below the frontmatter, as stored. */
+  readonly body: string;
+  readonly baseRevision: string;
+  readonly csrf: string;
+  readonly editing: boolean;
+}
+
+/**
+ * Edit in place (UI-SPEC 2.3, 2.4): the same fields the edit page posts,
+ * to the same route. shell.js sends them with fetch and shows the answer in
+ * the save bar; without it the editor can't load and Save stays disabled,
+ * as on the edit page.
+ */
+export function inPlace(f: InPlaceForm): InPlace {
+  const page = bundleHref(f.bundle, f.path);
+  return {
+    action: `${bundleHref(f.bundle)}/edit/${pathHref(f.path)}`,
+    editing: f.editing,
+    hidden: html`${csrfField(f.csrf)}<input type="hidden" name="base" value="${f.baseRevision}">`,
+    head: html`<div class="title-wrap"><span class="edit-flag">${ICON.edit}Editing</span></div>
+<label class="sr-only" for="ed-title">Title</label><input id="ed-title" class="title-input" type="text" name="title" value="${f.title}" required maxlength="200" autocomplete="off" aria-describedby="err-title">
+<p class="field-err" id="err-title" hidden></p>
+<label class="sr-only" for="ed-desc">Description</label><input id="ed-desc" class="desc-input" type="text" name="description" value="${f.description}" required maxlength="300" autocomplete="off" placeholder="One line. Shown in the index and in search.">`,
+    editor: editor(f.body, "Page", "Write the page.", true),
+    bar: html`<div class="savebar edit-part" id="savebar"><div class="savebar-in">
+<div class="state" id="save-state" tabindex="-1"><span class="msg"><span>Editing</span><small>Saving makes a change anyone with a role can see and undo.</small></span></div>
+<label class="summary"><span class="sr-only">What did you change?</span><input type="text" name="summary" value="" maxlength="200" placeholder="What did you change? (optional)"></label>
+<div class="btns" id="save-btns"><a class="btn ghost" href="${page}" data-action="done">Done</a><button class="btn" type="submit" data-needs-editor disabled>Save</button></div>
+</div></div>`,
+  };
+}
+
 export const KINDS = ["reference", "decision", "person", "project", "meeting", "process", "note"] as const;
 
 export interface NewPageForm {
@@ -116,6 +153,8 @@ export interface NewPageForm {
   readonly description: string;
   readonly kind: string;
   readonly file: string;
+  /** The folder New page was opened in, from the panel: the file name follows the title inside it. */
+  readonly folder?: string;
   readonly body: string;
   readonly csrf: string;
   readonly problem?: Banner | null;
@@ -131,7 +170,7 @@ ${banner(f.problem)}
 ${csrfField(f.csrf)}
 <label class="field"><span class="label">Title</span><input type="text" name="title" value="${f.title}" required maxlength="200" data-title></label>
 <label class="field"><span class="label">Description</span><input type="text" name="description" value="${f.description}" required maxlength="300" placeholder="One line: what this page is about"></label>
-<div class="inline-form two"><label>Kind<select name="kind">${KINDS.map((k) => html`<option value="${k}"${selected(k === f.kind)}>${k.charAt(0).toUpperCase()}${k.slice(1)}</option>`)}</select></label><label>File name<span class="with-prefix"><span>memory/</span><input type="text" name="file" value="${f.file}" placeholder="from the title" spellcheck="false" data-file></span></label></div>
+<div class="inline-form two"><label>Kind<select name="kind">${KINDS.map((k) => html`<option value="${k}"${selected(k === f.kind)}>${k.charAt(0).toUpperCase()}${k.slice(1)}</option>`)}</select></label><label>File name<span class="with-prefix"><span>memory/</span><input type="text" name="file" value="${f.file}" placeholder="from the title" spellcheck="false" data-file${f.folder ? html` data-folder="${f.folder}"` : ""}></span></label></div>
 ${editor(f.body, "Page", "Write the page. Say where it came from and when, for example “Agreed in the leadership meeting on 5 December 2026.”")}
 <div class="form-actions"><button class="btn" type="submit" data-needs-editor disabled>Create page</button><a class="btn ghost" href="${bundleHref(b.id)}">Cancel</a></div>
 </form>

@@ -14,15 +14,17 @@
  * carries the strict headers in respond.ts; the only script is our own,
  * from /assets.
  */
-import { INDEX, LOG, isPage, isRaw, readFrontmatter, Refused, titleOf, type BundleId, type BundleSummary, type Core } from "@10x-wiki/core";
+import { bundleActions as roleTable, INDEX, LOG, isPage, isRaw, Refused, titleOf, type BundleId, type BundleSummary, type Core, type InstallRole } from "@10x-wiki/core";
 import * as admin from "./admin";
 import { reminderBanner } from "./export-views";
 import { updateBanner } from "./health-views";
 import * as bundleActions from "./bundle-actions";
 import { actionsFor, indexFor, indexOf, readableSummary, type Ctx, type WebApp } from "./context";
 import { bundleHref, trusted, type Html } from "./html";
-import { leaveHref, renderMarkdown } from "./markdown";
+import { leaveHref } from "./markdown";
+import { renderPage } from "./page-view";
 import { page, securityHeaders } from "./respond";
+import { logLines, PAGE_HISTORY, RECENT, rightPanel } from "./right";
 import { leftPanel, type Index, type TreeAt } from "./shell";
 import * as views from "./views";
 
@@ -81,6 +83,8 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
   const route = bundleRoute(url.pathname);
   // One level of the tree, fetched by the shell script: a fragment, so no panel around it.
   const fragment = route?.action === "tree";
+  // The edit POST from the shell script answers in a line of JSON (UI-SPEC 2.4): no page, so no panels.
+  const json = post && route?.action === "edit" && (request.headers.get("accept") ?? "").includes("application/json");
   const base: views.Frame = {
     version: app.version,
     email: app.principal.email,
@@ -96,9 +100,12 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
   let known: BundleSummary | undefined;
   let frame = base;
   try {
-    const [installRole, nav] = await Promise.all([app.core.installRole(app.principal), fragment ? null : panelFor(app, route)]);
-    frame = { ...base, nav, admin: installRole === "admin", notice: installRole === "admin" && !post ? await updateLine(app, url.pathname) : null };
-    const ctx: Ctx = { app, url, frame, post, form: app.form ?? new URLSearchParams(), now: (app.now ?? (() => new Date()))(), installRole };
+    const now = (app.now ?? (() => new Date()))();
+    const installRole = await app.core.installRole(app.principal);
+    // A POST answers with a redirect, or a page saying why not: the right panel isn't built for it.
+    const [nav, aside] = fragment || json ? [null, null] : await Promise.all([panelFor(app, route, installRole), post ? null : asideFor(app, route, installRole, url, now)]);
+    frame = { ...base, nav, aside, admin: installRole === "admin", notice: installRole === "admin" && !post ? await updateLine(app, url.pathname) : null };
+    const ctx: Ctx = { app, url, frame, post, json, form: app.form ?? new URLSearchParams(), now, installRole };
     if (url.pathname === "/") return await home(ctx);
     if (url.pathname === "/search") return await search(ctx);
     if (url.pathname === "/leave") return await leave(ctx);
@@ -141,13 +148,14 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
  * them read. A panel that can't be built leaves the page without it; it
  * never stops the page or changes its answer.
  */
-async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>): Promise<Html | null> {
+async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>, installRole: InstallRole | null): Promise<Html | null> {
   try {
     const bundles = await app.core.listBundles(app.principal);
     const at: TreeAt | null = route && bundles.some((b) => b.id === route.bundle) ? { bundle: route.bundle, path: route.path, current: route.action === null || route.action === "edit" } : null;
     let index: Index | undefined;
     if (at) index = await indexFor(app, at.bundle).catch(() => undefined); // the page reports a refusal; the tree loads it later
-    return leftPanel({ bundles, me: app.principal.id, at, ...(index !== undefined ? { index } : {}) });
+    const canWrite = (b: BundleSummary) => roleTable(b.role, installRole, b.personal).write;
+    return leftPanel({ bundles, me: app.principal.id, at, canWrite, ...(index !== undefined ? { index } : {}) });
   } catch (error) {
     // The page decides what a refusal means (a non-member's bundle page is a 403, their home page ends the session).
     if (!(error instanceof Refused)) app.log?.({ event: "web_panel_failed", code: error instanceof Error ? error.name : "unknown" });
@@ -155,14 +163,52 @@ async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>): Pro
   }
 }
 
+const EPOCH = "1970-01-01T00:00:00Z";
+const DAY_MS = 24 * 3600 * 1000;
+
 /**
- * Core, with the bundle list and bundle indexes read once per request:
- * the panel and the page ask for the same ones. GET only, so nothing is
- * written between the two reads.
+ * The right panel (UI-SPEC 2.5) for the page asked for. Built from the
+ * calls the pages it stands in for make (listBundles, changes, a read of
+ * memory/log.md) and the same role table. A bundle the person has no role
+ * in gets the same panel as one that doesn't exist (A4). Like the left
+ * panel, a panel that can't be built never changes the page's answer.
+ */
+async function asideFor(app: WebApp, route: ReturnType<typeof bundleRoute>, installRole: InstallRole | null, url: URL, now: Date): Promise<Html | null> {
+  const empty = { bundle: null, me: app.principal.id, can: null, page: null, source: null, recent: [], log: null, origin: url.origin, now };
+  try {
+    const b = route ? ((await app.core.listBundles(app.principal)).find((x) => x.id === route.bundle) ?? null) : null;
+    if (!route || !b) return rightPanel(empty);
+    const can = roleTable(b.role, installRole, b.personal);
+    const { path, action } = route;
+    const onPage = isPage(path) && path !== INDEX && path !== LOG && (action === null || action === "edit" || action === "delete");
+    const onSource = isRaw(path) && (action === null || action === "remove");
+    const [history, recent, log] = await Promise.all([
+      onPage ? app.core.changes(app.principal, { bundles: [b.id], path, since: EPOCH, limit: PAGE_HISTORY }) : null,
+      app.core.changes(app.principal, recentQuery(b.id, now)),
+      app.core.read(app.principal, b.id, LOG).then(
+        (r) => logLines(r.content),
+        () => null,
+      ),
+    ]);
+    return rightPanel({ ...empty, bundle: b, can, page: history ? { path, changes: history.changes, more: history.more } : null, source: onSource ? path : null, recent: recent.changes, log });
+  } catch (error) {
+    if (!(error instanceof Refused)) app.log?.({ event: "web_aside_failed", code: error instanceof Error ? error.name : "unknown" });
+    return null;
+  }
+}
+
+/** A bundle's recent changes: the same query for the bundle view and the right panel, so it's made once. */
+export const recentQuery = (bundle: BundleId, now: Date) => ({ bundles: [bundle], since: new Date(now.getTime() - RECENT.days * DAY_MS).toISOString(), limit: RECENT.limit });
+
+/**
+ * Core, with the bundle list, bundle indexes and logs, and each changes
+ * query made once per request: the panels and the page ask for the same
+ * ones. GET only, so nothing is written between the reads.
  */
 function sharedReads(core: Core): Core {
   const lists = new Map<string, ReturnType<Core["listBundles"]>>();
   const indexes = new Map<string, ReturnType<Core["read"]>>();
+  const changes = new Map<string, ReturnType<Core["changes"]>>();
   const once = <T>(cache: Map<string, T>, key: string, make: () => T): T => {
     if (!cache.has(key)) cache.set(key, make());
     return cache.get(key)!;
@@ -170,7 +216,8 @@ function sharedReads(core: Core): Core {
   return {
     ...core,
     listBundles: (principal) => once(lists, principal.id, () => core.listBundles(principal)),
-    read: (principal, bundle, path) => (path === INDEX ? once(indexes, `${principal.id}\n${bundle}`, () => core.read(principal, bundle, path)) : core.read(principal, bundle, path)),
+    read: (principal, bundle, path) => (path === INDEX || path === LOG ? once(indexes, `${principal.id}\n${bundle}\n${path}`, () => core.read(principal, bundle, path)) : core.read(principal, bundle, path)),
+    changes: (principal, query) => once(changes, `${principal.id}\n${JSON.stringify(query ?? {})}`, () => core.changes(principal, query)),
   };
 }
 
@@ -264,7 +311,6 @@ async function leave(ctx: Ctx): Promise<Response> {
   return page(200, "You are leaving this bundle", views.leaveView(to, from), ctx.frame);
 }
 
-const DAY = 24 * 3600 * 1000;
 
 /** Banners after a form sent the person here (Post/Redirect/Get). Codes only: no content in URLs. */
 const DONE: Record<string, views.Banner> = {
@@ -280,7 +326,7 @@ async function bundleView(ctx: Ctx, bundle: BundleId): Promise<Response> {
   if (ctx.post) return page(405, "Not allowed", views.notFound(), ctx.frame);
   const { app, now } = ctx;
   const index = await indexOf(ctx, bundle); // authorises the read first, through core
-  const [b, recent] = await Promise.all([readableSummary(ctx, bundle), app.core.changes(app.principal, { bundles: [bundle], since: new Date(now.getTime() - 30 * DAY).toISOString(), limit: 5 })]);
+  const [b, recent] = await Promise.all([readableSummary(ctx, bundle), app.core.changes(app.principal, recentQuery(bundle, now))]);
   const items = index ? [...index].map(([path, e]) => ({ path, title: e.title, description: e.description })).sort((x, y) => x.title.localeCompare(y.title)) : null;
   const titles = new Map([...(index ?? [])].map(([p, e]) => [p, e.title]));
   return page(200, b.name, views.bundleView(b, app.principal.id, items, recent.changes, now, titles, actionsFor(ctx, b), done(ctx)), ctx.frame);
@@ -305,15 +351,10 @@ async function pageView(ctx: Ctx, bundle: BundleId, path: string, known: (b: Bun
     const b = await readableSummary(ctx, bundle);
     return page(200, path.split("/").pop() ?? path, views.sourceView(b, path, content, actionsFor(ctx, b)), ctx.frame);
   }
-  const fm = readFrontmatter(content);
-  const { title, description } = titleOf(path, content);
-  const cites = fm && Array.isArray(fm.data.sources) && fm.data.sources.some((s) => typeof s === "string" && s.startsWith("memory/"));
-  const [b, index] = await Promise.all([readableSummary(ctx, bundle), cites ? indexOf(ctx, bundle) : Promise.resolve(null)]);
-  const titles = new Map([...(index ?? [])].map(([p, e]) => [p, e.title]));
-  const body = renderMarkdown(fm ? fm.body : content, { bundle, path, title });
-  return page(200, title, views.pageView(b, path, { title, description, data: fm?.data ?? null }, trustedBody(body), titles, actionsFor(ctx, b), done(ctx)), ctx.frame);
+  const b = await readableSummary(ctx, bundle);
+  return renderPage(ctx, b, path, found.r, { editing: false, done: done(ctx) });
 }
 
-/** renderMarkdown's output is sanitised; this is the one place it becomes markup. */
+/** renderMarkdown's output is sanitised; this is where it becomes markup (page-view.ts does the same). */
 export const trustedBody = (sanitised: string) => trusted(sanitised);
 

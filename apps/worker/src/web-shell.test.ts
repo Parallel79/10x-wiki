@@ -214,6 +214,58 @@ describe("GET /b/<bundle>/tree (UI-SPEC answer 3)", () => {
   });
 });
 
+/** The right panel, cut out of a page. */
+const right = (html: string) => html.slice(html.indexOf('<aside class="right"'), html.indexOf("</aside>", html.indexOf('<aside class="right"')) + 8);
+
+describe("the right panel (UI-SPEC 2.5)", () => {
+  it("is a landmark outside the page, closed until opened, with a toggle in the header and a shortcuts list", async () => {
+    const s = await install();
+    const html = (await get(s.core, bo, b(s.leadership, "/memory/pricing.md"))).html;
+    expect(right(html)).toMatch(/^<aside class="right" id="right" aria-labelledby="right-h">.*<h2 id="right-h">Page and bundle<\/h2>/s);
+    expect(html.indexOf('<aside class="right"')).toBeGreaterThan(html.indexOf("</main>"));
+    expect(html).toContain('id="btn-right" aria-controls="right"');
+    expect(html).toContain('<dialog class="dialog" id="keys" aria-labelledby="keys-h">');
+    expect(html).not.toContain("right-open"); // opened by shell.js (remembered on a desktop) or by #right
+  });
+
+  it("shows a page's history, Undo and Delete by the role table, and the bundle's log", async () => {
+    const s = await install();
+    await s.core.editPage(bo, { bundle: s.leadership, path: "memory/pricing.md", baseRevision: (await s.core.read(bo, s.leadership, "memory/pricing.md")).revision, title: "Pricing", description: "About pricing.", body: "Per seat.\n", summary: "Monthly billing" }, { trigger: "web" });
+    const forCy = right((await get(s.core, cy, b(s.leadership, "/memory/pricing.md"))).html);
+    const forBo = right((await get(s.core, bo, b(s.leadership, "/memory/pricing.md"))).html);
+    for (const r of [forCy, forBo]) {
+      expect(r).toContain('<span class="what">Monthly billing</span>');
+      expect(r).toContain(`href="${b(s.leadership, "/history")}?page=memory%2Fpricing.md">Full history</a>`);
+      expect(r).toContain('<p class="path">memory/pricing.md</p>');
+      expect(r).toContain("Written by 10x Wiki after every change.");
+      expect(r).toMatch(/<li><time datetime="\d{4}-\d{2}-\d{2}">[^<]+<\/time> · [a-z]+ Monthly billing/);
+      expect(r).not.toContain("Members</a>");
+    }
+    expect([forCy.includes("/undo/"), forCy.includes("Delete page"), forCy.includes("New page")]).toEqual([false, false, false]);
+    expect([forBo.includes("/undo/"), forBo.includes("Delete page"), forBo.includes("New page")]).toEqual([true, true, true]);
+    expect(right((await get(s.core, ana, b(s.leadership))).html)).toContain(`href="${b(s.leadership, "/members")}"`);
+  });
+
+  it("offers Remove source on a source to bundle admins only", async () => {
+    const s = await install();
+    const src = b(s.leadership, "/raw/2026-12-02-kickoff.md");
+    expect(right((await get(s.core, bo, src)).html)).not.toContain("Remove source");
+    expect(right((await get(s.core, ana, src)).html)).toContain(`href="${b(s.leadership, "/remove/raw/2026-12-02-kickoff.md")}"`);
+  });
+
+  it("is the same for a bundle that doesn't exist and one you have no role on (A4), and empty outside a bundle", async () => {
+    const s = await install();
+    const empty = right((await get(s.core, bo, "/")).html);
+    expect(empty).toContain("Open a bundle or a page");
+    for (const rest of ["", "/memory/target.md", "/raw/x.md", "/history"]) {
+      const real = right((await get(s.core, bo, b(s.board, rest))).html);
+      const none = right((await get(s.core, bo, b("memory:no-such-bundle", rest))).html);
+      expect([rest, real]).toEqual([rest, none]);
+      expect(real).toBe(empty);
+    }
+  });
+});
+
 describe("no page carries a style attribute or inline script (UI-SPEC 4)", () => {
   it("on every kind of page, for every role", async () => {
     const s = await install();

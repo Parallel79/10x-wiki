@@ -24,6 +24,11 @@ export const SHELL_ICON = {
   folder: svg("icon kind-icon", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>'),
   page: svg("icon", '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path>'),
   panelLeft: svg("icon", '<rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path>'),
+  panelRight: svg("icon", '<rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path>'),
+  more: svg("icon", '<circle cx="5" cy="12" r="1.3"></circle><circle cx="12" cy="12" r="1.3"></circle><circle cx="19" cy="12" r="1.3"></circle>'),
+  help: svg("icon", '<circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"></path><path d="M12 17h.01"></path>'),
+  filePlus: svg("icon", '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M12 11v6M9 14h6"></path>'),
+  folderPlus: svg("icon", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M12 10v6M9 13h6"></path>'),
   x: svg("icon", '<path d="M6 6l12 12M18 6 6 18"></path>'),
   warn: svg("icon fix", '<path d="M12 4 2.5 20h19z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path>'),
   search: svg("icon", '<circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>'),
@@ -133,6 +138,8 @@ export interface PanelInput {
   readonly at: TreeAt | null;
   /** The current bundle's index, when `at` is set and core let us read it. Undefined: not read (it loads in the browser). */
   readonly index?: Index;
+  /** Whether core's role table lets the person write in a bundle: New page and New folder act only there. */
+  readonly canWrite?: (b: BundleSummary) => boolean;
 }
 
 /** The whole left panel: drawer head, search, the tree, and the resize edge. */
@@ -144,7 +151,7 @@ export function leftPanel(p: PanelInput): Html {
     const loaded = here && p.index !== undefined;
     const current = here && p.at!.path === "" && p.at!.current;
     const chips = html`${b.personal ? html`<span class="chip personal">personal</span>` : ""}${b.role === "viewer" ? html`<span class="chip role" title="${VIEWER_TIP}">Viewer</span><span class="sr-only">: ${VIEWER_TIP}</span>` : ""}`;
-    return html`<li role="treeitem" aria-level="1" aria-setsize="${sorted.length}" aria-posinset="${i + 1}" aria-expanded="${loaded ? "true" : "false"}" data-kind="bundle" data-bundle="${b.id}" data-folder="">
+    return html`<li role="treeitem" aria-level="1" aria-setsize="${sorted.length}" aria-posinset="${i + 1}" aria-expanded="${loaded ? "true" : "false"}" data-kind="bundle" data-bundle="${b.id}" data-folder=""${p.canWrite?.(b) ? trusted(" data-write") : ""}>
 <a class="row bundle-row" href="${bundleHref(b.id)}"${current ? trusted(' aria-current="page"') : ""}><span class="twisty">${SHELL_ICON.chev}</span><span class="name">${b.name}</span>${chips}</a>${loaded ? html`<ul role="group">${levelItems(b.id, p.index ?? null, "", p.at)}</ul>` : ""}</li>`;
   });
   const tree = sorted.length
@@ -154,6 +161,8 @@ export function leftPanel(p: PanelInput): Html {
 <div class="left-head">
 <div class="drawer-top"><b><span>10x</span> Wiki</b><a class="icon-btn" href="#" data-action="close-drawer" aria-label="Close the panel">${SHELL_ICON.x}</a></div>
 <form class="panel-search" role="search" method="get" action="/search" id="tree-search">${SHELL_ICON.search}<input type="search" name="q" id="tree-filter" placeholder="Search…" aria-label="Filter pages by title. Enter searches ${scope ? "this bundle" : "everything"}." autocomplete="off" maxlength="200">${scope ? html`<input type="hidden" name="b" value="${scope}">` : ""}<span class="kbd" aria-hidden="true">/</span></form>
+<div class="panel-actions js-only" id="panel-actions" hidden><a class="btn ghost small" id="new-page" href="#">${SHELL_ICON.filePlus}<span class="sr-only">New </span>Page</a><button class="btn ghost small" type="button" id="new-folder" aria-expanded="false" aria-controls="new-folder-form">${SHELL_ICON.folderPlus}<span class="sr-only">New </span>Folder</button></div>
+<form class="new-folder js-only" id="new-folder-form" hidden novalidate><label for="new-folder-name">New folder in <span id="new-folder-where"></span></label><div class="new-folder-row"><input type="text" id="new-folder-name" maxlength="80" autocomplete="off" spellcheck="false" placeholder="for example: customers" aria-describedby="new-folder-hint"><button class="btn small" type="submit">Add</button><button class="btn ghost small" type="button" data-action="cancel-folder">Cancel</button></div><p class="hint" id="new-folder-hint">Lower-case letters, digits and hyphens. Nothing is saved until you save its first page.</p></form>
 </div>
 <p class="filter-note" id="filter-note" hidden></p>
 <div class="tree-wrap">${tree}</div>

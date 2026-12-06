@@ -8,7 +8,7 @@
  */
 import type { BundleActions, BundleSummary, ChangeRecord, FrontmatterValue, SearchHit } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html } from "./html";
-import { SHELL_ICON } from "./shell";
+import { SHELL_ICON, VIEWER_TIP } from "./shell";
 
 // ── Icons (inline SVG: markup, not script or style) ───────────────────────
 
@@ -52,6 +52,8 @@ export interface Frame {
   readonly signOutOrigin?: string;
   /** The left panel (UI-SPEC 2.2), on signed-in pages. Absent or null: the page fills the width. */
   readonly nav?: Html | null;
+  /** The right panel, "Page and bundle" (UI-SPEC 2.5), on signed-in pages. Closed until opened. */
+  readonly aside?: Html | null;
   /** The key shell.js keeps this person's panel state under in this browser (UI-SPEC 5). */
   readonly user?: string;
   /** The signed-out page: shell.js forgets every person's panel state in this browser (UI-SPEC 5). */
@@ -80,10 +82,17 @@ function header(frame: Frame & { email: string }, title: string): Html {
     : "";
   return html`<header class="top"><div class="top-in">
 ${panel}${brand}<span class="top-title">${title}</span><span class="top-spacer"></span>
-<button class="icon-btn hide-phone theme-toggle js-only" type="button" data-theme-toggle aria-label="Switch theme">${SHELL_ICON.moon}${SHELL_ICON.sun}</button>
-<details class="account"><summary aria-label="Account"><span class="avatar" aria-hidden="true">${initial}</span><span class="who">${frame.email}</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><div class="theme-choice js-only"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
+${frame.aside ? html`<a class="icon-btn hide-phone btn-right" href="#right" id="btn-right" aria-controls="right" aria-label="Page and bundle panel" title="Page and bundle">${SHELL_ICON.panelRight}</a>` : ""}<button class="icon-btn hide-phone theme-toggle js-only" type="button" data-theme-toggle aria-label="Switch theme">${SHELL_ICON.moon}${SHELL_ICON.sun}</button>
+<button class="icon-btn hide-phone js-only" type="button" data-action="shortcuts" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">${SHELL_ICON.help}</button>
+${frame.aside ? html`<a class="icon-btn show-phone btn-right" href="#right" id="btn-right-phone" aria-controls="right" aria-label="Page and bundle">${SHELL_ICON.more}</a>` : ""}<details class="account"><summary aria-label="Account"><span class="avatar" aria-hidden="true">${initial}</span><span class="who">${frame.email}</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><div class="theme-choice js-only"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
 </div></header>`;
 }
+
+/** UI-SPEC 6. Mod shows as Ctrl; shell.js writes ⌘ on a Mac. Opened by ? or the header's button. */
+const mod = trusted('<span data-mod>Ctrl+</span>');
+const shortcuts = html`<dialog class="dialog" id="keys" aria-labelledby="keys-h"><div class="dialog-in"><h2 id="keys-h">Keyboard shortcuts</h2>
+<dl class="keys"><dt><kbd class="kbd">${mod}S</kbd></dt><dd>Save, while editing</dd><dt><kbd class="kbd">e</kbd></dt><dd>Edit this page</dd><dt><kbd class="kbd">Esc</kbd></dt><dd>Done editing; close a panel or this box</dd><dt><kbd class="kbd">/</kbd></dt><dd>Search in the panel</dd><dt><kbd class="kbd">${mod}\\</kbd></dt><dd>Show or hide the bundles panel</dd><dt><kbd class="kbd">${mod}Shift+\\</kbd></dt><dd>Show or hide the page and bundle panel</dd><dt><kbd class="kbd">?</kbd></dt><dd>This list</dd><dt><kbd class="kbd">↑ ↓ ← →</kbd></dt><dd>Move in the tree, open and close folders. Type a letter to jump.</dd></dl>
+<div class="actions"><button class="btn" type="button" data-action="close-dialog">Close</button></div></div></dialog>`;
 
 /**
  * A whole HTML document. Signed-in pages get the shell: the header, the
@@ -107,9 +116,12 @@ ${notice}
 ${main}
 ${foot}
 </div>
+${frame.aside ?? ""}
 </div>
 ${frame.nav ? html`<a class="scrim" id="scrim" href="#" tabindex="-1" aria-hidden="true"></a>` : ""}
 <div class="sr-only" aria-live="polite" id="live-polite"></div>
+<div class="sr-only" aria-live="assertive" id="live-assertive"></div>
+${shortcuts}
 </div>`
     : html`<div class="app">
 ${notice}
@@ -245,7 +257,26 @@ const text = (v: FrontmatterValue | undefined): v is string => typeof v === "str
 const list = (v: FrontmatterValue | undefined): string[] => (Array.isArray(v) ? v.filter(text) : text(v) ? [v] : []);
 const FILED_BY: Record<string, string> = { "/sync": "from a source (/sync)", "/save": "from a conversation (/save)", "/health-check": "by a health check (/health-check)" };
 
-function details(bundle: string, d: Readonly<Record<string, FrontmatterValue>>, titles: ReadonlyMap<string, string>): Html {
+/** UI-SPEC 3: the tooltip on every locked row. */
+export const LOCK_TIP = "Kept exactly as filed. Ask your AI to change it.";
+const LABEL: Record<string, string> = { type: "Kind", aliases: "Also called", sources: "Sources", generated: "Filed", title: "Title", description: "Description" };
+const lock = html`<button type="button" class="why" data-tip="${LOCK_TIP}" title="${LOCK_TIP}" aria-label="Locked. ${LOCK_TIP}">${ICON.lock}</button>`;
+
+/** Any frontmatter value as text: lists as chips, maps as "key: value" lines. Never Markdown or HTML. */
+function value(v: FrontmatterValue): Html {
+  if (typeof v === "string") return html`${v}`;
+  if (Array.isArray(v)) {
+    if (v.every((x) => typeof x === "string")) return html`<span class="chips">${v.map((x) => html`<span class="chip">${x}</span>`)}</span>`;
+    return html`${v.map((x) => value(x))}`;
+  }
+  return html`${Object.entries(v).map(([k, x]) => html`<span class="kv">${k}: ${typeof x === "string" ? x : value(x)}</span>`)}`;
+}
+
+/**
+ * The rows people read first, as the page details showed them before
+ * (Sources with their links, Also called, Kind, Filed), each locked.
+ */
+function friendlyRows(bundle: string, d: Readonly<Record<string, FrontmatterValue>>, titles: ReadonlyMap<string, string>): Html[] {
   const rows: Html[] = [];
   const sources = list(d.sources);
   if (sources.length) {
@@ -254,39 +285,104 @@ function details(bundle: string, d: Readonly<Record<string, FrontmatterValue>>, 
       if (s.startsWith("memory/")) return html`<li><a href="${bundleHref(bundle, s)}">${titles.get(s) ?? s}</a><span class="src-kind">page</span></li>`;
       const day = /^session:(\d{4}-\d{2}-\d{2})$/.exec(s);
       return html`<li>${day ? `Conversation on ${longDate(day[1]!)}` : s}</li>`;
-    })}</ul></dd>`);
+    })}</ul></dd>${lock}`);
   }
   const aliases = list(d.aliases);
-  if (aliases.length) rows.push(html`<dt>Also called</dt><dd>${aliases.join(", ")}</dd>`);
-  if (text(d.type)) rows.push(html`<dt>Kind</dt><dd>${d.type.charAt(0).toUpperCase()}${d.type.slice(1)}</dd>`);
+  if (aliases.length) rows.push(html`<dt>Also called</dt><dd>${aliases.join(", ")}</dd>${lock}`);
+  if (text(d.type)) rows.push(html`<dt>Kind</dt><dd>${d.type.charAt(0).toUpperCase()}${d.type.slice(1)}</dd>${lock}`);
   const g = d.generated;
   if (g && typeof g === "object" && !Array.isArray(g) && text(g.at)) {
     const by = text(g.by) ? FILED_BY[g.by] : undefined;
     const answer = d.origin === "query" ? ", a filed answer" : "";
-    rows.push(html`<dt>Filed</dt><dd>${longDate(g.at)}${by ? `, ${by}` : ""}${answer}</dd>`);
+    rows.push(html`<dt>Filed</dt><dd>${longDate(g.at)}${by ? `, ${by}` : ""}${answer}</dd>${lock}`);
   }
-  return rows.length ? html`<dl class="details">${rows}</dl>` : html``;
+  return rows;
 }
 
-export function pageView(b: BundleSummary, path: string, page: PageDetails, body: Html, titles: ReadonlyMap<string, string>, can: BundleActions, done?: Banner | null): Html {
-  const editable = can.write && path.startsWith("memory/") && path !== "memory/index.md" && path !== "memory/log.md";
-  const rest = path.split("/").map(encodeURIComponent).join("/");
-  const actions = html`<div class="page-actions">${editable ? actionLink(`${bundleHref(b.id)}/edit/${rest}`, ICON.edit, "Edit", "btn small") : ""}${actionLink(`${bundleHref(b.id)}/history?page=${encodeURIComponent(path)}`, ICON.clock, "History")}${editable ? actionLink(`${bundleHref(b.id)}/delete/${rest}`, ICON.trash, "Delete", "btn small ghost danger-text") : ""}</div>`;
-  return html`<main class="main">
-${crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], page.title)}
+/**
+ * The properties block (UI-SPEC 3): every top-level field of the page's
+ * frontmatter, in the file's order, as values only (the browser never gets
+ * the YAML, D47). Title and description are edited where they stand, in
+ * the heading and the lede; the pencil goes there. Everything else is
+ * locked: core keeps it exactly as filed.
+ */
+function propsBlock(bundle: string, d: Readonly<Record<string, FrontmatterValue>>, titles: ReadonlyMap<string, string>, editHref: string | null): Html {
+  const keys = Object.keys(d);
+  if (!keys.length) return html``;
+  const pencil = (k: string) =>
+    editHref ? html`<a class="why edit" href="${editHref}" data-action="edit" data-field="${k}" aria-label="Edit the ${k}" title="Edit">${ICON.edit}</a>` : html`<span></span>`;
+  const all = keys.map((k) => {
+    const editable = k === "title" || k === "description";
+    return html`<dt>${LABEL[k] ? LABEL[k] : html`<span class="key">${k}</span>`}</dt><dd>${value(d[k]!)}</dd>${editable ? pencil(k) : lock}`;
+  });
+  const shown = friendlyRows(bundle, d, titles);
+  const n = keys.length;
+  return html`<details class="props" id="props" open><summary>${trusted('<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>')}Properties <span class="count">${n} ${n === 1 ? "field" : "fields"}</span></summary>
+<div class="props-body">${shown.length ? html`<dl class="prop-rows">${shown}</dl>` : ""}
+<details class="all-props"><summary>All properties (${n})</summary><dl class="prop-rows">${all}</dl></details></div></details>`;
+}
+
+/**
+ * Edit in place (UI-SPEC 2.3), for those the role table lets write: the
+ * page's own form, around the reading view. Built in forms.ts.
+ */
+export interface InPlace {
+  /** POST /b/<bundle>/edit/<path>: the same route, fields and checks as the edit page. */
+  readonly action: string;
+  /** Opened at /b/<bundle>/edit/<path>: the page starts in edit mode. */
+  readonly editing: boolean;
+  /** The form token and the base revision. */
+  readonly hidden: Html;
+  /** The title and description as inputs, where the heading and the lede stand. */
+  readonly head: Html;
+  readonly editor: Html;
+  /** The save bar: its state, "What did you change?", Done and Save (UI-SPEC 2.4). */
+  readonly bar: Html;
+}
+
+export function pageView(b: BundleSummary, path: string, page: PageDetails, body: Html, titles: ReadonlyMap<string, string>, can: BundleActions, done?: Banner | null, edit: InPlace | null = null): Html {
+  const editHref = edit ? edit.action : null;
+  const actions = html`<div class="page-actions">${editHref ? html`<a class="btn small" href="${editHref}" data-action="edit">${ICON.edit}Edit <kbd class="kbd hide-phone" aria-hidden="true">e</kbd></a>` : ""}${moreButton}</div>`;
+  const chip = b.role === "viewer" ? html`<span class="chip role" title="${VIEWER_TIP}">${ROLE.viewer}</span>` : "";
+  const read = html`<div class="title-row"><div class="title-wrap"><h1>${page.title}</h1>${chip}</div>${actions}</div>
+${page.description ? html`<p class="lede">${page.description}</p>` : ""}`;
+  const props = page.data ? propsBlock(b.id, page.data, titles, editHref) : "";
+  const crumbsHtml = crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], page.title);
+  if (!edit) {
+    return html`<main class="main" id="page">
+${crumbsHtml}
 ${banner(done)}
 <article>
-<div class="title-row"><h1>${page.title}</h1>${actions}</div>
-${page.description ? html`<p class="lede">${page.description}</p>` : ""}
-${page.data ? details(b.id, page.data, titles) : ""}
+${read}
+${props}
 <div class="prose">${body}</div>
 </article>
 <p class="small page-path">${path}</p>
 </main>`;
+  }
+  // Both views are in the page; the class picks one, so Edit (or e) needs no new page.
+  return html`<main class="main in-place${edit.editing ? trusted(" editing") : ""}" id="page" data-page="${bundleHref(b.id, path)}" data-title="${page.title}" data-bundle-name="${b.name}">
+${crumbsHtml}
+${banner(done)}
+<form class="page-form" id="edit-form" method="post" action="${edit.action}" novalidate data-inplace>
+${edit.hidden}
+<div class="read-part">${read}</div>
+<div class="edit-part">${edit.head}</div>
+${props}
+<div class="prose read-part">${body}</div>
+<div class="edit-part">${edit.editor}</div>
+<p class="small page-path">${path}</p>
+${edit.bar}
+</form>
+</main>`;
 }
 
-export function sourceView(b: BundleSummary, path: string, content: string, can: BundleActions, confirm?: Html): Html {
-  const remove = can.removeSource && path.startsWith("raw/") && !confirm ? html`<div class="page-actions">${actionLink(`${bundleHref(b.id)}/remove/${path.split("/").map(encodeURIComponent).join("/")}`, ICON.trash, "Remove source", "btn small ghost danger-text")}</div>` : "";
+/** Opens the right panel (UI-SPEC 2.5): the page's history, Delete, Copy link, the bundle's log and members. */
+const moreButton = html`<a class="btn small ghost more-btn" href="#right" data-action="toggle-right" aria-controls="right" aria-label="Page and bundle panel" title="History, delete, link and more">${SHELL_ICON.more}</a>`;
+
+export function sourceView(b: BundleSummary, path: string, content: string, _can: BundleActions, confirm?: Html): Html {
+  // Remove source is in the right panel, for bundle admins (UI-SPEC 2.5).
+  const remove = confirm ? "" : html`<div class="page-actions">${moreButton}</div>`;
   return html`<main class="main">
 ${crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], "Source")}
 <div class="title-row"><h1 class="source-name">${path.split("/").pop() ?? path}</h1>${remove}</div>

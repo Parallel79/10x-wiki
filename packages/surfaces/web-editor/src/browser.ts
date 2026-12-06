@@ -14,6 +14,16 @@
  * lost in HTML parsing, and leaves JSON-encoded in body_json, so form
  * submission can't turn LF into CRLF. Nothing here decides who may do what:
  * the server checks every save.
+ *
+ * Edit in place (UI-SPEC 2.3): on a form marked data-inplace, the shell
+ * script runs the save. The two talk through events on the form:
+ *   wiki:dirty    (from here) detail: whether the text differs from the last save
+ *   wiki:collect  (to here)   write the text into body_json now
+ *   wiki:saved    (to here)   the text was saved: it is the new "unchanged"
+ *   wiki:clean    (to here)   leaving on purpose: don't warn about unsaved text
+ *   wiki:readonly (to here)   detail: true stops typing (a refused save keeps the text)
+ *   wiki:focus    (to here)   put the caret in the text
+ * The text is the same either way: save(loaded, doc) on the same document.
  */
 import { baseKeymap, lift, setBlockType, toggleMark, wrapIn } from "prosemirror-commands";
 import { history, redo, redoDepth, undo, undoDepth } from "prosemirror-history";
@@ -236,6 +246,15 @@ function mount(root: HTMLElement): void {
   }
 
   let dirty = false;
+  // What "unchanged" means: the text as loaded, then as last saved (edit in place).
+  let baseline: PMNode = loaded.doc;
+  let docDirty = false;
+  const tellDirty = (now: boolean) => {
+    if (now === docDirty) return;
+    docDirty = now;
+    form.dispatchEvent(new CustomEvent("wiki:dirty", { detail: now }));
+  };
+  let readOnly = false;
   const update = (state: EditorState) => {
     const style = styleOf(state);
     if (styleSelect) styleSelect.value = style;
@@ -290,10 +309,14 @@ function mount(root: HTMLElement): void {
       "data-placeholder": root.dataset.placeholder ?? "",
     },
     nodeViews: { kept: (node) => new LockedView(node), image: (node) => new ImageView(node) },
+    editable: () => !readOnly,
     dispatchTransaction(tr) {
       const next = view.state.apply(tr);
       view.updateState(next);
-      if (tr.docChanged) dirty = !next.doc.eq(loaded.doc);
+      if (tr.docChanged) {
+        dirty = !next.doc.eq(baseline);
+        tellDirty(dirty);
+      }
       update(next);
     },
   });
@@ -321,7 +344,10 @@ function mount(root: HTMLElement): void {
     if (e.key === "Enter") {
       e.preventDefault();
       applyLink();
-    } else if (e.key === "Escape") closeLinkPanel();
+    } else if (e.key === "Escape") {
+      e.preventDefault(); // closes the link box only, not edit mode
+      closeLinkPanel();
+    }
   });
 
   root.querySelectorAll<HTMLElement>("[data-cmd]").forEach((c) => ((c as HTMLButtonElement).disabled = false));
@@ -329,16 +355,37 @@ function mount(root: HTMLElement): void {
   if (notice) notice.hidden = true;
   root.classList.add("ready");
 
+  const inPlace = form.hasAttribute("data-inplace");
+  const collect = () => (target.value = JSON.stringify(save(loaded, view.state.doc)));
   form.addEventListener("submit", () => {
-    target.value = JSON.stringify(save(loaded, view.state.doc));
+    collect();
+    if (!inPlace) dirty = false; // in place, the shell script says when it was saved
+  });
+  form.addEventListener("wiki:collect", collect);
+  form.addEventListener("wiki:saved", () => {
+    baseline = view.state.doc;
+    dirty = false;
+    tellDirty(false);
+  });
+  form.addEventListener("wiki:clean", () => {
     dirty = false;
   });
+  form.addEventListener("wiki:readonly", (e) => {
+    readOnly = (e as CustomEvent<boolean>).detail === true;
+    root.dataset.readonly = String(readOnly);
+    view.setProps({}); // editable() is asked again
+    root.querySelectorAll<HTMLElement>("[data-cmd]").forEach((c) => ((c as HTMLButtonElement).disabled = readOnly));
+    if (!readOnly) update(view.state);
+  });
+  form.addEventListener("wiki:focus", () => view.focus());
+  form.dataset.editorReady = "1";
   form.querySelectorAll<HTMLButtonElement>("[data-needs-editor]").forEach((b) => (b.disabled = false));
   // Typed text is not lost by leaving the page by accident.
   window.addEventListener("beforeunload", (e) => {
     if (dirty) e.preventDefault();
   });
   form.querySelectorAll<HTMLInputElement>("input[type=text], select").forEach((i) => i.addEventListener("input", () => (dirty = true)));
+  form.dispatchEvent(new CustomEvent("wiki:editor-ready"));
 }
 
 document.querySelectorAll<HTMLElement>("[data-editor]").forEach(mount);
@@ -359,9 +406,11 @@ if (titleInput && fileInput) {
       .replace(/-+$/, "");
     return s ? `${s}.md` : "";
   };
-  let follow = fileInput.value === "" || fileInput.value === slug(titleInput.value);
-  fileInput.addEventListener("input", () => (follow = fileInput.value === ""));
+  // Opened from New page or New folder in the panel: the file goes in that folder.
+  const folder = fileInput.dataset.folder ? `${fileInput.dataset.folder}/` : "";
+  let follow = fileInput.value === "" || fileInput.value === folder || fileInput.value === folder + slug(titleInput.value);
+  fileInput.addEventListener("input", () => (follow = fileInput.value === "" || fileInput.value === folder));
   titleInput.addEventListener("input", () => {
-    if (follow) fileInput.value = slug(titleInput.value);
+    if (follow) fileInput.value = folder + slug(titleInput.value);
   });
 }

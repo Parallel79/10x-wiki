@@ -68,6 +68,8 @@ export interface Ctx {
   readonly url: URL;
   readonly frame: views.Frame;
   readonly post: boolean;
+  /** A POST from the shell script that asked for a short JSON answer (UI-SPEC 2.4). */
+  readonly json?: boolean;
   /** Empty for a GET. */
   readonly form: URLSearchParams;
   readonly now: Date;

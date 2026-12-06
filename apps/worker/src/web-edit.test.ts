@@ -109,6 +109,7 @@ const attr = (html: string, re: RegExp) => decode(re.exec(html)?.[1] ?? "");
 const dataBody = (html: string) => JSON.parse(attr(html, /data-body="([^"]*)"/)) as string;
 const valueOf = (html: string, name: string) => attr(html, new RegExp(`name="${name}" value="([^"]*)"`));
 const main = (html: string) => html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+const aside = (html: string) => html.slice(html.indexOf('<aside class="right"'), html.indexOf("</aside>"));
 
 for (const [name, make] of adapters) {
   describe(`web edit and admin: ${name}`, () => {
@@ -119,16 +120,23 @@ for (const [name, make] of adapters) {
     it("each role sees only its own buttons", async () => {
       const s = await setup(make);
       const bundle = async (who: Principal) => main((await web(s.core, who, href(s.b))).html);
-      const pageOf = async (who: Principal) => main((await web(s.core, who, href(s.b, "/memory/pricing.md"))).html);
+      // The page shows Edit; its history, Delete and Remove source moved to the right panel (UI-SPEC 2.5, D72).
+      const pageOf = async (who: Principal) => {
+        const html = (await web(s.core, who, href(s.b, "/memory/pricing.md"))).html;
+        return main(html) + aside(html);
+      };
       const has = (html: string, ...texts: string[]) => texts.map((t) => html.includes(t));
 
       expect(has(await bundle(cy), "New page", ">History<", ">Members")).toEqual([false, true, false]);
       expect(has(await bundle(bo), "New page", ">History<", ">Members")).toEqual([true, true, false]);
       expect(has(await bundle(ana), "New page", ">History<", ">Members")).toEqual([true, true, true]);
-      expect(has(await pageOf(cy), ">Edit</a>", ">History</a>", ">Delete</a>")).toEqual([false, true, false]);
-      expect(has(await pageOf(bo), ">Edit</a>", ">History</a>", ">Delete</a>")).toEqual([true, true, true]);
+      expect(has(await pageOf(cy), 'data-action="edit"', ">Full history</a>", "Delete page</a>")).toEqual([false, true, false]);
+      expect(has(await pageOf(bo), 'data-action="edit"', ">Full history</a>", "Delete page</a>")).toEqual([true, true, true]);
 
-      const source = async (who: Principal) => main((await web(s.core, who, href(s.b, "/raw/2026-12-04-board.md"))).html);
+      const source = async (who: Principal) => {
+        const html = (await web(s.core, who, href(s.b, "/raw/2026-12-04-board.md"))).html;
+        return main(html) + aside(html);
+      };
       expect((await source(bo)).includes("Remove source")).toBe(false);
       expect((await source(ana)).includes("Remove source")).toBe(true);
 

@@ -13,6 +13,7 @@ import { actionsFor, field, indexOf, readableSummary, summaryOf, titlesOf, type 
 import * as forms from "./forms";
 import { bundleHref, trusted } from "./html";
 import { renderMarkdown } from "./markdown";
+import { editablePage, renderPage } from "./page-view";
 import { page, redirect, securityHeaders } from "./respond";
 import { levelItems, validFolder } from "./shell";
 import * as views from "./views";
@@ -75,7 +76,6 @@ async function allowed(ctx: Ctx, bundle: BundleId, need: "write" | "removeSource
   return b;
 }
 
-const editablePage = (path: string) => isPage(path) && path !== INDEX && path !== LOG;
 
 function bodyFrom(ctx: Ctx): string | null {
   const raw = ctx.form.get("body_json") ?? "";
@@ -94,6 +94,7 @@ const NO_BODY: views.Banner = { kind: "warn", title: "The page text didn't arriv
 
 async function edit(ctx: Ctx, bundle: BundleId, path: string, known: (b: BundleSummary) => void): Promise<Response> {
   const { app } = ctx;
+  if (ctx.post && ctx.json) return editAnswer(ctx, bundle, path);
   if (!editablePage(path)) {
     await readableSummary(ctx, bundle).then(known);
     throw new Refused("not_found", "Only wiki pages can be edited.");
@@ -110,8 +111,8 @@ async function edit(ctx: Ctx, bundle: BundleId, path: string, known: (b: BundleS
   if (!ctx.post) {
     const parts = splitPage(current.content);
     if (!parts) return page(409, "Can't edit here", views.notAllowed("This page has no details block (frontmatter), so it can't be edited here. Ask your AI to fix the page first.", { label: "Back to the page", href: bundleHref(bundle, path) }), ctx.frame);
-    const form = { ...base, title: shown.title, description: shown.description ?? "", summary: "", body: parts.body, baseRevision: current.revision };
-    return page(200, `Edit ${shown.title}`, forms.editView(form, ctx.now), { ...ctx.frame, scripts: ["editor"] });
+    // The page itself, opened in edit mode (UI-SPEC 2.3): old links and the no-script case behave the same.
+    return renderPage(ctx, b, path, current, { editing: true });
   }
 
   const title = field(ctx, "title", 200);
@@ -148,13 +149,84 @@ async function edit(ctx: Ctx, bundle: BundleId, path: string, known: (b: BundleS
   }
 }
 
+/**
+ * The edit POST's short answer for the shell script (UI-SPEC 2.4), when it
+ * asks with Accept: application/json: the same route, the same checks by the
+ * host, the same core call. Every refusal keeps the person's text, because
+ * the text stays in their tab; this only says what happened.
+ */
+export type SaveState = "saved" | "unchanged" | "stale" | "read_only" | "no_access" | "bad_format" | "locked" | "unavailable" | "deleted" | "no_body";
+export interface SaveAnswer {
+  readonly state: SaveState;
+  /** The page's revision now: the base for the next save (after saved, unchanged and stale). */
+  readonly revision?: string;
+  readonly at?: string;
+  readonly by?: string;
+  readonly trigger?: string;
+  /** After stale: their version, rendered and sanitised as the page view renders it. */
+  readonly theirsHtml?: string;
+  /** Core's own words, for bad_format and refusals. */
+  readonly message?: string;
+}
+
+function json(status: number, body: SaveAnswer): Response {
+  const h = securityHeaders();
+  h.set("content-type", "application/json; charset=utf-8");
+  return new Response(JSON.stringify(body), { status, headers: h });
+}
+
+async function editAnswer(ctx: Ctx, bundle: BundleId, path: string): Promise<Response> {
+  const { app } = ctx;
+  const body = bodyFrom(ctx);
+  if (body === null) return json(400, { state: "no_body", message: NO_BODY.title });
+  const baseRevision = field(ctx, "base", 200);
+  if (!editablePage(path)) return json(404, { state: "deleted", message: "Only wiki pages can be edited." });
+  try {
+    const saved = await app.core.editPage(app.principal, { bundle, path, baseRevision, title: field(ctx, "title", 200), description: field(ctx, "description", 300), body, summary: field(ctx, "summary", 200) }, WEB);
+    const at = ctx.now.toISOString();
+    if (!saved) return json(200, { state: "unchanged", revision: baseRevision, at });
+    return json(200, { state: "saved", revision: saved.revisions[path] ?? baseRevision, at, by: app.principal.email, trigger: "web" });
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    switch (error.code) {
+      case "stale": {
+        // Gate A9: their version for the right panel; the next save is based on it.
+        const current = await app.core.read(app.principal, bundle, path).catch(() => null);
+        if (!current) return json(409, { state: "deleted" }); // deleted right after the clash
+        const latest = (await app.core.changes(app.principal, { bundles: [bundle], path, since: "1970-01-01T00:00:00Z", limit: 1 })).changes[0];
+        const fm = readFrontmatter(current.content);
+        const theirsHtml = renderMarkdown(fm ? fm.body : current.content, { bundle, path, title: titleOf(path, current.content).title });
+        return json(409, { state: "stale", revision: current.revision, at: latest?.meta.time ?? ctx.now.toISOString(), by: latest?.meta.actor ?? "someone", trigger: latest?.meta.trigger ?? "ai", theirsHtml });
+      }
+      case "read_only":
+      case "no_access":
+        return json(403, { state: error.code, message: error.message });
+      case "bad_format":
+        return json(400, { state: "bad_format", message: error.message.replace(/^Nothing was saved\.\s*/, "").trim() });
+      case "locked":
+        return json(409, { state: "locked" });
+      case "unavailable":
+        return json(503, { state: "unavailable" });
+      case "not_found":
+        return json(409, { state: "deleted" });
+      default:
+        throw error;
+    }
+  }
+}
+
 // ── New page ──────────────────────────────────────────────────────────────
 
 async function newPage(ctx: Ctx, bundle: BundleId, known: (b: BundleSummary) => void): Promise<Response> {
   const { app } = ctx;
   const b = await allowed(ctx, bundle, "write", known);
   const frame = { ...ctx.frame, scripts: ["editor"] as const };
-  if (!ctx.post) return page(200, "New page", forms.newPageView({ bundle: b, title: "", description: "", kind: "reference", file: "", body: "", csrf: app.csrf }), frame);
+  if (!ctx.post) {
+    // From New page or New folder in the panel (UI-SPEC 2.2): the file name starts in that folder. Core checks it again.
+    const asked = ctx.url.searchParams.get("folder") ?? "";
+    const folder = asked && validFolder(asked) && /^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(asked) ? asked : "";
+    return page(200, "New page", forms.newPageView({ bundle: b, title: "", description: "", kind: "reference", file: folder ? `${folder}/` : "", folder, body: "", csrf: app.csrf }), frame);
+  }
   const input = { title: field(ctx, "title", 200), description: field(ctx, "description", 300), kind: field(ctx, "kind", 40), file: field(ctx, "file", 200) };
   const body = bodyFrom(ctx);
   const again = (status: number, problem: views.Banner) => page(status, "New page", forms.newPageView({ bundle: b, ...input, body: body ?? "", csrf: app.csrf, problem }), frame);
