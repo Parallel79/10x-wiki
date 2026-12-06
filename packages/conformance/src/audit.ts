@@ -81,6 +81,25 @@ export function auditConformance(name: string, makeHarness: () => Promise<AuditH
       expect(listed[0]!.id).toBe(failed.id);
     });
 
+    it("filters by action, newest first, paging only through matches (S7)", async () => {
+      const ids: string[] = [];
+      for (let n = 0; n < 9; n++) {
+        const e = await audit.record(sam, entry(n, n % 3 === 0 ? { action: "downloaded", subject: null, scope: INSTALL, bundleName: null, role: null } : {}));
+        if (n % 3 === 0) ids.push(e.id);
+      }
+      await audit.record(sam, entry(20, { action: "restored", subject: null, scope: INSTALL, role: null }));
+      const first = await audit.list(sam, { actions: ["downloaded"], limit: 2 });
+      expect(first.entries.map((e) => e.id)).toEqual([ids[2], ids[1]]);
+      expect(first.entries.every((e) => e.action === "downloaded")).toBe(true);
+      expect(first.cursor).not.toBeNull();
+      const second = await audit.list(sam, { actions: ["downloaded"], limit: 2, cursor: first.cursor! });
+      expect(second.entries.map((e) => e.id)).toEqual([ids[0]]);
+      expect(second.cursor).toBeNull();
+      const both = await audit.list(sam, { actions: ["downloaded", "restored"], limit: 10 });
+      expect(both.entries.map((e) => e.action)).toEqual(["restored", "downloaded", "downloaded", "downloaded"]);
+      expect((await audit.list(sam, { actions: ["clone_link"] })).entries).toEqual([]);
+    });
+
     it("does not let a caller change a recorded entry through the returned object", async () => {
       const e = await audit.record(sam, entry(1));
       try {

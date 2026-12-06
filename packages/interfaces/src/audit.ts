@@ -1,8 +1,8 @@
 /**
  * Audit interface (spec 5, D37; S6 decision 9): the install's audit log.
  *
- * Records who changed membership and roles, and which bundles were created
- * (S7 adds downloads). Install admins read it. Like change history it is
+ * Records who changed membership and roles, which bundles were created,
+ * every download of everything, clone link and restore (S7). Install admins read it. Like change history it is
  * visibility, not tamper-proof (spec 6), and it is kept for the life of the
  * install.
  *
@@ -28,7 +28,13 @@ export type AuditAction =
   /** Removed from a bundle. */
   | "removed_from_bundle"
   /** A bundle was created. */
-  | "bundle_created";
+  | "bundle_created"
+  /** "Download everything": every bundle, personal ones included (spec 10, D37). */
+  | "downloaded"
+  /** A read-only clone link for one bundle, with its history (S7). */
+  | "clone_link"
+  /** A bundle restored from a download into a new bundle (S7). */
+  | "restored";
 
 export interface NewAuditEntry {
   readonly action: AuditAction;
@@ -63,6 +69,8 @@ export interface AuditQuery {
   readonly limit?: number;
   /** From a previous page. Opaque. */
   readonly cursor?: string;
+  /** Only entries with one of these actions (S7: the last download). */
+  readonly actions?: readonly AuditAction[];
 }
 
 export interface AuditPage {

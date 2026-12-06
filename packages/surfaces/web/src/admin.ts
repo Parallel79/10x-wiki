@@ -3,12 +3,15 @@
  * Core refuses everyone else (requireInstallAdmin); a form-only GET asks
  * core's table (isInstallAdmin) first so no one else sees the form.
  */
-import { isInstallAdmin, Refused, type InstallRole } from "@10x-wiki/core";
+import { folderFor, isInstallAdmin, Refused, type InstallRole } from "@10x-wiki/core";
 import { signInLink } from "./bundle-actions";
 import { field, type Ctx } from "./context";
 import * as forms from "./forms";
+import * as exportViews from "./export-views";
+import { BUNDLE_FOLDER_HINT, openUpload } from "./restore-upload";
 import { bundleHref } from "./html";
-import { page, redirect } from "./respond";
+import { page, redirect, securityHeaders } from "./respond";
+import { zipStream } from "./zip";
 import * as views from "./views";
 
 const INSTALL_ROLES = new Set(["member", "admin"]);
@@ -19,6 +22,8 @@ export async function route(ctx: Ctx): Promise<Response> {
   const path = ctx.url.pathname.replace(/\/+$/, "");
   if (path === "/admin") return redirect("/admin/people");
   if (path === "/admin/people") return people(ctx);
+  if (path === "/admin/download") return download(ctx);
+  if (path === "/admin/restore") return restore(ctx);
   if (ctx.post && path !== "/admin/bundles/new") return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "GET" }));
   if (path === "/admin/bundles") return bundles(ctx);
   if (path === "/admin/bundles/new") return newBundle(ctx);
@@ -93,8 +98,69 @@ async function newBundle(ctx: Ctx): Promise<Response> {
 async function audit(ctx: Ctx): Promise<Response> {
   const { app, url } = ctx;
   const show = url.searchParams.get("show") ?? "";
-  const filter: forms.AuditFilter = show === "personal" || show === "members" || show === "bundles" ? show : "";
+  const filter: forms.AuditFilter = show === "personal" || show === "members" || show === "bundles" || show === "downloads" ? show : "";
   const before = url.searchParams.get("before");
   const log = await app.core.auditLog(app.principal, { limit: 50, ...(before ? { cursor: before } : {}) });
   return page(200, "Admin: audit log", forms.auditView(log.entries, filter, log.cursor, ctx.now), ctx.frame);
 }
+
+// ── Download, clone link, restore (S7) ────────────────────────────────────
+
+const DOWNLOAD_DONE: Record<string, views.Banner> = {};
+
+async function download(ctx: Ctx): Promise<Response> {
+  const { app } = ctx;
+  if (ctx.post) {
+    const what = field(ctx, "do", 20);
+    if (what === "download") {
+      // Core checks the role and writes the audit entry before anything is read.
+      const d = await app.core.downloadEverything(app.principal);
+      const h = securityHeaders();
+      h.set("content-type", "application/zip");
+      h.set("content-disposition", `attachment; filename="${d.fileName}"`);
+      const body = zipStream(d.entries, ctx.now, (error) => app.log?.({ event: "download_failed", code: error instanceof Error ? error.name : "unknown" }));
+      return new Response(body, { status: 200, headers: h });
+    }
+    if (what === "clone") {
+      try {
+        const link = await app.core.cloneLink(app.principal, field(ctx, "bundle", 200));
+        const folder = folderFor(link.bundle.name, new Set());
+        return page(200, "Clone link", exportViews.cloneView(link, folder, ctx.now), { ...ctx.frame, scripts: ["copy"] });
+      } catch (error) {
+        if (!(error instanceof Refused) || !["bad_format", "not_found", "unavailable"].includes(error.code)) throw error;
+        return downloadPage(ctx, error.code === "unavailable" ? 503 : 400, { kind: "warn", title: "No clone link was made.", lines: [error.message] });
+      }
+    }
+    return downloadPage(ctx, 400, { kind: "warn", title: "That form wasn't understood. Reload the page and try again." });
+  }
+  return downloadPage(ctx, 200, DOWNLOAD_DONE[ctx.url.searchParams.get("done") ?? ""] ?? null);
+}
+
+async function downloadPage(ctx: Ctx, status: number, done: views.Banner | null): Promise<Response> {
+  const { app } = ctx;
+  const [last, all] = await Promise.all([app.core.lastDownload(app.principal), app.core.allBundles(app.principal)]);
+  const view = exportViews.downloadView({ last, bundles: all.map((b) => b.bundle), csrf: app.csrf, done, clonable: true }, ctx.now);
+  return page(status, "Admin: download", view, { ...ctx.frame, admin: true });
+}
+
+async function restore(ctx: Ctx): Promise<Response> {
+  const { app } = ctx;
+  requireAdmin(ctx);
+  const form = (problem: views.Banner | null, status = 200, choices: import("@10x-wiki/core").RestoreChoice[] | null = null) =>
+    page(status, "Restore a bundle", exportViews.restoreView({ csrf: app.csrf, problem, choices, maxMb: MAX_UPLOAD_MB }), ctx.frame);
+  if (!ctx.post) return form(null);
+  const opened = openUpload(app.upload ?? null);
+  if ("problem" in opened) return form({ kind: "warn", title: "Nothing was restored.", lines: [opened.problem] }, 400);
+  const choice = field(ctx, "bundle", 200) || null;
+  if (choice && !BUNDLE_FOLDER_HINT.test(choice)) return form({ kind: "warn", title: "Nothing was restored.", lines: ["Choose a bundle from the list."] }, 400);
+  try {
+    const outcome = await app.core.restoreBundle(app.principal, opened.archive, choice);
+    if (outcome.kind === "choose") return form({ kind: "warn", title: "Choose the bundle to restore.", lines: ["This zip holds more than one bundle."] }, 200, [...outcome.bundles]);
+    return page(200, "Restored", exportViews.restoredView(outcome), ctx.frame);
+  } catch (error) {
+    if (!(error instanceof Refused) || !["bad_format", "not_found", "unavailable"].includes(error.code)) throw error;
+    return form({ kind: "warn", title: "Nothing was restored.", lines: error.message.split("\n").map((l) => l.replace(/^- /, "")).filter(Boolean) }, error.code === "unavailable" ? 503 : 400);
+  }
+}
+
+const MAX_UPLOAD_MB = 32;

@@ -28,6 +28,7 @@ import {
   type ChangeQuery,
   type ChangeRecord,
   type ChangeSet,
+  type CloneAccess,
   type NewBundle,
   type Page,
   type PageEdit,
@@ -88,7 +89,7 @@ interface BundleRecord {
 
 export class ArtifactsStorage implements Storage {
   readonly backend = BACKEND;
-  readonly capabilities: StorageCapabilities = { externalEdits: false, createsBundles: true };
+  readonly capabilities: StorageCapabilities = { externalEdits: false, createsBundles: true, clones: true };
   readonly usage: ArtifactsUsage = { reads: 0, operations: 0, tokens: 0, pushBytes: 0 };
 
   private failAfter: number | null = null;
@@ -118,7 +119,7 @@ export class ArtifactsStorage implements Storage {
       name: bundle.name,
       description: bundle.description,
       audience: bundle.audience,
-      owner: ctx.principal.id,
+      owner: bundle.owner ?? ctx.principal.id,
       personal: bundle.personal ?? false,
       createdAt: new Date().toISOString(),
     };
@@ -199,22 +200,51 @@ export class ArtifactsStorage implements Storage {
     });
   }
 
+  /**
+   * One snapshot: the head tree is read once, and files() reads each blob by
+   * its id, so a save landing meanwhile doesn't show. Blobs are read one at a
+   * time and handed on, never all held at once.
+   */
   export(_ctx: StorageContext, bundle: BundleId): Promise<BundleExport> {
     return this.withRepo(bundle, async (repo) => {
       const info = await repo.info();
       this.usage.reads++;
       const description = info?.description ?? null;
       release(info);
-      const pages: Page[] = [];
-      for (const ref of await this.files(repo, "")) pages.push({ path: ref.path, content: await this.text(repo, ref.revision), revision: ref.revision });
-      const changes: ChangeRecord[] = [];
-      let cursor: string | null = null;
-      do {
-        const page: ChangePage = await this.changes(bundle, repo, cursor ? { cursor } : {});
-        changes.push(...page.changes);
-        cursor = page.cursor;
-      } while (cursor);
-      return { bundle: bundleInfo(localName(bundle), description)!, pages, changes };
+      const head = await this.head(repo);
+      const refs = (await this.reader(repo).files(head.tree, "")).sort((a, b) => compare(a.path, b.path));
+      const self = this;
+      return {
+        bundle: bundleInfo(localName(bundle), description)!,
+        at: head.commit,
+        count: refs.length,
+        async *files() {
+          if (!refs.length) return;
+          const r = await self.repo(bundle);
+          try {
+            for (const ref of refs) yield { path: ref.path, content: await self.text(r, ref.oid), revision: ref.oid };
+          } finally {
+            release(r);
+          }
+        },
+      };
+    });
+  }
+
+  /** A read-only token for git (S7). Minted per request and not kept; it ends by itself. */
+  cloneAccess(_ctx: StorageContext, bundle: BundleId, seconds: number): Promise<CloneAccess> {
+    return this.withRepo(bundle, async (repo) => {
+      const info = await repo.info();
+      this.usage.reads++;
+      const remote = info.remote;
+      release(info);
+      const token = await repo.createToken("read", Math.min(Math.max(60, Math.floor(seconds)), 86_400)).catch(unavailable);
+      this.usage.tokens++;
+      try {
+        return { remote, token: token.plaintext, expiresAt: new Date(token.expiresAt).toISOString() };
+      } finally {
+        release(token);
+      }
     });
   }
 

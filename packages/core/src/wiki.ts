@@ -159,40 +159,73 @@ export async function save(deps: WikiDeps, principal: Principal, input: SaveInpu
       const source = edits.find((e) => isRaw(e.path))?.path;
       edits = await dropFiledCopies(deps, ctx, input.bundle, edits);
       await checkSources(deps, ctx, input.bundle, edits);
-
-      // 3. The change set, with the regenerated index and log.
-      const time = now(deps).toISOString();
-      const generated = await readGenerated(deps, ctx, input.bundle);
-      for (const e of edits) {
-        if (!isPage(e.path)) continue;
-        if ("delete" in e) generated.entries.delete(e.path);
-        else generated.entries.set(e.path, titleOf(e.path, e.content));
-      }
-      const { kind, text } = kindOf(input.summary, sourceId);
-      const pages = edits.filter((e) => isPage(e.path));
-      const log = appendLog(generated.log?.content ?? null, generated.name, {
-        kind,
-        summary: text,
-        who: principal.email.split("@")[0]!,
-        time,
-        created: pages.filter((e) => !("delete" in e) && e.baseRevision === null).length,
-        changed: pages.filter((e) => !("delete" in e) && e.baseRevision !== null).length,
-        deleted: pages.filter((e) => "delete" in e).length,
-        ...(source ? { source } : {}),
-      });
-      const meta: ChangeMeta = { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId, summary: input.summary.trim() };
-
-      // 4. One change, all or nothing.
-      const applied = await deps.storage.applyChange(ctx, input.bundle, {
-        edits: [...edits, generatedEdit(INDEX, renderIndex(generated.name, generated.entries), generated.index), generatedEdit(LOG, log, generated.log)],
-        meta,
-      });
-
-      // 5. The search index. If it fails the save still stands; rebuild from storage.
-      const searchUpdated = await updateSearch(deps, ctx, input.bundle, applied.changeId, pages.map((e) => ({ path: e.path, content: "delete" in e ? null : e.content })));
-      return { changeId: applied.changeId, revisions: applied.revisions, searchUpdated };
+      return writeChange(deps, ctx, input.bundle, edits, { summary: input.summary, sourceId, acting, ...(source ? { source } : {}) });
     })
     .catch(refusalFrom);
+}
+
+export interface WriteOptions {
+  readonly summary: string;
+  readonly sourceId: string | null;
+  readonly acting: Acting;
+  /** For a sync: the first source it added, linked from the log line. */
+  readonly source?: string;
+  /** The log to add this change's line to, instead of the bundle's own (a restore brings its old log, S7). */
+  readonly previousLog?: string | null;
+  /** Shown in the log line instead of the page counts. */
+  readonly detail?: string;
+  /** Replace the bundle's whole search index with these pages (a restore into a new bundle). */
+  readonly replaceSearch?: boolean;
+}
+
+/**
+ * Steps 3 to 5 of the write path (spec 6), under the bundle lock the
+ * caller holds, after it has authorised and validated: the change set with
+ * the regenerated index and log, applied all or nothing, then search.
+ */
+export async function writeChange(deps: WikiDeps, ctx: CallContext, bundle: BundleId, edits: PageEdit[], o: WriteOptions): Promise<Saved> {
+  const principal = ctx.principal;
+  // 3. The change set, with the regenerated index and log.
+  const time = now(deps).toISOString();
+  const generated = await readGenerated(deps, ctx, bundle);
+  for (const e of edits) {
+    if (!isPage(e.path)) continue;
+    if ("delete" in e) generated.entries.delete(e.path);
+    else generated.entries.set(e.path, titleOf(e.path, e.content));
+  }
+  const { kind, text } = kindOf(o.summary, o.sourceId);
+  const pages = edits.filter((e) => isPage(e.path));
+  const log = appendLog(o.previousLog !== undefined ? o.previousLog : (generated.log?.content ?? null), generated.name, {
+    kind,
+    summary: text,
+    who: principal.email.split("@")[0]!,
+    time,
+    created: pages.filter((e) => !("delete" in e) && e.baseRevision === null).length,
+    changed: pages.filter((e) => !("delete" in e) && e.baseRevision !== null).length,
+    deleted: pages.filter((e) => "delete" in e).length,
+    ...(o.source ? { source: o.source } : {}),
+    ...(o.detail ? { detail: o.detail } : {}),
+  });
+  const meta: ChangeMeta = { actor: principal.id, onBehalfOf: o.acting.onBehalfOf?.id ?? null, trigger: o.acting.trigger, time, sourceId: o.sourceId, summary: o.summary.trim() };
+
+  // 4. One change, all or nothing.
+  const applied = await deps.storage.applyChange(ctx, bundle, {
+    edits: [...edits, generatedEdit(INDEX, renderIndex(generated.name, generated.entries), generated.index), generatedEdit(LOG, log, generated.log)],
+    meta,
+  });
+
+  // 5. The search index. If it fails the save still stands; rebuild from storage.
+  const written = pages.map((e) => ({ path: e.path, content: "delete" in e ? null : e.content }));
+  let searchUpdated: boolean;
+  if (o.replaceSearch) {
+    searchUpdated = await deps.search
+      .index({ bundle, changeId: applied.changeId, upserts: written.filter((p) => p.content !== null).map((p) => ({ path: p.path, title: titleOf(p.path, p.content!).title, content: searchText(p.content!) })), deletes: [], replace: true, format: SEARCH_FORMAT })
+      .then(
+        () => true,
+        () => false,
+      );
+  } else searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, written);
+  return { changeId: applied.changeId, revisions: applied.revisions, searchUpdated };
 }
 
 /**
@@ -466,7 +499,14 @@ async function allReadable(deps: WikiDeps, principal: Principal, bundles: readon
   return ids;
 }
 
-function validate(input: SaveInput): PageEdit[] {
+/** How much one change may hold. A restore into a new bundle may hold more (S7). */
+export interface ChangeLimits {
+  readonly files: number;
+  readonly bytes: number;
+}
+const SAVE_LIMITS: ChangeLimits = { files: MAX_PAGES_PER_CHANGE, bytes: MAX_CHANGE_BYTES };
+
+export function validate(input: SaveInput, limits: ChangeLimits = SAVE_LIMITS): PageEdit[] {
   const problems: string[] = [];
   if (!input.summary?.trim()) problems.push("A save needs a summary: one line saying what changed.");
   if (input.summary && input.summary.length > 1000) problems.push("The summary is over 1000 characters.");
@@ -474,7 +514,7 @@ function validate(input: SaveInput): PageEdit[] {
     problems.push("source_id must be meeting:<event id>:<instance start>, rec:<recorder>:<recording id> or doc:<file id or hash>.");
   }
   if (input.changes.length === 0) problems.push("A save needs at least one page.");
-  if (input.changes.length > MAX_PAGES_PER_CHANGE) problems.push(`A save may hold at most ${MAX_PAGES_PER_CHANGE} pages.`);
+  if (input.changes.length > limits.files) problems.push(`A save may hold at most ${limits.files} pages.`);
   const paths = input.changes.map((c) => c.path);
   const twice = paths.filter((p, i) => paths.indexOf(p) !== i);
   if (twice.length) problems.push(`Each page may appear once in a save: ${[...new Set(twice)].join(", ")}.`);
@@ -509,7 +549,7 @@ function validate(input: SaveInput): PageEdit[] {
     if (isPage(c.path)) problems.push(...pageProblems(c.path, c.content).problems);
     edits.push({ path: c.path, content: c.content, baseRevision: base });
   }
-  if (total > MAX_CHANGE_BYTES) problems.push(`The save is too large in total (${Math.ceil(total / (1024 * 1024))} MB).`);
+  if (total > limits.bytes) problems.push(`The save is too large in total (${Math.ceil(total / (1024 * 1024))} MB).`);
   if (problems.length) {
     throw new Refused("bad_format", `Nothing was saved. Fix these and save again:\n- ${problems.join("\n- ")}`, input.changes.map((c) => c.path));
   }
@@ -573,7 +613,7 @@ interface Generated {
   entries: Map<string, IndexEntry>;
 }
 
-async function readGenerated(deps: WikiDeps, ctx: CallContext, bundle: BundleId): Promise<Generated> {
+export async function readGenerated(deps: WikiDeps, ctx: CallContext, bundle: BundleId): Promise<Generated> {
   const [all, index, log] = await Promise.all([deps.storage.listBundles(ctx), deps.storage.read(ctx, bundle, INDEX), deps.storage.read(ctx, bundle, LOG)]);
   const name = all.find((b) => b.id === bundle)?.name ?? "Bundle";
   let entries = index ? parseIndex(index.content) : null;
@@ -594,7 +634,7 @@ function generatedEdit(path: string, content: string, current: { revision: Revis
 }
 
 function kindOf(summary: string, sourceId: string | null): { kind: LogKind; text: string } {
-  const m = /^(sync|save|undo|remove|members):\s*([\s\S]*)$/.exec(summary.trim());
+  const m = /^(sync|save|undo|remove|members|restore):\s*([\s\S]*)$/.exec(summary.trim());
   if (m) return { kind: m[1] as LogKind, text: m[2]!.trim() };
   return { kind: sourceId ? "sync" : "save", text: summary.trim() };
 }

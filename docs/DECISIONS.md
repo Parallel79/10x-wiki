@@ -514,3 +514,36 @@ Approved before S6 was built (the user's answer of 2026-12-05).
 - **Decision:** `scripts/build-assets.mjs` hashes `app.css`, `editor.js` and `copy.js` and writes `apps/worker/src/assets.generated.ts` (not committed). The deploy entry passes it to the host as `assetVersion`, and every page puts it in `?v=`. Any change to these files gives them a new address. The build test checks the hash matches the files.
 - **Build order:** `typecheck` now runs `build:assets` first, because the entry imports the generated file.
 - **Editor look, same day:** no gap above the first block, tighter lists, a smaller top heading, and the locked-block note sits above its table instead of over it.
+
+### D56. Download everything: what the zip holds, and how it is made (S7, 2026-12-05)
+- **Layout:** `README.txt`, then `manifest.json`, then one folder per bundle under `bundles/<folder>/` holding its current files exactly as stored (`memory/` pages, `memory/index.md`, `memory/log.md`, `raw/` sources), then `audit-log.json` (the install's whole audit log, this download's own entry first). Folder names come from the bundle name (`leadership`, `personal-ana-example-com`), with `-2`, `-3` for clashes.
+- **manifest.json:** `format: "10x-wiki-export"`, `formatVersion: 1`, the app version, when and by whom; per bundle its folder, id, name, description, audience, owner, personal flag, created date, the change it was read at (`at`), file count, and members with roles; and the install's members with install roles.
+- **Streamed:** core snapshots each bundle's file list and members, then yields files one at a time; the web surface turns them into zip entries (deflate, or stored when that is smaller) as the browser reads them. Nothing holds the whole zip. A download the person cancels or that fails part-way gets a second audit entry naming the first (D50), and doesn't count as the last download.
+- **Audit first:** the "downloaded" entry is written before anything is read. If the audit log can't be written, nothing is downloaded ("The audit log didn't answer...").
+- **Install admins only,** checked in core. Downloading gives no role on any bundle (D31).
+- **The zip format lives in the web surface** (`surfaces/web/src/zip.ts`), not core: core deals in `{path, content}` and stays free of runtime globals. It writes plain zip (UTF-8 names, no zip64); `scripts/test/zip-compat.test.ts` checks `unzip -t` and Python's `zipfile` read it.
+- **Spec 2.2 change:** `Storage.export(ctx, bundle)` now returns `{ bundle, at, count, files() }`, where `files()` is an async iterator over that snapshot, so an adapter never builds the whole bundle in memory. The Artifacts adapter reads the file list once and reopens the repo to read each blob.
+
+### D57. Clone link (S7, 2026-12-05) — spec 2.2 change
+- **New Storage operation** `cloneAccess(ctx, bundle, seconds)` → `{ remote, token, expiresAt }`, and a capability `clones`. The Artifacts adapter asks Artifacts for a read token (`createToken("read", 3600)`); the memory adapter has no history to clone and says so.
+- **Install admins only,** one bundle at a time, one hour, recorded in the audit log ("clone_link") before the token is made. The token is never in the audit log, a log line or an address.
+- **Shown once** as a command: `git -c http.extraHeader="Authorization: Bearer <token>" clone <remote> <folder>`, the header form Artifacts documents, so the token never sits in a URL or in git's saved remote. The page is `no-store`; a POST, never a link.
+- **Tested:** the token reads the refs (git-upload-pack, the head is there), a request without it is refused, and a push (git-receive-pack) is refused.
+
+### D58. Restore a bundle from a zip (S7, 2026-12-05)
+- **Admin upload** at Admin → Download → "Restore a bundle from a zip" (`/admin/restore`). Always into a new bundle: nothing existing is touched. If the name is taken, the restored bundle is called "<name> (restored 5 Dec 2026)".
+- **One change through core's write path** (`writeChange`, shared with `save`): every page and source in one change under the bundle lock, with the index regenerated, the old log kept with a new "restore" line, and the search index rebuilt. Pages must pass the same page rules as a save, and cited sources must be in the zip.
+- **Roles** come back only for people who are members of this install; the rest are listed on the result page so an admin can invite them. The person restoring gets no role (D31). A personal bundle comes back as personal, with its owner.
+- **Audit:** "restored" before the bundle is created, then each role given back as "bundle_role". A shared bundle's history gets one membership line.
+- **Refused in plain words, before anything is created:** not a zip; split or zip64 archives; passwords; methods other than stored/deflate; names that aren't UTF-8 or escape the folder (`..`, absolute, backslashes, drive letters, control characters, hidden files); links and device files; duplicates; local and central records that disagree; overlapping entries (zip-bomb trick); a compression ratio over 1100:1; a file that unpacks to more than it says (stopped as it inflates); a bad checksum; text that isn't UTF-8; files outside `memory/` and `raw/`; more than 5000 files or 32 MB in a bundle; an upload over 32 MB (refused from Content-Length and again while reading); a manifest that isn't ours or is from a newer version.
+- **Upload handling (spec 7.1):** a multipart POST, accepted only on `/admin/restore`, with the same origin check and form token as every form (D52), at most 20 parts.
+- **Tested** on both adapter sets: download, then restore into an empty install, byte for byte; and through the whole Worker against the cross-site attacks.
+
+### D59. Last download and the reminder (S7, 2026-12-05)
+- **Last download** is read from the audit log (the newest "downloaded" entry that didn't fail), so there is no separate state to keep. Shown on the download page with date, age and who.
+- **Reminder:** install admins see a banner on the home page when nobody has downloaded for 7 days or more, or ever. The audit log gained an action filter (`actions`) so this reads one entry, not the whole log, and the audit page has a "Downloads" filter.
+
+### D60. Signing in on a second browser no longer signs out the first (found in S7, 2026-12-05)
+- **Found** taking the S7 screenshots: signing in from a second browser ended the first browser's session. The OAuth library keeps one grant per person and client unless told otherwise (`revokeExistingGrants`, default true), and the web app is one client for everyone, so a phone sign-in signed the laptop out.
+- **Fix:** web sign-ins pass `revokeExistingGrants: false`. AI apps keep the library's default (each registered AI app is its own client; Client ID Metadata Document clients already default to false).
+- **Unchanged:** sign-out ends only that browser's session; removing someone from the install ends all of their sessions (D49). Tested through the whole Worker.

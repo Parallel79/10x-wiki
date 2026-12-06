@@ -53,7 +53,7 @@ export async function installRole(deps: MembersDeps, principal: Principal): Prom
   return role === "admin" || role === "member" ? role : null;
 }
 
-async function requireInstallAdmin(deps: MembersDeps, principal: Principal): Promise<CallContext> {
+export async function requireInstallAdmin(deps: MembersDeps, principal: Principal): Promise<CallContext> {
   const ctx = await callContext(deps, principal);
   const role = await deps.permissions.roleFor(ctx, INSTALL);
   if (role === null) throw new Refused("not_a_member", `${principal.email} is not a member of this 10x Wiki.`);
@@ -61,7 +61,7 @@ async function requireInstallAdmin(deps: MembersDeps, principal: Principal): Pro
   return ctx;
 }
 
-function requireManagesMembers(deps: MembersDeps) {
+export function requireManagesMembers(deps: MembersDeps) {
   if (!deps.permissions.capabilities.managesMembers) throw new Refused("bad_format", "Members of this install are managed in the storage service itself, not here.");
 }
 
@@ -95,7 +95,7 @@ async function authoriseMembers(deps: MembersDeps, principal: Principal, bundle:
 }
 
 /** Writes the audit entry, makes the change, and notes it in the log if the change failed. */
-async function audited<T>(deps: MembersDeps, ctx: CallContext, entry: Omit<NewAuditEntry, "time" | "failedOf">, change: () => Promise<T>): Promise<T> {
+export async function audited<T>(deps: MembersDeps, ctx: CallContext, entry: Omit<NewAuditEntry, "time" | "failedOf">, change: () => Promise<T>): Promise<T> {
   const recorded = await deps.audit.record(ctx, { ...entry, time: now(deps).toISOString(), failedOf: null }).catch(() => {
     throw new Refused("unavailable", "The audit log isn't answering, so nothing was changed. Try again in a minute.");
   });
@@ -321,7 +321,7 @@ export async function createBundle(deps: MembersDeps, principal: Principal, inpu
 }
 
 /** The install's audit log, newest first (install admins). */
-export async function auditLog(deps: MembersDeps, principal: Principal, query: { limit?: number; cursor?: string } = {}): Promise<AuditPage> {
+export async function auditLog(deps: MembersDeps, principal: Principal, query: { limit?: number; cursor?: string; actions?: readonly import("@10x-wiki/interfaces").AuditAction[] } = {}): Promise<AuditPage> {
   const ctx = await requireInstallAdmin(deps, principal);
   return deps.audit.list(ctx, query).catch(refusalFrom);
 }

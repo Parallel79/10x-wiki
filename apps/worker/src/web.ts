@@ -176,6 +176,109 @@ export async function readForm(request: Request, origin: string, token: string):
   if (!sameToken(form.get("csrf") ?? "", token)) return { refused: "token" };
   return { form };
 }
+/**
+ * Reads a file upload from our own pages (restore, S7): the same checks as
+ * readForm (Origin, then the form token), for a multipart form of at most
+ * `max` bytes. The body is read with a running count, so an upload that
+ * lies about its size, or sends none, is cut off at the limit. Returns the
+ * fields and the one file, named `fileField`.
+ */
+export async function readUpload(
+  request: Request,
+  origin: string,
+  token: string,
+  max: number,
+  fileField: string,
+): Promise<{ form: URLSearchParams; file: Uint8Array | null } | { refused: "origin" | "type" | "size" | "token" }> {
+  if (!sameOrigin(request, origin)) return { refused: "origin" };
+  const type = request.headers.get("content-type") ?? "";
+  const boundary = /^multipart\/form-data;.*\bboundary=(?:"([^"]{1,70})"|([^\s;]{1,70}))/i.exec(type);
+  if (!boundary) return { refused: "type" };
+  if (Number(request.headers.get("content-length") ?? "0") > max) return { refused: "size" };
+  const body = await readCapped(request, max);
+  if (!body) return { refused: "size" };
+  const parts = parseMultipart(body, boundary[1] ?? boundary[2]!);
+  if (!parts) return { refused: "type" };
+  const form = new URLSearchParams();
+  let file: Uint8Array | null = null;
+  for (const p of parts) {
+    if (p.filename !== null) {
+      if (p.name === fileField && file === null) file = p.body;
+    } else form.append(p.name, new TextDecoder().decode(p.body));
+  }
+  if (!sameToken(form.get("csrf") ?? "", token)) return { refused: "token" };
+  return { form, file };
+}
+
+/** The whole body, or null if it is longer than `max`. */
+async function readCapped(request: Request, max: number): Promise<Uint8Array | null> {
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+
+interface Part {
+  readonly name: string;
+  readonly filename: string | null;
+  /** A view into the body, not a copy. */
+  readonly body: Uint8Array;
+}
+
+/** A multipart/form-data body (RFC 7578), or null if it isn't one. At most 20 parts. */
+export function parseMultipart(body: Uint8Array, boundary: string): Part[] | null {
+  const enc = new TextEncoder();
+  const delimiter = enc.encode(`--${boundary}`);
+  const parts: Part[] = [];
+  let at = indexOf(body, delimiter, 0);
+  if (at < 0) return null;
+  for (let n = 0; n < 21; n++) {
+    at += delimiter.length;
+    if (body[at] === 0x2d && body[at + 1] === 0x2d) return parts; // "--": the end
+    if (body[at] !== 0x0d || body[at + 1] !== 0x0a) return null;
+    at += 2;
+    const headersEnd = indexOf(body, enc.encode("\r\n\r\n"), at);
+    if (headersEnd < 0 || headersEnd - at > 8192) return null;
+    const headers = new TextDecoder().decode(body.subarray(at, headersEnd));
+    const next = indexOf(body, enc.encode(`\r\n--${boundary}`), headersEnd + 4);
+    if (next < 0) return null;
+    const disposition = /^content-disposition:\s*form-data(.*)$/im.exec(headers)?.[1] ?? null;
+    if (disposition === null) return null;
+    const name = /;\s*name="([^"]*)"/i.exec(disposition)?.[1];
+    const filename = /;\s*filename="([^"]*)"/i.exec(disposition)?.[1] ?? null;
+    if (name === undefined) return null;
+    parts.push({ name, filename, body: body.subarray(headersEnd + 4, next) });
+    at = next + 2;
+  }
+  return null;
+}
+
+function indexOf(haystack: Uint8Array, needle: Uint8Array, from: number): number {
+  const first = needle[0]!;
+  outer: for (let i = haystack.indexOf(first, from); i >= 0 && i <= haystack.length - needle.length; i = haystack.indexOf(first, i + 1)) {
+    for (let j = 1; j < needle.length; j++) if (haystack[i + j] !== needle[j]) continue outer;
+    return i;
+  }
+  return -1;
+}
+
 export const isWebProps = (props: unknown) => (props as { via?: unknown } | null)?.via === "web";
 
 /**

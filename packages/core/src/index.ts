@@ -9,6 +9,7 @@ import { ping, type PingResult } from "./ping";
 import { admit, authenticate, resume, whoami, type WhoAmI } from "./session";
 import * as members from "./members";
 import * as wiki from "./wiki";
+import * as exporting from "./export";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
 export { ping, type PingResult } from "./ping";
@@ -24,6 +25,7 @@ export { PERSONAL, SOURCE_ID, type SourceRemoved, type Acting, type BundleSummar
 export { bundleActions, isInstallAdmin, managesMembers, ROLE_ACTIONS, type BundleAction, type BundleActions } from "./actions";
 export { splitPage, setFrontmatterValue, newPageContent, fileNameFor, type PageParts } from "./edit";
 export type { BundleMembers, BundleOverview, InstallMember, InviteInput, MembershipResult, NewBundleInput } from "./members";
+export { AUDIT_FILE, BUNDLES, CLONE_SECONDS, EXPORT_FORMAT, MANIFEST, README, REMIND_AFTER_DAYS, RESTORE_LIMITS, folderFor, type ArchiveEntry, type CloneLink, type Download, type DownloadReminder, type LastDownload, type RestoreArchive, type RestoreChoice, type RestoreOutcome, type Restored } from "./export";
 export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeRecord, InstallRole, Member, MemberId, Principal, Revision, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
@@ -77,7 +79,18 @@ export interface Core {
   removeFromInstall(principal: Principal, member: MemberId): Promise<{ email: string; sessionsEnded: number | null }>;
   allBundles(principal: Principal): Promise<members.BundleOverview[]>;
   createBundle(principal: Principal, input: members.NewBundleInput): Promise<{ bundle: import("@10x-wiki/interfaces").BundleInfo; historyWritten: boolean }>;
-  auditLog(principal: Principal, query?: { limit?: number; cursor?: string }): Promise<AuditPage>;
+  auditLog(principal: Principal, query?: { limit?: number; cursor?: string; actions?: readonly import("@10x-wiki/interfaces").AuditAction[] }): Promise<AuditPage>;
+
+  // ── Export (S7). Install admins only; each one is in the audit log first. ──
+  /** Every bundle, the manifest and the audit log, as files for a zip, read lazily. */
+  downloadEverything(principal: Principal): Promise<exporting.Download>;
+  lastDownload(principal: Principal): Promise<exporting.LastDownload | null>;
+  /** For the home page: null unless the last download is over seven days old or there never was one. */
+  downloadReminder(principal: Principal): Promise<exporting.DownloadReminder | null>;
+  /** A read-only git credential for one bundle, for an hour. Shown once. */
+  cloneLink(principal: Principal, bundle: BundleId): Promise<exporting.CloneLink>;
+  /** Restores one bundle from a download into a new bundle. */
+  restoreBundle(principal: Principal, archive: exporting.RestoreArchive, choice: string | null): Promise<exporting.RestoreOutcome>;
 }
 
 export function createCore(deps: CoreDeps): Core {
@@ -115,5 +128,10 @@ export function createCore(deps: CoreDeps): Core {
     allBundles: (principal) => members.allBundles(deps, principal),
     createBundle: (principal, input) => members.createBundle(deps, principal, input),
     auditLog: (principal, query) => members.auditLog(deps, principal, query),
+    downloadEverything: (principal) => exporting.downloadEverything(deps, principal),
+    lastDownload: (principal) => exporting.lastDownload(deps, principal),
+    downloadReminder: (principal) => exporting.downloadReminder(deps, principal),
+    cloneLink: (principal, bundle) => exporting.cloneLink(deps, principal, bundle),
+    restoreBundle: (principal, archive, choice) => exporting.restoreBundle(deps, principal, archive, choice),
   };
 }

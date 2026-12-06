@@ -16,6 +16,7 @@
  */
 import { INDEX, LOG, isPage, isRaw, readFrontmatter, Refused, titleOf, type BundleId, type BundleSummary } from "@10x-wiki/core";
 import * as admin from "./admin";
+import { reminderBanner } from "./export-views";
 import * as bundleActions from "./bundle-actions";
 import { actionsFor, indexOf, readableSummary, type Ctx, type WebApp } from "./context";
 import { bundleHref, trusted } from "./html";
@@ -29,6 +30,9 @@ export { renderMarkdown, sanitize, linkTarget } from "./markdown";
 export { html, escape, type Html } from "./html";
 export { CSP, csp, securityHeaders, page, redirect } from "./respond";
 export { leaveHref };
+export { zipStream, openZip, ZipRefused } from "./zip";
+export { openUpload } from "./restore-upload";
+export { cloneCommand } from "./export-views";
 
 /** Paths this surface answers. Everything else is the host's. */
 export function isWebPath(pathname: string): boolean {
@@ -45,10 +49,21 @@ export function isWebPath(pathname: string): boolean {
 
 /** Paths that take a POST: the forms that change something. Everything else is GET only. */
 export function acceptsPost(pathname: string): boolean {
-  if (pathname === "/admin/people" || pathname === "/admin/bundles/new") return true;
+  if (pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/download" || acceptsUpload(pathname)) return true;
   const route = bundleRoute(pathname);
   return route !== null && route.action !== null && bundleActions.POST_ACTIONS.has(route.action);
 }
+
+/**
+ * Paths whose form sends a file (multipart, larger): restoring a bundle
+ * from a zip (S7). The host gives them the same origin and token checks.
+ */
+export function acceptsUpload(pathname: string): boolean {
+  return pathname === "/admin/restore";
+}
+
+/** The largest zip a restore takes (S7). */
+export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
 
 /**
  * Serves one request. Refusals core makes become pages. not_signed_in and
@@ -128,8 +143,13 @@ export function bundleRoute(pathname: string): { bundle: BundleId; action: bundl
 
 async function home(ctx: Ctx): Promise<Response> {
   if (ctx.post) return page(405, "Not allowed", views.notFound(), ctx.frame);
-  const bundles = await ctx.app.core.listBundles(ctx.app.principal);
-  return page(200, "Your bundles", views.bundleList(bundles, ctx.app.principal.id), ctx.frame);
+  const { app } = ctx;
+  // Install admins: a reminder when nobody has downloaded everything for a week (S7). Core decides who may see it.
+  const [bundles, reminder] = await Promise.all([
+    app.core.listBundles(app.principal),
+    ctx.installRole === "admin" ? app.core.downloadReminder(app.principal).catch(() => null) : Promise.resolve(null),
+  ]);
+  return page(200, "Your bundles", views.bundleList(bundles, app.principal.id, reminder ? reminderBanner(reminder, ctx.now) : null), ctx.frame);
 }
 
 async function search(ctx: Ctx): Promise<Response> {

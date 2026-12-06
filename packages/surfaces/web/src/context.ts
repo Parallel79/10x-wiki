@@ -20,6 +20,8 @@ export interface WebApp {
   readonly csrf: string;
   /** A POST's fields, read by the host after its checks. */
   readonly form?: URLSearchParams;
+  /** The file sent with an upload form (restore, S7), read by the host after the same checks. */
+  readonly upload?: Uint8Array | null;
   readonly now?: () => Date;
   /**
    * Where the sign-out form ends up when the identity provider has its own

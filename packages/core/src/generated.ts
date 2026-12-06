@@ -50,7 +50,7 @@ export function renderIndex(bundleName: string, entries: ReadonlyMap<string, Ind
   return `${lines.join("\n")}\n`;
 }
 
-export type LogKind = "sync" | "save" | "undo" | "remove" | "members";
+export type LogKind = "sync" | "save" | "undo" | "remove" | "members" | "restore";
 
 export interface LogEntry {
   readonly kind: LogKind;

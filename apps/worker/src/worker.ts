@@ -22,7 +22,7 @@ import { createMcpHandler } from "agents/mcp/server";
 import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { createCore, Refused, type Core } from "@10x-wiki/core";
 import { createMcpServer } from "@10x-wiki/surface-mcp";
-import { acceptsPost, handleWeb, isWebPath, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
+import { acceptsPost, acceptsUpload, handleWeb, isWebPath, MAX_UPLOAD_BYTES, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
 import { registryAudit, registryPermissions } from "@10x-wiki/adapter-member-registry";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
@@ -36,6 +36,7 @@ import {
   isWebProps,
   readCookie,
   readForm,
+  readUpload,
   safeNext,
   sameOrigin,
   SESSION_COOKIE,
@@ -269,13 +270,19 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
     return toSignIn();
   }
   let form: URLSearchParams | undefined;
+  let upload: Uint8Array | null = null;
   if (request.method === "POST" && acceptsPost(url.pathname)) {
-    const read = await readForm(request, origin, csrf);
+    const read = acceptsUpload(url.pathname) ? await readUpload(request, origin, csrf, MAX_UPLOAD_BYTES, "zip") : await readForm(request, origin, csrf);
     if ("refused" in read) {
       console.warn(JSON.stringify({ event: "web_form_refused", code: read.refused }));
+      if (read.refused === "size" && acceptsUpload(url.pathname)) {
+        const mb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
+        return webPage(413, "Zip too large", views.message({ icon: "alert", warn: true, title: `That zip is larger than ${mb} MB`, lines: ["Nothing was restored. A restore takes a zip of up to " + mb + " MB. Make a zip of just the bundle's folder and manifest.json, and restore that."], actions: [{ label: "Back to Restore", href: "/admin/restore", ghost: true }] }), { version: webVersion(options), email: String(session.props.email ?? "") });
+      }
       return webPage(read.refused === "size" ? 413 : 403, "Form not sent", views.formExpired(), { version: webVersion(options), email: String(session.props.email ?? "") });
     }
     form = read.form;
+    if ("file" in read) upload = read.file as Uint8Array | null;
   }
   const { core } = services(env, options);
   const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
@@ -288,6 +295,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       principal,
       csrf,
       ...(form ? { form } : {}),
+      ...(upload ? { upload } : {}),
       version: webVersion(options),
       mcpUrl: `${origin}${MCP_ROUTE}`,
       ...(signOutTo ? { signOutOrigin: new URL(signOutTo).origin } : {}),
@@ -380,6 +388,10 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
     metadata: { provider: identity.provider },
     scope: original.scope,
     props: web ? webProps(principal) : principal, // encrypted at rest; returned as ctx.props on each request
+    // The web app is one client for everyone, so the library's default (one grant
+    // per person and client) would sign someone out on their laptop when they sign
+    // in on their phone (D60). Sign-out and removal still end every session.
+    ...(web ? { revokeExistingGrants: false } : {}),
   });
   headers.set("Location", redirectTo);
   return new Response(null, { status: 302, headers });

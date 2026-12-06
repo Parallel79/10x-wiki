@@ -292,11 +292,11 @@ ${personalNote}
 
 // ── Admin (install admins) ────────────────────────────────────────────────
 
-type AdminTab = "people" | "bundles" | "audit";
-const adminTabs = (current: AdminTab, people?: number, bundles?: number) => {
+type AdminTab = "people" | "bundles" | "audit" | "download";
+export const adminTabs = (current: AdminTab, people?: number, bundles?: number) => {
   const tab = (id: AdminTab, label: string, count?: number) =>
     html`<a href="/admin/${id}"${current === id ? trusted(' aria-current="page"') : ""}>${label}${count !== undefined ? html` <span class="count">${count}</span>` : ""}</a>`;
-  return html`<nav class="tabs" aria-label="Admin">${tab("people", "People", people)}${tab("bundles", "Bundles", bundles)}${tab("audit", "Audit log")}</nav>`;
+  return html`<nav class="tabs" aria-label="Admin">${tab("people", "People", people)}${tab("bundles", "Bundles", bundles)}${tab("audit", "Audit log")}${tab("download", "Download")}</nav>`;
 };
 
 export interface PeopleView {
@@ -388,7 +388,8 @@ ${banner(f.problem)}
 </main>`;
 }
 
-export type AuditFilter = "" | "personal" | "members" | "bundles";
+export type AuditFilter = "" | "personal" | "members" | "bundles" | "downloads";
+const MEMBER_ACTIONS = new Set(["invited", "install_role", "removed_from_install", "bundle_role", "removed_from_bundle"]);
 
 /** One audit entry as a sentence. */
 export function auditLine(e: AuditEntry): Html {
@@ -411,13 +412,22 @@ export function auditLine(e: AuditEntry): Html {
       return html`${actor} removed ${who} from ${where}${personal}${failed}`;
     case "bundle_created":
       return html`${actor} created bundle <strong>${where}</strong>${failed}`;
+    case "downloaded":
+      return html`${actor} downloaded everything, personal bundles included${e.failedOf ? html` <span class="chip warn">Didn't finish</span>` : ""}`;
+    case "clone_link":
+      return html`${actor} got a clone link for <strong>${where}</strong>${personal}${failed}`;
+    case "restored":
+      return html`${actor} restored bundle <strong>${where}</strong> from a download${personal}${failed}`;
+    default:
+      return html`${actor}: ${e.action}`;
   }
 }
 
 const AUDIT_FILTERS: Record<Exclude<AuditFilter, "">, (e: AuditEntry) => boolean> = {
   personal: (e) => e.personal,
-  members: (e) => e.action !== "bundle_created",
-  bundles: (e) => e.action === "bundle_created",
+  members: (e) => MEMBER_ACTIONS.has(e.action),
+  bundles: (e) => e.action === "bundle_created" || e.action === "restored",
+  downloads: (e) => e.action === "downloaded" || e.action === "clone_link" || e.action === "restored",
 };
 
 export function auditView(entries: readonly AuditEntry[], filter: AuditFilter, older: string | null, now: Date): Html {
@@ -427,8 +437,8 @@ export function auditView(entries: readonly AuditEntry[], filter: AuditFilter, o
   return html`<main class="main">
 <div class="page-head"><div><h1>Admin</h1></div></div>
 ${adminTabs("audit")}
-<form class="filters" method="get" action="/admin/audit"><label class="sr-only" for="audit-show">Show</label><select id="audit-show" name="show">${option("", "Everything")}${option("personal", "Personal bundle access")}${option("members", "Members and roles")}${option("bundles", "Bundles created")}</select><button class="btn small ghost" type="submit">Show</button></form>
-${rows.length ? html`<ul class="audit">${rows}</ul>` : html`<div class="empty"><h2>Nothing here yet</h2><p>Membership changes, role grants and new bundles are recorded here.</p></div>`}
+<form class="filters" method="get" action="/admin/audit"><label class="sr-only" for="audit-show">Show</label><select id="audit-show" name="show">${option("", "Everything")}${option("personal", "Personal bundle access")}${option("members", "Members and roles")}${option("bundles", "Bundles created")}${option("downloads", "Downloads, clone links and restores")}</select><button class="btn small ghost" type="submit">Show</button></form>
+${rows.length ? html`<ul class="audit">${rows}</ul>` : html`<div class="empty"><h2>Nothing here yet</h2><p>Membership changes, role grants, new bundles, downloads, clone links and restores are recorded here.</p></div>`}
 ${older ? html`<p class="more"><a href="/admin/audit?${new URLSearchParams({ ...(filter ? { show: filter } : {}), before: older }).toString()}">Older entries</a></p>` : ""}
 </main>`;
 }

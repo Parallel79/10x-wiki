@@ -32,6 +32,9 @@ export const ICON = {
   copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path>'),
   users: svg('<circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14c2 .7 3 2.8 3 6"></path>'),
   shield: svg('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"></path>'),
+  download: svg('<path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path>'),
+  upload: svg('<path d="M12 20V9"></path><path d="m7 14 5-5 5 5"></path><path d="M5 4h14"></path>'),
+  heart: svg('<path d="M3 12h4l2-5 4 10 2-5h6"></path>'),
 };
 
 // ── Frame ─────────────────────────────────────────────────────────────────
@@ -101,7 +104,7 @@ export function about(b: BundleSummary, me: string): { description: string; audi
 
 // ── Bundle list ───────────────────────────────────────────────────────────
 
-export function bundleList(bundles: readonly BundleSummary[], me: string): Html {
+export function bundleList(bundles: readonly BundleSummary[], me: string, notice: Html | null = null): Html {
   const sorted = [...bundles].sort((a, b) => Number(b.personal && b.owner === me) - Number(a.personal && a.owner === me) || a.name.localeCompare(b.name));
   const list = sorted.length
     ? html`<ul class="cards">${sorted.map((b) => {
@@ -111,6 +114,7 @@ export function bundleList(bundles: readonly BundleSummary[], me: string): Html 
     : html`<div class="empty spaced"><h2>You're not in any bundle yet</h2><p>Ask an admin to add you to one.</p></div>`;
   return html`<main class="main">
 <div class="page-head"><div><h1>Your bundles</h1><p class="lede">The bundles you can read. Your role in each one sets what you can do there.</p></div></div>
+${notice ?? ""}
 ${list}
 </main>`;
 }

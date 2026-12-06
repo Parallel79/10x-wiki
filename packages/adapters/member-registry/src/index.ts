@@ -146,13 +146,21 @@ export class MemberRegistry extends DurableObject<unknown> {
     return { ...entry, id, actor };
   }
 
-  /** Audit entries newest first; `before` is the seq to continue below, as a string. */
-  listAudit(limit: number, before: string | null): AuditPage {
+  /** Audit entries newest first; `before` is the seq to continue below, as a string. `actions` filters (S7). */
+  listAudit(limit: number, before: string | null, actions: string[] | null = null): AuditPage {
     const n = Math.min(Math.max(Math.floor(limit) || 50, 1), 200);
     const below = before !== null && /^\d+$/.test(before) ? Number(before) : Number.MAX_SAFE_INTEGER;
-    const rows = this.ctx.storage.sql
-      .exec<{ seq: number; id: string; actor: string; entry: string }>("SELECT seq, id, actor, entry FROM audit WHERE seq < ? ORDER BY seq DESC LIMIT ?", below, n + 1)
-      .toArray();
+    const only = actions?.length ? actions.filter((a) => /^[a-z_]{1,40}$/.test(a)) : null;
+    const rows = (
+      only
+        ? this.ctx.storage.sql.exec<{ seq: number; id: string; actor: string; entry: string }>(
+            `SELECT seq, id, actor, entry FROM audit WHERE seq < ? AND json_extract(entry, '$.action') IN (${only.map(() => "?").join(", ")}) ORDER BY seq DESC LIMIT ?`,
+            below,
+            ...only,
+            n + 1,
+          )
+        : this.ctx.storage.sql.exec<{ seq: number; id: string; actor: string; entry: string }>("SELECT seq, id, actor, entry FROM audit WHERE seq < ? ORDER BY seq DESC LIMIT ?", below, n + 1)
+    ).toArray();
     const page = rows.slice(0, n);
     return {
       entries: page.map((r) => ({ ...(JSON.parse(r.entry) as NewAuditEntry), id: r.id, actor: r.actor })),
@@ -251,7 +259,7 @@ export function registryAudit(namespace: DurableObjectNamespace<MemberRegistry>)
       }
     },
     list: async (_ctx: CallContext, query = {}) => {
-      const page = (await registry().listAudit(query.limit ?? 50, query.cursor ?? null)) as AuditPage;
+      const page = (await registry().listAudit(query.limit ?? 50, query.cursor ?? null, query.actions ? [...query.actions] : null)) as AuditPage;
       try {
         return { entries: page.entries.map((e) => ({ ...e })), cursor: page.cursor };
       } finally {
