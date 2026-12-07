@@ -1,0 +1,10 @@
+{
+  "name": "@10x-wiki/brand",
+  "version": "0.0.0",
+  "license": "LicenseRef-10x-Brand",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

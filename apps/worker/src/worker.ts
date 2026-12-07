@@ -21,6 +21,7 @@ import {
 import { createMcpHandler } from "agents/mcp/server";
 import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { createCore, Refused, type Core } from "@10x-wiki/core";
+import { brand, licenceNotice, sourceUrl } from "@10x-wiki/brand";
 import { createMcpServer } from "@10x-wiki/surface-mcp";
 import { handleWeb, isWebPath, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
@@ -52,10 +53,32 @@ export class NotConfigured extends Error {}
 
 export interface HostOptions {
   version: string;
+  /** `git rev-parse HEAD^{tree}` for this build. The source offer is computed from it. */
+  tree: string;
   /** Builds the identity provider for this request. Throws NotConfigured if settings are missing. */
   identity(env: Env, endSessions: (principal: Principal) => Promise<number>): Identity;
   /** Seconds. Default one hour. */
   accessTokenTTL?: number;
+}
+
+/** AGPL §13 source offer for this build. SOURCE_URL points a modified build at its own tree. */
+function offer(env: Env, options: HostOptions): views.LicenceNotice {
+  return licenceNotice(options.version, options.tree, env.SOURCE_URL);
+}
+
+function pageFrame(env: Env, options: HostOptions, extra: Partial<views.Frame> = {}): views.Frame {
+  return { version: options.version, notice: offer(env, options), ...extra };
+}
+
+/** `/source` redirects at the source. `/.well-known/10xwiki-source` returns it as JSON. */
+function sourceResponse(request: Request, env: Env, options: HostOptions): Response | null {
+  const url = new URL(request.url);
+  if (url.pathname !== "/source" && url.pathname !== "/.well-known/10xwiki-source") return null;
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+  const source = sourceUrl(options.version, options.tree, env.SOURCE_URL);
+  if (url.pathname === "/source") return Response.redirect(source, 302);
+  const body = JSON.stringify({ name: brand.editionName, version: options.version, tree: options.tree, source });
+  return new Response(request.method === "HEAD" ? null : body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
 
 export function createWorker(options: HostOptions): ExportedHandler<Env> {
@@ -64,7 +87,10 @@ export function createWorker(options: HostOptions): ExportedHandler<Env> {
   const providers = new Map<string, OAuthProvider<Env>>();
   return {
     fetch(request, env, ctx) {
-      const origin = new URL(request.url).origin;
+      const url = new URL(request.url);
+      const offered = sourceResponse(request, env, options);
+      if (offered) return offered;
+      const origin = url.origin;
       let provider = providers.get(origin);
       if (!provider) {
         provider = buildProvider(origin, options);
@@ -159,7 +185,14 @@ async function mcp(
       },
     });
   }
-  const handler = createMcpHandler(() => createMcpServer({ version: options.version, core, principal }), {
+  const handler = createMcpHandler(() => createMcpServer({
+    version: options.version,
+    title: brand.editionName,
+    productName: brand.productName,
+    sourceUrl: sourceUrl(options.version, options.tree, env.SOURCE_URL),
+    core,
+    principal,
+  }), {
     route: MCP_ROUTE,
   });
   return handler(request, env, ctx);
@@ -167,8 +200,9 @@ async function mcp(
 
 async function authorizationPages(request: Request, env: Env, origin: string, options: HostOptions, token: TokenEndpoint): Promise<Response> {
   const { pathname } = new URL(request.url);
-  const signedOutFrame = { version: options.version };
+  const signedOutFrame = pageFrame(env, options);
   try {
+    if (pathname === "/about" && request.method === "GET") return webPage(200, "About", views.aboutView(), signedOutFrame);
     if (pathname === "/authorize" && request.method === "GET") return await showConsent(request, env, origin, options);
     if (pathname === "/authorize" && request.method === "POST") return await afterConsent(request, env, origin, options);
     if (pathname === CALLBACK_ROUTE && request.method === "GET") return await callback(request, env, origin, options);
@@ -187,17 +221,17 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
       // D44: then out of the identity provider too, so the next sign-in asks for the code again.
       return redirect(providerSignOut(env, options, `${origin}/signed-out`) ?? "/signed-out", new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
     }
-    if (pathname === "/signed-out" && request.method === "GET") return webPage(200, "Signed out", views.signedOut("/sign-in"), signedOutFrame);
+    if (pathname === "/signed-out" && request.method === "GET") return webPage(200, "Signed out", views.signedOut("/sign-in", signedOutFrame.notice), signedOutFrame);
     if (isWebPath(pathname)) return await webApp(request, env, origin, options, token);
     return webPage(404, "Not found", views.notFound(), signedOutFrame);
   } catch (error) {
     if (error instanceof AuthorizationError && error.redirectTo) return Response.redirect(error.redirectTo, 302);
     if (error instanceof AuthorizationError) {
-      return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`);
+      return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`, undefined, undefined, signedOutFrame.notice);
     }
-    if (error instanceof CimdFetchError) return refusalPage("This app could not be verified", "Try again later.");
+    if (error instanceof CimdFetchError) return refusalPage("This app could not be verified", "Try again later.", undefined, undefined, signedOutFrame.notice);
     if (error instanceof NotConfigured) {
-      if (pathname.startsWith("/authorize") || pathname === CALLBACK_ROUTE) return page(503, "Not set up yet", `<h1>Sign-in is not set up yet</h1><p>${error.message}</p>`);
+      if (pathname.startsWith("/authorize") || pathname === CALLBACK_ROUTE) return page(503, "Not set up yet", `<h1>Sign-in is not set up yet</h1><p>${error.message}</p>`, undefined, undefined, signedOutFrame.notice);
       return webPage(503, "Not set up yet", views.signInUnavailable(), signedOutFrame);
     }
     throw error;
@@ -236,7 +270,8 @@ async function signInPage(request: Request, env: Env, options: HostOptions, toke
   const next = safeNext(new URL(request.url).searchParams.get("next"));
   if (await webSession(request, env, token)) return redirect(next);
   const start = next === "/" ? "/sign-in/start" : `/sign-in/start?next=${encodeURIComponent(next)}`;
-  return webPage(200, "Sign in", views.signIn(start), { version: options.version });
+  const frame = pageFrame(env, options);
+  return webPage(200, "Sign in", views.signIn(start, frame.notice), frame);
 }
 
 /**
@@ -257,7 +292,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
   const { core } = services(env, options);
   const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
   const notMember = (email: string) =>
-    webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin)), { version: options.version }, new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
+    webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin), offer(env, options)), pageFrame(env, options), new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
   try {
     const principal = await core.authenticate(session.props);
     const res = await handleWeb(request, {
@@ -265,6 +300,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       principal,
       version: options.version,
       mcpUrl: `${origin}${MCP_ROUTE}`,
+      notice: offer(env, options),
       ...(signOutTo ? { signOutOrigin: new URL(signOutTo).origin } : {}),
       log: (e) => console.warn(JSON.stringify(e)),
     });
@@ -287,7 +323,7 @@ async function showConsent(request: Request, env: Env, origin: string, options: 
   const { identity } = services(env, options);
   const signInUrl = identity.signInUrl({ redirectUri: `${origin}${CALLBACK_ROUTE}`, state: "-", codeChallenge: "-" });
   const consent = await oauth.beginConsent(parsed);
-  return consentPage(details, consent.handle, consent.headers, signInUrl);
+  return consentPage(details, consent.handle, consent.headers, signInUrl, offer(env, options));
 }
 
 // POST /authorize: approved, so start the identity provider's sign-in.
@@ -321,7 +357,7 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
   const { request: original, data, headers } = await oauth.finishUpstream<{ verifier: string; web?: boolean }>(request);
   const deny = (description: string) => authorizationErrorRedirect(original, "access_denied", description);
   const web = data.web === true;
-  const frame = { version: options.version };
+  const frame = pageFrame(env, options);
 
   const code = url.searchParams.get("code");
   if (url.searchParams.get("error") || !code) {
@@ -339,12 +375,12 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
     if (error instanceof IdentityError) {
       console.warn(JSON.stringify({ event: "sign_in_failed", failure: error.failure }));
       if (web) return webPage(403, "Sign-in didn't work", views.signInFailed(error.message, "/sign-in"), frame, headers);
-      return refusalPage("Sign-in failed", error.message, deny(error.message), headers);
+      return refusalPage("Sign-in failed", error.message, deny(error.message), headers, frame.notice);
     }
     if (error instanceof Refused) {
       console.warn(JSON.stringify({ event: "sign_in_refused", code: error.code }));
-      if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, anotherEmail(env, options, origin)), frame, headers);
-      return refusalPage("Not a member", error.message, deny("Not a member of this 10x Wiki."), headers);
+      if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, anotherEmail(env, options, origin), frame.notice), frame, headers);
+      return refusalPage("Not a member", error.message, deny(`Not a member of this ${brand.productName}.`), headers, frame.notice);
     }
     throw error;
   }

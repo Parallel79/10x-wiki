@@ -11,6 +11,12 @@
       ],
       "allow": []
     },
+    "brand": {
+      "packages": [
+        "packages/brand"
+      ],
+      "allow": []
+    },
     "core": {
       "packages": [
         "packages/core"

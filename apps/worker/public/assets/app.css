@@ -163,6 +163,8 @@ mark { background: #fbeec6; color: inherit; padding: 0 2px; border-radius: 3px; 
 .empty h2 { color: var(--fg); font-size: 1.15rem; }
 .empty p { margin: 0; max-width: 30rem; }
 .foot { max-width: 1200px; margin: 0 auto; padding: 24px; color: var(--muted); font-size: .8rem; border-top: 1px solid var(--border); }
+.foot p { margin: 0 0 .4rem; }
+.foot a { color: inherit; }
 
 /* Classes that replace the mocks' inline styles (CSP style-src 'self'). */
 .panel p + p { margin-top: 6px; }

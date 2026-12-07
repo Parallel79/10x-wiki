@@ -6,6 +6,24 @@
 import type { BundleSummary, ChangeRecord, FrontmatterValue, SearchHit } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html } from "./html";
 
+/**
+ * What the footer and the wordmark show. The host fills this from the brand
+ * package. This surface does not import that package: a fork rebrands by
+ * replacing the package, and the host passes the new strings through.
+ */
+export interface LicenceNotice {
+  readonly markLead: string;
+  readonly markRest: string;
+  readonly productName: string;
+  readonly editionName: string;
+  readonly copyright: string;
+  readonly licenseId: string;
+  readonly licenseUrl: string;
+  readonly noticeUrl: string;
+  readonly sourceUrl: string;
+  readonly commercialUrl: string;
+}
+
 // ── Icons (inline SVG: markup, not script or style) ───────────────────────
 
 const svg = (body: string) => trusted(`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`);
@@ -31,33 +49,48 @@ export interface Frame {
   readonly signOutOrigin?: string;
   /** Kept in the header search box. */
   readonly q?: string;
+  /** Name, copyright and licence links. On every page, signed in or not. */
+  readonly notice: LicenceNotice;
 }
 
-const brand = html`<a class="brand" href="/"><b><span>10x</span> Wiki</b></a>`;
+function wordmark(notice: LicenceNotice): Html {
+  return html`<a class="brand" href="/"><b><span>${notice.markLead}</span> ${notice.markRest}</b></a>`;
+}
 
 function header(frame: Frame & { email: string }): Html {
   const initial = (frame.email[0] ?? "?").toUpperCase();
   return html`<header class="top"><div class="top-in">
-${brand}
+${wordmark(frame.notice)}
 <form class="top-search" role="search" method="get" action="/search"><label class="sr-only" for="top-q">Search your bundles</label><input type="search" id="top-q" name="q" placeholder="Search your bundles" value="${frame.q ?? ""}"><button class="btn" type="submit" aria-label="Search">${ICON.search}</button></form>
 <a class="top-search-link" href="/search" aria-label="Search">${ICON.search}</a>
 <details class="account"><summary><span class="who">${frame.email}</span><span class="avatar" aria-hidden="true">${initial}</span><span class="sr-only">Account</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
 </div></header>`;
 }
 
+/** Licence block on every page. AGPL §13: the source link is the running version's source. */
+function footer(frame: Frame): Html {
+  const n = frame.notice;
+  const connect = frame.email !== undefined && frame.mcpUrl ? html`<p>Connect your AI app to <code>${frame.mcpUrl}</code>.</p>` : "";
+  return html`<footer class="foot">
+<p>${n.editionName} <span class="version">${frame.version}</span></p>
+<p>${n.copyright}</p>
+<p>Licensed under <a href="${n.licenseUrl}">${n.licenseId}</a>. <a href="${n.noticeUrl}">Third-party notices</a>. <a href="${n.sourceUrl}">Source</a>. <a href="${n.commercialUrl}">Commercial licence</a>.</p>
+${connect}
+</footer>`;
+}
+
 /** A whole HTML document. */
 export function documentHtml(title: string, main: Html, frame: Frame): string {
   const signedIn = frame.email !== undefined;
-  const foot = signedIn && frame.mcpUrl ? html`<footer class="foot">Connect your AI app to <code>${frame.mcpUrl}</code>.</footer>` : "";
   return html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
-<title>${title} · 10x Wiki</title>
+<title>${title} · ${frame.notice.editionName}</title>
 <link rel="stylesheet" href="/assets/app.css?v=${frame.version}">
 <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
 </head><body><div class="app">
 ${signedIn ? header(frame as Frame & { email: string }) : ""}
 ${main}
-${foot}
+${footer(frame)}
 </div></body></html>
 `.value;
 }
@@ -236,11 +269,11 @@ export function searchView(q: string, scope: string, bundles: readonly BundleSum
 
 // ── Leaving the bundle ────────────────────────────────────────────────────
 
-export function leaveView(to: URL, from: { title: string; href: string } | null): Html {
+export function leaveView(to: URL, from: { title: string; href: string } | null, productName: string): Html {
   const host = to.protocol === "mailto:" ? to.pathname : to.host;
   const rest = to.protocol === "mailto:" ? "" : to.href.slice(to.href.indexOf(to.host) + to.host.length);
   const prefix = to.protocol === "mailto:" ? "mailto:" : `${to.protocol}//`;
-  const goes = to.protocol === "mailto:" ? "opens an email to someone outside your 10x Wiki:" : "goes to a website outside your 10x Wiki:";
+  const goes = to.protocol === "mailto:" ? `opens an email to someone outside your ${productName}:` : `goes to a website outside your ${productName}:`;
   return html`<main class="center">
 <div class="message">
 <div class="badge-icon warn">${to.protocol === "mailto:" ? ICON.mail : ICON.out}</div>
@@ -259,7 +292,9 @@ ${from ? html`<a class="btn ghost" href="${from.href}">Back to the page</a>` : h
 // ── Messages: refusals, sign-in, errors ───────────────────────────────────
 
 interface MessageOptions {
-  readonly icon?: "lock" | "alert" | "file" | "brand";
+  readonly icon?: "lock" | "alert" | "file";
+  /** Replaces the icon. The sign-in pages pass the wordmark. */
+  readonly badge?: Html;
   readonly warn?: boolean;
   readonly title: string;
   readonly lines: readonly (string | Html)[];
@@ -269,7 +304,7 @@ interface MessageOptions {
 }
 
 export function message(o: MessageOptions): Html {
-  const icon = o.icon === "brand" ? brand : o.icon ? html`<div class="badge-icon${o.warn ? " warn" : ""}">${ICON[o.icon]}</div>` : "";
+  const icon = o.badge ?? (o.icon ? html`<div class="badge-icon${o.warn ? " warn" : ""}">${ICON[o.icon]}</div>` : "");
   const actions = o.actions?.length
     ? html`<div class="actions">${o.actions.map((a) => html`<a class="btn${a.ghost ? " ghost" : ""}${a.block ? " block" : ""}" href="${a.href}">${a.icon ?? ""}${a.label}</a>`)}</div>`
     : "";
@@ -294,24 +329,32 @@ export const broken = () =>
 
 export const badLink = () => message({ icon: "alert", warn: true, title: "This link can't be opened", lines: ["Only web and email links can be followed from a page."], actions: [{ label: "Your bundles", href: "/", ghost: true }] });
 
-export const signIn = (start: string) =>
+/** About this install: the public build, and where the licence details sit (the footer). */
+export function aboutView(): Html {
+  return html`<main class="main"><div class="page-head"><div>
+<h1>About</h1>
+<p class="lede">This install runs the open source (AGPLv3) public build. A one-time commercial licence is available for anyone who cannot meet the AGPL's terms. The commercial build is not open source.</p>
+</div></div></main>`;
+}
+
+export const signIn = (start: string, notice: LicenceNotice) =>
   message({
     full: true,
-    icon: "brand",
+    badge: wordmark(notice),
     title: "Sign in",
-    lines: ["Use your work email. We'll send you a one-time code to confirm it's you.", html`<p class="small">Only members of this 10x Wiki can sign in. Your company runs it in its own Cloudflare account, and Cloudflare Access sends the code.</p>`],
+    lines: ["Use your work email. We'll send you a one-time code to confirm it's you.", html`<p class="small">Only members of this ${notice.productName} can sign in. Your company runs it in its own Cloudflare account, and Cloudflare Access sends the code.</p>`],
     actions: [{ label: "Continue with email", href: start, block: true, icon: ICON.mail }],
   });
 
-export const signedOut = (signInHref: string) =>
-  message({ full: true, icon: "brand", title: "You're signed out", lines: ["Sign in again to carry on. Your bundles are as you left them."], actions: [{ label: "Sign in", href: signInHref, block: true }] });
+export const signedOut = (signInHref: string, notice: LicenceNotice) =>
+  message({ full: true, badge: wordmark(notice), title: "You're signed out", lines: ["Sign in again to carry on. Your bundles are as you left them."], actions: [{ label: "Sign in", href: signInHref, block: true }] });
 
-export const notMember = (email: string, retry: string) =>
+export const notMember = (email: string, retry: string, notice: LicenceNotice) =>
   message({
     full: true,
     icon: "alert",
     warn: true,
-    title: `${email} isn't a member of this 10x Wiki`,
+    title: `${email} isn't a member of this ${notice.productName}`,
     lines: ["Ask an admin to invite you. If you use a different email for work, sign in with that one."],
     actions: [{ label: "Sign in with another email", href: retry }],
   });

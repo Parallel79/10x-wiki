@@ -29,4 +29,10 @@ export interface Env {
    * install (the installer is the first admin, spec 5). Ignored afterwards.
    */
   INSTALL_ADMINS?: string;
+  /**
+   * AGPL §13. URL of this build's source tree. Unset means the upstream tag
+   * for the version, with the git tree hash. A modified build sets this to
+   * its own source.
+   */
+  SOURCE_URL?: string;
 }

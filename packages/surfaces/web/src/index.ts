@@ -16,6 +16,7 @@ import { leaveHref, renderMarkdown } from "./markdown";
 import * as views from "./views";
 
 export { views };
+export type { LicenceNotice } from "./views";
 export { renderMarkdown, sanitize, linkTarget } from "./markdown";
 export { html, escape, type Html } from "./html";
 
@@ -26,6 +27,8 @@ export interface WebApp {
   readonly version: string;
   /** The install's MCP address, shown in the footer. */
   readonly mcpUrl: string;
+  /** Name, copyright and licence links, from the brand package via the host. */
+  readonly notice: views.LicenceNotice;
   readonly now?: () => Date;
   /**
    * Where the sign-out form ends up when the identity provider has its own
@@ -93,7 +96,13 @@ export function isWebPath(pathname: string): boolean {
  */
 export async function handleWeb(request: Request, app: WebApp): Promise<Response> {
   const url = new URL(request.url);
-  const frame: views.Frame = { version: app.version, email: app.principal.email, mcpUrl: app.mcpUrl, ...(app.signOutOrigin ? { signOutOrigin: app.signOutOrigin } : {}) };
+  const frame: views.Frame = {
+    version: app.version,
+    email: app.principal.email,
+    mcpUrl: app.mcpUrl,
+    notice: app.notice,
+    ...(app.signOutOrigin ? { signOutOrigin: app.signOutOrigin } : {}),
+  };
   if (request.method !== "GET") {
     const h = new Headers({ allow: "GET" });
     return page(405, "Not allowed", views.notFound(), frame, h);
@@ -177,7 +186,7 @@ async function leave(app: WebApp, url: URL, frame: views.Frame): Promise<Respons
     const read = await app.core.read(app.principal, bundle, path).catch((e: unknown) => (e instanceof Refused && !["not_signed_in", "not_a_member"].includes(e.code) ? null : Promise.reject(e)));
     if (read) from = { title: titleOf(path, read.content).title, href: bundleHref(bundle, path) };
   }
-  return page(200, "You are leaving this bundle", views.leaveView(to, from), frame);
+  return page(200, "You are leaving this bundle", views.leaveView(to, from, app.notice.productName), frame);
 }
 
 /** The bundle's index as page titles, or null if it has none of ours. */

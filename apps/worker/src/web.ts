@@ -19,6 +19,7 @@
  * ends the session at the next request.
  */
 import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
+import { brand } from "@10x-wiki/brand";
 import type { Core, Principal } from "@10x-wiki/core";
 import type { Identity } from "@10x-wiki/interfaces";
 import type { Env } from "./env";
@@ -95,7 +96,7 @@ async function webClient(env: Env, origin: string): Promise<string> {
   if (known && (await env.OAUTH_PROVIDER.lookupClient(known))) return known;
   // Two first sign-ins at once may each create one; both work, and the last stored is used.
   const client = await env.OAUTH_PROVIDER.createClient({
-    clientName: "10x Wiki web app",
+    clientName: `${brand.productName} web app`,
     redirectUris: [`${origin}${WEB_REDIRECT}`],
     tokenEndpointAuthMethod: "none",
     grantTypes: ["authorization_code", "refresh_token"],

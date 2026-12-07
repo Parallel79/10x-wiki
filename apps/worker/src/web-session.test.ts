@@ -31,10 +31,11 @@ function fakeIdentity(endSessions: (p: Principal) => Promise<number>): Identity 
   };
 }
 
-const plain = createWorker({ version: "test", identity: (_env, endSessions) => fakeIdentity(endSessions) });
+const plain = createWorker({ version: "test", tree: "abc123", identity: (_env, endSessions) => fakeIdentity(endSessions) });
 /** A provider that keeps its own sign-in session, as Access does (D44). */
 const remembering = createWorker({
   version: "test",
+  tree: "abc123",
   identity: (_env, endSessions) => ({ ...fakeIdentity(endSessions), signOutUrl: (returnTo) => `https://idp.test/logout?returnTo=${encodeURIComponent(returnTo)}` }),
 });
 let worker = plain;

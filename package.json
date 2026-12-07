@@ -1,10 +1,12 @@
 {
   "name": "10x-wiki",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "workspaces": [
     "packages/interfaces",
     "packages/core",
+    "packages/brand",
     "packages/conformance",
     "packages/adapters/*",
     "packages/surfaces/*",
@@ -15,9 +17,12 @@
   },
   "scripts": {
     "check:layers": "node scripts/check-layers.mjs",
+    "prepare:build": "node scripts/write-build-info.mjs && node scripts/sync-brand-assets.mjs",
     "typecheck": "tsc -b",
-    "build": "npm run check:layers && npm run typecheck",
+    "build": "npm run prepare:build && npm run check:layers && npm run typecheck",
+    "pretest": "npm run prepare:build",
     "test": "vitest run",
+    "check:licensing": "node scripts/check-licensing.mjs && node scripts/check-bundle-licences.mjs --check",
     "dev": "npm run dev -w @10x-wiki/worker",
     "deploy": "npm run build && npm run deploy -w @10x-wiki/worker"
   },

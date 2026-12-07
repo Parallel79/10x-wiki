@@ -19,6 +19,9 @@
   ],
   "references": [
     {
+      "path": "../../packages/brand"
+    },
+    {
       "path": "../../packages/interfaces"
     },
     {
