@@ -62,7 +62,7 @@ Don't suggest workarounds around a role. Don't say install admins can't see cont
 
 <a id="words"></a>
 ## 8. Use the install's word
-"Memory bank" is the default. Each install can choose its own word (for example "memory vault"). If you're connected, `whoami`, `list_bundles` and `get_guide` tell you the word (the `note` field, or the first line of a guide): use it with the person.
+"Memory bank" is the default. Each install can choose its own word (for example "memory vault"). If you're connected, `list_bundles` (its `note` field) and `get_guide` (its first line) tell you the word: use it with the person.
 
 <a id="linking"></a>
 ## 9. Link to the guide

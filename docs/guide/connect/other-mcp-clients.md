@@ -29,7 +29,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 6. Ask the app to call the `whoami` tool.
 
 ## What you should see
-- `whoami` answers "Signed in to 10x Wiki as *your email*." as text, and `{"email": …, "type": "person", "note": …}` as structured data. `note` says what this install calls bundles; `list_bundles` has it too.
+- `whoami` answers "Signed in to 10x Wiki as *your email*." as text, and `{"email": …, "type": "person"}` as structured data. `list_bundles` has a `note` field saying what this install calls bundles.
 - The tools listed are `ping`, `whoami`, `list_bundles`, `get_guide`, `search`, `read`, `save`, `changes` and `undo`. See [What to ask your AI](../ai/what-to-ask.md).
 
 ## How long a connection lasts

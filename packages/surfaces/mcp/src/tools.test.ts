@@ -72,7 +72,7 @@ describe("MCP tools", () => {
     expect(list.result.content[0].text).toContain(note);
     expect(list.result.content[0].text).toContain("You don't belong to any team space yet.");
     // In the data too: some apps (Claude) give the model only structuredContent.
-    expect(who.result.structuredContent.note).toContain(note);
+    expect(who.result.structuredContent).toEqual({ email: "ana@example.com", type: "person" }); // no new fields: apps cache the output schema
     expect(list.result.structuredContent.note).toContain(note);
     const guide = await rpc(handler, 42, "tools/call", { name: "get_guide", arguments: { topic: "conventions" } });
     expect(guide.result.content[0].text).toMatch(/^In this 10x Wiki, people call bundles "team spaces"[\s\S]*Rules for every task in a 10x Wiki bundle\.$/);
@@ -80,6 +80,6 @@ describe("MCP tools", () => {
 
   it("whoami answers with the signed-in email", async () => {
     const call = await rpc(handler, 4, "tools/call", { name: "whoami", arguments: {} });
-    expect(call.result.structuredContent).toMatchObject({ email: "ana@example.com", type: "person" });
+    expect(call.result.structuredContent).toEqual({ email: "ana@example.com", type: "person" });
   });
 });

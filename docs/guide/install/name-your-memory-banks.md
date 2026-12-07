@@ -22,7 +22,7 @@ To go back to the default, open the same page and choose **Go back to "memory ba
 ## What you should see
 - Every page now uses your word, such as "Your team spaces" and "Create team space".
 - The audit log records the change, in your new word, for example "sam changed what team spaces are called". It doesn't record the old word.
-- AI apps are told the word when they next call `whoami`, `list_bundles` or `get_guide`. Their tools still say `bundle`.
+- AI apps are told the word when they next call `list_bundles` or `get_guide`. Their tools still say `bundle`.
 
 Some pages keep the default word: the setup and repair pages before anyone signs in, and the installer page. This guide also uses "memory bank".
 

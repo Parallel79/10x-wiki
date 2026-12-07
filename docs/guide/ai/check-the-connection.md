@@ -12,7 +12,7 @@
 3. Ask: **"Ping 10x Wiki."** Your AI uses the `ping` tool.
 
 ## What you should see
-- `whoami`: the email you're signed in with, and what your people call memory banks.
+- `whoami`: the email you're signed in with.
 - `ping`: that 10x Wiki answered, and its version, such as 0.1.0.
 
 ## If it didn't work

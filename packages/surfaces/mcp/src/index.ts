@@ -60,15 +60,15 @@ export function createMcpServer({ version, core, principal }: McpSurfaceOptions)
     {
       title: "Who am I",
       description: "Show which email this 10x Wiki connection is signed in as.",
-      outputSchema: z.object({ email: z.string(), type: z.literal("person"), note: z.string().optional() }),
+      outputSchema: z.object({ email: z.string(), type: z.literal("person") }),
       annotations: readOnly,
     },
     async () => {
       const me = core.whoami(principal);
       const words = await core.terms(principal).catch(() => null);
-      // The note goes in the data too: some apps (Claude) pass only the data to the model.
-      const note = words ? wordsNote(words) : undefined;
-      return { content: [{ type: "text", text: `Signed in to 10x Wiki as ${me.email}.${note ? ` ${note}` : ""}` }], structuredContent: { ...me, ...(note ? { note } : {}) } };
+      // The data stays exactly { email, type }: connected apps keep the output schema they
+      // were given and refuse extra fields (D76). list_bundles and get_guide carry the note.
+      return { content: [{ type: "text", text: `Signed in to 10x Wiki as ${me.email}.${words ? ` ${wordsNote(words)}` : ""}` }], structuredContent: { ...me } };
     },
   );
 

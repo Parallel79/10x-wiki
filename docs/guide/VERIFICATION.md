@@ -58,7 +58,7 @@ Conflicts and gaps:
 3. The signed-out page says "Your memory banks are as you left them." in the default word. This is by design for pages before sign-in, but this one follows a signed-in session.
 
 Fixed on 7 December 2026 at Shahed's request (D76):
-- `whoami` and `list_bundles` now carry the naming note in their data (`note`), so Claude's model sees it.
+- `list_bundles` now carries the naming note in its data (`note`), so Claude's model sees it. `whoami` keeps its data as it was: adding a field broke apps that were already connected (they keep the old output schema), so it was taken out again.
 - Web-made pages read "Written on *date*, in a conversation or the web app" and "saved by a person or their AI (/save)". The page format is unchanged.
 - The signed-out page says "Everything is as you left it.", so it needs no word.
 - Admin → People now says an admin has no role by default, and that giving yourself one is recorded (D31).
