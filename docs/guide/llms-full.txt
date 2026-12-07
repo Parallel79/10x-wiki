@@ -257,13 +257,13 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Install and set up (install admins):** [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
 
-**Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md)
+**Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md) · [Connected apps](web/connected-apps.md)
 
 **Use the web app:** [Sign in and out](web/sign-in-and-out.md) · [Find your way around](web/find-your-way-around.md) · [Browse](web/browse.md) · [Search](web/search.md) · [Read a page](web/read-a-page.md) · [Edit a page](web/edit-a-page.md) · [Create a page or folder](web/create-a-page-or-folder.md) · [Delete a page](web/delete-a-page.md) · [See history](web/see-history.md) · [Undo a change](web/undo-a-change.md) · [Remove a source](web/remove-a-source.md) · [Use it on your phone](web/use-it-on-your-phone.md) · [Keyboard shortcuts](web/keyboard-shortcuts.md)
 
 **Use it from your AI:** [What to ask](ai/what-to-ask.md) · [Check the connection](ai/check-the-connection.md) · [Find your memory banks](ai/find-your-memory-banks.md) · [Ask a question](ai/ask-a-question.md) · [Save from a conversation](ai/save-from-a-conversation.md) · [Add a source](ai/add-a-source.md) · [See what changed](ai/see-what-changed.md) · [Undo with your AI](ai/undo-with-your-ai.md)
 
-**Memory banks and members:** [Create a memory bank](members/create-a-memory-bank.md) · [Invite someone](members/invite-someone.md) · [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Personal memory banks](members/personal-memory-banks.md) · [Read the audit log](members/read-the-audit-log.md)
+**Memory banks and members:** [Create a memory bank](members/create-a-memory-bank.md) · [Invite someone](members/invite-someone.md) · [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Personal memory banks](members/personal-memory-banks.md) · [Read the audit log](members/read-the-audit-log.md) · [Allow an AI app](members/allow-an-ai-app.md)
 
 **Meetings:** [File a meeting](meetings/file-a-meeting.md)
 
@@ -776,24 +776,29 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 3. Press **Add** (top right of the list), then choose **Add custom connector**.
 4. Paste your 10x Wiki's AI address, ending in `/mcp`, into **Server URL**.
 5. Press **Continue**.
-6. A 10x Wiki page opens: "Connect Claude to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
-7. Check the page says "Published by **claude.ai**" (or another Anthropic address). Then press **Continue**.
+6. A 10x Wiki page opens: "Send access to your 10x Wiki to **claude.ai**?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
+7. Check the address in bold is **claude.ai** or **claude.com**. The name the app gives itself doesn't count: any app can call itself Claude. Then press **Continue**.
 8. On Cloudflare's page, type your work email and press the button to get a code.
 9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
-10. You return to Claude. The connector is listed under **Your plugins** as a **Custom connector**, with your 10x Wiki's address under its name.
-11. In a new chat, ask: "Using 10x Wiki, who am I signed in as?"
+10. A 10x Wiki page asks "What may **claude.ai** reach?"
+   - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
+   - Under **It may change**, only your personal memory bank is ticked. Tick any other it may save to. It can change only memory banks where you're a contributor or admin.
+   - Press **Connect**.
+11. You return to Claude. The connector is listed under **Your plugins** as a **Custom connector**, with your 10x Wiki's address under its name.
+12. In a new chat, ask: "Using 10x Wiki, who am I signed in as?"
 
-**Checked on 7 December 2026:** steps 1 to 5 match Claude's current menus, and a connector added this way works. Steps 6 to 10 were last walked on 4 December 2026, in Claude's older menus.
+**Checked on 7 December 2026:** steps 1 to 5 match Claude's current menus, and a connector added this way works. Steps 6 to 11 were last walked on 4 December 2026, in Claude's older menus, before 10x Wiki asked what an app may reach (step 10).
 
 ## Steps: Claude desktop app and phone
 **Not yet verified.**
 1. Connectors you add on claude.ai should also appear in the Claude desktop and phone apps when you're signed in to the same Claude account.
-2. If the desktop app asks you to connect, follow steps 6 to 10 above.
+2. If the desktop app asks you to connect, follow steps 6 to 11 above.
 3. To add the connector from the desktop app instead, look for **Add custom connector** in its settings, as on the web.
 
 ## What you should see
 - Claude tells you the email you're signed in with (the `whoami` tool).
-- Asking "What memory banks can I see in 10x Wiki?" lists them, with your role in each.
+- Asking "What memory banks can I see in 10x Wiki?" lists them, with your role in each. A memory bank Claude may only read shows as viewer, whatever your own role.
+- In the web app, the account menu → **Connected apps** lists Claude, with what it may reach. See [Connected apps](../web/connected-apps.md).
 - In the web app, nothing changes. Connecting an AI doesn't sign you in or out there.
 
 ## If it didn't work
@@ -826,11 +831,15 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 4. Name it `10x Wiki`.
 5. Paste your 10x Wiki's AI address, ending in `/mcp`.
 6. For authentication, choose **OAuth**.
-7. Save it, then choose to connect. A 10x Wiki page opens: "Connect ChatGPT to your 10x Wiki?"
-   - It may say "This app registered itself; its name is not verified." That's normal for ChatGPT. Continue only if you just started connecting from ChatGPT.
+7. Save it, then choose to connect. A 10x Wiki page opens: "Send access to your 10x Wiki to **chatgpt.com**?"
+   - Check the address in bold is **chatgpt.com**. The name the app gives itself doesn't count: any app can call itself ChatGPT.
 8. Press **Continue**.
 9. On Cloudflare's page, type your work email, then the code Cloudflare emails you.
-10. You return to ChatGPT. In a chat, enable the 10x Wiki connector and ask: "Using 10x Wiki, who am I signed in as?"
+10. A 10x Wiki page asks "What may **chatgpt.com** reach?"
+   - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
+   - Under **It may change**, only your personal memory bank is ticked. Tick any other it may save to. It can change only memory banks where you're a contributor or admin.
+   - Press **Connect**.
+11. You return to ChatGPT. In a chat, enable the 10x Wiki connector and ask: "Using 10x Wiki, who am I signed in as?"
 
 ## What you should see
 - ChatGPT answers with the email you're signed in with.
@@ -851,6 +860,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 > **Not yet verified** for any app other than Claude on the web.
 
 ## What the app needs to support
+- **Its address allowed.** An install admin chooses which addresses AI apps may send access to. Claude's and ChatGPT's are allowed from the start. See [Allow an AI app](../members/allow-an-ai-app.md).
 - **Transport:** Streamable HTTP. The address is `https://<your 10x Wiki>/mcp`. The older SSE transport isn't offered.
 - **Sign-in:** OAuth 2.1 with PKCE (S256). The app registers itself in one of two ways:
   - a Client ID Metadata Document (newer apps, including Claude);
@@ -864,12 +874,13 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 1. In your AI app, find where you add a remote MCP server or custom connector.
 2. Enter the address `https://<your 10x Wiki>/mcp`.
 3. Choose OAuth as the sign-in method, if asked.
-4. Connect. The page "Connect *app* to your 10x Wiki?" opens.
-   - "Published by *domain*" means the app's name is verified.
-   - "This app registered itself; its name is not verified." means it isn't. Continue only if you just started connecting from that app.
+4. Connect. The page "Send access to your 10x Wiki to *address*?" opens.
+   - The address in bold is where the app sends your access. Continue only if it's the app you just started connecting from.
+   - "This app can't connect to this 10x Wiki" means an install admin hasn't allowed that address. Ask one to [allow it](../members/allow-an-ai-app.md). Desktop and command-line apps, such as Claude Code, need `localhost` allowed.
    - "This sends access to an app on your computer." appears for desktop and command-line apps. Continue only if you just started connecting from it.
 5. Press **Continue**, then type your email and the code Cloudflare emails you.
-6. Ask the app to call the `whoami` tool.
+6. Choose what the app may read and change, then press **Connect**. By default it reads every memory bank you can read and changes only your personal one.
+7. Ask the app to call the `whoami` tool.
 
 ## What you should see
 - `whoami` answers "Signed in to 10x Wiki as *your email*." as text, and `{"email": …, "type": "person"}` as structured data. `list_bundles` has a `note` field saying what this install calls bundles.
@@ -879,6 +890,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 - The app gets a new access token every hour without asking you.
 - After **30 days** the connection ends, and you sign in again with a code. See [Reconnect](reconnect.md).
 - If an install admin removes you, every connection ends at once.
+- You can end it yourself from the web app: account menu → [Connected apps](../web/connected-apps.md).
 
 ## If it didn't work
 See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
@@ -894,6 +906,9 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 - **30 days after you connected.** The connection ends after 30 days, whatever you do. Your AI app asks you to connect again, or its 10x Wiki tools start failing.
 - **After 10x Wiki was updated.** A chat that connected before an update keeps the old list of tools. Reconnecting reloads it.
 - **After you were removed and added back.** Removing someone ends all their connections at once.
+- **After you signed out everywhere,** or an install admin signed you out everywhere. See [Connected apps](../web/connected-apps.md).
+- **After the security update of December 2026.** Everyone connects again once.
+- **To change what it may reach.** What an app may read and change is chosen when it connects.
 - **After an install admin repaired sign-in.** People already connected usually stay connected. Reconnect if your app reports a sign-in error.
 
 ## Before you start
@@ -903,9 +918,10 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 1. Open your AI app's connector settings, for example Claude's **Plugins** → **Your plugins**.
 2. Find the 10x Wiki connector.
 3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
-4. On "Connect *app* to your 10x Wiki?", press **Continue**.
+4. On "Send access to your 10x Wiki to *address*?", check the address, then press **Continue**.
 5. Type your email, then the code Cloudflare emails you.
-6. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
+6. Choose what it may read and change, then press **Connect**.
+7. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
 
 ## What you should see
 - Your AI tells you the email you're signed in with.
@@ -951,6 +967,47 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 - "Sign-in is not set up yet": [Signing in](../troubleshooting/signing-in.md#not-set-up).
 - "Sign-in didn't work": [Signing in](../troubleshooting/signing-in.md#sign-in-didnt-work).
 - No code arrived: check your spam folder, and that you typed the email you were invited with.
+
+=== page: web/connected-apps.md ===
+
+# Connected apps
+
+**Who this is for:** any member who wants to see what's signed in as them, or end it.
+**Role needed:** member of this 10x Wiki. Install admins can do this for anyone.
+
+Every AI app you connect, and every browser you sign in to the web app with, is a connection. Each AI app can do only what you chose when you connected it.
+
+## See your connections
+1. Open the account menu (your initial, top right) → **Connected apps**.
+2. **AI apps** lists each one, newest first:
+   - the address it sends access to, in bold, and the name it calls itself;
+   - when it connected and when the connection ends;
+   - what it may read and change, by memory bank name.
+3. **Signed in to the web app** lists each browser signed in as you.
+
+If you don't recognise an AI app, disconnect it.
+
+## Disconnect one
+1. Press **Disconnect** next to it (**Sign out** for a browser).
+2. It can't reach anything from its next request. Your other connections keep working.
+
+## Sign out everywhere
+1. Under **Sign out everywhere**, press **Sign out everywhere**.
+2. Every AI app and every browser signed in as you ends at once, this one included. You see the sign-in page.
+3. Reconnect each AI app you still want. See [Reconnect](../connect/reconnect.md).
+
+Use this if you lost a phone or laptop, or think someone else got access.
+
+## For install admins: someone else's connections
+1. Open the account menu → **Admin** → **People**.
+2. Press **Apps** next to the person.
+3. You see their connections, and can disconnect one or sign them out everywhere. They stay a member.
+
+To take away everything, [remove them](../members/remove-someone-from-10x-wiki.md) instead: that ends every connection too.
+
+## If it didn't work
+- "Already gone.": that connection had already ended.
+- An AI app still answers after you disconnected it: start a new chat. If it still answers, sign out everywhere.
 
 === page: web/find-your-way-around.md ===
 
@@ -2023,6 +2080,38 @@ A **Failed** mark means the action was recorded but then didn't happen.
 - It's included in every [download](../export/download-everything.md), as `audit-log.json`.
 - If it's empty: "Nothing here yet". "Membership changes, role grants, new memory banks, downloads, clone links and restores are recorded here."
 
+=== page: members/allow-an-ai-app.md ===
+
+# Allow an AI app
+
+**Who this is for:** install admins choosing which AI apps can connect.
+**Role needed:** install admin.
+
+An AI app connects by asking for people's access to be sent to its own address. Anyone can make an app and call it "Claude", so 10x Wiki goes by the address, not the name. Only apps at an address on this list can connect.
+
+From the start the list is:
+- `claude.ai` and `claude.com` (Claude on the web, desktop and phone)
+- `chatgpt.com` (ChatGPT)
+
+## Allow an address
+1. Open the account menu → **Admin** → **Settings**.
+2. Under **AI apps that may connect**, type the address in **Add an address**: the host name only, such as `cursor.sh`. No `https://`, path or port.
+3. Press **Allow**.
+
+**Claude Code and other apps on someone's computer** send access to `localhost`. Add `localhost` to let them connect. Anyone at your company could then connect such an app, so add it only if people need it.
+
+## Stop allowing an address
+1. In the same list, press **Remove** next to it.
+2. New connections from that address are refused. Apps already connected stay connected: end them from each person's [Connected apps](../web/connected-apps.md), or ask people to.
+
+## What you should see
+- The audit log says who allowed or stopped each address. See [Read the audit log](read-the-audit-log.md).
+- Someone connecting from an address not on the list sees "This app can't connect to this 10x Wiki", naming the address, before signing in.
+
+## If it didn't work
+- "Give a host name only, such as claude.ai": take out `https://`, any path, and any port.
+- An app still can't connect: check the address on its "can't connect" page, and add exactly that. Addresses match exactly: `claude.ai` doesn't allow `app.claude.ai`.
+
 === page: export/download-everything.md ===
 
 # Download everything
@@ -2234,10 +2323,15 @@ Followed by one of:
 Messages you see while connecting an AI app, or that your AI reports from 10x Wiki's tools. AI tools report refusals as "Refused (*code*): *message*".
 
 <a id="consent-not-verified"></a>
-### "This app registered itself; its name is not verified."
-- **Where:** on "Connect *app* to your 10x Wiki?".
-- **Why:** the app registered itself without a verified publisher. That's normal for some apps, including ChatGPT.
-- **Fix:** continue only if you just started connecting from that app. If you didn't, press **Cancel**.
+### "It calls itself *name*. Any app can choose that name, so it proves nothing."
+- **Where:** on "Send access to your 10x Wiki to *address*?".
+- **Why:** the app registered itself. Its name is what it chose. The address in bold is where your access really goes.
+- **Fix:** continue only if you just started connecting from that app, and the address is the one you expect (for example claude.ai or chatgpt.com). If not, press **Cancel**.
+
+<a id="host-not-allowed"></a>
+### "This app can't connect to this 10x Wiki"
+- **Why:** the app wants to send access to an address no install admin has allowed.
+- **Fix:** if you trust it, ask an install admin to [allow its address](../members/allow-an-ai-app.md). If you didn't start connecting an app just now, close the page: someone may be trying to get access to your 10x Wiki.
 
 <a id="consent-loopback"></a>
 ### "This sends access to an app on your computer."
@@ -2265,6 +2359,16 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 <a id="not-set-up"></a>
 ### "Sign-in is not set up for this install."
 - **Fix:** an install admin follows [Set up sign-in](../install/set-up-sign-in.md).
+
+<a id="connection-not-given"></a>
+### "Refused (no_access): … or this connection wasn't given it." / "Refused (read_only): This connection can read this memory bank but not change it."
+- **Why:** you chose what this AI app may reach when you connected it, and this memory bank wasn't one it may read, or change.
+- **Fix:** [reconnect](../connect/reconnect.md) and tick it. Or use the web app.
+
+<a id="sign-in-ended"></a>
+### "Refused (not_signed_in): This sign-in has ended. Sign in again."
+- **Why:** you, or an install admin, signed you out everywhere, or you were removed and invited again. Also once for everyone after the December 2026 security update.
+- **Fix:** [reconnect](../connect/reconnect.md).
 
 <a id="not-signed-in"></a>
 ### "Refused (not_signed_in): Sign in again."

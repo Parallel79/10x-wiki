@@ -80,6 +80,9 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 - Recommended, to be proven: Access lets a person prove their email; our member registry decides what they get. Unknown email gets nothing. This avoids editing Cloudflare policy for each invite.
 - Every request, and every token refresh, checks membership against the member registry, a strongly consistent store (a Durable Object), never KV. Removal therefore takes effect on the next request even while KV still holds a valid session; the removed person's sessions are then revoked.
 - `isMember(ctx)` answers whether the caller belongs to the install at all; roles per bundle come from `roleFor`.
+- Each member has a session key in the member registry, carried by every grant and checked on every request and refresh. Removal deletes it; "sign out everywhere" replaces it (F12, D89).
+- An AI app connects only if the host it sends access to is on the install's allowed list (default `claude.ai`, `claude.com`, `chatgpt.com`; install admins change it, audited). Each connection carries a reach chosen after sign-in: which bundles it may read and which it may change. A connection's role in a bundle is the person's role capped by its reach (F3, F4, D89).
+- People see and end their own connections in the web app; install admins can for anyone.
 - The installer is the first admin. The `INSTALL_ADMINS` setting seeds the member registry once, on an install that has never been seeded, when someone it lists first signs in, and is ignored after that. The registry is the only source of membership, so a removed admin cannot regain access through `INSTALL_ADMINS`, even if every member has been removed.
 - Cloudflare Access "Managed OAuth" is not relied on (anthropics/claude-ai-mcp issue 410).
 - Installing (S8, D62–D65): an installer page Parallel79 runs deploys the Worker into the customer's account with a token they make from a pre-filled link (used once, never kept), then sets up sign-in. An install deployed another way sets up sign-in on its own `/setup` page with the same kind of token. Only a token that can see that very Worker may set it up, and once it's set up only "Repair sign-in" (which keeps members and roles) may change it. Workers Paid and a Zero Trust organization (Free plan) are prerequisites, checked and explained in plain words.
@@ -167,7 +170,7 @@ The only backend is in beta, so a copy must exist outside Cloudflare.
 
 ## 11. Design rules
 1. Pass a `principal` (type, id) into every call.
-2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap.
+2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89).
 3. Every change carries actor, on_behalf_of, trigger.
 4. Lock behind the coordination interface.
 5. `source_id` format fixed.

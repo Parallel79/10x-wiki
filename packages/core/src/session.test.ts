@@ -17,6 +17,7 @@ function setup(members: string[], credential: StorageCredential | null = null) {
   };
   const isMember = vi.fn(async (ctx: CallContext) => members.includes(ctx.principal.email));
   const refuse = () => Promise.reject(new Error("not used here"));
+  const keys = new Map<string, string>();
   const permissions: Permissions = {
     capabilities: { managesMembers: true },
     isMember,
@@ -24,10 +25,12 @@ function setup(members: string[], credential: StorageCredential | null = null) {
     setRole: refuse,
     removeMember: refuse,
     listMembers: refuse,
+    sessionKey: async (ctx) => (members.includes(ctx.principal.email) ? { member: `m-${ctx.principal.email}`, key: keys.get(ctx.principal.email) ?? "a".repeat(64) } : null),
+    renewSessionKey: async () => true,
   };
   // Session tests touch no bundle; storage, search and the lock are never called.
   const unused = {} as never;
-  return { core: createCore({ version: "t", identity, permissions, storage: unused, search: unused, coordination: unused, audit: unused }), revoke, isMember };
+  return { core: createCore({ version: "t", identity, permissions, storage: unused, search: unused, coordination: unused, audit: unused }), revoke, isMember, members, keys };
 }
 
 const refusal = (code: string) => expect.objectContaining({ name: "Refused", code });
@@ -53,10 +56,33 @@ describe("call context (D26)", () => {
   });
 });
 
-describe("every request", () => {
-  it("returns the principal for a member", async () => {
+describe("starting a session (F12)", () => {
+  it("admits a member and returns their member id and a record with their session key", async () => {
     const { core } = setup(["ana@example.com"]);
-    await expect(core.authenticate(ana)).resolves.toEqual(ana);
+    await expect(core.startSession(ana)).resolves.toEqual({ member: "m-ana@example.com", record: { ...ana, session: "a".repeat(64) } });
+  });
+
+  it("refuses someone who isn't a member", async () => {
+    await expect(setup([]).core.startSession(ana)).rejects.toEqual(refusal("not_a_member"));
+  });
+});
+
+describe("every request", () => {
+  it("returns the principal for a member whose session has the current key", async () => {
+    const { core } = setup(["ana@example.com"]);
+    const { record } = await core.startSession(ana);
+    await expect(core.authenticate(record)).resolves.toEqual(ana);
+  });
+
+  it("refuses a session without the key, or with one that has been replaced, without ending sessions (F12)", async () => {
+    const { core, revoke, keys } = setup(["ana@example.com"]);
+    const { record } = await core.startSession(ana);
+    await expect(core.authenticate(ana)).rejects.toEqual(refusal("not_signed_in"));
+    await expect(core.authenticate({ ...ana, session: 42 })).rejects.toEqual(refusal("not_signed_in"));
+    keys.set("ana@example.com", "b".repeat(64));
+    await expect(core.authenticate(record)).rejects.toEqual(refusal("not_signed_in"));
+    await expect(core.resume(record)).rejects.toEqual(refusal("not_signed_in"));
+    expect(revoke).not.toHaveBeenCalled();
   });
 
   it("refuses a session record it cannot read", async () => {

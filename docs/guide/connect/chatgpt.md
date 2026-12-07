@@ -16,11 +16,15 @@
 4. Name it `10x Wiki`.
 5. Paste your 10x Wiki's AI address, ending in `/mcp`.
 6. For authentication, choose **OAuth**.
-7. Save it, then choose to connect. A 10x Wiki page opens: "Connect ChatGPT to your 10x Wiki?"
-   - It may say "This app registered itself; its name is not verified." That's normal for ChatGPT. Continue only if you just started connecting from ChatGPT.
+7. Save it, then choose to connect. A 10x Wiki page opens: "Send access to your 10x Wiki to **chatgpt.com**?"
+   - Check the address in bold is **chatgpt.com**. The name the app gives itself doesn't count: any app can call itself ChatGPT.
 8. Press **Continue**.
 9. On Cloudflare's page, type your work email, then the code Cloudflare emails you.
-10. You return to ChatGPT. In a chat, enable the 10x Wiki connector and ask: "Using 10x Wiki, who am I signed in as?"
+10. A 10x Wiki page asks "What may **chatgpt.com** reach?"
+   - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
+   - Under **It may change**, only your personal memory bank is ticked. Tick any other it may save to. It can change only memory banks where you're a contributor or admin.
+   - Press **Connect**.
+11. You return to ChatGPT. In a chat, enable the 10x Wiki connector and ask: "Using 10x Wiki, who am I signed in as?"
 
 ## What you should see
 - ChatGPT answers with the email you're signed in with.

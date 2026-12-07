@@ -47,13 +47,13 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Install and set up (install admins):** [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
 
-**Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md)
+**Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md) · [Connected apps](web/connected-apps.md)
 
 **Use the web app:** [Sign in and out](web/sign-in-and-out.md) · [Find your way around](web/find-your-way-around.md) · [Browse](web/browse.md) · [Search](web/search.md) · [Read a page](web/read-a-page.md) · [Edit a page](web/edit-a-page.md) · [Create a page or folder](web/create-a-page-or-folder.md) · [Delete a page](web/delete-a-page.md) · [See history](web/see-history.md) · [Undo a change](web/undo-a-change.md) · [Remove a source](web/remove-a-source.md) · [Use it on your phone](web/use-it-on-your-phone.md) · [Keyboard shortcuts](web/keyboard-shortcuts.md)
 
 **Use it from your AI:** [What to ask](ai/what-to-ask.md) · [Check the connection](ai/check-the-connection.md) · [Find your memory banks](ai/find-your-memory-banks.md) · [Ask a question](ai/ask-a-question.md) · [Save from a conversation](ai/save-from-a-conversation.md) · [Add a source](ai/add-a-source.md) · [See what changed](ai/see-what-changed.md) · [Undo with your AI](ai/undo-with-your-ai.md)
 
-**Memory banks and members:** [Create a memory bank](members/create-a-memory-bank.md) · [Invite someone](members/invite-someone.md) · [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Personal memory banks](members/personal-memory-banks.md) · [Read the audit log](members/read-the-audit-log.md)
+**Memory banks and members:** [Create a memory bank](members/create-a-memory-bank.md) · [Invite someone](members/invite-someone.md) · [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Personal memory banks](members/personal-memory-banks.md) · [Read the audit log](members/read-the-audit-log.md) · [Allow an AI app](members/allow-an-ai-app.md)
 
 **Meetings:** [File a meeting](meetings/file-a-meeting.md)
 

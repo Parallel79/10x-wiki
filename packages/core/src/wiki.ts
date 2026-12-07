@@ -109,6 +109,17 @@ export async function read(deps: WikiDeps, principal: Principal, bundle: BundleI
   return { bundle, ...page };
 }
 
+/**
+ * Who reads a bundle, for an AI to say after saving (F3): its name, the
+ * audience it was made for, and how many people have a role on it.
+ */
+export async function audience(deps: WikiDeps, principal: Principal, bundle: BundleId): Promise<{ name: string; audience: string; members: number }> {
+  const { ctx } = await authorise(deps, principal, null, bundle, "read");
+  const [info, members] = await Promise.all([deps.storage.listBundles(ctx).then((all) => all.find((b) => b.id === bundle)), deps.permissions.listMembers(ctx, bundle)]).catch(refusalFrom);
+  if (!info) throw new Refused("no_access", `You don't have access to that ${W.one}, or it doesn't exist.`);
+  return { name: info.name, audience: info.audience, members: members.length };
+}
+
 export async function search(deps: WikiDeps, principal: Principal, text: string, bundles?: readonly BundleId[], limit = 20): Promise<SearchHit[]> {
   const ctx = await callContext(deps, principal);
   const ids = bundles?.length ? await allReadable(deps, principal, bundles) : (await listBundles(deps, principal)).map((b) => b.id);

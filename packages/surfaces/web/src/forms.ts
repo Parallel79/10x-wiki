@@ -385,8 +385,8 @@ export function peopleView(v: PeopleView): Html {
       const count = `${p.bundles} ${p.bundles === 1 ? W.one : W.many}`;
       return html`<li><div class="who">${avatar(p.email)}<span>${p.email}${you ? html` <span class="you">(you)</span>` : ""}<small>${count}</small></span></div><form class="role-form" method="post" action="/admin/people">${csrfField(v.csrf)}<input type="hidden" name="do" value="role"><input type="hidden" name="member" value="${p.id}">${roleSelect("role", p.role, INSTALL_ROLES, `Install role of ${p.email}`)}<button class="btn small ghost" type="submit">Save</button></form>${
         you
-          ? html`<span></span>`
-          : html`<form method="post" action="/admin/people">${csrfField(v.csrf)}<input type="hidden" name="do" value="remove"><input type="hidden" name="member" value="${p.id}"><button class="btn small ghost danger-text" type="submit" aria-label="Remove ${p.email}">Remove</button></form>`
+          ? html`<a class="btn small ghost" href="/account/connections">Apps</a>`
+          : html`<a class="btn small ghost" href="/admin/connections?member=${encodeURIComponent(p.id)}" aria-label="Connected apps of ${p.email}">Apps</a><form method="post" action="/admin/people">${csrfField(v.csrf)}<input type="hidden" name="do" value="remove"><input type="hidden" name="member" value="${p.id}"><button class="btn small ghost danger-text" type="submit" aria-label="Remove ${p.email}">Remove</button></form>`
       }</li>`;
     });
   const shared = v.bundles.filter((b) => !b.personal);
@@ -457,6 +457,9 @@ ${banner(f.problem)}
 export interface SettingsForm {
   /** What the fields show: the saved words, or what was just typed when it was refused. */
   readonly one: string;
+  /** Where AI apps may send access (F4), and what was typed when adding one was refused. */
+  readonly hosts: readonly string[];
+  readonly host: string;
   readonly many: string;
   /** The words in use now. */
   readonly current: Terms;
@@ -481,6 +484,16 @@ ${banner(f.done)}
 <label class="field"><span class="label">For more than one</span><input type="text" name="many" value="${f.many}" required minlength="2" maxlength="${TERM_LIMIT}" autocomplete="off" spellcheck="false"></label>
 <p class="hint">People see it like this now: “Your ${say("many")}”, “Create ${say("one")}”, “Ask ${say("aOne")} admin”.</p>
 <div class="form-actions"><button class="btn" type="submit" name="do" value="terms">Save</button>${isDefault ? "" : html`<button class="btn ghost" type="submit" name="do" value="reset">Go back to “${DEFAULT_TERMS.one}”</button>`}</div>
+</form>
+</section>
+<section class="panel spaced settings" id="apps">
+<h2>AI apps that may connect</h2>
+<p>An AI app connects by sending people's access to its own address. Only apps at these addresses may connect. Anyone can name an app anything, so the address is what counts.</p>
+<ul class="hosts">${f.hosts.map((h) => html`<li><code>${h}</code><form method="post" action="/admin/settings#apps">${csrfField(f.csrf)}<input type="hidden" name="host" value="${h}"><button class="btn small ghost danger-text" type="submit" name="do" value="remove_host" aria-label="Stop allowing ${h}">Remove</button></form></li>`)}</ul>
+${f.hosts.length ? "" : html`<p class="note">No AI app can connect.</p>`}
+<form class="form tight" method="post" action="/admin/settings#apps">${csrfField(f.csrf)}
+<label class="field"><span class="label">Add an address</span><input type="text" name="host" value="${f.host}" maxlength="253" autocomplete="off" spellcheck="false" placeholder="claude.ai"><span class="hint">The host name only, exactly as the app uses it. For an AI app on someone's own computer, such as Claude Code, add <code>localhost</code>.</span></label>
+<div class="form-actions"><button class="btn" type="submit" name="do" value="add_host">Allow</button></div>
 </form>
 </section>
 </main>`;
@@ -518,6 +531,10 @@ export function auditLine(e: AuditEntry): Html {
       return html`${actor} restored ${W.one} <strong>${where}</strong> from a download${personal}${failed}`;
     case "setting_changed":
       return html`${actor} changed what ${W.many} are called${failed}`;
+    case "app_host_added":
+      return html`${actor} let AI apps at <strong>${e.subject ?? ""}</strong> connect${failed}`;
+    case "app_host_removed":
+      return html`${actor} stopped AI apps at <strong>${e.subject ?? ""}</strong> connecting${failed}`;
     default:
       return html`${actor}: ${e.action}`;
   }

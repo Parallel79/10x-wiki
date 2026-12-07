@@ -32,6 +32,8 @@ const SIGNIN_SECONDS = 600;
 
 export interface WebSession {
   readonly props: Record<string, unknown>;
+  /** The grant behind it, to end it when core refuses the session. */
+  readonly grant: { readonly id: string; readonly userId: string };
   /** Set when the tokens were refreshed: send it with the response. */
   readonly setCookie: string | null;
 }
@@ -143,7 +145,8 @@ export async function startWebSignIn(request: Request, env: Env, origin: string,
  * carries the token, and every POST must match it. Props are encrypted at
  * rest and never reach the browser except as that hidden form field.
  */
-export const webProps = (principal: Principal) => ({ ...principal, via: "web" as const, csrf: random() });
+/** A web session's props: core's session record (F12), marked as the web app's, with its form token. */
+export const webProps = (record: Record<string, unknown>) => ({ ...record, via: "web" as const, csrf: random() });
 
 /** The session's form token, or null for a web session from before S6 (it must sign in again). */
 export const formToken = (props: Record<string, unknown>): string | null => (typeof props.csrf === "string" && props.csrf.length >= 32 ? props.csrf : null);
@@ -321,7 +324,7 @@ export async function webSession(request: Request, env: Env, token: TokenEndpoin
   }
   const props = summary?.grant.props as Record<string, unknown> | undefined;
   if (!props || !isWebProps(props)) return null;
-  return { props, setCookie };
+  return { props, setCookie, grant: { id: summary!.grantId, userId: summary!.userId } };
 }
 
 /** POST /sign-out: revoke this browser's grant and forget the cookie. */

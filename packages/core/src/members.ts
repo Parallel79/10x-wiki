@@ -251,10 +251,12 @@ export async function setInstallRole(deps: MembersDeps, principal: Principal, me
 
 /**
  * Removes someone from the install and every bundle, and ends every session
- * they hold at once. If ending sessions fails, their next request is refused
- * and ends them then (D14). Their personal bundle stays: it belongs to the
- * company (D37). Without their role it is no longer theirs, and is never
- * handed to the next holder of the email (ensurePersonal, D-C).
+ * they hold. Sessions are ended first, while the registry still knows the
+ * member they're kept under. Removal then forgets the member's session key,
+ * so any session that was missed is refused on its next use, and an invite
+ * later doesn't bring it back (F12). Their personal bundle stays: it belongs
+ * to the company (D37). Without their role it is no longer theirs, and is
+ * never handed to the next holder of the email (ensurePersonal, D-C).
  */
 export async function removeFromInstall(deps: MembersDeps, principal: Principal, member: MemberId): Promise<{ email: string; sessionsEnded: number | null }> {
   const ctx = await requireInstallAdmin(deps, principal);
@@ -263,9 +265,9 @@ export async function removeFromInstall(deps: MembersDeps, principal: Principal,
   if (!target) throw new Refused("not_found", "That person isn't a member of this 10x Wiki.");
   if (target.email === principal.email.toLowerCase()) throw new Refused("bad_format", "You can't remove yourself. Ask another install admin.");
   if (target.role === "admin" && (await installAdminsLeft(deps, ctx, member)) === 0) throw new Refused("bad_format", "This 10x Wiki needs at least one install admin. Make someone else an admin first.");
-  await audited(deps, ctx, { action: "removed_from_install", subject: target.email, scope: INSTALL, bundleName: null, personal: false, role: null }, () => deps.permissions.removeMember(ctx, INSTALL, member));
   // Under the identity providers we support, a person's id is their email.
   const sessionsEnded = await deps.identity.revoke({ type: "person", id: target.email, email: target.email }).catch(() => null);
+  await audited(deps, ctx, { action: "removed_from_install", subject: target.email, scope: INSTALL, bundleName: null, personal: false, role: null }, () => deps.permissions.removeMember(ctx, INSTALL, member));
   return { email: target.email, sessionsEnded };
 }
 

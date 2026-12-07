@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityError, INSTALL, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { memberRegistry } from "@10x-wiki/adapter-member-registry";
 import type { Env } from "./env";
-import { checkGrant, createWorker, MAX_MCP_BODY, MCP_ROUTE, type HostOptions } from "./worker";
+import { checkGrant, createWorker, MAX_MCP_BODY, MCP_ROUTE, services, type HostOptions } from "./worker";
 
 const ORIGIN = "https://wiki.test";
 const CLIENT_REDIRECT = "https://client.test/callback";
@@ -57,8 +57,10 @@ class Browser {
     return this.store(await call(path, { headers: this.header() }, overrides));
   }
   async post(path: string, form: Record<string, string>, overrides?: Partial<Env>) {
-    const body = new URLSearchParams(form);
-    return this.store(await call(path, { method: "POST", body, headers: this.header({ "content-type": "application/x-www-form-urlencoded" }) }, overrides));
+    return this.postBody(path, new URLSearchParams(form), overrides);
+  }
+  async postBody(path: string, body: URLSearchParams, overrides?: Partial<Env>) {
+    return this.store(await call(path, { method: "POST", body, headers: this.header({ "content-type": "application/x-www-form-urlencoded", origin: ORIGIN }) }, overrides));
   }
   private header(extra: Record<string, string> = {}) {
     const cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ");
@@ -162,9 +164,11 @@ async function exchange(flow: Flow, callbackResponse: Response) {
 }
 
 /** A full sign-in as `email`, returning the tokens the AI app would hold. */
-async function connect(email: string) {
+async function connect(email: string, choice?: Record<string, string | string[]>) {
   const flow = await startSignIn();
-  const res = await flow.browser.get(`/callback?code=email:${encodeURIComponent(email)}&state=${encodeURIComponent(flow.upstreamState)}`);
+  const page = await flow.browser.get(`/callback?code=email:${encodeURIComponent(email)}&state=${encodeURIComponent(flow.upstreamState)}`);
+  const { res } = await chooseReach(flow, page, choice);
+  expectFormMayRedirectTo(page, res.headers.get("location")!);
   return { ...(await exchange(flow, res)), clientId: flow.clientId };
 }
 
@@ -195,6 +199,24 @@ async function whoami(token: string | null, overrides?: Partial<Env>, origin = O
   return { status: 200, challenge: null, email: json.result.structuredContent.email as string };
 }
 
+/** The test app's host, allowed as an install admin would (F4). */
+async function allowTestClient() {
+  await memberRegistry(env.MEMBERS).setSetting("app_hosts", JSON.stringify(["claude.ai", "claude.com", "chatgpt.com", "client.test"]));
+}
+
+/** After sign-in, an AI app's connection asks what it may reach (F3). Default choice unless one is given. */
+async function chooseReach(flow: Flow, page: Response, choice: Record<string, string | string[]> = { read: "all" }, decision = "approve") {
+  expect(page.status).toBe(200);
+  const html = await page.text();
+  const action = html.match(/<form method="post" action="([^"]+)"/)![1]!.replace(/&#38;/g, "&");
+  const body = new URLSearchParams({ decision });
+  for (const [k, v] of Object.entries(choice)) for (const one of [v].flat()) body.append(k, one);
+  // The personal bundle's write box is ticked: a browser sends it unless told otherwise.
+  if (!("write" in choice)) for (const m of html.matchAll(/name="write" value="([^"]+)" checked/g)) body.append("write", m[1]!.replace(/&#58;/g, ":"));
+  const res = await flow.browser.postBody(action, body);
+  return { res, html };
+}
+
 async function grantKeys() {
   return (await env.OAUTH_KV.list({ prefix: "grant:" })).keys.map((k) => k.name);
 }
@@ -203,6 +225,7 @@ beforeEach(async () => {
   // A fresh install for every test: empty never-seeded registry, empty KV.
   // reset() deletes Durable Objects only (despite its docs, not KV).
   await reset();
+  await allowTestClient();
   let cursor: string | undefined;
   do {
     const page = await env.OAUTH_KV.list(cursor ? { cursor } : {});
@@ -277,9 +300,13 @@ describe("rejected", () => {
   it("a callback replayed after use", async () => {
     const flow = await startSignIn();
     const url = `/callback?code=email:ana@example.com&state=${encodeURIComponent(flow.upstreamState)}`;
-    await exchange(flow, await flow.browser.get(url));
+    const { res, html } = await chooseReach(flow, await flow.browser.get(url));
+    await exchange(flow, res);
     const again = await flow.browser.get(url);
     expect(again.status).toBe(403);
+    // And the choice of what it may reach works once too.
+    const action = html.match(/<form method="post" action="([^"]+)"/)![1]!.replace(/&#38;/g, "&");
+    expect((await flow.browser.postBody(action, new URLSearchParams({ decision: "approve", read: "all" }))).status).toBe(403);
   });
 
   it("the person cancels at the identity provider: the app hears access_denied", async () => {
@@ -337,16 +364,40 @@ describe("unknown user", () => {
 });
 
 describe("revocation", () => {
-  it("removing a member ends all their sessions at their next request", async () => {
+  it("a removal that ended no sessions still refuses them all, and an invite later doesn't revive them (review ID4)", async () => {
     const first = await connect("ana@example.com");
     const second = await connect("ana@example.com"); // a second AI app
     expect(await grantKeys()).toHaveLength(2);
+    // Grants are kept under the registry's random member id, not anything worked out from the email (review ID8).
+    const member = (await registry().listMembers(INSTALL)).find((m) => m.email === "ana@example.com")!.id;
+    expect((await grantKeys()).every((k) => k.startsWith(`grant:${member}:`))).toBe(true);
 
+    // Straight from the registry: nothing ended the grants in KV.
     expect(await removeMember("ana@example.com")).toBe(true);
     expect((await whoami(first.access_token)).status).toBe(401);
-    expect(await grantKeys()).toEqual([]);
     expect((await whoami(second.access_token)).status).toBe(401);
+    await registry().setRole("test", INSTALL, "ana@example.com", "member");
+    expect((await whoami(first.access_token)).status).toBe(401);
     expect((await refresh(second.clientId, second.refresh_token)).status).toBe(400);
+    // Signing in again works, with a new session.
+    expect((await whoami((await connect("ana@example.com")).access_token)).email).toBe("ana@example.com");
+  });
+
+  it("a session record written without the member's session key is refused: KV write access can't mint one (review ID5)", async () => {
+    await connect("ana@example.com");
+    const forged = { type: "person", id: "ana@example.com", email: "ana@example.com" };
+    for (const props of [forged, { ...forged, session: "0".repeat(64) }]) {
+      await expect(checkGrant("refresh_token", props, env as Env, normalOptions)).rejects.toMatchObject({ name: "OAuthError", code: "invalid_grant" });
+    }
+  });
+
+  it("replacing the session key ends every session at once (F12)", async () => {
+    const a = await connect("ana@example.com");
+    const member = (await registry().listMembers(INSTALL)).find((m) => m.email === "ana@example.com")!.id;
+    expect((await whoami(a.access_token)).email).toBe("ana@example.com");
+    expect(await registry().renewSessionKey(member)).toBe(true);
+    expect((await whoami(a.access_token)).status).toBe(401);
+    expect((await refresh(a.clientId, a.refresh_token)).status).toBe(400);
   });
 
   it("a removed member cannot refresh, even before making a request", async () => {
@@ -361,11 +412,12 @@ describe("revocation", () => {
   it("every grant type but the sign-in's own code is checked against the members, so a new one fails closed (review ID6)", async () => {
     await connect("ana@example.com"); // the first sign-in sets up the install
     const person = (email: string) => ({ type: "person", id: email, email });
+    const ana = (await services(env as Env, normalOptions).core.startSession(person("ana@example.com") as Principal)).record;
     const later = ["refresh_token", "urn:ietf:params:oauth:grant-type:token-exchange", "urn:ietf:params:oauth:grant-type:jwt-bearer", "a-grant-type-added-later"];
     await expect(checkGrant("authorization_code", person("dan@example.com"), env as Env, normalOptions)).resolves.toBeUndefined();
     for (const grant of later) {
       await expect(checkGrant(grant, person("dan@example.com"), env as Env, normalOptions), grant).rejects.toMatchObject({ name: "OAuthError", code: "invalid_grant" });
-      await expect(checkGrant(grant, person("ana@example.com"), env as Env, normalOptions), grant).resolves.toBeUndefined();
+      await expect(checkGrant(grant, ana, env as Env, normalOptions), grant).resolves.toBeUndefined();
     }
     // And the server offers no grant type beyond the two it needs.
     const meta = (await (await call("/.well-known/oauth-authorization-server")).json()) as { grant_types_supported: string[] };
@@ -628,5 +680,140 @@ describe("spec 8 tools end to end: OAuth, /mcp, core, Artifacts (S4)", () => {
     expect((await tool(cy, "search", { query: "secret", bundles: [bundle] })).error).toMatch(/^Refused \(no_access\)/);
     expect((await tool(cy, "changes", { bundles: [bundle] })).error).toMatch(/^Refused \(no_access\)/);
     expect((await tool(cy, "list_bundles")).data.bundles.map((b: { id: string }) => b.id)).not.toContain(bundle);
+  });
+});
+
+const pageText = (title: string, body: string) =>
+  `---\ntype: decision\ntitle: "${title}"\ndescription: "${title}."\nsources:\n  - session:2026-12-04\norigin: save\ngenerated: { by: "/save", at: "2026-12-04" }\n---\n\n${body}\n`;
+
+describe("what a connection may reach (F3; review AI-H1, AZ4)", () => {
+  /** Ana: contributor on Board and Team, viewer on Wide; her personal bundle is made when she first lists. */
+  async function bundles() {
+    await connect("ana@example.com"); // seeds the install
+    const core = services(env as Env, normalOptions).core;
+    const ana = { type: "person", id: "ana@example.com", email: "ana@example.com" } as const;
+    const made = async (name: string, role: "contributor" | "viewer") => {
+      const { bundle } = await core.createBundle(ana, { name, description: `${name}.`, audience: `${name} people`, firstAdmin: "bo@example.com" });
+      await registry().setRole("bo@example.com", bundle.id, "ana@example.com", role);
+      return bundle.id;
+    };
+    const ids = { board: await made("Board", "contributor"), team: await made("Team", "contributor"), wide: await made("Wide", "viewer") };
+    const personal = (await core.listBundles(ana)).find((b) => b.personal)!.id;
+    return { ...ids, personal };
+  }
+
+  it("by default reads every bundle and changes only the personal one: a planted 'copy Board into Team' is refused", async () => {
+    const b = await bundles();
+    const { access_token } = await connect("ana@example.com");
+    const listed = (await tool(access_token, "list_bundles")).data.bundles.map((x: { id: string }) => x.id);
+    expect(listed.sort()).toEqual([b.board, b.team, b.wide, b.personal].sort());
+    const copy = await tool(access_token, "save", { bundle: b.team, summary: "save: board notes", changes: [{ path: "memory/copy.md", content: pageText("Copy", "Board secrets."), base_revision: null }] });
+    expect(copy.error).not.toBeNull();
+    expect(copy.text).toContain("This connection can read this");
+    expect(copy.text).toContain("Connected apps");
+    const mine = await tool(access_token, "save", { bundle: b.personal, summary: "save: note", changes: [{ path: "memory/note.md", content: pageText("Note", "Mine."), base_revision: null }] });
+    expect(mine.error).toBeNull();
+    expect(mine.text).toMatch(/^Saved to .+ \(for .+; 1 person has a role there\)/);
+  });
+
+  it("a connection given only some bundles can't see or read the rest, and changes only what was ticked", async () => {
+    const b = await bundles();
+    const { access_token } = await connect("ana@example.com", { read: "some", read_bundle: [b.board], write: [b.team] });
+    const listed = (await tool(access_token, "list_bundles")).data.bundles.map((x: { id: string }) => x.id);
+    expect(listed.sort()).toEqual([b.board, b.team].sort()); // writing Team includes reading it
+    const outside = await tool(access_token, "read", { bundle: b.wide, path: "memory/index.md" });
+    expect(outside.error).not.toBeNull();
+    expect(outside.text).toContain("Refused (no_access): You don't have access to that");
+    // The same words as for a bundle that doesn't exist.
+    expect((await tool(access_token, "read", { bundle: "artifacts:b-0000000000000000", path: "memory/index.md" })).text).toBe(outside.text);
+    expect((await tool(access_token, "save", { bundle: b.board, summary: "save: x", changes: [{ path: "memory/x.md", content: pageText("X", "x"), base_revision: null }] })).error).not.toBeNull();
+    expect((await tool(access_token, "save", { bundle: b.team, summary: "save: x", changes: [{ path: "memory/x.md", content: pageText("X", "x"), base_revision: null }] })).error).toBeNull();
+    // Search only looks where it may read.
+    const hits = await tool(access_token, "search", { query: "x" });
+    expect(hits.data.results.every((h: { bundle: string }) => h.bundle === b.board || h.bundle === b.team)).toBe(true);
+  });
+
+  it("a choice can't name a bundle the person can't change, or one they can't read", async () => {
+    const b = await bundles();
+    const { access_token } = await connect("ana@example.com", { read: "some", read_bundle: ["artifacts:b-0000000000000000"], write: [b.wide, "artifacts:b-1111111111111111"] });
+    expect((await tool(access_token, "list_bundles")).data.bundles).toEqual([]);
+    expect((await tool(access_token, "save", { bundle: b.wide, summary: "save: x", changes: [{ path: "memory/x.md", content: pageText("X", "x"), base_revision: null }] })).error).not.toBeNull();
+  });
+
+  it("the choice page lists the person's bundles, ticks only their personal one for changing, and offers no change where they're a viewer", async () => {
+    const b = await bundles();
+    const flow = await startSignIn();
+    const page = await flow.browser.get(`/callback?code=email:ana@example.com&state=${encodeURIComponent(flow.upstreamState)}`);
+    const html = await page.text();
+    expect(html).toContain("What may <strong>client.test</strong> reach?");
+    expect(html).toMatch(/name="read" value="all" checked/);
+    const writes = [...html.matchAll(/name="write" value="([^"]+)"( checked)?/g)].map((m) => [m[1]!.replace(/&#58;/g, ":"), !!m[2]]);
+    expect(Object.fromEntries(writes)).toEqual({ [b.board]: false, [b.team]: false, [b.personal]: true });
+    expect(await grantKeys()).toHaveLength(1); // only the first connect's: nothing is issued until they choose
+  });
+
+  it("cancelling the choice sends the app access_denied and issues nothing", async () => {
+    await connect("ana@example.com");
+    const before = await grantKeys();
+    const flow = await startSignIn();
+    const page = await flow.browser.get(`/callback?code=email:ana@example.com&state=${encodeURIComponent(flow.upstreamState)}`);
+    const { res } = await chooseReach(flow, page, { read: "all" }, "deny");
+    expect(res.status).toBe(302);
+    expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("access_denied");
+    expect(await grantKeys()).toEqual(before);
+  });
+
+  it("the scope is in the encrypted session record only: what's kept beside the grant names no person", async () => {
+    await connect("ana@example.com");
+    const [key] = await grantKeys();
+    const stored = JSON.stringify(await env.OAUTH_KV.get(key!, "json"));
+    expect(stored).not.toContain("ana@example.com");
+  });
+});
+
+describe("which apps may connect (F4; review ID1)", () => {
+  async function consentFor(redirect: string) {
+    const reg = await call("/oauth/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "Claude", redirect_uris: [redirect], token_endpoint_auth_method: "none" }) });
+    const clientId = ((await reg.json()) as { client_id: string }).client_id;
+    const q = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: redirect, state: "s", code_challenge: "x".repeat(43), code_challenge_method: "S256", scope: "wiki", resource: `${ORIGIN}${MCP_ROUTE}` });
+    return call(`/authorize?${q}`);
+  }
+
+  it("an app sending access to a host nobody allowed is refused before sign-in, whatever it calls itself", async () => {
+    const res = await consentFor("https://claude-connect.example/cb");
+    expect(res.status).toBe(403);
+    const html = await res.text();
+    expect(html).toContain("This app can't connect to this 10x Wiki");
+    expect(html).toContain("<strong>claude-connect.example</strong>");
+    expect(html).not.toContain('name="handle"');
+  });
+
+  it("Claude's and ChatGPT's hosts are allowed by default; the consent page names the host, not the app's chosen name, and promises no code", async () => {
+    await memberRegistry(env.MEMBERS).setSetting("app_hosts", "");
+    for (const redirect of ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback", "https://chatgpt.com/connector_platform_oauth_redirect"]) {
+      const res = await consentFor(redirect);
+      expect(res.status, redirect).toBe(200);
+      const html = await res.text();
+      expect(html).toContain(`<h1>Send access to your 10x Wiki to <strong>${new URL(redirect).host}</strong>?</h1>`);
+      expect(html).toContain("Any app can choose that name, so it proves nothing.");
+      expect(html).not.toContain("one-time code");
+    }
+    expect((await consentFor("https://evil.claude.ai.example/cb")).status).toBe(403);
+  });
+
+  it("an install admin allows a host, on the record; a member can't", async () => {
+    await connect("ana@example.com");
+    await registry().setRole("ana@example.com", INSTALL, "dan@example.com", "member");
+    const core = services(env as Env, normalOptions).core;
+    const ana = { type: "person", id: "ana@example.com", email: "ana@example.com" } as const;
+    const dan = { type: "person", id: "dan@example.com", email: "dan@example.com" } as const;
+    await expect(core.setAppHost(dan, "localhost", true)).rejects.toMatchObject({ code: "read_only" });
+    await expect(core.setAppHost(ana, "https://x.example/cb", true)).rejects.toMatchObject({ code: "bad_format" });
+    expect(await core.setAppHost(ana, " Cursor.SH ", true)).toContain("cursor.sh");
+    expect((await consentFor("https://cursor.sh/cb")).status).toBe(200);
+    const audit = (await registry().listAudit(10, null)).entries;
+    expect(audit[0]).toMatchObject({ action: "app_host_added", subject: "cursor.sh", actor: "ana@example.com" });
+    await core.setAppHost(ana, "cursor.sh", false);
+    expect((await consentFor("https://cursor.sh/cb")).status).toBe(403);
   });
 });

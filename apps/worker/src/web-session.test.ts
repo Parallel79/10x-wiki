@@ -72,6 +72,12 @@ class Browser {
   get session() {
     return this.jar.get("__Host-wiki");
   }
+  /** Sends a form on the page at `from`, with the page's own form token, as the browser would. */
+  async submit(from: string, to: string, fields: Record<string, string>) {
+    const html = await (await this.get(from)).text();
+    const csrf = html.match(/name="csrf" value="([^"]+)"/)![1]!;
+    return this.store(await call(to, { method: "POST", body: new URLSearchParams({ csrf, ...fields }), headers: this.header({ "content-type": "application/x-www-form-urlencoded", origin: ORIGIN }) }));
+  }
 }
 
 const tokensIn = (cookie: string) => JSON.parse(atob(cookie.replace(/-/g, "+").replace(/_/g, "/"))) as { a: string; r: string; c: string };
@@ -95,6 +101,11 @@ async function webSignIn(email: string, browser = new Browser(), next?: string) 
 
 const b64url = (bytes: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
+/** The test app's host, allowed as an install admin would (F4). */
+async function allowTestClient() {
+  await memberRegistry(env.MEMBERS).setSetting("app_hosts", JSON.stringify(["claude.ai", "claude.com", "chatgpt.com", "client.test"]));
+}
+
 async function connect(email: string) {
   const reg = await call("/oauth/register", {
     method: "POST",
@@ -110,7 +121,12 @@ async function connect(email: string) {
   const handle = (await consent.text()).match(/name="handle" value="([^"]+)"/)![1]!;
   const toIdp = await browser.store(await call("/authorize", { method: "POST", body: new URLSearchParams({ handle, decision: "approve", scope: "wiki" }), headers: browser.header({ "content-type": "application/x-www-form-urlencoded" }) }));
   const state = new URL(toIdp.headers.get("location")!).searchParams.get("state")!;
-  const cb = await browser.get(`/callback?code=email:${encodeURIComponent(email)}&state=${encodeURIComponent(state)}`);
+  const reach = await browser.get(`/callback?code=email:${encodeURIComponent(email)}&state=${encodeURIComponent(state)}`);
+  const html = await reach.text();
+  const action = html.match(/<form method="post" action="([^"]+)"/)![1]!.replace(/&#38;/g, "&");
+  const body = new URLSearchParams({ decision: "approve", read: "all" });
+  for (const m of html.matchAll(/name="write" value="([^"]+)" checked/g)) body.append("write", m[1]!.replace(/&#58;/g, ":")); // as a browser sends the ticked box
+  const cb = await browser.store(await call(action, { method: "POST", body, headers: browser.header({ "content-type": "application/x-www-form-urlencoded", origin: ORIGIN }) }));
   const code = new URL(cb.headers.get("location")!).searchParams.get("code")!;
   const res = await call("/oauth/token", {
     method: "POST",
@@ -140,6 +156,7 @@ async function removeMember(email: string) {
 
 beforeEach(async () => {
   await reset();
+  await allowTestClient();
   let cursor: string | undefined;
   do {
     const page = await env.OAUTH_KV.list(cursor ? { cursor } : {});
@@ -417,5 +434,86 @@ describe("signing out of the identity provider too (D44)", () => {
     const { browser } = await webSignIn("ana@example.com");
     expect((await browser.get("/")).headers.get("content-security-policy")).toBe(CSP);
     expect((await browser.post("/sign-out", { origin: ORIGIN })).headers.get("location")).toBe("/signed-out");
+  });
+});
+
+describe("connected apps (F4; review ID1)", () => {
+  const ids = (html: string) => [...html.matchAll(/name="session" value="([^"]+)"/g)].map((m) => m[1]!);
+  const memberId = async (email: string) => (await registry().listMembers(INSTALL)).find((m) => m.email === email)!.id;
+
+  it("a person sees their apps and web sign-ins, with what each may reach, and disconnects one; the other keeps working", async () => {
+    const first = await connect("ana@example.com");
+    const second = await connect("ana@example.com");
+    const { browser } = await webSignIn("ana@example.com");
+    const res = await browser.get("/account/connections");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("<strong>client.test</strong>");
+    expect(html).toContain("calls itself Test AI");
+    expect(html).toContain("Reads: every");
+    expect(html).toContain("10x Wiki web app");
+    expect(ids(html)).toHaveLength(3);
+    // Newest first: the web sign-in, then the second app.
+    const done = await browser.submit("/account/connections", "/account/connections", { do: "disconnect", session: ids(html)[1]! });
+    expect(done.status).toBe(200);
+    expect(await done.text()).toContain("Disconnected.");
+    expect((await tool(second.access_token, "whoami")).status).toBe(401);
+    expect((await tool(first.access_token, "whoami")).status).toBe(200);
+  });
+
+  it("nobody ends another person's connection by naming it; an install admin sees and ends them from Admin", async () => {
+    const app = await connect("ana@example.com");
+    await registry().setRole("ana@example.com", INSTALL, "dan@example.com", "member");
+    const ana = await webSignIn("ana@example.com");
+    const session = ids(await (await ana.browser.get("/account/connections")).text()).find(Boolean)!;
+    const dan = await webSignIn("dan@example.com");
+    const own = await dan.browser.submit("/account/connections", "/account/connections", { do: "disconnect", session });
+    expect(await own.text()).toContain("Already gone.");
+    expect((await dan.browser.get(`/admin/connections?member=${encodeURIComponent(await memberId("ana@example.com"))}`)).status).toBe(403);
+    expect((await tool(app.access_token, "whoami")).status).toBe(200);
+    // Ana is the install admin (first to sign in): she opens Dan's list from People.
+    const people = await (await ana.browser.get("/admin/people")).text();
+    const danPage = `/admin/connections?member=${encodeURIComponent(await memberId("dan@example.com"))}`;
+    expect(people).toContain(`href="${danPage.replace(/&/g, "&#38;")}"`);
+    const list = await (await ana.browser.get(danPage)).text();
+    expect(list).toContain("Connected apps of dan@example.com");
+    const out = await ana.browser.submit(danPage, danPage, { do: "everywhere" });
+    expect(await out.text()).toContain("dan@example.com is signed out everywhere.");
+    expect((await dan.browser.get("/")).status).toBe(303);
+    expect((await tool(app.access_token, "whoami")).status).toBe(200);
+  });
+
+  it("signing out everywhere ends every session at once, this browser included", async () => {
+    const app = await connect("ana@example.com");
+    const phone = await webSignIn("ana@example.com");
+    const { browser } = await webSignIn("ana@example.com");
+    const grants = await grantKeys();
+    const res = await browser.submit("/account/connections", "/account/connections", { do: "everywhere" });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/sign-in");
+    expect((await tool(app.access_token, "whoami")).status).toBe(401);
+    expect((await phone.browser.get("/")).status).toBe(303);
+    expect((await browser.get("/")).status).toBe(303);
+    expect(grants.length).toBeGreaterThan(0);
+    expect(await grantKeys()).toEqual([]);
+  });
+
+  it("an install admin allows an app's address in Settings, on the record; anyone else can't", async () => {
+    const ana = await webSignIn("ana@example.com");
+    await registry().setRole("ana@example.com", INSTALL, "dan@example.com", "member");
+    const settings = await (await ana.browser.get("/admin/settings")).text();
+    for (const h of ["claude.ai", "claude.com", "chatgpt.com", "client.test"]) expect(settings).toContain(`<code>${h}</code>`);
+    const bad = await ana.browser.submit("/admin/settings", "/admin/settings", { do: "add_host", host: "https://x.example/cb" });
+    expect(bad.status).toBe(400);
+    expect(await bad.text()).toContain("Give a host name only");
+    const added = await ana.browser.submit("/admin/settings", "/admin/settings", { do: "add_host", host: " LocalHost " });
+    expect(await added.text()).toContain("<code>localhost</code>");
+    const removed = await ana.browser.submit("/admin/settings", "/admin/settings", { do: "remove_host", host: "client.test" });
+    expect(await removed.text()).not.toContain("<code>client.test</code>");
+    const audit = await (await ana.browser.get("/admin/audit")).text();
+    expect(audit).toContain("let AI apps at <strong>localhost</strong> connect");
+    expect(audit).toContain("stopped AI apps at <strong>client.test</strong> connecting");
+    const dan = await webSignIn("dan@example.com");
+    expect((await dan.browser.get("/admin/settings")).status).toBe(403);
   });
 });

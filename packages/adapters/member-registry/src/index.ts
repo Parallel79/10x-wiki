@@ -76,6 +76,9 @@ export class MemberRegistry extends DurableObject<unknown> {
       sql.exec("UPDATE members SET id = ?, install_role = ? WHERE email = ?", newId(), added_by === "install" ? "admin" : "member", email);
     }
     sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS members_id ON members (id)");
+    // F12: each member's session key. Null until their first sign-in after this
+    // version, so sessions from before are refused once and they sign in again.
+    if (!columns.includes("session_key")) sql.exec("ALTER TABLE members ADD COLUMN session_key TEXT");
   }
 
   /**
@@ -136,6 +139,24 @@ export class MemberRegistry extends DurableObject<unknown> {
       sql.exec("DELETE FROM members WHERE email = ?", email);
     });
     return true;
+  }
+
+  /** The member's id and session key, making the key on first ask; null for someone who isn't a member (F12). */
+  sessionKey(email: string): { member: string; key: string } | null {
+    const who = normaliseEmail(email);
+    if (!who) return null;
+    const sql = this.ctx.storage.sql;
+    const row = sql.exec<{ id: string; session_key: string | null }>("SELECT id, session_key FROM members WHERE email = ?", who).toArray()[0];
+    if (!row) return null;
+    if (row.session_key) return { member: row.id, key: row.session_key };
+    const key = newKey();
+    sql.exec("UPDATE members SET session_key = ? WHERE email = ?", key, who);
+    return { member: row.id, key };
+  }
+
+  /** A new session key: every session made with the old one stops working. */
+  renewSessionKey(id: string): boolean {
+    return this.ctx.storage.sql.exec("UPDATE members SET session_key = ? WHERE id = ?", newKey(), id).rowsWritten > 0;
   }
 
   listMembers(scope: Scope): Member[] {
@@ -221,6 +242,11 @@ function newId(): string {
   return crypto.randomUUID();
 }
 
+/** A session key: 32 random bytes, hex. Never derived from anything. */
+function newKey(): string {
+  return [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** The registry for this install. */
 export function memberRegistry(namespace: DurableObjectNamespace<MemberRegistry>): DurableObjectStub<MemberRegistry> {
   return namespace.get(namespace.idFromName(INSTALL));
@@ -248,6 +274,15 @@ export function registryPermissions(namespace: DurableObjectNamespace<MemberRegi
       }
     },
     removeMember: async (_ctx: CallContext, scope: Scope, id: string) => registry().removeMember(scope, id),
+    sessionKey: async (ctx: CallContext) => {
+      const found = (await registry().sessionKey(ctx.principal.email)) as { member: string; key: string } | null;
+      try {
+        return found ? { member: found.member, key: found.key } : null;
+      } finally {
+        release(found);
+      }
+    },
+    renewSessionKey: async (_ctx: CallContext, id: string) => registry().renewSessionKey(id),
     listMembers: async (_ctx: CallContext, scope: Scope) => {
       const members = (await registry().listMembers(scope)) as Member[];
       try {

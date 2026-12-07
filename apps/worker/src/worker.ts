@@ -19,8 +19,8 @@ import {
   authorizationErrorRedirect,
 } from "@cloudflare/workers-oauth-provider";
 import { createMcpHandler } from "agents/mcp/server";
-import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfaces";
-import { createCore, Refused, type Core } from "@10x-wiki/core";
+import { IdentityError, type Identity, type Principal, type Reach } from "@10x-wiki/interfaces";
+import { createCore, Refused, type Core, type StartedSession } from "@10x-wiki/core";
 import { createMcpServer } from "@10x-wiki/surface-mcp";
 import { makeOps } from "./ops";
 import { setupPage } from "./setup";
@@ -29,8 +29,8 @@ import type { Env } from "./env";
 import { registryAudit, registrySettings, registryPermissions } from "@10x-wiki/adapter-member-registry";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
-import { consentPage, page, refusalPage } from "./pages";
-import { endAllSessions, sessionUserId } from "./sessions";
+import { consentPage, hostNotAllowedPage, page, reachPage, refusalPage } from "./pages";
+import { endAllSessions, endSession, hostOf, listSessions, sessionOwner, type GrantMetadata } from "./sessions";
 import {
   clearCookie,
   finishWebSignIn,
@@ -58,6 +58,8 @@ export const SCOPE = "wiki";
  */
 export const MAX_MCP_BODY = 4 * 1024 * 1024;
 const CALLBACK_ROUTE = "/callback";
+/** After sign-in, an AI app's connection: what it may reach (F3). */
+const REACH_ROUTE = "/authorize/reach";
 
 export class NotConfigured extends Error {}
 
@@ -94,11 +96,23 @@ export function createWorker(options: HostOptions): ExportedHandler<Env> {
 }
 
 export function services(env: Env, options: HostOptions): { core: Core; identity: Identity } {
-  const identity = options.identity(env, (principal) => endAllSessions(env.OAUTH_PROVIDER, principal));
+  const permissions = registryPermissions(env.MEMBERS, env.INSTALL_ADMINS);
+  // Grants are kept under the member id, so ending them needs the person to still be a member.
+  // Removal ends them first; after that their session key is gone, which refuses any left (F12).
+  const provider = options.identity(env, async (principal) => {
+    const member = await sessionOwner(permissions, principal);
+    return member ? endAllSessions(env.OAUTH_PROVIDER, member) : 0;
+  });
+  // Sessions are our OAuth grants, so the host lists and ends them (F4); core decides whose.
+  const identity: Identity = {
+    ...provider,
+    listSessions: (member) => listSessions(env.OAUTH_PROVIDER, member),
+    endSession: (member, grant) => endSession(env.OAUTH_PROVIDER, member, grant),
+  };
   const core = createCore({
     version: options.version,
     identity,
-    permissions: registryPermissions(env.MEMBERS, env.INSTALL_ADMINS),
+    permissions,
     storage: new ArtifactsStorage({ artifacts: env.ARTIFACTS, changes: env.CHANGES }),
     search: durableSearch(env.SEARCH),
     coordination: durableCoordination(env.LOCKS),
@@ -200,6 +214,7 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
     if (pathname === "/setup") return await setupPage(request, env, origin, { assetVersion: webVersion(options), ...(options.fetch ? { fetch: options.fetch } : {}), log: (e) => console.warn(JSON.stringify(e)) });
     if (pathname === "/authorize" && request.method === "GET") return await showConsent(request, env, origin, options);
     if (pathname === "/authorize" && request.method === "POST") return await afterConsent(request, env, origin, options);
+    if (pathname === REACH_ROUTE && request.method === "POST") return await afterReach(request, env, origin, options);
     if (pathname === CALLBACK_ROUTE && request.method === "GET") return await callback(request, env, origin, options);
     if (pathname === "/sign-in" && request.method === "GET") return await signInPage(request, env, options, token);
     if (pathname === "/sign-in/start" && request.method === "GET") {
@@ -326,8 +341,11 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
     if (session.setCookie) res.headers.append("set-cookie", session.setCookie);
     return res;
   } catch (error) {
-    if (error instanceof Refused && error.code === "not_a_member") return notMember(String(session.props.email ?? ""));
-    if (error instanceof Refused && error.code === "not_signed_in") return toSignIn();
+    // A refused session's grant ends here. Core's own clean-up can't find it once
+    // the person has left the registry, since grants are kept under their member id.
+    const end = () => env.OAUTH_PROVIDER.revokeGrant(session.grant.id, session.grant.userId).catch(() => undefined);
+    if (error instanceof Refused && error.code === "not_a_member") return end().then(() => notMember(String(session.props.email ?? "")));
+    if (error instanceof Refused && error.code === "not_signed_in") return end().then(toSignIn);
     throw error;
   }
 }
@@ -337,6 +355,11 @@ async function showConsent(request: Request, env: Env, origin: string, options: 
   const oauth = env.OAUTH_PROVIDER;
   const parsed = await oauth.parseAuthRequest(request);
   const details = await oauth.describeConsent(parsed);
+  // Only apps whose access goes to a host an install admin allowed (F4; review ID1).
+  if (!(await services(env, options).core.appHostAllowed(details.redirectHost))) {
+    console.warn(JSON.stringify({ event: "app_host_refused" }));
+    return hostNotAllowedPage(details);
+  }
   // Where Continue will redirect: the page's form-action must allow it.
   // Building it here also shows "not set up" before consent, not after.
   const { identity } = services(env, options);
@@ -387,9 +410,11 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
 
   const { core, identity } = services(env, options);
   let principal: Principal;
+  let session: StartedSession | null = null;
   try {
     principal = await identity.completeSignIn({ code, codeVerifier: data.verifier, redirectUri: `${origin}${CALLBACK_ROUTE}` });
-    await core.admit(principal);
+    if (web) session = await core.startSession(principal);
+    else await core.admit(principal);
   } catch (error) {
     if (error instanceof IdentityError) {
       console.warn(JSON.stringify({ event: "sign_in_failed", failure: error.failure }));
@@ -404,17 +429,80 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
     throw error;
   }
 
+  if (!session) {
+    // An AI app: next, what it may reach (F3). The approved request and who signed in
+    // travel in a one-time, browser-bound transaction, as they did through sign-in.
+    const bundles = await core.listBundles(principal);
+    const words = await core.terms(principal);
+    const { state } = await oauth.beginUpstream(original, { data: { step: "reach", principal: { type: principal.type, id: principal.id, email: principal.email } } satisfies ReachData, headers });
+    return reachPage({
+      host: hostOf(original.redirectUri),
+      email: principal.email,
+      one: words.one,
+      many: words.many,
+      bundles: bundles.map((b) => ({ id: b.id, name: b.name, personal: b.personal, writable: b.role !== "viewer" })),
+      action: `${REACH_ROUTE}?state=${encodeURIComponent(state)}`,
+      redirectUri: original.redirectUri,
+      headers,
+    });
+  }
+
+  const metadata: GrantMetadata = { provider: identity.provider, kind: "web" };
   const { redirectTo } = await oauth.completeAuthorization({
     request: original,
-    userId: await sessionUserId(principal),
-    metadata: { provider: identity.provider },
+    userId: session.member,
+    metadata,
     scope: original.scope,
-    props: web ? webProps(principal) : principal, // encrypted at rest; returned as ctx.props on each request
+    props: webProps(session.record), // encrypted at rest; returned as ctx.props on each request
     // The web app is one client for everyone, so the library's default (one grant
     // per person and client) would sign someone out on their laptop when they sign
     // in on their phone (D60). Sign-out and removal still end every session.
-    ...(web ? { revokeExistingGrants: false } : {}),
+    revokeExistingGrants: false,
   });
+  headers.set("Location", redirectTo);
+  return new Response(null, { status: 302, headers });
+}
+
+interface ReachData {
+  readonly step: "reach";
+  readonly principal: Principal;
+}
+
+/**
+ * POST /authorize/reach: the person chose what the app may reach (F3). Their
+ * choice is checked against their bundles now, so it can't name one they
+ * can't read, or change one they can't change. Then the grant is issued.
+ */
+async function afterReach(request: Request, env: Env, origin: string, options: HostOptions): Promise<Response> {
+  if (!sameOrigin(request, origin)) return page(403, "Not allowed", "<h1>Not allowed</h1><p>Start connecting again from your app.</p>");
+  const oauth = env.OAUTH_PROVIDER;
+  const form = await request.formData();
+  const { request: original, data, headers } = await oauth.finishUpstream<ReachData>(request);
+  if (data?.step !== "reach") return refusalPage("This sign-in link no longer works", "Start connecting again from your app.", undefined, headers);
+  if (form.get("decision") !== "approve") {
+    headers.set("Location", authorizationErrorRedirect(original, "access_denied", "The connection was cancelled."));
+    return new Response(null, { status: 302, headers });
+  }
+  const { core, identity } = services(env, options);
+  // The allowed hosts may have changed while they signed in.
+  if (!(await core.appHostAllowed(hostOf(original.redirectUri)))) return refusalPage("App not allowed", "This app's address is no longer allowed in this 10x Wiki.", authorizationErrorRedirect(original, "access_denied", "Not allowed."), headers);
+  const principal = data.principal;
+  let session: StartedSession;
+  let reach: Reach;
+  try {
+    const bundles = await core.listBundles(principal);
+    const readable = new Set(bundles.map((b) => b.id));
+    const writable = new Set(bundles.filter((b) => b.role !== "viewer").map((b) => b.id));
+    const write = [...new Set(form.getAll("write").map(String))].filter((id) => writable.has(id));
+    const read: "all" | string[] = form.get("read") === "some" ? [...new Set([...form.getAll("read_bundle").map(String).filter((id) => readable.has(id)), ...write])] : "all";
+    reach = { read, write };
+    session = await core.startSession(principal, reach);
+  } catch (error) {
+    if (error instanceof Refused) return refusalPage("Not a member", error.message, authorizationErrorRedirect(original, "access_denied", "Not a member of this 10x Wiki."), headers);
+    throw error;
+  }
+  const metadata: GrantMetadata = { provider: identity.provider, kind: "app", reach };
+  const { redirectTo } = await oauth.completeAuthorization({ request: original, userId: session.member, metadata, scope: original.scope, props: session.record });
   headers.set("Location", redirectTo);
   return new Response(null, { status: 302, headers });
 }

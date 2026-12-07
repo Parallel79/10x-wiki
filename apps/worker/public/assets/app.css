@@ -472,3 +472,9 @@ input[type=password] { font: inherit; color: inherit; background: var(--bg); bor
   .tabs { flex-wrap: wrap; overflow-x: visible; gap: 0 2px; }
   .tabs a { padding: 10px 9px; font-size: .875rem; }
 }
+/* Connected apps and allowed app addresses (FIX-PLAN F4) */
+.connections, .hosts { list-style: none; margin: 12px 0 0; padding: 0; }
+.connections li, .hosts li { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border); }
+.connections li:first-child, .hosts li:first-child { border-top: 0; }
+.connections p { margin: 4px 0 0; }
+.hosts li { align-items: center; }

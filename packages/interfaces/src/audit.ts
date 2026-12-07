@@ -36,7 +36,11 @@ export type AuditAction =
   /** A bundle restored from a download into a new bundle (S7). */
   | "restored"
   /** An install setting changed, such as what bundles are called (D75). */
-  | "setting_changed";
+  | "setting_changed"
+  /** An AI app address allowed to connect (F4). subject: the host. */
+  | "app_host_added"
+  /** An AI app address no longer allowed (F4). subject: the host. */
+  | "app_host_removed";
 
 export interface NewAuditEntry {
   readonly action: AuditAction;

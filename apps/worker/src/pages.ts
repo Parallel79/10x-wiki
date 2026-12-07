@@ -31,6 +31,8 @@ function layout(title: string, body: string): string {
   .warn { border-left: 3px solid #c80; padding-left: .75rem; }
   button, .button { font: inherit; padding: .55rem 1.1rem; border-radius: .4rem; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; text-decoration: none; display: inline-block; }
   button[value=approve] { background: #1a56db; border-color: #1a56db; color: #fff; }
+  fieldset { border: 1px solid #8884; border-radius: .4rem; margin: 1rem 0; }
+  ul.choices { list-style: none; padding-left: 1.5rem; margin: .25rem 0; }
 </style></head><body>${body}</body></html>`;
 }
 
@@ -51,26 +53,87 @@ export function cspSource(url: string): string {
  * The consent form's answer redirects either to the identity provider
  * (Continue) or back to the app (Cancel), so both destinations are allowed
  * as form targets, and nothing else.
+ *
+ * The heading names where access goes, not the app's name: anyone can
+ * register an app called "Claude" (review ID1). Sign-in may not ask for a
+ * code: the identity provider remembers a sign-in for a while.
  */
 export function consentPage(details: ConsentDescription, handle: string, headers: Headers, signInUrl: string): Response {
-  const name = escape(details.clientName);
+  const host = escape(details.redirectHost);
   const origin = details.clientDomain
-    ? `Published by <strong>${escape(details.clientDomain)}</strong>.`
-    : "This app registered itself; its name is not verified.";
+    ? `It calls itself <strong>${escape(details.clientName)}</strong>, published by <strong>${escape(details.clientDomain)}</strong>.`
+    : `It calls itself <strong>${escape(details.clientName)}</strong>. Any app can choose that name, so it proves nothing.`;
   const scopes = details.scope.map((s) => `<input type="hidden" name="scope" value="${escape(s)}">`).join("");
   return page(
     200,
-    `Connect ${details.clientName}`,
-    `<h1>Connect ${name} to your 10x Wiki?</h1>
-<p>${origin} Access will be sent to <strong>${escape(details.redirectHost)}</strong>.</p>
+    `Send access to ${details.redirectHost}`,
+    `<h1>Send access to your 10x Wiki to <strong>${host}</strong>?</h1>
+<p>${origin}</p>
 ${details.redirectIsLoopback ? '<p class="warn"><strong>This sends access to an app on your computer.</strong> Continue only if you just started connecting from it.</p>' : ""}
-<p>Next you will confirm your email with a one-time code.</p>
+<p>Continue only if you started connecting an AI app just now, and you expected <strong>${host}</strong>. After you sign in, you choose what it can reach.</p>
 <form method="post">
   <input type="hidden" name="handle" value="${escape(handle)}">${scopes}
   <p><button name="decision" value="approve">Continue</button> <button name="decision" value="deny">Cancel</button></p>
 </form>`,
     headers,
     [...new Set([cspSource(signInUrl), cspSource(details.redirectUri)])],
+  );
+}
+
+/** An app whose access goes to a host the install hasn't allowed (F4). Nothing is sent anywhere. */
+export function hostNotAllowedPage(details: ConsentDescription): Response {
+  const host = escape(details.redirectHost);
+  return page(
+    403,
+    "App not allowed",
+    `<h1>This app can't connect to this 10x Wiki</h1>
+<p>It wants to send access to <strong>${host}</strong>, and this 10x Wiki allows only the AI apps its admins chose.</p>
+<p>If you trust it, ask an install admin to allow <strong>${host}</strong> under Admin → Settings. If you didn't start connecting an app just now, close this page: someone may be trying to get access to your 10x Wiki.</p>`,
+  );
+}
+
+export interface ReachChoice {
+  readonly id: string;
+  readonly name: string;
+  readonly personal: boolean;
+  /** The person's role lets them change it. */
+  readonly writable: boolean;
+}
+
+/**
+ * After sign-in: what this connection may reach (F3). Read everything by
+ * default; change only the person's personal bundle. It can never do more
+ * than the person can. The answer redirects back to the app.
+ */
+export function reachPage(o: { host: string; email: string; one: string; many: string; bundles: readonly ReachChoice[]; action: string; redirectUri: string; headers: Headers }): Response {
+  const host = escape(o.host);
+  const one = escape(o.one);
+  const many = escape(o.many);
+  const label = (b: ReachChoice) => `${escape(b.name)}${b.personal ? " (yours)" : ""}`;
+  const reads = o.bundles.map((b) => `<li><label><input type="checkbox" name="read_bundle" value="${escape(b.id)}"> ${label(b)}</label></li>`).join("");
+  const writable = o.bundles.filter((b) => b.writable);
+  const writes = writable.length
+    ? `<ul class="choices">${writable.map((b) => `<li><label><input type="checkbox" name="write" value="${escape(b.id)}"${b.personal ? " checked" : ""}> ${label(b)}</label></li>`).join("")}</ul>`
+    : `<p class="muted">You can't change any ${many} yourself, so it can't either.</p>`;
+  return page(
+    200,
+    `What may ${o.host} reach?`,
+    `<h1>What may <strong>${host}</strong> reach?</h1>
+<p class="muted">Signed in as ${escape(o.email)}. It can never do more than you can. To change this later, disconnect it under Connected apps and connect again.</p>
+<form method="post" action="${escape(o.action)}">
+<fieldset><legend>It may read</legend>
+  <p><label><input type="radio" name="read" value="all" checked> Every ${one} you can read, and any you're added to later</label></p>
+  <p><label><input type="radio" name="read" value="some"> Only these, and those it may change:</label></p>
+  ${reads ? `<ul class="choices">${reads}</ul>` : `<p class="muted">You don't have any ${many} yet.</p>`}
+</fieldset>
+<fieldset><legend>It may change</legend>
+  ${writes}
+  <p class="muted">Its changes are saved as yours, and everyone in that ${one} sees them.</p>
+</fieldset>
+<p><button name="decision" value="approve">Connect</button> <button name="decision" value="deny">Cancel</button></p>
+</form>`,
+    o.headers,
+    [cspSource(o.redirectUri)],
   );
 }
 

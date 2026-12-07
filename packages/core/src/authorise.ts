@@ -7,7 +7,7 @@
  * role only: being an install admin gives no access to anyone's bundle (D31).
  * An agent acting for a person gets the overlap of the two (rule 11.2).
  */
-import { INSTALL, type BundleId, type BundleRole, type CallContext, type Principal, type Role } from "@10x-wiki/interfaces";
+import { INSTALL, type BundleId, type BundleRole, type CallContext, type Principal, type Reach, type Role } from "@10x-wiki/interfaces";
 import { ROLE_RANK as RANK, roleAllows, type BundleAction } from "./actions";
 import { Refused } from "./errors";
 import { callContext, type SessionDeps } from "./session";
@@ -34,8 +34,21 @@ export function isBundleId(bundle: string, backend?: string): boolean {
   return m !== null && (backend === undefined || m[1] === backend);
 }
 
-/** The caller's effective role in a bundle, or null. With onBehalfOf, the lower of the two. */
-export async function bundleRole(deps: SessionDeps & { storage?: { readonly backend: string } }, ctx: CallContext, bundle: BundleId, onBehalfOf: Principal | null = null): Promise<BundleRole | null> {
+/**
+ * The most a connection's scope lets it do in a bundle (F3): null outside it,
+ * a viewer where it may only read. Applied to every role core works out, so
+ * a connection gets the overlap of the person's role and its scope (rule 11.2).
+ */
+export function withinReach(role: BundleRole | null, reach: Reach | undefined, bundle: BundleId): BundleRole | null {
+  if (!role || !reach) return role;
+  const writes = reach.write === "all" || reach.write.includes(bundle);
+  if (writes) return role;
+  const reads = reach.read === "all" || reach.read.includes(bundle);
+  return reads ? "viewer" : null;
+}
+
+/** The caller's role in a bundle, ignoring any connection scope. With onBehalfOf, the lower of the two. */
+async function ownRole(deps: SessionDeps & { storage?: { readonly backend: string } }, ctx: CallContext, bundle: BundleId, onBehalfOf: Principal | null): Promise<BundleRole | null> {
   if (!isBundleId(bundle, deps.storage?.backend)) return null;
   const own = asBundleRole(await deps.permissions.roleFor(ctx, bundle));
   if (!own || !onBehalfOf || onBehalfOf.id === ctx.principal.id) return own;
@@ -44,13 +57,25 @@ export async function bundleRole(deps: SessionDeps & { storage?: { readonly back
   return RANK[own] <= RANK[theirs] ? own : theirs;
 }
 
+/** The caller's effective role in a bundle, or null: their own (or the overlap with onBehalfOf), within their connection's scope. */
+export async function bundleRole(deps: SessionDeps & { storage?: { readonly backend: string } }, ctx: CallContext, bundle: BundleId, onBehalfOf: Principal | null = null): Promise<BundleRole | null> {
+  const role = withinReach(await ownRole(deps, ctx, bundle, onBehalfOf), ctx.principal.reach, bundle);
+  return withinReach(role, onBehalfOf?.reach, bundle);
+}
+
 export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf: Principal | null, bundle: BundleId, action: Action): Promise<Authorised> {
   const ctx = await callContext(deps, caller);
-  const role = await bundleRole(deps, ctx, bundle, onBehalfOf);
-  // Same words whether the bundle exists or not: a refusal must not reveal it.
-  if (!role) throw new Refused("no_access", `You don't have access to that ${W.one}, or it doesn't exist.`);
+  const own = await ownRole(deps, ctx, bundle, onBehalfOf);
+  const role = withinReach(withinReach(own, caller.reach, bundle), onBehalfOf?.reach, bundle);
+  // Same words whether the bundle exists or not, and, for a connection, whether
+  // the person has a role there or not: a refusal must not reveal either.
+  if (!role) throw new Refused("no_access", caller.reach || onBehalfOf?.reach ? OUTSIDE_REACH : `You don't have access to that ${W.one}, or it doesn't exist.`);
   if (!roleAllows(role, action)) {
+    if (roleAllows(own, action)) throw new Refused("read_only", `This connection can read this ${W.one} but not change it. ${CHANGE_REACH}`);
     throw new Refused("read_only", action === "write" ? `You can read this ${W.one} but not change it. Ask its admin to make you a contributor.` : `Only the ${W.one}'s admins can do that.`);
   }
   return { ctx, role };
 }
+
+const CHANGE_REACH = `To change what it can reach, the person disconnects it under Connected apps in the web app, then connects it again and ticks this ${W.one}.`;
+const OUTSIDE_REACH = `You don't have access to that ${W.one}, or it doesn't exist, or this connection wasn't given it. ${CHANGE_REACH}`;

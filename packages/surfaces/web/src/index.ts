@@ -16,6 +16,7 @@
  */
 import { bundleActions as roleTable, INDEX, LOG, isInstallAdmin, isPage, isRaw, isStuck, Refused, titleOf, type BundleId, type BundleSummary, type Core, type InstallRole } from "@10x-wiki/core";
 import * as admin from "./admin";
+import * as connections from "./connections";
 import { reminderBanner } from "./export-views";
 import { updateBanner } from "./health-views";
 import * as bundleActions from "./bundle-actions";
@@ -46,6 +47,7 @@ export function isWebPath(pathname: string): boolean {
     pathname === "/" ||
     pathname === "/search" ||
     pathname === "/leave" ||
+    pathname === "/account/connections" ||
     pathname === "/b" ||
     pathname.startsWith("/b/") ||
     pathname === "/admin" ||
@@ -55,7 +57,7 @@ export function isWebPath(pathname: string): boolean {
 
 /** Paths that take a POST: the forms that change something. Everything else is GET only. */
 export function acceptsPost(pathname: string): boolean {
-  if (pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/settings" || pathname === "/admin/download" || pathname === "/admin/health" || acceptsUpload(pathname)) return true;
+  if (pathname === "/account/connections" || pathname === "/admin/connections" || pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/settings" || pathname === "/admin/download" || pathname === "/admin/health" || acceptsUpload(pathname)) return true;
   const route = bundleRoute(pathname);
   return route !== null && route.action !== null && bundleActions.POST_ACTIONS.has(route.action);
 }
@@ -111,6 +113,7 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
     if (url.pathname === "/") return await home(ctx);
     if (url.pathname === "/search") return await search(ctx);
     if (url.pathname === "/leave") return await leave(ctx);
+    if (url.pathname === "/account/connections") return await connections.route(ctx, false);
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin.route(ctx);
     if (!route) return page(404, "Not found", views.notFound(), frame);
     if (route.action) return await bundleActions.route(ctx, route.bundle, route.action, route.path, (b) => (known = b));

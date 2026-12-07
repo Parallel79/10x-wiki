@@ -30,6 +30,7 @@
 
 ## Use the web app
 - [Sign in and out](web/sign-in-and-out.md): how to sign in with an emailed code, and sign out on a shared computer.
+- [Connected apps](web/connected-apps.md): see the AI apps and browsers signed in as you, disconnect one, or sign out everywhere.
 - [Find your way around](web/find-your-way-around.md): what the left panel, page and right panel show.
 - [Browse](web/browse.md): how to open memory banks, folders and pages.
 - [Search](web/search.md): how to find a page by words.
@@ -63,6 +64,7 @@
 - [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md): how to remove a person entirely, and what happens to their work.
 - [Personal memory banks](members/personal-memory-banks.md): who can see a personal memory bank.
 - [Read the audit log](members/read-the-audit-log.md): what each audit line means.
+- [Allow an AI app](members/allow-an-ai-app.md): choose which addresses AI apps may send access to; Claude Code and other desktop apps need localhost.
 
 ## Copies of your data
 - [Download everything](export/download-everything.md): how an install admin makes the only copy outside Cloudflare.

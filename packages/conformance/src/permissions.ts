@@ -165,6 +165,32 @@ export function permissionsConformance(name: string, makeHarness: () => Promise<
       it("returns false when removing an unknown id", async () => {
         expect(await p.removeMember(by, INSTALL, "no-such-member")).toBe(false);
       });
+
+      it("keeps one session key per member until it is replaced (F12)", async () => {
+        const m = await p.setRole(by, INSTALL, "cy@example.com", "member");
+        expect(await p.sessionKey(person("nobody@example.com"))).toBeNull();
+        const first = await p.sessionKey(person("cy@example.com"));
+        expect(first?.member).toBe(m.id);
+        expect(first?.key).toMatch(/^[0-9a-f]{64}$/);
+        expect(await p.sessionKey(person("CY@example.com"))).toEqual(first);
+        expect(await p.sessionKey(person("ana@example.com"))).toBeNull();
+        expect(await p.renewSessionKey(by, m.id)).toBe(true);
+        const second = await p.sessionKey(person("cy@example.com"));
+        expect(second?.member).toBe(m.id);
+        expect(second?.key).not.toBe(first?.key);
+        expect(await p.renewSessionKey(by, "no-such-member")).toBe(false);
+      });
+
+      it("forgets the session key on removal: an invite later starts with a new member id and key (F12)", async () => {
+        const m = await p.setRole(by, INSTALL, "cy@example.com", "member");
+        const before = await p.sessionKey(person("cy@example.com"));
+        await p.removeMember(by, INSTALL, m.id);
+        expect(await p.sessionKey(person("cy@example.com"))).toBeNull();
+        await p.setRole(by, INSTALL, "cy@example.com", "member");
+        const after = await p.sessionKey(person("cy@example.com"));
+        expect(after?.key).not.toBe(before?.key);
+        expect(after?.member).not.toBe(before?.member);
+      });
     });
   });
 }

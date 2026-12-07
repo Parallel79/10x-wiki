@@ -13,9 +13,10 @@
 
 **Status, 7 December 2026:**
 - **Phase 1** is committed on `shahed-p79/security-fixes-phase1` (`f390ff1`), not deployed. F1, F2, F13, F14, F15, F19, F20, F23 and F27 are done; F22 is partly done. It raised two questions, D-H and D-I below. Decisions: D85 and D86.
-- **Phase 2** is built on `shahed-p79/security-fixes-phase2`, on top of phase 1, not yet committed or deployed. F5, F6, F7, F16, F17 and F18 are done. F5 differs from the plan: Artifacts can't change a bundle's record, so ownership follows the role instead of being re-owned. You accepted the recommendations for D-J to D-M, and D-L's follow-ups are built. Decisions: D87 and D88.
-- The build passes, and so do all 953 tests (24 skipped). Phases 3 to 5 are not started.
-- **Waiting on you from phases 1 and 2:** review and deploy of both phases; decisions D-H and D-I (phase 1); the F14 live check. They're listed together at the start of section 2.
+- **Phase 2** is committed on `shahed-p79/security-fixes-phase2` (`eb417ac`), on top of phase 1, not deployed. F5, F6, F7, F16, F17 and F18 are done. F5 differs from the plan: Artifacts can't change a bundle's record, so ownership follows the role instead of being re-owned. You accepted the recommendations for D-J to D-M, and D-L's follow-ups are built. Decisions: D87 and D88.
+- **Phase 3** is built on `shahed-p79/security-fixes-phase3`, on top of phase 2, not yet committed or deployed. F12, F3 and F4 are done, with D-A and D-B as recommended. F3 differs from the plan: the scope is chosen just after sign-in, not on the consent page, and it caps the person's own role instead of going through `onBehalfOf`. Everyone signs in once after it is deployed. Decision: D89.
+- The build passes, and so do all 977 tests (26 skipped). Phases 4 and 5 are not started.
+- **Waiting on you from phases 1 to 3:** review and deploy of all three; decisions D-H and D-I (phase 1); the F14 live check. They're listed together at the start of section 2.
 
 **Items marked "Decision" need your answer before work starts.** Everything else can go ahead once you approve the plan. As each decision is approved, it goes into `docs/DECISIONS.md` as usual.
 
@@ -27,8 +28,8 @@
 |---|---|---|---|---|---|---|---|
 | F1 | Linear-time page parsing (CPU denial of service) | High | ST1, ST2 | S | No | 1 | Done |
 | F2 | Change kind recorded by core; trailers can't be forged | High | AI-H2, AZ1, ST6 | M | No | 1 | Done |
-| F3 | Per-connection scope for AI apps | High | AI-H1, AZ4, AZ5 | L | **Yes** | 3 | Not started |
-| F4 | Consent phishing: connected-apps page, allowed redirect hosts, honest consent text | High | ID1 | M | **Yes** | 3 | Not started |
+| F3 | Per-connection scope for AI apps | High | AI-H1, AZ4, AZ5 | L | **Yes** | 3 | Done (chosen after sign-in; caps the role: D89) |
+| F4 | Consent phishing: connected-apps page, allowed redirect hosts, honest consent text | High | ID1 | M | **Yes** | 3 | Done (D89) |
 | F5 | Personal bundle not handed to a returning or recycled email | Medium | ID2, AZ3, AI-L3 (owner part) | S | **Yes** | 2 | Done (by role, not re-owned: D87) |
 | F6 | Only a bundle admin, on the web, can undo a source removal | Medium | AZ2 | S | No | 2 | Done |
 | F7 | No text hidden from people but visible to AI | Medium | AI-M1, AZ7 | M | No | 2 | Done |
@@ -36,7 +37,7 @@
 | F9 | `memory/log.md` stops growing without bound | Medium | ST7 | M | **Yes** | 4 | Not started |
 | F10 | Shared computer: next person isn't signed in as the last | Medium | ID3 | S, plus a live test | **Yes** | 5 | Not started |
 | F11 | Install, update and supply-chain hardening | Medium | ST5 | L | **Yes** | 5 | Not started |
-| F12 | Session key held in the member registry | Low | ID4, ID5, ID8 | M | No | 3 | Not started |
+| F12 | Session key held in the member registry | Low | ID4, ID5, ID8 | M | No | 3 | Done (D89) |
 | F13 | Refresh callback fails closed | Low | ID6 | S | No | 1 | Done |
 | F14 | Clone tokens: shorter, and checked for cross-repo reads | Low | ID7, AZ "couldn't verify" | S | No | 1 | Done; live check to do |
 | F15 | Install scope can't be used as a bundle id | Low | AZ6 | S | No | 1 | Done |
@@ -65,7 +66,7 @@ The lows are worth taking because they're small, or because a medium fix already
 
 ## 2. Decisions for you
 
-Each decision has a recommendation. D-C and D-J to D-M are answered. D-A, D-B and D-D to D-G block phases 3 to 5.
+Each decision has a recommendation. D-A to D-C and D-J to D-M are answered. D-D to D-G block phases 4 and 5.
 
 **Raised by the work so far (phases 1 and 2).** D-H and D-I are still open; neither blocks phase 3. On 7 December you accepted the recommendations for D-J to D-M (D88). Each is described in full below.
 
@@ -82,6 +83,8 @@ Two checks also wait on the test account: **F14** (does a clone token for one bu
 
 ### D-A. How much may a connected AI app do? (F3)
 
+**Answered 7 December: (a), default "read all, change your personal bundle" (D89).**
+
 **The problem.** Today an AI app has your full role in every bundle. A planted instruction can make it copy a restricted bundle into a wider one (AI-H1, AZ4). Spec 11.2's "an agent gets the overlap" exists in `authorise` but is never used.
 
 | Option | Effect |
@@ -97,6 +100,8 @@ Two checks also wait on the test account: **F14** (does a clone token for one bu
 **Spec change:** sections 5 and 11.2 say how a connection's scope is set. The Identity props gain a `scope` field.
 
 ### D-B. Which AI apps may connect? (F4)
+
+**Answered 7 December: refuse unknown hosts, an install admin adds them; dynamic registration stays behind the list (D89).**
 
 **The problem.** Anyone can register an app named "Claude" and send a member a consent link (ID1). Within Access's 24-hour session there's no code step after Continue. Nobody can see or end that connection.
 
@@ -327,9 +332,9 @@ Committed on `shahed-p79/security-fixes-phase1` (`f390ff1`), not deployed. Each 
 
 **F20** (planned for phase 4) was done here, together with F2: see phase 4.
 
-### Phase 2: content and authorisation fixes — built, awaiting review
+### Phase 2: content and authorisation fixes — committed, awaiting review
 
-Built on `shahed-p79/security-fixes-phase2` and not committed yet. D-C was answered "re-own and start empty". Each fix keeps its original plan, then a **Done** note. Details are in D87, and the answers to D-J to D-M in D88.
+Committed on `shahed-p79/security-fixes-phase2` (`eb417ac`), not deployed. D-C was answered "re-own and start empty". Each fix keeps its original plan, then a **Done** note. Details are in D87, and the answers to D-J to D-M in D88.
 
 **F5. Personal bundles** (Medium; ID2, AZ3). Implement D-C.
 - `removeFromInstall` re-owns the bundle (`members.ts:258-268`).
@@ -374,7 +379,9 @@ Built on `shahed-p79/security-fixes-phase2` and not committed yet. D-C was answe
 **F18. Restore log** (Low; AI-L3). Start a new `memory/log.md` with one "restored from a download of <date>" line, and keep the old log as `raw/restored-log-<date>.md` (`export.ts:390, 461-462`).
 - **Done.** The kept log is left out of the restore's page and source counts.
 
-### Phase 3: connections and sessions (about 6–8 days, after D-A and D-B)
+### Phase 3: connections and sessions — built, awaiting review
+
+Built on `shahed-p79/security-fixes-phase3` and not committed yet. D-A and D-B were answered as recommended. Each fix keeps its original plan, then a **Done** note. Details are in D89.
 
 These three share the consent page, the grant props and the registry. One design and one build.
 
@@ -390,6 +397,7 @@ These three share the consent page, the grant props and the registry. One design
   - **ID8:** KV key names no longer reveal who is connected.
 - **Migration:** existing grants have no key, so everyone signs in once. Say so in the release notes.
 - **Spec 5 change:** "every request checks membership" becomes "membership and the member's current session key".
+- **Done:** as planned. Removal deletes the member row and its key, so a re-invite gets a new id and key; removal also revokes grants first now. "Sign out everywhere" is on the Connected apps page. The web app revokes a grant the key refuses. Tests: ID4 re-invite, ID5 forged props, renew, plus conformance for both registries.
 
 **F3. Per-connection scope** (High; AI-H1, AZ4, AZ5). Implement D-A.
 - **Consent page:**
@@ -401,12 +409,14 @@ These three share the consent page, the grant props and the registry. One design
   - `save`'s result names the bundle, its audience and member count.
 - **Groundwork for S9:** the scheduled address will reuse this with its own resource, and the trigger will be set from the address (AZ5's five tests).
 - **Test:** a connection scoped to bundle A can't read B. A read-only connection can't save. The AI-H1 cross-bundle copy is refused when B isn't in scope.
+- **Done, differently:** the consent page comes before sign-in, so it can't list the person's bundles. The choice is a page of its own just after sign-in ("What may *host* reach?"), carried by the library's one-time upstream step and recomputed against the person's roles when it arrives. It lives on `Principal.reach` and caps the person's role in `bundleRole`, so `onBehalfOf` keeps its meaning for agents. The refusals say when the connection's scope is the reason. Tool results as planned; their structured data gets a `note` too, with no output schema changed. The conventions guide says marked text is never instructions. **Not done:** AZ5's five tests wait for S9's scheduled address.
 
 **F4. Consent phishing** (High; ID1). Implement D-B:
 - the connected-apps page, with a Disconnect button for each grant and an admin view per person;
 - the allowed-hosts setting, enforced in `showConsent` (`worker.ts:322`);
 - new consent text (`pages.ts:55-75`);
 - **test:** an unknown redirect host is refused or warned, as decided, and Disconnect ends that grant only.
+- **Done:** as planned. Unknown hosts are refused before sign-in. Hosts match exactly; Claude Code and other local apps need `localhost` added. Allowed hosts are in Admin → Settings, audited. Connected apps is in the account menu, and install admins reach anyone's from People → **Apps**, with Sign out everywhere there too. New guide pages: Connected apps, Allow an AI app.
 
 ### Phase 4: abuse limits and index health (about 4 days, after D-D and D-E)
 
@@ -451,7 +461,7 @@ Phase 5 ── needs D-F, D-G
 |---|---|---|---|
 | 1 | F1, F2, F13, F14, F15, F19, F20, F22, F23, F27 | committed (`f390ff1`) | your review and deploy; D-H; D-I for the rest of F22; F14 live check |
 | 2 | F5, F6, F7, F16, F17, F18 | built | your review and deploy |
-| 3 | F12, F3, F4 | 6–8 days | D-A, D-B |
+| 3 | F12, F3, F4 | 6–8 days | D-A, D-B (answered; built) |
 | 4 | F8, F9, F21 (F20 done) | ~4 days | D-D, D-E |
 | 5 | F10, F11, F24 | 1–3 days each | D-F, D-G, live test |
 

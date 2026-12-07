@@ -32,6 +32,8 @@ One line per event, newest first, with a time in UTC:
 | "sam got a clone link for Leadership" | A clone link was made. |
 | "sam restored memory bank Leadership from a download" | A restore. |
 | "sam changed what memory banks are called" | The word for memory banks was changed in Settings. |
+| "sam let AI apps at cursor.sh connect" | An address was added to the AI apps that may connect. See [Allow an AI app](allow-an-ai-app.md). |
+| "sam stopped AI apps at cursor.sh connecting" | An address was taken off that list. |
 
 A **Failed** mark means the action was recorded but then didn't happen.
 

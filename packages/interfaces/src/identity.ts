@@ -13,6 +13,36 @@ export interface Principal {
   readonly id: string;
   /** Lower-cased, as proven by the identity provider. */
   readonly email: string;
+  /**
+   * What the connection making the call may reach, as the person chose when
+   * connecting it (FIX-PLAN F3). Set by core from the session; absent for the
+   * web app, which acts with the person's whole role. Adapters ignore it.
+   */
+  readonly reach?: Reach;
+}
+
+/** One session: an AI app's connection, or a web app sign-in (F4). */
+export interface SessionInfo {
+  readonly id: string;
+  readonly kind: "app" | "web";
+  /** The name the app gave itself: not verified. */
+  readonly app: string;
+  /** Where its access goes: the redirect address's host. */
+  readonly host: string;
+  /** ISO 8601. */
+  readonly created: string;
+  /** ISO 8601, or null if it has no end. */
+  readonly expires: string | null;
+  /** What it may reach, for an AI app's connection made since F3; null otherwise. */
+  readonly reach: Reach | null;
+}
+
+/** A connection's scope: the bundles it may read and change. Never more than the person's own role. */
+export interface Reach {
+  /** "all" includes bundles the person is added to later. */
+  readonly read: "all" | readonly string[];
+  /** Changing a bundle includes reading it. */
+  readonly write: "all" | readonly string[];
 }
 
 /** Step 1 of sign-in: where to send the person's browser. */
@@ -91,6 +121,16 @@ export interface Identity {
 
   /** Ends every session the person holds with this install. Returns how many ended. */
   revoke(principal: Principal): Promise<number>;
+
+  /**
+   * Optional (FIX-PLAN F4). The sessions kept under a member id: AI
+   * connections and web sign-ins, newest first. Core decides who may see
+   * whose; this only lists.
+   */
+  listSessions?(owner: string): Promise<SessionInfo[]>;
+
+  /** Optional (F4). Ends one session kept under this member id. Returns whether there was one. */
+  endSession?(owner: string, session: string): Promise<boolean>;
 
   /**
    * The credential storage should use for this person, or null when the

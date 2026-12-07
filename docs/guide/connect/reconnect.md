@@ -7,6 +7,9 @@
 - **30 days after you connected.** The connection ends after 30 days, whatever you do. Your AI app asks you to connect again, or its 10x Wiki tools start failing.
 - **After 10x Wiki was updated.** A chat that connected before an update keeps the old list of tools. Reconnecting reloads it.
 - **After you were removed and added back.** Removing someone ends all their connections at once.
+- **After you signed out everywhere,** or an install admin signed you out everywhere. See [Connected apps](../web/connected-apps.md).
+- **After the security update of December 2026.** Everyone connects again once.
+- **To change what it may reach.** What an app may read and change is chosen when it connects.
 - **After an install admin repaired sign-in.** People already connected usually stay connected. Reconnect if your app reports a sign-in error.
 
 ## Before you start
@@ -16,9 +19,10 @@
 1. Open your AI app's connector settings, for example Claude's **Plugins** → **Your plugins**.
 2. Find the 10x Wiki connector.
 3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
-4. On "Connect *app* to your 10x Wiki?", press **Continue**.
+4. On "Send access to your 10x Wiki to *address*?", check the address, then press **Continue**.
 5. Type your email, then the code Cloudflare emails you.
-6. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
+6. Choose what it may read and change, then press **Connect**.
+7. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
 
 ## What you should see
 - Your AI tells you the email you're signed in with.

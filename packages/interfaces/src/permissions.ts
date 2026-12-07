@@ -28,6 +28,17 @@ export interface Member {
   readonly role: Role;
 }
 
+/**
+ * A member's current session key (FIX-PLAN F12). A random secret kept only
+ * in the strongly consistent store. Every session carries the key it was
+ * made with, and a session whose key isn't the current one is refused, so
+ * replacing the key ends every session at once, without relying on KV.
+ */
+export interface SessionKey {
+  readonly member: MemberId;
+  readonly key: string;
+}
+
 export interface PermissionsCapabilities {
   /** setRole and removeMember work. Drive may be read-only to us. */
   readonly managesMembers: boolean;
@@ -61,6 +72,17 @@ export interface Permissions {
 
   /** Members of a scope, sorted by email. */
   listMembers(ctx: CallContext, scope: Scope): Promise<Member[]>;
+
+  /**
+   * The caller's member id and current session key, or null if they are not
+   * a member. The key is made on the first call and kept until replaced.
+   * Removing someone from the install forgets theirs, so an invite later
+   * starts with a new one. Strongly consistent, like isMember.
+   */
+  sessionKey(ctx: CallContext): Promise<SessionKey | null>;
+
+  /** Replaces a member's session key ("sign out everywhere"). Returns whether they are a member. */
+  renewSessionKey(ctx: CallContext, member: MemberId): Promise<boolean>;
 }
 
 const INSTALL_ROLES: readonly string[] = ["member", "admin"];

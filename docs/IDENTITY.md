@@ -13,12 +13,13 @@ How a person signs in, where their tokens live, and how access is taken away. Sp
 ## Sign-in, step by step
 1. The AI app (Claude, ChatGPT) calls `/mcp` with no token and gets `401` pointing at `/.well-known/oauth-protected-resource/mcp`.
 2. It registers itself: Claude with a Client ID Metadata Document, ChatGPT with dynamic registration at `/oauth/register`.
-3. It opens `/authorize` in the browser. We show which app is asking and where access will go, and the person clicks **Continue**. The page cannot be framed, and the form only works in the browser that opened it.
+3. It opens `/authorize` in the browser. If the address it wants access sent to (its redirect host) isn't on the install's allowed list (Admin → Settings; `claude.ai`, `claude.com` and `chatgpt.com` by default), the person sees "This app can't connect to this 10x Wiki" and nothing else happens (F4, D89). Otherwise we ask "Send access to your 10x Wiki to **host**?", naming the host, with the app's chosen name marked as proving nothing, and the person clicks **Continue**. The page cannot be framed, and the form only works in the browser that opened it.
 4. We send the browser to Access with a one-time `state` and a PKCE challenge. Access emails a code; the person types it in.
 5. Access sends the browser back to `/callback`. We swap the code for an id_token and verify it with `jose`: signature against Access's published keys, issuer, audience (our client id), expiry, RS256 only. Cloudflare's own example checks only the signature and expiry; we check all of these.
 6. Core asks the member registry whether this email belongs to the install. If not, the person sees "*email* is not a member of this 10x Wiki" and the app gets `access_denied`. Nothing is stored.
-7. Members get a grant, and the app gets an access token (one hour) and a refresh token.
-8. Every `/mcp` request: the library checks the token, core rebuilds the person from the grant and re-checks membership with the registry, then the tool runs.
+7. Members choose what the app may reach (F3, D89): read every bundle they can read, or only some; change only the bundles they tick (their personal one is ticked). The choice goes back to `/authorize/reach` through a one-time, browser-bound step of the library (`beginUpstream`/`finishUpstream`), and the server recomputes it against the person's roles at that moment.
+8. They get a grant, and the app gets an access token (one hour) and a refresh token. The grant's props hold the person, their session key, and the reach.
+9. Every `/mcp` request: the library checks the token, core rebuilds the person from the grant, re-checks membership and the session key with the registry, and caps every role by the reach, then the tool runs.
 
 ## Signing in to the web app (S5, D39)
 The web app uses the same sign-in, through our own OAuth server, as a first-party client:
@@ -27,7 +28,18 @@ The web app uses the same sign-in, through our own OAuth server, as a first-part
 3. `/sign-in/done` checks that this browser started the sign-in, then swaps the code for tokens on the server. The browser gets one cookie, `__Host-wiki` (HttpOnly, Secure, SameSite=Lax, 30 days). No token appears in any URL.
 4. Every page: the access token is checked and refreshed when it is an hour old. Core re-checks membership with the registry.
 
-A web session can't be used at `/mcp`, and an AI app's token can't be used in the web app. **Sign out** revokes the session's grant. Removing a member ends their web sessions along with their AI connections.
+A web session can't be used at `/mcp`, and an AI app's token can't be used in the web app. **Sign out** revokes the session's grant. Removing a member ends their web sessions along with their AI connections. A web session has no reach: the web app acts with the person's own roles.
+
+## Session keys (F12, D89)
+Each member has a random session key (256 bits) in the member registry. Every grant carries it, and every request and refresh compares it with the registry's, in constant time. So:
+- **Removing someone** deletes their row and key. Inviting them again makes a new member id and key: no old grant comes back, even one KV never revoked.
+- **Sign out everywhere** (account menu → Connected apps, or an install admin from People → Apps) replaces the key, then revokes the grants. Any grant the revocation missed is refused anyway.
+- **Forged or copied props** are refused unless they hold the current key.
+
+Grants are kept under the member id (the registry's), not a hash of the email. Grants made before this change carry no key, so everyone signs in once after the update.
+
+## Connected apps (F4, D89)
+Account menu → **Connected apps** lists the person's grants, AI apps and web sign-ins, with the host, the name the app chose, dates and reach. They can end one, or sign out everywhere. An install admin sees and ends anyone's from Admin → People → **Apps**. Grant metadata (not encrypted) holds `{ provider, kind, reach }`; reach is bundle ids, never content.
 
 Access remembers a sign-in for 24 hours. So signing in again soon after, even after signing out, may not ask for a new code, and "Sign in with another email" may sign the same email back in. Access's logout won't send people back to our address, so we can't end its session as part of sign-out yet (D44, D45).
 
@@ -41,8 +53,8 @@ Everything is in the install's own KV namespace `OAUTH_KV`, created by wrangler 
 |---|---|
 | Access tokens, refresh tokens, authorization codes | SHA-256 hash only. A token cannot be recovered from KV. |
 | The person's identity (`props`: type, id, email) | AES-GCM encrypted with a key wrapped by the token itself. Only someone holding a valid token can decrypt it, including us. |
-| Grant owner (KV key name) | SHA-256 of the email, not the email. |
-| Grant metadata | `{ provider: "cloudflare-access" }`, client id, scopes. Not encrypted. |
+| Grant owner (KV key name) | The member id from the registry, not the email. |
+| Grant metadata | `{ provider, kind: "app" \| "web", reach }`, client id, scopes. Not encrypted. Reach is bundle ids. |
 | Registered app details (name, redirect addresses) | Plain. Public by nature. |
 | Consent and sign-in transactions | Ten minutes, single use, bound to the browser by a `__Host-` cookie, encrypted. |
 | Access's id_token and access token | Never stored. Used once at the callback, then dropped. |
@@ -58,7 +70,9 @@ Logs record only the failed check (for example `{"event":"sign_in_refused","code
 |---|---|
 | A person is removed from the member registry | Their next request is refused, and at that moment every grant they hold, in every AI app, is revoked with its tokens. A refresh attempt is refused too, and revokes that grant. Re-adding them does not revive old tokens; they sign in again. |
 | An AI app disconnects (RFC 7009) | That token is revoked. Revocation endpoint: see `/.well-known/oauth-authorization-server`. |
-| The app or admin calls `identity.revoke(principal)` | Every grant for the person ends. The web app's member admin (S6) uses this. |
+| The app or admin calls `identity.revoke(principal)` | Every grant for the person ends. Removal calls it before taking the member out. |
+| The person, or an install admin, signs out everywhere | A new session key, then every grant revoked. A grant KV still shows is refused by its key. |
+| The person, or an install admin, disconnects one app | That grant is revoked. |
 | A grant reaches 30 days | It expires. |
 
 KV is eventually consistent: a revoked token record can still be visible for up to about 60 seconds at other Cloudflare locations. Membership does not wait for that. Every request and refresh asks the member registry, a Durable Object, which is strongly consistent, so removal takes effect on the very next request even while KV still shows a valid session. A test proves this with a Worker whose revocation never reaches KV.
@@ -88,6 +102,7 @@ In the Cloudflare dashboard, Zero Trust:
 Server address: `https://<your-worker-address>/mcp`.
 - **Claude (web):** Settings → Connectors → Add custom connector → paste the address → Connect. Connectors added on the web also appear in the Claude phone app.
 - **ChatGPT:** Settings → Apps & Connectors → Advanced → Developer mode on → Create → paste the address, authentication OAuth.
+- **Other apps:** an install admin allows the app's redirect host first (Admin → Settings). Claude Code and other local apps need `localhost`.
 - Then ask the app to run the `whoami` tool.
 
 ## Gate A1 progress

@@ -2,21 +2,22 @@
  * Core layer (spec 2.1). May import only @10x-wiki/interfaces and its own
  * files. Enforced by scripts/check-layers.mjs, which runs before every build.
  */
-import type { Audit, AuditPage, BundleId, BundleRole, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Search, SearchHit, Settings, Storage } from "@10x-wiki/interfaces";
+import type { Audit, AuditPage, BundleId, BundleRole, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Reach, Search, SearchHit, SessionInfo, Settings, Storage } from "@10x-wiki/interfaces";
 import { Refused } from "./errors";
 import { guide, TOPICS } from "./guides";
 import { ping, type PingResult } from "./ping";
-import { admit, authenticate, resume, whoami, type WhoAmI } from "./session";
+import { admit, authenticate, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
 import * as members from "./members";
 import * as wiki from "./wiki";
 import * as exporting from "./export";
 import * as doctor from "./health";
+import * as connecting from "./connections";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
 export { ping, type PingResult } from "./ping";
 export { Refused, type RefusalCode } from "./errors";
-export type { WhoAmI } from "./session";
+export type { StartedSession, WhoAmI } from "./session";
 export { TOPICS, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
@@ -31,7 +32,7 @@ export { AUDIT_FILE, BUNDLES, CLONE_SECONDS, EXPORT_FORMAT, MANIFEST, README, RE
 export { compareVersions, type CheckResult, type HealthInput, type HealthItem, type HealthReport, type HealthStatus, type HostCheck, type UpdateNotice } from "./health";
 export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
-export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Revision, SearchHit, Trigger } from "@10x-wiki/interfaces";
+export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
   version: string;
@@ -52,6 +53,8 @@ export interface CoreDeps {
 export interface Core {
   ping(): PingResult;
   admit(principal: Principal): Promise<Principal>;
+  /** Sign-in, last step: admits a member and returns the record their session keeps (F12). */
+  startSession(principal: Principal, reach?: Reach): Promise<StartedSession>;
   resume(sessionRecord: unknown): Promise<Principal>;
   authenticate(sessionRecord: unknown): Promise<Principal>;
   whoami(principal: Principal): WhoAmI;
@@ -61,6 +64,8 @@ export interface Core {
   guide(topic: string): string;
   search(principal: Principal, text: string, bundles?: readonly BundleId[], limit?: number): Promise<SearchHit[]>;
   read(principal: Principal, bundle: BundleId, path: string): ReturnType<typeof wiki.read>;
+  /** A bundle's name, audience and member count, for saying who will read a change (F3). */
+  audience(principal: Principal, bundle: BundleId): Promise<{ name: string; audience: string; members: number }>;
   save(principal: Principal, input: SaveInput, acting: Acting): Promise<Saved>;
   changes(principal: Principal, query?: ChangesQuery): ReturnType<typeof wiki.changes>;
   undo(principal: Principal, bundle: BundleId, change: ChangeId, acting: Acting): Promise<Saved>;
@@ -107,6 +112,20 @@ export interface Core {
 
   // ── What people call bundles (D75) ──
   /** The install's words for a bundle; the default if none was chosen or settings can't be read. Read once per core. */
+  // ── AI app connections (F4) ──
+  /** Whether an app whose access goes to this host may connect. Asked before anyone signs in. */
+  appHostAllowed(host: string): Promise<boolean>;
+  /** The hosts AI apps may send access to. */
+  appHosts(): Promise<string[]>;
+  /** Install admins: allow a host, or stop allowing it. Audited. */
+  setAppHost(principal: Principal, host: string, allowed: boolean): Promise<string[]>;
+  /** The person's sessions; an install admin may ask for a member's. */
+  connections(principal: Principal, member?: MemberId | null): Promise<SessionInfo[]>;
+  /** Ends one session; an install admin may end a member's. */
+  disconnect(principal: Principal, session: string, member?: MemberId | null): Promise<boolean>;
+  /** Ends every session the person holds, at once (a new session key, F12); an install admin may do it for a member. */
+  signOutEverywhere(principal: Principal, member?: MemberId | null): Promise<number>;
+
   terms(principal: Principal): Promise<Terms>;
   /** Install admins: choose the words, or null for the default. Recorded in the audit log first. */
   setTerms(principal: Principal, input: { one: string; many: string } | null): Promise<Terms>;
@@ -119,6 +138,7 @@ export function createCore(deps: CoreDeps): Core {
   const core: Core = {
     ping: () => ping(deps.version),
     admit: (principal) => admit(deps, principal),
+    startSession: (principal, reach) => startSession(deps, principal, reach),
     resume: (record) => resume(deps, record),
     authenticate: (record) => authenticate(deps, record),
     whoami,
@@ -130,6 +150,7 @@ export function createCore(deps: CoreDeps): Core {
     },
     search: (principal, text, bundles, limit) => wiki.search(deps, principal, text, bundles, limit),
     read: (principal, bundle, path) => wiki.read(deps, principal, bundle, path),
+    audience: (principal, bundle) => wiki.audience(deps, principal, bundle),
     save: (principal, input, acting) => wiki.save(deps, principal, input, acting),
     changes: (principal, query) => wiki.changes(deps, principal, query),
     undo: (principal, bundle, change, acting) => wiki.undo(deps, principal, bundle, change, acting),
@@ -158,6 +179,12 @@ export function createCore(deps: CoreDeps): Core {
     restoreBundle: (principal, archive, choice) => exporting.restoreBundle(deps, principal, archive, choice),
     health: (principal, input) => doctor.health(deps, principal, input),
     updateNotice: (principal, latest, link) => doctor.updateNotice(deps, principal, latest, link),
+    appHostAllowed: (host) => connecting.appHostAllowed(deps, host),
+    appHosts: () => connecting.appHosts(deps),
+    setAppHost: (principal, host, allowed) => connecting.setAppHost(deps, principal, host, allowed),
+    connections: (principal, member) => connecting.connections(deps, principal, member ?? null),
+    disconnect: (principal, session, member) => connecting.disconnect(deps, principal, session, member ?? null),
+    signOutEverywhere: (principal, member) => connecting.signOutEverywhere(deps, principal, member ?? null),
     terms,
     setTerms: async (principal, input) => {
       const chosen = await members.setTerms(deps, principal, input);

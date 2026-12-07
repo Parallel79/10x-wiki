@@ -3,10 +3,15 @@
 Messages you see while connecting an AI app, or that your AI reports from 10x Wiki's tools. AI tools report refusals as "Refused (*code*): *message*".
 
 <a id="consent-not-verified"></a>
-### "This app registered itself; its name is not verified."
-- **Where:** on "Connect *app* to your 10x Wiki?".
-- **Why:** the app registered itself without a verified publisher. That's normal for some apps, including ChatGPT.
-- **Fix:** continue only if you just started connecting from that app. If you didn't, press **Cancel**.
+### "It calls itself *name*. Any app can choose that name, so it proves nothing."
+- **Where:** on "Send access to your 10x Wiki to *address*?".
+- **Why:** the app registered itself. Its name is what it chose. The address in bold is where your access really goes.
+- **Fix:** continue only if you just started connecting from that app, and the address is the one you expect (for example claude.ai or chatgpt.com). If not, press **Cancel**.
+
+<a id="host-not-allowed"></a>
+### "This app can't connect to this 10x Wiki"
+- **Why:** the app wants to send access to an address no install admin has allowed.
+- **Fix:** if you trust it, ask an install admin to [allow its address](../members/allow-an-ai-app.md). If you didn't start connecting an app just now, close the page: someone may be trying to get access to your 10x Wiki.
 
 <a id="consent-loopback"></a>
 ### "This sends access to an app on your computer."
@@ -34,6 +39,16 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 <a id="not-set-up"></a>
 ### "Sign-in is not set up for this install."
 - **Fix:** an install admin follows [Set up sign-in](../install/set-up-sign-in.md).
+
+<a id="connection-not-given"></a>
+### "Refused (no_access): … or this connection wasn't given it." / "Refused (read_only): This connection can read this memory bank but not change it."
+- **Why:** you chose what this AI app may reach when you connected it, and this memory bank wasn't one it may read, or change.
+- **Fix:** [reconnect](../connect/reconnect.md) and tick it. Or use the web app.
+
+<a id="sign-in-ended"></a>
+### "Refused (not_signed_in): This sign-in has ended. Sign in again."
+- **Why:** you, or an install admin, signed you out everywhere, or you were removed and invited again. Also once for everyone after the December 2026 security update.
+- **Fix:** [reconnect](../connect/reconnect.md).
 
 <a id="not-signed-in"></a>
 ### "Refused (not_signed_in): Sign in again."

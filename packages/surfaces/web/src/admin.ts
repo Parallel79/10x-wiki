@@ -6,6 +6,7 @@
 import { CLONE_SECONDS, folderFor, isInstallAdmin, Refused, type InstallRole } from "@10x-wiki/core";
 import { signInLink } from "./bundle-actions";
 import { field, type Ctx } from "./context";
+import * as connections from "./connections";
 import * as forms from "./forms";
 import * as exportViews from "./export-views";
 import { healthView } from "./health-views";
@@ -27,6 +28,10 @@ export async function route(ctx: Ctx): Promise<Response> {
   if (path === "/admin/restore") return restore(ctx);
   if (path === "/admin/health") return health(ctx);
   if (path === "/admin/settings") return settings(ctx);
+  if (path === "/admin/connections") {
+    requireAdmin(ctx);
+    return connections.route(ctx, true);
+  }
   if (ctx.post && path !== "/admin/bundles/new") return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "GET" }));
   if (path === "/admin/bundles") return bundles(ctx);
   if (path === "/admin/bundles/new") return newBundle(ctx);
@@ -42,13 +47,22 @@ async function settings(ctx: Ctx): Promise<Response> {
   let typed = { one: current.one, many: current.many };
   let done: views.Banner | null = null;
   let status = 200;
+  let host = "";
+  let hosts: string[] | null = null;
   if (ctx.post) {
     const what = field(ctx, "do", 20);
-    typed = { one: field(ctx, "one", 200), many: field(ctx, "many", 200) };
     try {
-      current = await app.core.setTerms(app.principal, what === "reset" ? null : typed);
-      typed = { one: current.one, many: current.many };
-      done = { kind: "ok", title: "Saved.", lines: [`Everyone sees “${current.one}” from their next page.`] };
+      if (what === "add_host" || what === "remove_host") {
+        host = field(ctx, "host", 300);
+        hosts = await app.core.setAppHost(app.principal, host, what === "add_host");
+        done = what === "add_host" ? { kind: "ok", title: `AI apps at ${host.trim().toLowerCase()} may connect.` } : { kind: "ok", title: `AI apps at ${host} can no longer connect.`, lines: ["Apps already connected stay connected until someone disconnects them."] };
+        host = "";
+      } else {
+        typed = { one: field(ctx, "one", 200), many: field(ctx, "many", 200) };
+        current = await app.core.setTerms(app.principal, what === "reset" ? null : typed);
+        typed = { one: current.one, many: current.many };
+        done = { kind: "ok", title: "Saved.", lines: [`Everyone sees “${current.one}” from their next page.`] };
+      }
     } catch (error) {
       if (!(error instanceof Refused) || !["bad_format", "unavailable"].includes(error.code)) throw error;
       status = error.code === "unavailable" ? 503 : 400;
@@ -56,7 +70,8 @@ async function settings(ctx: Ctx): Promise<Response> {
     }
   }
   // The page is drawn with the words now in use, so a save shows at once.
-  return page(status, "Admin: settings", forms.settingsView({ ...typed, current, csrf: app.csrf, done }), { ...ctx.frame, terms: current });
+  hosts ??= await app.core.appHosts();
+  return page(status, "Admin: settings", forms.settingsView({ ...typed, hosts, host, current, csrf: app.csrf, done }), { ...ctx.frame, terms: current });
 }
 
 function requireAdmin(ctx: Ctx) {

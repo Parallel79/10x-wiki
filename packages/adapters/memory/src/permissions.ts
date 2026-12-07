@@ -13,12 +13,13 @@ import {
   type PermissionsCapabilities,
   type Role,
   type Scope,
+  type SessionKey,
 } from "@10x-wiki/interfaces";
 
 export class MemoryPermissions implements Permissions {
   readonly capabilities: PermissionsCapabilities;
   /** email -> install membership */
-  private members = new Map<string, { id: MemberId; role: InstallRole }>();
+  private members = new Map<string, { id: MemberId; role: InstallRole; key?: string }>();
   /** bundle -> email -> role */
   private bundles = new Map<Scope, Map<string, BundleRole>>();
   private counter = 0;
@@ -68,6 +69,20 @@ export class MemoryPermissions implements Permissions {
     return true;
   }
 
+  async sessionKey(ctx: CallContext): Promise<SessionKey | null> {
+    const member = this.members.get(normaliseEmail(ctx.principal.email) ?? "");
+    if (!member) return null;
+    member.key ??= newKey();
+    return { member: member.id, key: member.key };
+  }
+
+  async renewSessionKey(_ctx: CallContext, id: MemberId): Promise<boolean> {
+    const member = [...this.members.values()].find((m) => m.id === id);
+    if (!member) return false;
+    member.key = newKey();
+    return true;
+  }
+
   async listMembers(_ctx: CallContext, scope: Scope): Promise<Member[]> {
     const entries: [string, Role][] =
       scope === INSTALL ? [...this.members.entries()].map(([e, m]) => [e, m.role]) : [...(this.bundles.get(scope)?.entries() ?? [])];
@@ -75,4 +90,10 @@ export class MemoryPermissions implements Permissions {
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([email, role]) => ({ id: this.members.get(email)!.id, email, role }));
   }
+}
+
+/** 32 random bytes, hex. */
+function newKey(): string {
+  const random = (globalThis as unknown as { crypto: { getRandomValues(a: Uint8Array): Uint8Array } }).crypto;
+  return [...random.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
