@@ -37,6 +37,7 @@ If your AI saves without showing you first, tell it to follow the 10x Wiki save 
 ## What your AI can't do
 - **Manage members.** It can't invite people, give roles or remove anyone. That's in the web app only, so nobody can talk an AI into granting access.
 - **Remove sources.** Only a memory bank admin can, in the web app.
+- **Delete pages.** Its procedures say never to delete a page, except when undoing a change. To delete a page, use the web app ([Delete a page](../web/delete-a-page.md)).
 - **Do more than you can.** It acts as you, with your role.
 - **Read Google Drive through 10x Wiki.** If your AI app has its own Drive connection, it can read a Drive file there and then file it into 10x Wiki.
 

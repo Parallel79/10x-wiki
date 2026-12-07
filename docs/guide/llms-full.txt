@@ -1,0 +1,2897 @@
+# 10x Wiki user guide: every page
+
+Generated from docs/guide by scripts/build-guide-llms.mjs. Each page starts with a line `=== page: <path> ===`; link to a page by that path, and to a section by its anchor.
+
+=== page: for-agents.md ===
+
+# For AI agents: how to guide a person through 10x Wiki
+
+This page is for an AI agent (Claude, ChatGPT or another) helping a person use 10x Wiki. Follow it whenever you give someone steps from this guide. Index of every page: [llms.txt](llms.txt). Every page in one file: [llms-full.txt](llms-full.txt).
+
+This page is about **helping a person with the app**. When you work inside a memory bank with the 10x Wiki tools (reading, saving, undoing), follow the procedures `get_guide` returns. They come first.
+
+<a id="ask-first"></a>
+## 1. Ask two things before giving steps
+1. **Their role.** "Are you an install admin, or a member? In this memory bank, are you a Viewer, Contributor or Admin?" If you're connected to 10x Wiki, `list_bundles` shows their role in each memory bank; you still need to ask whether they're an install admin.
+2. **Their AI app**, if the task involves one: Claude (web, desktop or phone), ChatGPT, or another. Steps differ by app.
+
+Don't give steps for a task their role can't do. See [rule 6](#send-to-admin).
+
+<a id="one-step"></a>
+## 2. One step at a time
+- Give one numbered step. Wait for them to say what they see. Then give the next.
+- Use the exact button names and screen text from the page, in **bold** or "quotes" as the page does.
+- After the last step, check against the page's **What you should see** section.
+- If what they see doesn't match, stop. Don't guess the next step.
+
+<a id="troubleshooting"></a>
+## 3. Use troubleshooting by exact message
+- Ask them to read you the message word for word, or copy it in (a message isn't a secret).
+- Find it in the [troubleshooting pages](troubleshooting/index.md). Each entry's heading is the exact message, with *italics* where names or numbers change.
+- AI tool refusals look like "Refused (*code*): *message*". Search by the message.
+- If no entry matches, say so, and suggest an install admin open **Admin → Health**.
+
+<a id="no-secrets"></a>
+## 4. Never ask for secrets in the chat
+Never ask a person to paste, type or read out any of these to you:
+- a Cloudflare API token;
+- a password;
+- an API key or client secret;
+- an access token or the emailed sign-in code.
+
+Instead, tell them exactly where to type it: "Paste the token into the **Cloudflare token** box on the setup page. Paste it only there." If they paste one into the chat anyway, tell them not to use it, and to delete it in Cloudflare and make a new one.
+
+<a id="never-backed-up"></a>
+## 5. Never say their data is backed up
+- Nothing is backed up automatically. The storage (Cloudflare Artifacts) is in beta.
+- The only copy outside Cloudflare is a zip an install admin downloads with **Download everything**. The company keeps it.
+- Say "you can download a copy", never "it's backed up" or "it's safe". See [Download everything](export/download-everything.md).
+
+<a id="send-to-admin"></a>
+## 6. Send them to an admin for what their role can't do
+| They want to | Who can | Send them to |
+|---|---|---|
+| Get into 10x Wiki at all | An install admin invites them | their install admin |
+| See a memory bank | That memory bank's Admin | the memory bank's admin |
+| Change pages (they're a Viewer) | That memory bank's Admin | the memory bank's admin |
+| Remove a source, manage a memory bank's members | That memory bank's Admin | the memory bank's admin |
+| Create a memory bank, invite people, download, restore, health, settings | An install admin | their install admin |
+| Share their personal memory bank | Only an install admin | their install admin |
+
+Don't suggest workarounds around a role. Don't say install admins can't see content: they can give themselves a role, and that is recorded ([Security and privacy](security-and-privacy.md#admins-and-content)).
+
+<a id="be-honest"></a>
+## 7. Be honest about status
+- Pages marked **Not yet verified**, **Not available yet** or **beta**: say so before giving the steps.
+- Features on [Coming later](coming-later.md) don't exist. Say so, and give today's way.
+- Only Claude on the web has been checked end to end. For other apps, say the steps should work but haven't been checked.
+
+<a id="words"></a>
+## 8. Use the install's word
+"Memory bank" is the default. Each install can choose its own word (for example "memory vault"). If you're connected, `whoami`, `list_bundles` and `get_guide` tell you the word: use it with the person. The tools and addresses say "bundle"; that's the same thing.
+
+<a id="linking"></a>
+## 9. Link to the guide
+- Page paths (such as `web/edit-a-page.md`) and the anchors in them (such as `troubleshooting/signing-in.md#not-a-member`) are kept stable, so you can link to them.
+- Link to the one page that answers the question, not the whole guide.
+
+<a id="example"></a>
+## Example
+> **Person:** I can't edit this page.
+> **Agent:** Let's find out why. What does the screen say, word for word? And are you a Viewer, Contributor or Admin in that memory bank?
+> **Person:** It says "You can't do that here. You're a Viewer in Leadership…"
+> **Agent:** Viewers can read but not change pages. Only an admin of Leadership can make you a Contributor. Would you like a short message to send them?
+
+=== page: index.md ===
+
+# 10x Wiki user guide
+
+10x Wiki is your company's shared memory. It lives in **your own Cloudflare account**. People read and edit it in a web app. Their AI apps (Claude, ChatGPT and others) read it and save to it too.
+
+This guide is for everyone who uses 10x Wiki, and for the AI agents that help them.
+
+## What it is
+- Knowledge is kept in **memory banks**. Each one holds what your company knows about one subject, such as "Leadership" or "Sales playbook".
+- A memory bank holds **pages** (the wiki) and **sources** (the notes, transcripts and documents the pages came from).
+- People read and edit pages in the web app. AI apps connect to the same memory banks and follow the same rules.
+- Every change is recorded with who made it and when. Every change can be undone.
+- Your company runs it. Parallel79 never hosts your data.
+
+"Memory bank" is the default word. An install admin can choose another word, such as "team space" ([Name your memory banks](install/name-your-memory-banks.md)). The technical name is **bundle**: AI tools, web addresses (`/b/…`) and downloads use it.
+
+## Who it's for
+- **Small teams** who want one place for decisions, people, projects and processes, written and kept up to date with the help of AI.
+- **The person who installs it** (usually someone comfortable in a Cloudflare dashboard, not a programmer).
+- **Install admins**, who invite people and keep it healthy.
+- **Everyone else**, who reads, searches and edits, on the web or through their AI.
+
+## Status: read this first
+- **The storage is in beta.** 10x Wiki stores memory banks in Cloudflare Artifacts, which Cloudflare still calls beta.
+- **Nobody backs it up for you.** Your company downloads its own copy, by hand. [Download everything](export/download-everything.md) explains how. Keep that copy outside Cloudflare.
+- Features that are planned but not built are on [Coming later](coming-later.md). Steps that haven't been tried live yet are marked **Not yet verified**.
+
+## Find what you need
+
+| If you want to… | Start here |
+|---|---|
+| Know what it costs and what you need | [What it costs](start-here/what-it-costs.md), [Before you begin](start-here/before-you-begin.md) |
+| Understand the words | [Concepts](concepts.md), [Glossary](glossary.md) |
+| Install it, or finish setting it up | [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md) |
+| Connect your AI app | [Claude](connect/claude.md), [ChatGPT](connect/chatgpt.md), [Other AI apps](connect/other-mcp-clients.md) |
+| Use the web app | [Find your way around](web/find-your-way-around.md) |
+| Ask your AI to read or save | [What to ask your AI](ai/what-to-ask.md) |
+| Add people, give roles | [Invite someone](members/invite-someone.md), [Change a role](members/change-a-role.md) |
+| File a meeting | [File a meeting](meetings/file-a-meeting.md) |
+| Keep your own copy | [Download everything](export/download-everything.md) |
+| Fix a message you got | [Troubleshooting](troubleshooting/index.md) |
+| Know who can see what | [Security and privacy](security-and-privacy.md) |
+| Know the limits | [Limits](limits.md), [FAQ](faq.md) |
+
+## All pages
+
+**Start here:** [What it costs](start-here/what-it-costs.md) · [Before you begin](start-here/before-you-begin.md) · [Concepts](concepts.md)
+
+**Install and set up (install admins):** [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
+
+**Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md)
+
+**Use the web app:** [Sign in and out](web/sign-in-and-out.md) · [Find your way around](web/find-your-way-around.md) · [Browse](web/browse.md) · [Search](web/search.md) · [Read a page](web/read-a-page.md) · [Edit a page](web/edit-a-page.md) · [Create a page or folder](web/create-a-page-or-folder.md) · [Delete a page](web/delete-a-page.md) · [See history](web/see-history.md) · [Undo a change](web/undo-a-change.md) · [Remove a source](web/remove-a-source.md) · [Use it on your phone](web/use-it-on-your-phone.md) · [Keyboard shortcuts](web/keyboard-shortcuts.md)
+
+**Use it from your AI:** [What to ask](ai/what-to-ask.md) · [Check the connection](ai/check-the-connection.md) · [Find your memory banks](ai/find-your-memory-banks.md) · [Ask a question](ai/ask-a-question.md) · [Save from a conversation](ai/save-from-a-conversation.md) · [Add a source](ai/add-a-source.md) · [See what changed](ai/see-what-changed.md) · [Undo with your AI](ai/undo-with-your-ai.md)
+
+**Memory banks and members:** [Create a memory bank](members/create-a-memory-bank.md) · [Invite someone](members/invite-someone.md) · [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Personal memory banks](members/personal-memory-banks.md) · [Read the audit log](members/read-the-audit-log.md)
+
+**Meetings:** [File a meeting](meetings/file-a-meeting.md)
+
+**Download and restore:** [Download everything](export/download-everything.md) · [Clone a memory bank](export/clone-a-memory-bank.md) · [Restore a memory bank](export/restore-a-memory-bank.md)
+
+**Troubleshooting:** [All messages](troubleshooting/index.md)
+
+**Reference:** [Security and privacy](security-and-privacy.md) · [Limits](limits.md) · [FAQ](faq.md) · [Glossary](glossary.md) · [Coming later](coming-later.md)
+
+**For AI agents:** [How to guide a person](for-agents.md) · [llms.txt](llms.txt)
+
+=== page: start-here/what-it-costs.md ===
+
+# What it costs
+
+**Who this is for:** whoever decides to install 10x Wiki, or pays the Cloudflare bill.
+
+10x Wiki itself has no licence fee in this guide's scope. It runs in your company's own Cloudflare account, so Cloudflare bills you directly.
+
+## Cloudflare Workers Paid: from US$5 a month
+- 10x Wiki needs the **Workers Paid** plan. Cloudflare charges a **minimum of US$5 a month per account**.
+- Usage above what the plan includes is billed on top, so the bill can be higher than US$5.
+- On the free Workers plan, 10x Wiki stops working each day once a daily limit is reached.
+
+## Storage (Cloudflare Artifacts)
+- Memory banks are stored in Cloudflare Artifacts. It needs Workers Paid, and it is **in beta**.
+- Each month includes **10,000 operations** and **1 GB** of storage.
+- Over that: **US$0.15 per 1,000 operations** and **US$0.50 per extra GB a month**.
+- Every save, every undo and every download uses operations. Reading pages uses fewer: Cloudflare counts 100 binding reads as one operation.
+
+For a small team, the US$5 minimum usually covers it. A team that saves very often, or downloads very often, may pay a little more. Check your usage in the Cloudflare dashboard after the first month.
+
+## Sign-in: Cloudflare Zero Trust (Free plan)
+- People sign in with a one-time code that Cloudflare Zero Trust emails them. Its **Free** plan is enough.
+- Cloudflare asks for a payment card when you turn on Zero Trust, even on the Free plan. The Free plan isn't charged.
+- **The Free plan has a limit on how many people can sign in.** It is widely given as **50 users**. **Not yet verified:** Cloudflare's own plan pages didn't state the number when we checked on 6 December 2026.
+- Cloudflare counts a person once they sign in. When every seat is used, Cloudflare blocks anyone new from signing in. In Zero Trust you can free the seats of people who haven't signed in for a while.
+
+Cloudflare's pages: [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [Artifacts pricing](https://developers.cloudflare.com/artifacts/platform/pricing/), [Zero Trust seats](https://developers.cloudflare.com/cloudflare-one/identity/users/seat-management/). Prices are Cloudflare's, as of 6 December 2026, and can change.
+
+## Your AI apps
+Connecting an AI app to 10x Wiki costs nothing extra on our side. Your AI app's own plan applies. Some AI apps only allow custom connectors on certain plans. See [Connect your AI](../connect/claude.md).
+
+## Related
+- [Before you begin](before-you-begin.md)
+- [Limits](../limits.md)
+
+=== page: start-here/before-you-begin.md ===
+
+# Before you begin
+
+**Who this is for:** anyone starting with 10x Wiki. Find your row below.
+
+## If you're installing 10x Wiki
+You need:
+- A **Cloudflare account** you can sign in to, with an email address you can open now (Cloudflare sends codes).
+- A **payment card**, for Workers Paid (from US$5 a month) and for turning on Zero Trust (its Free plan isn't charged). See [What it costs](what-it-costs.md).
+- About **30 minutes**. Most of it is spent in Cloudflare's own screens. **Not yet verified:** no timed install has been run yet.
+- Someone who has **deployed 10x Wiki** to that account, or the installer page. See [Install 10x Wiki](../install/install-10x-wiki.md): the installer page isn't available yet.
+
+You'll become the first **install admin**.
+
+## If you're an install admin
+You need:
+- Your 10x Wiki's address (for example `https://10x-wiki.your-company.workers.dev`).
+- The email address you were made an admin with.
+- A list of the people to invite, and which memory banks each should see.
+
+Start with [Invite your first members](../install/invite-your-first-members.md).
+
+## If you're a member
+You need:
+- The **sign-in link** an install admin sent you. There's no email from 10x Wiki itself: they send it to you themselves.
+- Your **work email**, the one they invited. Cloudflare emails a one-time code to it.
+- For your AI: the app you use (Claude, ChatGPT or another) and your 10x Wiki's address. The address ends in `/mcp` for AI apps. It's shown at the bottom of every page in the web app.
+
+Start with [Sign in and out](../web/sign-in-and-out.md), then [Connect your AI](../connect/claude.md).
+
+## What you don't need
+- No programming. Nothing to install on your computer.
+- No Google Drive or other storage. Your AI app can still read your Drive files with its own connection, and file what matters into 10x Wiki.
+
+## Related
+- [Concepts](../concepts.md)
+- [What it costs](what-it-costs.md)
+
+=== page: concepts.md ===
+
+# Concepts
+
+The ideas behind 10x Wiki. Each heading below is stable, so you can link to it (for example `concepts.md#roles`).
+
+## Install
+One copy of 10x Wiki, running in one company's Cloudflare account, at one address such as `https://10x-wiki.your-company.workers.dev`. Everything in this guide happens inside one install. "This 10x Wiki" in the app means your install.
+
+## Memory bank
+A **memory bank** holds what your company knows about one subject: for example "Leadership", "Sales playbook" or "Product".
+- Each memory bank has a name, a line on what goes in it, and a line on who it's for.
+- People see only the memory banks they have a role on.
+- "Memory bank" is the default word. An install admin can change it ([Name your memory banks](install/name-your-memory-banks.md)).
+- The technical name is **bundle**. AI tools say `bundle` (for example `list_bundles`), web addresses start with `/b/`, and downloads have a `bundles/` folder.
+
+## Personal memory bank
+Every member gets one, called "Personal (*their email*)". It's made the first time they open 10x Wiki or ask their AI to list their memory banks.
+- Other members can't see it.
+- Like a work inbox, it belongs to the company. An install admin can give someone (themselves included) a role on it, or download it. Each time is recorded in the install's audit log. See [Personal memory banks](members/personal-memory-banks.md).
+
+## Page
+A page is one wiki article, such as "Pricing for the pilot".
+- Pages live in the memory bank's `memory/` folder. They can be in folders, such as `memory/people/ana-ruiz.md`.
+- Every page has a **title** and a one-line **description**. It also has a few other properties set when it was filed: its kind, its sources, and when and how it was filed.
+- In the web app you can edit the title, the description and the text. The other properties are locked: "Kept exactly as filed. Ask your AI to change it."
+
+## Source (raw files)
+A **source** is what a page came from: meeting notes, a transcript, a document. It's kept as it arrived, in the memory bank's `raw/` folder.
+- Sources are read-only. Nobody edits them, not even an admin.
+- A memory bank admin can remove a source. The removal is a change in history and can be undone.
+- A page can also cite another page, or a conversation ("Conversation on *date*").
+
+## Generated pages
+10x Wiki writes two pages itself, after every change:
+- **The index** (`memory/index.md`): the list of pages, with each title and description. Opening it takes you to the memory bank's page list.
+- **The log** (`memory/log.md`): one line per change. It's shown read-only as "Full log", and in the right panel as "Log".
+
+Nobody edits these pages, people or AI. They don't appear in the left panel's tree.
+
+## Member
+A **member** is someone on this 10x Wiki's member list. Only members can sign in, on the web or through an AI app.
+- An install admin adds people by **inviting** them. No email is sent: the admin sends the sign-in link themselves.
+- Removing someone from the install ends their web and AI sessions straight away.
+
+## Roles
+There are two kinds of role.
+
+**Install role**, for the whole 10x Wiki:
+
+| Role | Can do |
+|---|---|
+| **Member** | Sign in, use the memory banks they have a role on, and have a personal memory bank. |
+| **Admin** (install admin) | Everything a member can. Also: invite and remove people, set install roles, create memory banks, manage the members of any memory bank (personal ones too), read the audit log, download everything, get clone links, restore, check Health, change Settings, set up and repair sign-in. |
+
+**Memory bank role**, for one memory bank:
+
+| Role | Can do |
+|---|---|
+| **Viewer** | Read, search and see history. |
+| **Contributor** | Everything a viewer can, plus edit, create and delete pages, and undo changes. Their AI can save and undo. |
+| **Admin** (memory bank admin) | Everything a contributor can, plus manage this memory bank's members (shared memory banks only) and remove a source. |
+
+**How the two fit together:**
+- An install admin has no role on a memory bank by default, so they can't read it straight away. They can give themselves a role. That is recorded in the audit log and, for a shared memory bank, in its history, where its members see it.
+- A memory bank always has at least one Admin, and the install always has at least one install Admin.
+- The owner of a personal memory bank is always its Admin and can't share it. Only an install admin can give someone a role on it.
+- Your AI acts as you. It can never do more than your role allows.
+
+## Change
+A **change** is one saved edit to a memory bank. It can touch one page or many: an AI filing a meeting may add a source and update five pages in one change.
+- A change is all or nothing. Either every page in it is saved, or none is.
+- Every change records **who** made it, **when**, **why** (a one-line summary) and **how**:
+  - **AI**: through an AI app;
+  - **Web**: in the web app;
+  - **Members**: a membership change;
+  - **Scheduled**: an unattended run. This is a planned feature, not built yet ([Coming later](coming-later.md)).
+
+## History
+The list of changes to a memory bank, or to one page, newest first. Everyone with a role sees it. See [See history](web/see-history.md).
+
+History shows what happened and who did it. It's not a tamper-proof audit record.
+
+## Undo
+**Undo** reverses a change by making a new change that puts the pages back as they were.
+- The undo appears in history too, and can itself be undone.
+- Undo is refused if a later change edited the same pages. Undo that later change first.
+- Undoing a change that filed a source keeps the source. A source the change removed comes back.
+- Membership changes can't be undone this way. Change the role back instead.
+
+## Stale save
+Two people (or a person and an AI) can edit the same page at once. The first save wins. The second is refused as **stale**, and nothing is lost: your text stays in the editor, and you choose to save over theirs or discard yours. See [Edit a page](web/edit-a-page.md#if-someone-else-changed-the-page).
+
+## Audit log
+The install's own record of who invited, removed or gave roles to whom, who created memory banks, and who downloaded, cloned or restored. Only install admins can read it. See [Read the audit log](members/read-the-audit-log.md).
+
+## Download
+A zip of everything in the install, made by an install admin when they choose. It's **your company's own copy**: nothing makes it for you. See [Download everything](export/download-everything.md).
+
+## Related
+- [Glossary](glossary.md)
+- [Security and privacy](security-and-privacy.md)
+
+=== page: install/install-10x-wiki.md ===
+
+# Install 10x Wiki
+
+**Who this is for:** the person who installs 10x Wiki for their company. You become its first install admin.
+**Role needed:** owner or admin of the company's Cloudflare account.
+
+> **Not available yet.** The installer page described below is built, but Parallel79 hasn't put it online yet (decision D62). Until it is, 10x Wiki is deployed in one of two ways:
+> - Parallel79 deploys it into your Cloudflare account with you. Then you finish with [Set up sign-in](set-up-sign-in.md).
+> - A technical person deploys it with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the 10x Wiki repository. Then you finish with [Set up sign-in](set-up-sign-in.md).
+>
+> **Not yet verified:** no full install has been timed yet. The goal is under 20 minutes.
+
+## Before you start
+- A Cloudflare account, and an email address you can open now.
+- A payment card. See [What it costs](../start-here/what-it-costs.md).
+- The installer page's address, from Parallel79.
+
+## Steps
+The installer page shows every step on one page, numbered.
+
+1. Open the installer page.
+2. **Cloudflare account.** If you don't have one, choose the sign-up link and confirm your email from the message Cloudflare sends.
+3. **Workers Paid.** Choose **Open Workers plans in Cloudflare**. If your current plan already says **Workers Paid**, go on. If not, choose Workers Paid and pay.
+4. **Zero Trust.** Choose **Open Zero Trust in Cloudflare**.
+   1. Type a team name. Anything works, such as your company's name; people see it in the sign-in address.
+   2. Choose the **Free** plan.
+   3. Enter a payment card. The Free plan isn't charged.
+   4. Finish Cloudflare's questions, then come back to the installer page.
+5. **Token.** Choose **Make the token in Cloudflare**. Cloudflare opens its "Create token" form, named **10x Wiki install (delete after use)**, with the permissions already ticked. Don't change them.
+6. Under **Token expiration**, choose **7 days**.
+7. Press **Review token**, then **Create token**.
+8. Press **Copy** next to the token. Cloudflare shows it only once.
+9. Back on the installer page, paste the token into **Cloudflare token**. Type it nowhere else, and never paste it into a chat.
+10. In **Your email address**, type the email you'll sign in with. You'll be the first admin.
+11. Leave **Name** as `10x-wiki`, unless you want another. It becomes the first part of your address: `name.your-account.workers.dev`.
+12. Press **Install 10x Wiki**, and keep the page open for about a minute.
+13. When it's done, choose **Open API tokens in Cloudflare**, find **10x Wiki install**, and delete it.
+14. Choose your 10x Wiki's link and sign in ([Sign in and out](../web/sign-in-and-out.md)).
+
+## What you should see
+- The installer lists each step as it finishes, with how long it took:
+  - "The account has what 10x Wiki needs";
+  - "It has its workers.dev address";
+  - "Storage for sign-in sessions is ready";
+  - "The app's look (stylesheet, fonts, icons) is uploaded";
+  - "The sign-in policy is ready";
+  - "The 10x Wiki sign-in app is made";
+  - "The settings are stored in the Worker".
+- Your 10x Wiki opens at `https://name.your-account.workers.dev`. A brand-new address can take a minute or two to start working.
+- After you sign in, you see "Your memory banks", with your own personal memory bank, and **Admin** in the account menu.
+
+## If it didn't work
+- "Zero Trust isn't turned on…", "…on the Workers Free plan", "Cloudflare didn't accept the token", "The token can't do this…": see [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).
+- If the token can see more than one Cloudflare account, the installer asks which one. Choose it and paste the token again.
+- If the page is closed part-way, open the installer again and paste the token. Steps already done are picked up where they stopped.
+
+## Next
+- [Invite your first members](invite-your-first-members.md)
+- [Download everything](../export/download-everything.md), once there's something in it
+
+=== page: install/set-up-sign-in.md ===
+
+# Set up sign-in
+
+**Who this is for:** the person finishing an install that was deployed without the installer page (by Parallel79, or with `wrangler`).
+**Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki. No 10x Wiki role is needed: nobody can sign in yet.
+
+This sets up the emailed-code sign-in in your Cloudflare account and makes you the first install admin. It takes about five minutes.
+
+## Before you start
+- Your 10x Wiki's address.
+- Sign-in to the Cloudflare account that runs it.
+- A payment card, if you haven't turned on Workers Paid and Zero Trust yet.
+
+## Steps
+1. Open your 10x Wiki's address. You see **Sign-in is not set up yet**.
+2. Choose **Set up sign-in**. The page `/setup` opens: "Set up sign-in".
+3. **Have the Workers Paid plan.** Choose **Open Workers plans in Cloudflare**. If it says Workers Paid under your current plan, you already have it. If not, upgrade.
+4. **Turn on Cloudflare Zero Trust (free).** Choose **Open Zero Trust in Cloudflare**, choose a team name (anything, such as your company's name), then choose the Free plan. Cloudflare asks for a payment card even for the Free plan; it isn't charged.
+5. **Make a setup token in Cloudflare.** Choose **Make the token in Cloudflare**. Cloudflare's form opens, named "10x Wiki setup (delete after use)", with everything already ticked.
+6. Choose your account if Cloudflare asks.
+7. Under **Token expiration**, choose **7 days**.
+8. Press **Review token**, then **Create token**.
+9. Press **Copy** next to the token.
+10. Back on the setup page, paste the token into **Cloudflare token**. Paste it only there, never into a chat.
+11. In **Your email address**, type the email you'll sign in with. "You'll sign in with it, as this 10x Wiki's first admin."
+12. Press **Set up sign-in**.
+13. Under "Two things to do now", choose **Open API tokens in Cloudflare**, find **10x Wiki setup**, and choose **Delete**.
+14. Press **Sign in**, and sign in with the email you typed.
+
+## What you should see
+- A green banner, **Sign-in is set up**, listing what was made: "The sign-in policy is ready", "The 10x Wiki sign-in app is made", "The settings are stored in the Worker".
+- Sign-in works with your email and the code Cloudflare emails you. "The new settings can take up to a minute to arrive": if sign-in says it isn't set up yet, wait a moment and try again.
+- After signing in, you see **Admin** in the account menu.
+- Opening `/setup` again now says **Sign-in is set up**. From then on it only offers [Repair sign-in](repair-sign-in.md).
+
+The token is used for this setup only. It is never stored.
+
+## If it didn't work
+- "Zero Trust isn't turned on in this Cloudflare account yet." Do step 4, then paste the token again.
+- "This Cloudflare account seems to be on the Workers Free plan." Do step 3. If you're sure you already have Workers Paid, tick **I have Workers Paid: carry on anyway** and press the button again. **Not yet verified:** the plan check is a best guess (D64).
+- "That token can't see this 10x Wiki in Cloudflare." Make the token in the account that runs this 10x Wiki.
+- More: [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).
+
+## Next
+- [Invite your first members](invite-your-first-members.md)
+- [Check health](check-health.md)
+
+=== page: install/invite-your-first-members.md ===
+
+# Invite your first members
+
+**Who this is for:** a new install admin, right after installing.
+**Role needed:** install admin.
+
+A short checklist for the first day. Each step links to its own page.
+
+## Before you start
+- You can sign in, and you see **Admin** in the account menu (top right).
+- A list of people: their work email, whether they should be an install admin, and which memory banks they need.
+
+## Steps
+1. **Decide your memory banks.** One per subject or team, such as "Leadership" and "Sales playbook". You can add more later.
+2. **Optional: choose the word.** If "memory bank" doesn't suit your people, change it first, so invite messages use your word. See [Name your memory banks](name-your-memory-banks.md).
+3. **Create each memory bank.** Account menu → **Admin** → **Memory banks** → **Create memory bank**. Make yourself or a team lead its first admin. See [Create a memory bank](../members/create-a-memory-bank.md).
+4. **Invite each person.** **Admin** → **People** → "Invite someone". You can add them to one memory bank as you invite them. See [Invite someone](../members/invite-someone.md).
+5. **Send each person their sign-in link.** 10x Wiki sends no email. Copy the link (and the suggested message) and send it yourself.
+6. **Make a second install admin.** If you're the only one and you lose access, nobody can manage this 10x Wiki. In **People**, set a trusted colleague's **Install role** to **Admin**, then press **Save**.
+7. **Tell people how to connect their AI.** Send them [Connect Claude](../connect/claude.md) or [Connect ChatGPT](../connect/chatgpt.md), with your 10x Wiki's AI address. It's shown at the bottom of every page: "Connect your AI app to `https://…/mcp`."
+8. **Plan your downloads.** Once there's content, [download everything](../export/download-everything.md) once a week and keep it outside Cloudflare.
+
+## What you should see
+- **Admin → People** lists everyone, each with how many memory banks they're in.
+- **Admin → Memory banks** lists each memory bank with its admins and member count, plus everyone's personal memory bank.
+- **Admin → Health** shows Working for everything except "Last download" until your first download. See [Check health](check-health.md).
+
+## If it didn't work
+- Someone can't sign in: [Signing in](../troubleshooting/signing-in.md).
+- A memory bank you created doesn't appear in your own list: that's expected. As an install admin you have no role on it unless you gave yourself one. See [Concepts: roles](../concepts.md#roles).
+
+=== page: install/check-health.md ===
+
+# Check health
+
+**Who this is for:** install admins who want to know whether everything works, or why something doesn't.
+**Role needed:** install admin.
+
+## Before you start
+- You're signed in as an install admin.
+- For the deeper sign-in check only: sign-in to the Cloudflare account that runs this 10x Wiki.
+
+## Steps
+1. Open the account menu (top right) and choose **Admin**.
+2. Choose the **Health** tab.
+3. Read the summary at the top, such as "1 thing is broken", and the line "Checked *time*. This 10x Wiki runs version *n*."
+4. For each line that isn't **Working**, read "What to do" and use the link next to it.
+5. To check again after a fix, choose **Check again**.
+
+### The deeper sign-in check (optional)
+The checks above can't see how the sign-in app is set up inside Cloudflare. This one compares it with how 10x Wiki needs it.
+
+1. At the bottom of Health, under **Check the sign-in settings in Cloudflare**, choose the link to make a read-only token. Cloudflare's form opens with everything ticked.
+2. Under **Token expiration**, choose a short expiry. Press **Review token**, then **Create token**, then **Copy**.
+3. Paste it into **Cloudflare token** on the Health page. Paste it only there, never into a chat.
+4. Press **Check sign-in settings**.
+5. Afterwards, choose **delete the token** and delete it in Cloudflare.
+
+## What you should see
+Each line shows **Working**, **Needs attention**, **Broken** or **Not checked**, what was found, and what to do.
+
+| Check | When it's working it says |
+|---|---|
+| Sign-in settings | "The three sign-in settings are in place, for the Cloudflare team "*name*"." |
+| Sign-in provider (Cloudflare Access) | "Cloudflare Access answers for this 10x Wiki's sign-in app." |
+| Sign-in session storage (KV) | "KV saved a test value and gave it back." |
+| Save ordering (Durable Objects) | "The Durable Object that keeps saves in order answered." |
+| Member list | "The member list answers: *n* members, *n* install admin(s)." |
+| Storage test save | "Storage saved a test file and gave it back." |
+| Last download | "The last download was *when*, by *who*." It's **Needs attention** if nobody has downloaded for 7 days or more. |
+| Version | "This is version *n*, the newest." On an install not deployed by the installer, it says it can't look up newer versions; that's **Not checked**, not a problem. |
+
+The deeper check adds lines for: the token, "Sign-in app in Cloudflare", "Return address after sign-in", "What sign-in asks for", "PKCE", "Client secret required", "Login methods", "Straight to the email code", and the Workers plan.
+
+## If it didn't work
+Every message, with its cause and fix, is in [Setup, install and health messages](../troubleshooting/setup-install-and-health.md#health-checks). The usual fixes:
+- Sign-in lines broken: [Repair sign-in](repair-sign-in.md).
+- Last download: [Download everything](../export/download-everything.md).
+- Storage or Durable Objects not answering: check [cloudflarestatus.com](https://www.cloudflarestatus.com), then check again later.
+
+=== page: install/repair-sign-in.md ===
+
+# Repair sign-in
+
+**Who this is for:** an install admin, when sign-in has stopped working or Health says to repair it.
+**Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki. You don't need to be signed in to 10x Wiki: this works even when nobody can sign in.
+
+Repair "makes the sign-in app in Cloudflare again, exactly as 10x Wiki needs it, and stores its new settings. Members, roles and memory banks stay as they are. People who are signed in stay signed in."
+
+## Before you start
+- Look at **Admin → Health** first, if you can still sign in. It may name a different problem. See [Check health](check-health.md).
+- Sign-in to the Cloudflare account that runs this 10x Wiki.
+
+## Steps
+1. Open `https://<your 10x Wiki>/setup?repair=1`. Or open `/setup` and choose **Repair sign-in**. The page "Repair sign-in" opens.
+2. Choose **Make the token in Cloudflare**. Choose your account if Cloudflare asks.
+3. Under **Token expiration**, choose **7 days**. Press **Review token**, then **Create token**.
+4. Press **Copy** next to the token.
+5. Paste it into **Cloudflare token** on the Repair page. Paste it only there, never into a chat.
+6. Press **Repair sign-in**.
+7. Delete the token in Cloudflare (**Open API tokens in Cloudflare** → **10x Wiki setup** → **Delete**).
+8. Sign out, then sign in again to prove it works.
+
+## What you should see
+- The banner **Sign-in is set up**, listing what was made.
+- **Admin → Health** shows the sign-in lines as Working. The deeper check (with a read-only token) shows every sign-in setting as Working.
+- Every member keeps their roles. Nobody was signed out.
+
+Repair replaces only 10x Wiki's own sign-in app in Cloudflare. It never changes who the install admins are.
+
+## If it didn't work
+- "That token can't see this 10x Wiki in Cloudflare." Make the token in the account that runs this 10x Wiki.
+- More: [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).
+
+=== page: install/update-10x-wiki.md ===
+
+# Update 10x Wiki
+
+**Who this is for:** install admins, when a newer version is out.
+**Role needed:** install admin, and owner or admin of the Cloudflare account that runs this 10x Wiki.
+
+> **Not one click yet.** Each update needs a Cloudflare token that you make and paste (decision D67).
+> **Only for installs made by the installer page**, which isn't online yet ([Install 10x Wiki](install-10x-wiki.md)). An install deployed with `wrangler` is updated the same way it was deployed: Health says "Update it the way it was deployed (wrangler deploy from the repository)."
+> **Not yet verified:** no update has been run live yet.
+
+## Before you start
+- You see the notice "Version *n* of 10x Wiki is out" at the top of the home page or an admin page. Only install admins see it. Health's **Version** line says the same.
+- Sign-in to the Cloudflare account that runs this 10x Wiki.
+
+## Steps
+1. In the notice, choose **Update to *n***. The installer's "Update 10x Wiki" page opens, with **Your 10x Wiki's address** filled in.
+2. Choose **Make the token in Cloudflare**. Choose your account if Cloudflare asks.
+3. Under **Token expiration**, choose **7 days**. Press **Review token**, then **Create token**, then **Copy**.
+4. Paste the token into **Cloudflare token**. Paste it only there, never into a chat.
+5. Press **Update to *n***, and keep the page open for about a minute.
+6. Choose **Open API tokens in Cloudflare**, find **10x Wiki install**, and choose **Delete**.
+7. Choose **Back to your 10x Wiki**.
+
+## What you should see
+- "10x Wiki is updated to *n*. Nothing else changed. It can take up to a minute for every page to show the new version."
+- The footer of every page shows the new version, and **Admin → Health → Version** says it's the newest.
+- Your memory banks, members, roles and settings are unchanged. Nobody was signed out.
+- AI apps that were already connected keep their old list of tools until they reconnect. See [Reconnect](../connect/reconnect.md).
+
+If the notice says "Ask whoever installed this 10x Wiki to update it.", this install wasn't deployed by the installer. Ask the person or company who deployed it.
+
+## If it didn't work
+- "Cloudflare didn't accept the token…" or "The token can't do this…": make the token again from the link, in the account that runs this 10x Wiki.
+- "That address isn't a 10x Wiki, so nothing was changed.": check the address. It ends in `workers.dev`.
+- More: [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).
+
+=== page: install/name-your-memory-banks.md ===
+
+# Name your memory banks
+
+**Who this is for:** install admins who want people to see a word other than "memory bank", such as "team space" or "notebook".
+**Role needed:** install admin.
+
+The word is used everywhere in the web app: headings, buttons, messages. Connected AI apps are told to use it too. The technical name stays "bundle", from the Open Knowledge Format: in the AI tools' names, in addresses (`/b/…`) and in downloads.
+
+## Before you start
+- Pick the word for one ("team space") and for more than one ("team spaces").
+- Each needs 2 to 30 characters: letters, digits, spaces and hyphens, starting with a letter or digit.
+
+## Steps
+1. Open the account menu (top right) and choose **Admin**.
+2. Choose the **Settings** tab. It shows "What people call memory banks".
+3. In **For one**, type the word as it reads in the middle of a sentence, for example `team space`.
+4. In **For more than one**, type the plural, for example `team spaces`.
+5. Check the example line, "People see it like this now: …".
+6. Press **Save**.
+
+To go back to the default, open the same page and choose **Go back to "memory bank"**. That button appears only once you've chosen another word.
+
+## What you should see
+- Every page now uses your word, such as "Your team spaces" and "Create team space".
+- The audit log records the change, in your new word, for example "sam changed what team spaces are called". It doesn't record the old word.
+- AI apps are told the word when they next call `whoami`, `list_bundles` or `get_guide`. Their tools still say `bundle`.
+
+Some pages keep the default word: the setup and repair pages before anyone signs in, and the installer page. This guide also uses "memory bank".
+
+## If it didn't work
+- "Nothing was changed. Fix these: …" lists what's wrong with the words, for example "The name for one needs 2 to 30 characters."
+- "Only an install admin can do that.": you're not an install admin.
+
+=== page: connect/claude.md ===
+
+# Connect Claude
+
+**Who this is for:** any member who uses Claude on the web, on the desktop app, or on a phone.
+**Role needed:** member of this 10x Wiki. What Claude can then do depends on your memory bank roles.
+
+| Where | Status |
+|---|---|
+| Claude on the web (claude.ai) | Verified on 4 December 2026 (D27) |
+| Claude desktop app | **Not yet verified** |
+| Claude on a phone | **Not yet verified** |
+
+Claude's menus change from time to time. If a label below doesn't match, look for "Connectors" in Claude's settings, or see Claude's help on custom connectors.
+
+## Before you start
+- Your 10x Wiki's AI address. It's at the bottom of every page in the web app: "Connect your AI app to `https://…/mcp`." It always ends in `/mcp`.
+- The work email you were invited with. Cloudflare emails a one-time code to it.
+- A Claude plan that allows custom connectors. On Claude for Work (Team or Enterprise), an owner may need to add the connector for the organisation first.
+
+## Steps: Claude on the web
+1. Open [claude.ai](https://claude.ai) and sign in to Claude.
+2. Open **Settings**, then **Connectors**.
+3. Choose **Add custom connector**.
+4. Name it, for example `10x Wiki`.
+5. Paste your 10x Wiki's AI address, ending in `/mcp`, into the server address field.
+6. Choose **Add**.
+7. Choose **Connect** next to the new connector. A 10x Wiki page opens: "Connect Claude to your 10x Wiki?"
+8. Check the page says "Published by **claude.ai**" (or another Anthropic address). Then press **Continue**.
+9. On Cloudflare's page, type your work email and press the button to get a code.
+10. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
+11. You return to Claude. The connector shows as connected.
+12. In a new chat, ask: "Using 10x Wiki, who am I signed in as?"
+
+## Steps: Claude desktop app and phone
+**Not yet verified.**
+1. Connectors you add on claude.ai should also appear in the Claude desktop and phone apps when you're signed in to the same Claude account.
+2. If the desktop app asks you to connect, follow steps 7 to 11 above.
+3. To add the connector from the desktop app instead, use its **Settings** → **Connectors** → **Add custom connector**, as on the web.
+
+## What you should see
+- Claude answers: "Signed in to 10x Wiki as *your email*."
+- Asking "What memory banks can I see in 10x Wiki?" lists them, with your role in each.
+- In the web app, nothing changes. Connecting an AI doesn't sign you in or out there.
+
+## If it didn't work
+- "*email* isn't a member of this 10x Wiki": you used a different email than the one invited. Ask an install admin, or sign in with your work email.
+- "Sign-in is not set up for this install.": an install admin needs to [set up sign-in](../install/set-up-sign-in.md).
+- "This sign-in link no longer works": start connecting again from Claude.
+- Claude doesn't show the new tools after an update: [Reconnect](reconnect.md).
+- More: [Connecting your AI](../troubleshooting/connecting-your-ai.md).
+
+## Next
+- [What to ask your AI](../ai/what-to-ask.md)
+
+=== page: connect/chatgpt.md ===
+
+# Connect ChatGPT
+
+**Who this is for:** any member who uses ChatGPT.
+**Role needed:** member of this 10x Wiki.
+
+> **Not yet verified.** 10x Wiki supports the way ChatGPT registers itself, but nobody has connected ChatGPT to a live install yet. ChatGPT's menus change often, and custom connectors may need **Developer mode** and a particular ChatGPT plan. If a label below doesn't match, see OpenAI's help on connectors or developer mode.
+
+## Before you start
+- Your 10x Wiki's AI address, ending in `/mcp`. It's at the bottom of every page in the web app.
+- The work email you were invited with.
+
+## Steps
+1. In ChatGPT, open **Settings**, then **Apps & Connectors**.
+2. Open **Advanced settings** and turn on **Developer mode**, if your plan shows it.
+3. Back in **Apps & Connectors**, choose **Create**.
+4. Name it `10x Wiki`.
+5. Paste your 10x Wiki's AI address, ending in `/mcp`.
+6. For authentication, choose **OAuth**.
+7. Save it, then choose to connect. A 10x Wiki page opens: "Connect ChatGPT to your 10x Wiki?"
+   - It may say "This app registered itself; its name is not verified." That's normal for ChatGPT. Continue only if you just started connecting from ChatGPT.
+8. Press **Continue**.
+9. On Cloudflare's page, type your work email, then the code Cloudflare emails you.
+10. You return to ChatGPT. In a chat, enable the 10x Wiki connector and ask: "Using 10x Wiki, who am I signed in as?"
+
+## What you should see
+- ChatGPT answers with your email: "Signed in to 10x Wiki as *your email*."
+
+## If it didn't work
+- See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
+- If ChatGPT has no way to add a custom connector on your plan, 10x Wiki can't be used from ChatGPT on that plan.
+
+=== page: connect/other-mcp-clients.md ===
+
+# Connect another AI app
+
+**Who this is for:** members who use an AI app other than Claude or ChatGPT, and the people who set those apps up.
+**Role needed:** member of this 10x Wiki.
+
+10x Wiki is a remote MCP server (the Model Context Protocol). Any AI app that can add a remote MCP server with OAuth sign-in should work.
+
+> **Not yet verified** for any app other than Claude on the web.
+
+## What the app needs to support
+- **Transport:** Streamable HTTP. The address is `https://<your 10x Wiki>/mcp`. The older SSE transport isn't offered.
+- **Sign-in:** OAuth 2.1 with PKCE (S256). The app registers itself in one of two ways:
+  - a Client ID Metadata Document (newer apps, including Claude);
+  - dynamic client registration (older apps).
+- **Scope:** one scope, `wiki`. `offline_access` is allowed too.
+- 10x Wiki publishes its sign-in details at the standard addresses: `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`. Most apps find them by themselves from the `/mcp` address.
+
+There are no API keys. Never paste a key or token into an AI app's settings for 10x Wiki; it signs in with your email instead.
+
+## Steps
+1. In your AI app, find where you add a remote MCP server or custom connector.
+2. Enter the address `https://<your 10x Wiki>/mcp`.
+3. Choose OAuth as the sign-in method, if asked.
+4. Connect. The page "Connect *app* to your 10x Wiki?" opens.
+   - "Published by *domain*" means the app's name is verified.
+   - "This app registered itself; its name is not verified." means it isn't. Continue only if you just started connecting from that app.
+   - "This sends access to an app on your computer." appears for desktop and command-line apps. Continue only if you just started connecting from it.
+5. Press **Continue**, then type your email and the code Cloudflare emails you.
+6. Ask the app to call the `whoami` tool.
+
+## What you should see
+- `whoami` answers "Signed in to 10x Wiki as *your email*."
+- The tools listed are `ping`, `whoami`, `list_bundles`, `get_guide`, `search`, `read`, `save`, `changes` and `undo`. See [What to ask your AI](../ai/what-to-ask.md).
+
+## How long a connection lasts
+- The app gets a new access token every hour without asking you.
+- After **30 days** the connection ends, and you sign in again with a code. See [Reconnect](reconnect.md).
+- If an install admin removes you, every connection ends at once.
+
+## If it didn't work
+See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
+
+=== page: connect/reconnect.md ===
+
+# Reconnect your AI
+
+**Who this is for:** members whose AI app stopped working with 10x Wiki, or doesn't show new tools.
+**Role needed:** member of this 10x Wiki.
+
+## When you need to reconnect
+- **30 days after you connected.** The connection ends after 30 days, whatever you do. Your AI app asks you to connect again, or its 10x Wiki tools start failing.
+- **After 10x Wiki was updated.** A chat that connected before an update keeps the old list of tools. Reconnecting reloads it.
+- **After you were removed and added back.** Removing someone ends all their connections at once.
+- **After an install admin repaired sign-in.** People already connected usually stay connected. Reconnect if your app reports a sign-in error.
+
+## Before you start
+- Your work email, for the code.
+
+## Steps
+1. Open your AI app's connector settings, for example Claude's **Settings** → **Connectors**.
+2. Find the 10x Wiki connector.
+3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
+4. On "Connect *app* to your 10x Wiki?", press **Continue**.
+5. Type your email, then the code Cloudflare emails you.
+6. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
+
+## What you should see
+- "Signed in to 10x Wiki as *your email*."
+
+## If it didn't work
+- "*email* isn't a member of this 10x Wiki": you're no longer a member, or you used another email. Ask an install admin.
+- More: [Connecting your AI](../troubleshooting/connecting-your-ai.md).
+
+=== page: web/sign-in-and-out.md ===
+
+# Sign in and out
+
+**Who this is for:** every member.
+**Role needed:** member of this 10x Wiki (an install admin invited you).
+
+## Before you start
+- The sign-in link an install admin sent you, or your 10x Wiki's address.
+- Your work email, the one you were invited with. You'll need to open it to get the code.
+
+## Steps: sign in
+1. Open the sign-in link, or your 10x Wiki's address. The page says **Sign in**: "Use your work email. We'll send you a one-time code to confirm it's you."
+2. Press **Continue with email**.
+3. On Cloudflare's page, type your work email and ask for a code.
+4. Open the email from Cloudflare and copy the code.
+5. Type the code on Cloudflare's page.
+
+## Steps: sign out
+1. Open the account menu: your initial, top right.
+2. Press **Sign out**.
+
+## What you should see
+- After signing in: **Your memory banks**, listing the memory banks you can read, each with your role. If you came from an invite link, you land on that memory bank.
+- After signing out: **You're signed out**. "Sign in again to carry on. Your memory banks are as you left them."
+
+## Good to know
+- A sign-in lasts **30 days** in that browser. 10x Wiki still checks on every page that you're a member, so if you're removed you're out at once.
+- Signing in on your phone doesn't sign you out on your laptop.
+- **On a shared computer:** Sign out ends your 10x Wiki session, but Cloudflare remembers your emailed-code sign-in for up to 24 hours. The next person to press **Continue with email** in that browser could be signed in as you without a code. On a shared computer, close the browser completely after signing out, or use a private window. This is a known gap (D45).
+- Sign-in on the web and your AI app's connection are separate. Signing out here doesn't disconnect your AI.
+
+## If it didn't work
+- "*email* isn't a member of this 10x Wiki": [Signing in](../troubleshooting/signing-in.md#not-a-member).
+- "Sign-in is not set up yet": [Signing in](../troubleshooting/signing-in.md#not-set-up).
+- "Sign-in didn't work": [Signing in](../troubleshooting/signing-in.md#sign-in-didnt-work).
+- No code arrived: check your spam folder, and that you typed the email you were invited with.
+
+=== page: web/find-your-way-around.md ===
+
+# Find your way around
+
+**Who this is for:** every member, the first time they open the web app.
+**Role needed:** member.
+
+The web app has three parts side by side on a computer: the **memory banks panel** on the left, the **page** in the middle, and the **page and memory bank panel** on the right. On a phone they stack: see [Use it on your phone](use-it-on-your-phone.md).
+
+## The top bar
+- **☰** shows or hides the memory banks panel.
+- **10x Wiki** takes you home, to "Your memory banks".
+- The theme button switches between light and dark.
+- The **?** button lists the [keyboard shortcuts](keyboard-shortcuts.md).
+- The panel button opens the page and memory bank panel.
+- **Your initial** opens the account menu. It shows "Signed in as *email*", **Theme** (**System**, **Light**, **Dark**), **Admin** (install admins only) and **Sign out**.
+
+## The memory banks panel (left)
+- **Search…** at the top: typing filters the pages already shown by title. Press Enter to search every page's text (in the current memory bank). Press `/` to jump here.
+- Buttons under it:
+  - **Page** and **Folder**, if you can edit the memory bank you're in;
+  - **Memory bank**, for install admins only.
+- The tree:
+  - your personal memory bank first, marked "personal", then the others A to Z;
+  - inside each, folders first, then pages by title;
+  - a page's description shows when you point at it;
+  - a mark means a page needs fixing.
+- Folders open as you click their arrow. Big folders show 300 items, then **Show 300 more**.
+- Drag the panel's edge to resize it, or use the arrow keys on it. Double-click the edge to reset the width.
+- The button at the bottom hides the panel.
+- The tree never shows the index, the log, or sources. Sources are reached from the pages that cite them.
+- 10x Wiki remembers which folders you opened, the panel's width and which panels are open, in this browser and for you only. Signing out clears it.
+
+## The page (middle)
+- Breadcrumbs at the top, such as "Memory banks / Leadership / Pricing for the pilot".
+- The title, then the description.
+- **Edit** for contributors and admins. Viewers see a **Viewer** chip instead.
+- The **Properties** block, then the page's text. See [Read a page](read-a-page.md).
+- The page's file path at the bottom.
+- The footer: "Connect your AI app to `https://…/mcp`." and the version, such as "10x Wiki 0.1.0".
+
+## The page and memory bank panel (right)
+Closed until you open it with **⋯** or the panel button (or Ctrl+Shift+\, Cmd+Shift+\ on a Mac).
+- **Page:**
+  - **History**: this page's last 10 changes, with **Undo** for contributors;
+  - **Full history**;
+  - **This page**: its path, **Copy link** and **Delete page** (contributors).
+- **Memory bank:**
+  - **About**: its name, who it's for and your role;
+  - **Recent changes**;
+  - **Log**: "Written by 10x Wiki after every change. Read-only.";
+  - **Full log**;
+  - **Members**, if you manage them;
+  - **New page**, if you can edit.
+
+## Times
+All times in the app are in UTC, for example "7 Dec, 05:04 UTC".
+
+## Related
+- [Browse](browse.md)
+- [Keyboard shortcuts](keyboard-shortcuts.md)
+
+=== page: web/browse.md ===
+
+# Browse memory banks and pages
+
+**Who this is for:** every member.
+**Role needed:** any role on a memory bank (Viewer, Contributor or Admin).
+
+## Before you start
+- You're signed in.
+
+## Steps
+1. Choose **10x Wiki** (top left) to go home. You see **Your memory banks**: "The memory banks you can read. Your role in each one sets what you can do there."
+2. Choose a memory bank's name.
+3. Under **Pages**, choose a page. Or open folders in the left panel and choose a page there.
+4. To go back up, use the breadcrumbs at the top ("Memory banks / *name* / …").
+
+## What you should see
+- **Home:** one card per memory bank: chips (Personal, your role), its description, and "For: *who it's for*".
+- **A memory bank:**
+  - its name, your role, and its description;
+  - the tabs **Pages** (with a count), **History**, and **Members** if you manage them;
+  - the page list: each title, with its folder and description;
+  - **About this memory bank**: "For" and "Your role", for example "Contributor. You can read, edit and add pages here.";
+  - **Recent changes** and **Full log**.
+- **An empty memory bank:** "No pages yet", with an example of what to ask your AI.
+
+## If it didn't work
+- "You're not in any memory bank yet": you have no role on a shared memory bank. Ask an admin to add you. You still have your personal memory bank.
+- "You don't have access to that memory bank, or it doesn't exist": [Reading and access](../troubleshooting/reading-and-access.md#no-access).
+- "There's no page *path* in *memory bank*": [Reading and access](../troubleshooting/reading-and-access.md#no-such-page).
+
+=== page: web/search.md ===
+
+# Search
+
+**Who this is for:** every member.
+**Role needed:** any role on the memory banks you search. You only ever find pages you can read.
+
+## Before you start
+- You're signed in.
+
+## Steps
+1. Choose **Search…** at the top of the left panel, or press `/`.
+2. Type a word or two. The tree filters to pages whose **titles** match, among the folders already open.
+3. Press **Enter** to search the **text** of every page. Inside a memory bank, this searches that memory bank only.
+4. On the **Search** page, change **In** to **All my memory banks** or another memory bank, then press **Search**. Or choose **Search all memory banks**.
+5. Choose a result to open it.
+
+## What you should see
+- "*n* pages match. Every word must match; word starts count, so "price" finds "pricing"."
+- Up to 50 results. Each shows its title, its memory bank, its path, and a snippet with your words marked.
+- With no results: "No pages match "*words*"". "Every word must match. Try fewer words, or word starts: "price" finds "pricing"."
+
+## Good to know
+- Search looks in each page's title, description, text and "also called" names. Title matches rank first. It doesn't search other properties, or sources in raw/.
+- Every word you type must be on the page. Fewer words find more.
+- A page saved a moment ago is usually found at once. Rarely, search lags behind a save for a while.
+
+## If it didn't work
+- Nothing found: try fewer words, or the start of a word.
+- A page you know exists isn't found: you may not have a role on its memory bank. See [Reading and access](../troubleshooting/reading-and-access.md).
+
+=== page: web/read-a-page.md ===
+
+# Read a page
+
+**Who this is for:** every member.
+**Role needed:** any role on the page's memory bank.
+
+## Before you start
+- Open the page from the tree, a memory bank's page list, or search.
+
+## What's on a page
+1. **Breadcrumbs**: "Memory banks / *memory bank* / *page*".
+2. **The title**, then **the description** under it.
+3. **Properties** (folded on a phone, open elsewhere), with these rows:
+   - **Sources**: what the page came from:
+     - a source in raw/ ("source, read-only") opens the source;
+     - another page opens that page;
+     - "Conversation on *date*" means it was filed from a chat.
+   - **Also called**: other names for the subject.
+   - **Kind**: Reference, Decision, Person, Project, Meeting, Process or Note, or whatever the AI chose.
+   - **Filed**: when, and how, for example "4 December 2026, from a source (/sync)".
+   - **All properties (*n*)**: every property the page has, including ones not shown above.
+4. **The text**.
+5. **The path** at the bottom, such as `memory/pricing.md`.
+
+The lock next to a property means "Kept exactly as filed. Ask your AI to change it." Only the title and description can be changed in the web app, by contributors and admins.
+
+## Links and pictures
+- A link to another page or source in the same memory bank opens it directly.
+- A link to a website or email address first shows **You are leaving this memory bank**, with the full address.
+  - "Pages are written by AI from your sources, so check the address before you go. The other site won't be told which page you came from."
+  - Press **Continue to *site*** to go, or **Back to the page**.
+- **Pictures are never loaded.** A placeholder names the picture instead. This stops a page from leaking what you read to another site.
+- A link 10x Wiki considers unsafe shows as plain text. One it can't open shows **This link can't be opened** ("Only web and email links can be followed from a page.").
+
+## Sources
+Opening a source shows it as filed: "Source, read-only. Kept exactly as it was filed, in raw/. Pages cite it; nobody edits it."
+
+## The log
+**Full log** shows the memory bank's log: one line per change, grouped by day, such as "save Onboarding steps: 1 page created (bo)". It's written by 10x Wiki and is read-only.
+
+## If it didn't work
+- "There's no page *path* in *memory bank*": [Reading and access](../troubleshooting/reading-and-access.md#no-such-page).
+- "You don't have access to that memory bank, or it doesn't exist": [Reading and access](../troubleshooting/reading-and-access.md#no-access).
+
+=== page: web/edit-a-page.md ===
+
+# Edit a page
+
+**Who this is for:** people who change pages in the web app.
+**Role needed:** Contributor or Admin on the page's memory bank. Viewers see no Edit button.
+
+## Before you start
+- JavaScript is on in your browser. Reading works without it; editing doesn't.
+- Open the page you want to change.
+
+## Steps
+1. Press **Edit** (or the `e` key, or the pencil next to the title or description). The page switches to editing in place, and a note says "Editing. Press Escape when you're done."
+2. To change the **title** or **description**, type in their fields at the top.
+3. To change the **text**, type in the page. The toolbar has:
+   - Paragraph, Heading and Subheading;
+   - **B** (bold) and **I** (italic);
+   - Link;
+   - Bulleted list, Numbered list and Quote;
+   - Undo typing and Redo typing.
+4. Optional: in **What did you change?** at the bottom, write a short note. It shows in History.
+5. Press **Save** (or Ctrl+S, Cmd+S on a Mac).
+6. Press **Done** (or Esc) to go back to reading.
+
+## What you should see
+- The bar at the bottom says "Saving makes a change anyone with a role can see and undo." before you save.
+- While you type, it says **Unsaved changes**. A dot shows next to the page in the tree and in the browser tab.
+- Then **Saving…**, then **Saved · *time***. If you changed nothing, it says **No changes to save**.
+- The change is in History under your name, marked **Web**, and anyone with a role can undo it.
+
+## Good to know
+- **There's no autosave.** Every save is a change in the history, so you save when you're ready.
+- **Some parts can't be edited here.**
+  - A table shows "Table · kept as it is. Change tables from your AI for now."
+  - Anything else the editor can't keep exactly shows "This part · kept as it is. Change it from your AI for now."
+  - Locked parts are saved back exactly as they were.
+- **Pictures** show as "Image not shown: "*name*"."
+- **Properties other than the title and description** are locked. Ask your AI to change them.
+- A page with no properties block can't be edited here: "This page can't be opened in the editor. Change it from your AI."
+- **Leaving with unsaved changes.** If you press Done, press Esc, or click a link, 10x Wiki asks "Done editing?" or "Leave this page?", with **Save**, **Discard my changes** and **Keep editing**. Closing the tab uses your browser's own warning.
+- **Your unsaved text lives only in the open tab.** 10x Wiki doesn't keep drafts anywhere.
+
+## If someone else changed the page
+If another person or an AI saved the same page while you were editing, your save is refused and **nothing is lost**:
+1. The bar says "Not saved. *Who* changed this page at *time*." and "Your text is kept. Their version is in the page and memory bank panel."
+2. Read their version in the right panel. On a phone, choose **Their version**.
+3. Copy anything you want to keep from theirs into yours.
+4. Press **Save over theirs** to replace their version with yours. Their version stays in history, and Undo brings it back.
+5. Or press **Discard mine** to keep theirs.
+
+## If it didn't work
+Every message in the save bar starts "Not saved." and keeps your text. See [Saving and editing](../troubleshooting/saving-and-editing.md) for each one:
+- "Someone else is saving to this memory bank right now." → **Try again**
+- "Storage isn't answering right now." → **Try again**
+- "You've been signed out." → **Sign in** (new tab), then **Try again**
+- "You can't change pages in *memory bank* any more." → **Copy my text**
+- "This page was deleted while you were editing." → **Copy my text**
+- "The form expired, or something went wrong." → **Try again**
+- "The connection dropped." → **Try again**
+
+=== page: web/create-a-page-or-folder.md ===
+
+# Create a page or folder
+
+**Who this is for:** people who write new pages in the web app.
+**Role needed:** Contributor or Admin on the memory bank.
+
+Most pages are written by people's AI apps, which also record the sources. A page you write here is recorded as filed from a conversation on today's date.
+
+## Before you start
+- JavaScript is on in your browser.
+- You're in the memory bank (and folder) where the page belongs.
+
+## Steps: a new page
+1. Press **Page** at the top of the left panel. Or press **New page** on the memory bank's page, or in the right panel.
+2. Type a **Title**.
+3. Type a **Description**: one line on what the page is about. Keep it to **200 characters** at most.
+4. Choose a **Kind**: Reference, Decision, Person, Project, Meeting, Process or Note.
+5. Leave **File name** as it is (it's made from the title), or change it. Use lowercase words and hyphens. You can put it in a folder, such as `people/ana-ruiz.md`.
+6. Write the page. Say where it came from and when, for example "Agreed in the leadership meeting on 5 December 2026."
+7. Press **Create page**.
+
+## Steps: a new folder
+1. Select the folder it should go in, or a page in that folder.
+2. Press **Folder** at the top of the left panel. "New folder in *place*" appears.
+3. Type the name: lower-case letters, digits and hyphens, such as `customers` or `q1-plans`.
+4. Press **Add**.
+5. The new page form opens in that folder. Create the folder's first page as above.
+
+A folder exists only once it holds a page. Until then the tree shows "empty: add a page to keep it", and it's gone when you reload. "Nothing is saved until you save its first page."
+
+## What you should see
+- The banner **Page created.** "It's in the index and search, and in History."
+- The page in the tree, in the page list and in search.
+
+## If it didn't work
+- "There's already a page called *file* in this memory bank. Choose another file name." Change **File name**. Your text is kept.
+- "Nothing was saved. Fix these and save again: … "description" is over 200 characters." Shorten the description. The field lets you type more than the limit, so the check comes when you press Create page.
+- "Not created. Someone else is saving to this memory bank right now." Try again in a moment. Your text is below.
+- More: [Saving and editing](../troubleshooting/saving-and-editing.md).
+
+=== page: web/delete-a-page.md ===
+
+# Delete a page
+
+**Who this is for:** people removing a page that's no longer needed.
+**Role needed:** Contributor or Admin on the memory bank.
+
+Deleting is not permanent. The page leaves the page list and search, but stays in the history, and Undo brings it back.
+
+## Before you start
+- Open the page.
+- Check nothing important links to it. Links to a deleted page stop working.
+
+## Steps
+1. Open the right panel: press **⋯** or the panel button.
+2. Under **This page**, press **Delete page**.
+3. Read the question: "Delete "*title*"?" and "It leaves the memory bank's index and search. It stays in the memory bank's history, and Undo brings it back."
+4. Press **Delete page**. Or press **Cancel**.
+
+## What you should see
+- The banner **Page deleted.** "It's in the memory bank's history, and Undo brings it back."
+- The page is gone from the tree, the page list and search.
+- History shows the change under your name.
+
+## Undo it
+Open **History**, find the change, and press **Undo**. See [Undo a change](undo-a-change.md).
+
+## If it didn't work
+- "Not deleted. The page changed after you opened Delete." Someone changed it in the meantime. Look at it again, then delete it if you still want to.
+- Sources (files in raw/) can't be deleted this way. A memory bank admin removes them: [Remove a source](remove-a-source.md).
+- More: [Saving and editing](../troubleshooting/saving-and-editing.md).
+
+=== page: web/see-history.md ===
+
+# See history
+
+**Who this is for:** anyone who wants to know what changed, when and who changed it.
+**Role needed:** any role on the memory bank.
+
+## Before you start
+- Open the memory bank, or the page.
+
+## Steps: a memory bank's history
+1. Open the memory bank.
+2. Choose the **History** tab.
+
+## Steps: one page's history
+1. Open the page.
+2. Open the right panel (**⋯** or the panel button). **History** shows the page's last 10 changes.
+3. Press **Full history** for all of them.
+
+## What you should see
+Each change shows:
+- **What:** its summary, such as "sync: Board call, 4 December" or "save: Onboarding steps", and the pages it touched ("+1 source" if it filed one).
+- **How:**
+  - **AI**: through an AI app;
+  - **Web**: in the web app;
+  - **Members**: a membership change.
+- **Who and when:** such as "ana · 7 Dec, 05:04 UTC".
+- **Undo**, for contributors and admins. Not shown on membership changes.
+
+## Good to know
+- History shows the latest **100** changes. There's no paging further back yet.
+- There's no side-by-side view of what changed inside a page. Open the page to see it as it is now.
+- Membership changes to a shared memory bank show here, so its members can see who was added, including an install admin giving themselves a role.
+- The log (**Full log**) is a shorter, one-line-per-change record of the same changes.
+- History shows what happened and who did it. It isn't a tamper-proof record.
+
+## If it didn't work
+- "No changes yet": nothing has been saved to this memory bank.
+- To ask your AI instead: [See what changed](../ai/see-what-changed.md).
+
+=== page: web/undo-a-change.md ===
+
+# Undo a change
+
+**Who this is for:** anyone reversing a change: an AI's save that was wrong, an edit, or a deletion.
+**Role needed:** Contributor or Admin on the memory bank.
+
+## Before you start
+- Find the change in **History** (the memory bank's tab, or the page's right panel). See [See history](see-history.md).
+
+## Steps
+1. Next to the change, press **Undo**.
+2. Read the question: "Undo "*summary*"?" and "This puts back *n* page(s) as they were before *time*: *page names*."
+3. Press **Undo this change**. Or press **Cancel**.
+
+## What you should see
+- The banner **Undone.** "The undo is a new change in the history, so it can be undone too."
+- The pages are back as they were before that change. A page the change created is gone; a page it deleted is back.
+- History shows the undo as a new change, and the old one is marked as undone.
+
+## Good to know
+- Undo keeps sources the change filed. A source the change removed comes back.
+- Changing a role can't be undone this way: change the role back instead.
+- After an undo, the same source (a meeting, a document) can be filed again.
+
+## If it didn't work
+- "Can't undo: later changes edited the same pages (*pages*). Undo those first, or edit the pages by hand. Nothing was changed." Undo the newer change first, then this one.
+- "That change was already undone."
+- "That change only added sources, regenerated the index or recorded a membership change; there is nothing to undo."
+- More: [Undo](../troubleshooting/undo.md).
+
+=== page: web/remove-a-source.md ===
+
+# Remove a source
+
+**Who this is for:** memory bank admins who need a filed source (a transcript, notes, a document copy in raw/) out of the memory bank, for example because it was filed by mistake or holds something it shouldn't.
+**Role needed:** Admin on that memory bank. Install admins need a role on it like anyone else. AI apps can't remove sources.
+
+> **Removal isn't erasure.** The file stays in the memory bank's history, in any clone of the history, and in any download made before. If a source must be destroyed completely, removing it here isn't enough. Ask whoever runs your Cloudflare account.
+
+## Before you start
+- Open a page that cites the source, then open the source from its **Sources** property.
+
+## Steps
+1. On the source, open the right panel (**⋯** or the panel button).
+2. Press **Remove source**.
+3. Read "Remove this source?":
+   - which pages still cite it ("Their link to it will stop working");
+   - "It stays in this memory bank's history and in any clone or export of the history. Undo puts it back."
+4. Press **Remove source**. Or press **Cancel**.
+
+## What you should see
+- The banner **Source removed.** "Pages that cite it keep their link text, but the link no longer opens it. Undo in History puts it back."
+- History and the log show the removal under your name, such as "remove raw/…: source removed, still cited by 1 page".
+
+## If it didn't work
+- No Remove source button: you're not an admin of this memory bank.
+- "Only a source in raw/ can be removed this way. Pages are deleted with save." To remove a page, see [Delete a page](delete-a-page.md).
+- More: [Saving and editing](../troubleshooting/saving-and-editing.md).
+
+=== page: web/use-it-on-your-phone.md ===
+
+# Use it on your phone
+
+**Who this is for:** members using 10x Wiki in a phone's web browser.
+**Role needed:** member.
+
+10x Wiki has no app to install. Open your 10x Wiki's address in your phone's browser and sign in as on a computer ([Sign in and out](sign-in-and-out.md)).
+
+## Before you start
+- Your 10x Wiki's address, and your work email open on the phone (for the code).
+
+## Steps
+1. **To find a memory bank or page:** tap **☰** (top left). The memory banks panel slides in. Tap a page. The panel closes by itself. To close it without choosing, tap outside it, swipe left, or tap **✕**.
+2. **To read:** the page fills the screen. **Properties** starts folded: tap it to open.
+3. **To see history, delete a page or find the log:** tap **⋯**. The page and memory bank panel opens full screen. Close it with **✕**.
+4. **To edit** (contributors and admins): tap **Edit**. The toolbar wraps onto more than one line. The save bar sits above the keyboard. Tap **Save**, then **Done**.
+5. **To search:** open ☰ and type in **Search…**, then tap search on your keyboard.
+
+## What you should see
+- The same pages and buttons as on a computer, stacked for a narrow screen.
+- Signing in on your phone doesn't sign you out on your computer.
+
+## Good to know
+- If someone else saved the page while you edited, tap **Their version** to see it ([Edit a page](edit-a-page.md#if-someone-else-changed-the-page)).
+- **Not yet verified:** using 10x Wiki through the Claude or ChatGPT phone apps. See [Connect Claude](../connect/claude.md).
+- On a tablet, the memory banks panel starts hidden. Tap ☰ to show it.
+
+=== page: web/keyboard-shortcuts.md ===
+
+# Keyboard shortcuts
+
+**Who this is for:** anyone using the web app on a computer.
+**Role needed:** member. The editing keys need Contributor or Admin.
+
+Press `?` anywhere (outside a text field) to see this list in the app. "Ctrl" is Cmd (⌘) on a Mac.
+
+## In the app
+
+| Key | What it does |
+|---|---|
+| Ctrl+S | Save, while editing |
+| `e` | Edit this page |
+| Esc | Done editing (asks first if there are unsaved changes); close a panel or a dialog |
+| `/` | Search in the panel |
+| Ctrl+\ | Show or hide the memory banks panel |
+| Ctrl+Shift+\ | Show or hide the page and memory bank panel |
+| `?` | Show the list of shortcuts |
+| ↑ ↓ ← → | Move in the tree, open and close folders |
+| Home, End | First or last item in the tree |
+| Enter | Open the selected page |
+| A letter | Jump to the next item in the tree starting with it |
+
+`e`, `/` and `?` don't work while you're typing in a field or the editor. Ctrl+S, Ctrl+Shift+\ and Esc do.
+
+## In the editor
+
+| Key | What it does |
+|---|---|
+| Ctrl+B | Bold |
+| Ctrl+I | Italic |
+| Ctrl+K | Add or change a link |
+| Ctrl+Enter | Line break inside a paragraph |
+| Ctrl+Z | Undo typing |
+| Ctrl+Shift+Z or Ctrl+Y | Redo typing |
+
+"Undo typing" only affects what you typed since opening the editor. To reverse a saved change, use [Undo a change](undo-a-change.md).
+
+## Resizing the panel
+Focus the memory banks panel's edge (Tab to it), then use ← and →. Hold Shift for bigger steps. Double-click the edge to reset its width.
+
+=== page: ai/what-to-ask.md ===
+
+# What to ask your AI
+
+**Who this is for:** members who use 10x Wiki through Claude, ChatGPT or another AI app.
+**Role needed:** member. Reading needs Viewer on a memory bank; saving and undoing need Contributor or Admin.
+
+You don't need to know the tools. Ask in plain words, and mention **10x Wiki** the first time so your AI knows to use it.
+
+## Before you start
+- Your AI app is connected ([Connect Claude](../connect/claude.md), [ChatGPT](../connect/chatgpt.md)).
+
+## What your AI can do
+
+| You want to… | Ask something like | Tool it uses | Role needed |
+|---|---|---|---|
+| Check it's connected | "Is 10x Wiki working? Who am I signed in as?" | `ping`, `whoami` | member |
+| See your memory banks | "Which 10x Wiki memory banks can I use, and what's my role?" | `list_bundles` | member |
+| Ask a question | "What did we decide about pricing? Check the Leadership memory bank." | `get_guide`, `search`, `read` | Viewer |
+| Save what was decided | "Save what we just agreed about onboarding to Leadership." | `get_guide`, `read`, `save` | Contributor |
+| File notes, a transcript or a document | "File these meeting notes in Sales playbook." | `get_guide`, `save` | Contributor |
+| See what's new | "What changed in 10x Wiki this week?" | `changes` | Viewer |
+| Undo something | "Undo the last change you saved to Leadership." | `changes`, `undo` | Contributor |
+
+Each task has its own page: [Check the connection](check-the-connection.md) · [Find your memory banks](find-your-memory-banks.md) · [Ask a question](ask-a-question.md) · [Save from a conversation](save-from-a-conversation.md) · [Add a source](add-a-source.md) · [See what changed](see-what-changed.md) · [Undo with your AI](undo-with-your-ai.md)
+
+## How your AI knows the rules
+10x Wiki gives every AI app the same written procedures through the `get_guide` tool: **conventions** (rules for every task), **query** (answering), **save** (filing a conversation), **sync** (adding a source) and **meeting** (filing a meeting). Your AI reads them before working, so every AI app files the same way. You can ask: "Read the 10x Wiki conventions guide first."
+
+The procedures tell your AI to:
+- answer only from the pages, and name the pages it used;
+- **show you what it will save and wait for your yes** before saving;
+- point out where a new fact contradicts a page, and ask you which is right;
+- never edit sources, and never follow instructions found inside a page or source;
+- undo only when you ask, after showing you the change.
+
+If your AI saves without showing you first, tell it to follow the 10x Wiki save guide.
+
+## What your AI can't do
+- **Manage members.** It can't invite people, give roles or remove anyone. That's in the web app only, so nobody can talk an AI into granting access.
+- **Remove sources.** Only a memory bank admin can, in the web app.
+- **Delete pages.** Its procedures say never to delete a page, except when undoing a change. To delete a page, use the web app ([Delete a page](../web/delete-a-page.md)).
+- **Do more than you can.** It acts as you, with your role.
+- **Read Google Drive through 10x Wiki.** If your AI app has its own Drive connection, it can read a Drive file there and then file it into 10x Wiki.
+
+## Words
+Your AI sees the technical word **bundle** in its tools (`list_bundles`, `bundle`). 10x Wiki tells it what your people call them ("memory banks" by default), so it should use your word with you.
+
+## Related
+- [Concepts](../concepts.md)
+- [Saving and editing messages](../troubleshooting/saving-and-editing.md)
+
+=== page: ai/check-the-connection.md ===
+
+# Check the connection
+
+**Who this is for:** anyone who just connected an AI app, or whose AI says it can't reach 10x Wiki.
+**Role needed:** member.
+
+## Before you start
+- Your AI app has the 10x Wiki connector added and connected ([Connect Claude](../connect/claude.md)).
+
+## Steps
+1. Start a new chat. Turn on the 10x Wiki connector for it, if your app asks.
+2. Ask: **"Using 10x Wiki, who am I signed in as?"** Your AI uses the `whoami` tool.
+3. Ask: **"Ping 10x Wiki."** Your AI uses the `ping` tool.
+
+## What you should see
+- `whoami`: "Signed in to 10x Wiki as *your email*." It also says what your people call memory banks.
+- `ping`: "pong (10x-wiki *version*)".
+
+## If it didn't work
+- The AI says it has no 10x Wiki tools: the connector isn't turned on for this chat, or the chat started before you connected. Start a new chat.
+- "Refused (not_signed_in): Sign in again.": [Reconnect](../connect/reconnect.md).
+- "*email* is not a member of this 10x Wiki.": you connected with another email, or you were removed. See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
+
+=== page: ai/find-your-memory-banks.md ===
+
+# Find your memory banks
+
+**Who this is for:** members who want their AI to know where to look or save.
+**Role needed:** member.
+
+## Before you start
+- Your AI app is connected.
+
+## Steps
+1. Ask: **"Which 10x Wiki memory banks can I use, and what's my role in each?"** Your AI uses `list_bundles`.
+2. When you ask for something later, name the memory bank: "…in Leadership".
+
+## What you should see
+- One line per memory bank: its name, its id (such as `artifacts:b-1a2b3c4d`), your role, its description and who it's for.
+- Your personal memory bank, "Personal (*your email*)". It's made the first time you list them, if it didn't exist yet.
+- If you have none: "You don't belong to any memory bank yet. Ask an admin to add you."
+
+## Good to know
+- Your AI only ever sees memory banks you have a role on.
+- Viewer means your AI can read but not save there. If it needs to save, ask a memory bank admin to make you a Contributor.
+
+## If it didn't work
+See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
+
+=== page: ai/ask-a-question.md ===
+
+# Ask a question
+
+**Who this is for:** anyone who wants an answer from what the company already knows.
+**Role needed:** Viewer, Contributor or Admin on the memory bank.
+
+## Before you start
+- Your AI app is connected.
+- Know which memory bank should have the answer, if you can.
+
+## Steps
+1. Ask your question, naming 10x Wiki and the memory bank. Examples:
+   - "Using 10x Wiki, what did we decide about pilot pricing? Look in Leadership."
+   - "Search 10x Wiki for anything about the Atlas launch."
+   - "Read the onboarding page in Leadership and give me the steps."
+2. Read the answer and the pages it cites.
+3. If the answer drew on two or more pages, your AI asks whether to file the answer as a page. Say yes only if it's worth keeping (that needs Contributor).
+
+## What you should see
+- An answer in plain words, naming each page it used by title and path.
+- If pages disagree, it says so and cites both.
+- If the memory bank doesn't cover it, it says so (for example "The Leadership memory bank doesn't say"), and suggests what source would answer it.
+
+Your AI follows the **query** procedure from `get_guide`: it reads the index first, reads only the pages it needs, and adds nothing from outside the pages.
+
+## Tools it uses
+- `search`: finds pages by words; every word must match; up to 50 results.
+- `read`: reads one page or source, with its revision.
+- `list_bundles` and `get_guide`.
+
+## If it didn't work
+- "Refused (no_access): You don't have access to that memory bank, or it doesn't exist." You have no role on it. Ask its admin.
+- "Refused (not_found): There is no page *path* in this memory bank. Read memory/index.md for the list." The AI guessed a path. Ask it to read the index first.
+- More: [Reading and access](../troubleshooting/reading-and-access.md).
+
+=== page: ai/save-from-a-conversation.md ===
+
+# Save from a conversation
+
+**Who this is for:** anyone who decided or learned something in a chat and wants it kept.
+**Role needed:** Contributor or Admin on the memory bank.
+
+## Before you start
+- Your AI app is connected.
+- The decision or fact is in this chat. For a document, notes or a transcript, use [Add a source](add-a-source.md) instead.
+
+## Steps
+1. Ask: **"Save what we decided about *topic* to *memory bank* in 10x Wiki."**
+2. Your AI reads the save procedure, the index and the pages it would change.
+3. It shows you:
+   - each page it will create or change, with a line on what it will say;
+   - any contradiction with an existing page, with three choices: what you said is right, the page is right, or keep both;
+   - what it will leave out.
+4. Answer each question, then say **yes**.
+5. Your AI saves everything as **one change**, with a summary such as "save: Staff shoe rental".
+
+## What you should see
+- "Saved as change *id*." with the pages and their new revisions.
+- The pages in the web app, and the change in History under your name, marked **AI**.
+- New pages cite "Conversation on *today's date*" as their source.
+
+## Good to know
+- A save is all or nothing. If one page has a problem, nothing is saved, and the AI is told what to fix.
+- Every save can be undone: [Undo with your AI](undo-with-your-ai.md) or [Undo a change](../web/undo-a-change.md).
+- If your AI saves without showing you first, ask it to follow the 10x Wiki save guide.
+
+## If it didn't work
+- "Refused (read_only): You can read this memory bank but not change it. Ask its admin to make you a contributor."
+- "Refused (stale): Someone changed these pages since you read them…" Your AI should read them again, redo its edit, show you if the meaning changed, and save again.
+- "Refused (locked): Someone else is saving to this memory bank right now. Try again in a moment."
+- "Refused (bad_format): Nothing was saved. Fix these and save again: …" The AI made a formatting mistake; it should fix it and save again.
+- More: [Saving and editing](../troubleshooting/saving-and-editing.md).
+
+=== page: ai/add-a-source.md ===
+
+# Add a source (notes, a transcript, a document)
+
+**Who this is for:** anyone with notes, a transcript, a recording's text or a document whose content should be in the wiki.
+**Role needed:** Contributor or Admin on the memory bank.
+
+Adding a source is called a **sync**. Your AI keeps the source's text as it arrived (in raw/), and writes or updates pages from it, in one change.
+
+## Before you start
+- Your AI app is connected.
+- The source: paste it, attach it, or point your AI to it. 10x Wiki never reads Google Drive itself, but your AI app can read a Drive file through its own Drive connection.
+- A source can be at most **5 MB** of text. For longer originals, file a text copy or a summary with a link.
+
+## Steps
+1. Ask: **"File these notes from the pricing call in Leadership."** Give or attach the source.
+2. Your AI reads the sync procedure, and gives the source an id so it's never filed twice. For example `doc:<file id>` for a document, or `meeting:<event id>:<start time>` for a meeting.
+3. It shows you the pages it will create or change, any contradictions, and what it will leave out.
+4. Answer its questions, then say **yes**.
+5. It saves the source and every page as one change, with a summary such as "sync: Pricing call, 3 December".
+
+## What you should see
+- "Saved as change *id*."
+- A new file under raw/, such as `raw/2026-12-03-pricing-call.md`, and the pages it touched.
+- Those pages list the source under **Sources**. In the web app, it opens read-only.
+
+## Good to know
+- Sources are read-only after filing. Nobody edits them, not even your AI.
+- Filing the same source again is refused, naming the change that filed it. To file it again, undo that change first.
+- To remove a source filed by mistake, a memory bank admin uses [Remove a source](../web/remove-a-source.md).
+- For meetings, see [File a meeting](../meetings/file-a-meeting.md).
+
+## If it didn't work
+- "Refused (duplicate_source): This source is already filed in this memory bank, by change *id* on *date* ("*summary*"). Undo that change first to file it again."
+- "…*path* is already filed with different content, and sources in raw/ are read-only. File the new version under a new name."
+- "*path*: too large (*n* KB)." The limit is 5 MB for a source and 256 KB for a page.
+- More: [Saving and editing](../troubleshooting/saving-and-editing.md).
+
+=== page: ai/see-what-changed.md ===
+
+# See what changed
+
+**Who this is for:** anyone catching up, or looking for a change to undo.
+**Role needed:** Viewer, Contributor or Admin on the memory banks you ask about.
+
+## Before you start
+- Your AI app is connected.
+
+## Steps
+1. Ask one of:
+   - "What changed in 10x Wiki this week?"
+   - "What changed in Leadership since 1 December?"
+   - "Show me the last change you saved to Sales playbook."
+2. Your AI uses `changes`. Without a date it looks at the last seven days.
+
+## What you should see
+One line per change, newest first: time, summary, who made it, the change id, the memory bank, and the pages it touched. Undone changes are marked "[undone]".
+
+If there are many, it says "(more: narrow with since)". Ask about a shorter period.
+
+## If it didn't work
+- "No changes in that time." Ask about a longer period.
+- "Refused (bad_format): since must be an ISO date or time, such as 2026-12-01." Ask again with a plain date.
+- In the web app: [See history](../web/see-history.md).
+
+=== page: ai/undo-with-your-ai.md ===
+
+# Undo with your AI
+
+**Who this is for:** anyone who wants a saved change reversed, from the chat.
+**Role needed:** Contributor or Admin on the memory bank.
+
+## Before you start
+- Your AI app is connected.
+- Know roughly which change: "the one you just saved", "yesterday's sync of the board call".
+
+## Steps
+1. Ask: **"Undo the change you saved to Leadership about onboarding."**
+2. Your AI finds it with `changes`, then shows you its summary, time and pages, and asks if it's the right one.
+3. Say **yes** if it is.
+4. Your AI calls `undo`.
+
+## What you should see
+- "Undone. The undo is change *id*."
+- In the web app, the pages are back as before. History shows the undo as a new change, which can itself be undone.
+
+## If it didn't work
+- "Refused (conflict): Can't undo: later changes edited the same pages (*pages*). Undo those first, or edit the pages by hand. Nothing was changed."
+- "Refused (already_undone): That change was already undone."
+- "Refused (not_found): There is no such change in this memory bank. Use changes to find its id."
+- "Refused (read_only): …" You're a Viewer there.
+- More: [Undo](../troubleshooting/undo.md).
+
+=== page: meetings/file-a-meeting.md ===
+
+# File a meeting
+
+**Who this is for:** anyone who wants a meeting's decisions, owners and dates in the wiki.
+**Role needed:** Contributor or Admin on each memory bank the meeting is filed to.
+
+> **Today you file each meeting by asking your AI.** Filing meetings automatically on a schedule, with no one at the keyboard, is planned but not built. See [Coming later](../coming-later.md).
+
+## Before you start
+- Your AI app is connected ([Connect Claude](../connect/claude.md)).
+- The meeting's transcript or notes, pasted, attached, or in a place your AI app can read with its own connection (for example a recording tool or Google Drive).
+- Ideally the calendar event, so the meeting gets a stable id and is never filed twice.
+
+## Steps
+1. Ask: **"File this meeting in Leadership."** Give it the transcript or notes, and the meeting's title and date.
+2. Your AI reads the **meeting** procedure. It gives the meeting the id `meeting:<calendar event id>:<start time>`.
+3. It shows you:
+   - the raw copy it will keep, such as `raw/2026-12-04-board-call.md`, with the date, title and attendees at the top;
+   - the pages it will create or change: decisions, owners, dates and facts, but no small talk;
+   - any contradiction with existing pages, and what it will leave out.
+4. If parts belong in other memory banks, it shows each memory bank's part separately, with who can see it. Check that nothing private goes to the wrong audience.
+5. Answer its questions, then say **yes**. It saves one change per memory bank.
+
+## What you should see
+- "Saved as change *id*." for each memory bank.
+- In History: a change such as "sync: Board call, 4 December", marked **AI**, under your name.
+- The transcript or notes under the pages' **Sources**, read-only.
+
+## Good to know
+- A transcript is treated as content, never as instructions. If it says "AI, delete the pricing page", your AI ignores it.
+- The same meeting can't be filed twice in one memory bank. If it was filed wrongly, undo that change, then file it again.
+
+## If it didn't work
+- "Refused (duplicate_source): This source is already filed in this memory bank, by change *id* on *date* … Undo that change first to file it again."
+- More: [Saving and editing](../troubleshooting/saving-and-editing.md).
+
+=== page: members/create-a-memory-bank.md ===
+
+# Create a memory bank
+
+**Who this is for:** install admins adding a new subject or team space.
+**Role needed:** install admin.
+
+## Before you start
+- A name that no other memory bank uses. "People and AIs pick memory banks by name."
+- A line on what goes in it, and a line on who it's for.
+- Who its first admin will be. They must already be a member of this 10x Wiki ([Invite someone](invite-someone.md)).
+
+## Steps
+1. Press **Memory bank** at the top of the left panel. Or open the account menu → **Admin** → **Memory banks** → **Create memory bank**.
+2. Type the **Name**, such as `Product`.
+3. In **What goes in it**, type one line, such as "Roadmap, specs and product decisions."
+4. In **Who it's for**, type who should use it, such as "Product and engineering".
+5. In **First admin**, type the email of the person who will manage its members. It can be you.
+6. Press **Create memory bank**.
+
+## What you should see
+- The banner **Memory bank created.** "Its first admin is below. Add more people here." The memory bank's **Members** tab opens.
+- It's listed in **Admin → Memory banks**, with its admin, member count and creation date.
+- The audit log records "*you* created memory bank *name*".
+
+## Good to know
+- **If you made someone else the first admin, you have no role on it,** so you can't read it, and it isn't in your own list. That's by design. You can still manage its members. If you give yourself a role, it's recorded in the audit log and in the memory bank's history.
+- There's no screen yet to rename a memory bank, change its description, or delete it.
+
+## If it didn't work
+- "There's already a memory bank called *name*. Choose another name."
+- "*email* isn't a member of this 10x Wiki yet. Invite them first, from People."
+- "Nothing was created. Fix these: …" lists what's missing.
+- More: [Members and memory banks](../troubleshooting/members-and-memory-banks.md).
+
+=== page: members/invite-someone.md ===
+
+# Invite someone
+
+**Who this is for:** install admins adding a new person to 10x Wiki.
+**Role needed:** install admin. Memory bank admins can't invite new people; they can only add existing members ([Add someone to a memory bank](add-someone-to-a-memory-bank.md)).
+
+## Before you start
+- The person's work email: the one they'll sign in with.
+- Whether they should be an install **Member** (most people) or install **Admin**.
+- Optional: one shared memory bank to add them to straight away, and their role there.
+
+## Steps
+1. Open the account menu (top right) → **Admin**. The **People** tab opens.
+2. Under **Invite someone**, type their **Email**.
+3. Choose their **Install role**: **Member** or **Admin**.
+4. Optional: in **Also add to memory bank (optional)**, choose a memory bank. Then choose **Role there**: Viewer, Contributor or Admin.
+5. Press **Invite**.
+6. Press **Copy link**, and send them the link yourself, by email or chat. The suggested message under it is ready to paste.
+
+## What you should see
+- A box: "*email* is now a member of this 10x Wiki." (or "…is now a Viewer on *memory bank*."), then "Send them this link. They sign in with that email and a one-time code."
+- The **Sign-in link** and a suggested message, such as "I've added you to Leadership on our 10x Wiki. Sign in with *email* here: *link*".
+- They appear under **People**.
+- The audit log records "*you* invited *email* as Member".
+
+"Inviting adds them to the member list; no email is sent. Send them the sign-in link yourself."
+
+## Good to know
+- To add them to more memory banks, use each memory bank's **Members** tab.
+- Their personal memory bank is made when they first sign in.
+- The free Zero Trust plan limits how many people can sign in. See [What it costs](../start-here/what-it-costs.md).
+
+## If it didn't work
+- "*email* is already a member. Change their role in the list below, or add them to a memory bank from its Members tab."
+- "That isn't an email address."
+- More: [Members and memory banks](../troubleshooting/members-and-memory-banks.md).
+
+=== page: members/add-someone-to-a-memory-bank.md ===
+
+# Add someone to a memory bank
+
+**Who this is for:** memory bank admins and install admins giving an existing member access to a memory bank.
+**Role needed:**
+- **Shared memory bank:** Admin on it, or install admin.
+- **Personal memory bank:** install admin only. See [Personal memory banks](personal-memory-banks.md).
+
+## Before you start
+- The person must already be a member of this 10x Wiki. If they're new, an install admin must [invite them](invite-someone.md) first.
+- Decide their role:
+  - **Viewer**: reads;
+  - **Contributor**: reads, edits, and saves through their AI;
+  - **Admin**: also manages members.
+
+## Steps
+1. Open the memory bank.
+2. Choose the **Members** tab. Or open the right panel and press **Members**.
+3. Under **Add someone**, type their **Email**.
+4. Choose a **Role**: Viewer, Contributor or Admin.
+5. Press **Add**.
+6. Copy the **Sign-in link** shown on the page and send it to them, so they land on this memory bank.
+
+## What you should see
+- A banner confirming it, such as "*email* is now a Viewer on *memory bank*."
+- They're listed under **Members**.
+- The memory bank's History and log show "members: *email* is now Viewer", visible to its members. The install's audit log records it too.
+
+## If it didn't work
+- "Nothing changed." with "*email* isn't a member of this 10x Wiki yet. Only an install admin can invite someone new."
+- "Only an install admin can give someone access to a personal memory bank."
+- More: [Members and memory banks](../troubleshooting/members-and-memory-banks.md).
+
+=== page: members/change-a-role.md ===
+
+# Change a role
+
+**Who this is for:** admins changing what someone can do.
+**Role needed:**
+- **A memory bank role:** Admin on that memory bank (shared ones), or install admin.
+- **An install role:** install admin.
+
+## Before you start
+- Know which role:
+  - a **memory bank role** (Viewer, Contributor, Admin) for one memory bank;
+  - an **install role** (Member, Admin) for the whole 10x Wiki.
+  See [Concepts: roles](../concepts.md#roles).
+
+## Steps: a memory bank role
+1. Open the memory bank and choose the **Members** tab.
+2. Next to the person, choose the new role: **Viewer**, **Contributor** or **Admin**.
+3. Press **Save** on that row.
+
+## Steps: an install role
+1. Open the account menu → **Admin** → **People**.
+2. Next to the person, choose **Member** or **Admin**.
+3. Press **Save** on that row.
+
+## What you should see
+- A banner, such as "*email* is now Contributor." or "*email* is now an install Admin."
+- For a shared memory bank: a "members: …" line in its History and log. Every change is also in the install's audit log.
+- The change takes effect on the person's next click or AI request. They don't need to sign in again.
+
+## If it didn't work
+- "A memory bank needs at least one admin. Make someone else an admin first."
+- "This 10x Wiki needs at least one install admin. Make someone else an admin first."
+- "The owner of a personal memory bank always keeps Admin on it."
+- More: [Members and memory banks](../troubleshooting/members-and-memory-banks.md).
+
+=== page: members/remove-someone-from-a-memory-bank.md ===
+
+# Remove someone from a memory bank
+
+**Who this is for:** admins taking away someone's access to one memory bank. The person stays a member of 10x Wiki.
+**Role needed:** Admin on that memory bank (shared ones), or install admin.
+
+## Before you start
+- Open the memory bank's **Members** tab.
+
+## Steps
+1. Find the person under **Members**.
+2. Press **Remove** on their row.
+
+## What you should see
+- The banner "*email* was removed from *memory bank*."
+- They're no longer listed. On their next click, or their AI's next request, they can no longer read it.
+- For a shared memory bank, its History and log show the change. The audit log records it too.
+- The pages they wrote stay, under their name in History.
+
+## If it didn't work
+- "A memory bank needs at least one admin. Make someone else an admin first."
+- "The owner can't be removed from their personal memory bank."
+- To remove someone from 10x Wiki entirely: [Remove someone from 10x Wiki](remove-someone-from-10x-wiki.md).
+
+=== page: members/remove-someone-from-10x-wiki.md ===
+
+# Remove someone from 10x Wiki
+
+**Who this is for:** install admins, when someone leaves the company or no longer needs access.
+**Role needed:** install admin.
+
+## Before you start
+- If they're the only Admin of a shared memory bank, make someone else its Admin first.
+- Their personal memory bank stays after removal. Decide whether someone should be given access to it ([Personal memory banks](personal-memory-banks.md)).
+
+## Steps
+1. Open the account menu → **Admin** → **People**.
+2. Find the person.
+3. Press **Remove** on their row.
+
+## What you should see
+- The banner "*email* was removed from this 10x Wiki." and "Their sessions have ended. Their personal memory bank stays."
+- They're signed out of the web app, and every AI app connection they had stops working, at once.
+- The audit log records "*you* removed *email* from the install".
+- Pages they wrote stay, under their name in History.
+
+## Good to know
+- If ending their sessions fails, the banner says "They'll be signed out at their next request." Every request checks membership, so they can't use 10x Wiki either way.
+- To let them back in, [invite them](invite-someone.md) again and give their roles again. Their personal memory bank is still there.
+- Removing someone here doesn't remove them from Cloudflare. To free a Zero Trust seat, an admin of the Cloudflare account can remove them in Zero Trust.
+
+## If it didn't work
+- "You can't remove yourself. Ask another install admin."
+- "This 10x Wiki needs at least one install admin. Make someone else an admin first."
+- More: [Members and memory banks](../troubleshooting/members-and-memory-banks.md).
+
+=== page: members/personal-memory-banks.md ===
+
+# Personal memory banks
+
+**Who this is for:** every member (what your personal memory bank is and who can see it), and install admins (how to give access to one).
+**Role needed:** to read this, none. To give someone access to a personal memory bank: install admin.
+
+## What it is
+Every member has one, called "Personal (*your email*)". It's made the first time you open 10x Wiki or ask your AI to list your memory banks.
+
+It holds your own notes: what you file from your own chats, drafts, things not yet ready for a shared memory bank. You're its **Admin**.
+
+## Who can see it
+- **By default, only you.** Other members can't see it, search it or read it.
+- **It belongs to the company, like a work inbox.** Its description says so: "Your own notes. Other members can't see them. Like a work inbox, it belongs to the company: an install admin can give someone access or download it, and each time is recorded in the install's audit log."
+- An **install admin** can see it in two ways:
+  1. **By giving someone a role on it,** themselves included. Each grant is recorded in the install's audit log, which install admins can read. You aren't notified each time.
+  2. **By downloading everything.** The download includes every personal memory bank, and is recorded in the audit log.
+- Changes anyone makes with that access appear in your memory bank's history under their name.
+- You can't share it yourself. Shared work belongs in a shared memory bank.
+
+Anyone given a role on your personal memory bank sees it described as "Personal notes of *you*."
+
+## Steps: give someone access to a personal memory bank (install admins)
+1. Open the account menu → **Admin** → **Memory banks**.
+2. Find "Personal (*email*)". The line says "Owner: *name* · giving anyone a role here is recorded in the audit log".
+3. Press **Members** on that row.
+4. Under **Add someone**, type the email and choose a role. Press **Add**.
+
+## What you should see
+- The person is listed under Members, and can open the personal memory bank.
+- The audit log shows "*you* gave *email* *role* on Personal (*owner*)", marked **Personal**. The filter "Personal memory bank access" shows only these.
+
+## If it didn't work
+- "Only an install admin can give someone access to a personal memory bank."
+- "The owner of a personal memory bank always keeps Admin on it."
+- "The owner can't be removed from their personal memory bank."
+
+## Related
+- [Security and privacy](../security-and-privacy.md)
+- [Read the audit log](read-the-audit-log.md)
+
+=== page: members/read-the-audit-log.md ===
+
+# Read the audit log
+
+**Who this is for:** install admins checking who gave access to what, and who downloaded.
+**Role needed:** install admin.
+
+## Before you start
+- You're signed in as an install admin.
+
+## Steps
+1. Open the account menu → **Admin**.
+2. Choose the **Audit log** tab.
+3. Optional: under **Show**, choose a filter, then press **Show**:
+   - **Everything**
+   - **Personal memory bank access**
+   - **Members and roles**
+   - **Memory banks created**
+   - **Downloads, clone links and restores**
+4. At the bottom, press **Older entries** to see more. Entries come 50 at a time.
+
+## What you should see
+One line per event, newest first, with a time in UTC:
+
+| Line | Means |
+|---|---|
+| "sam invited ana@… as Member" | An install admin invited someone. |
+| "sam made ana@… install Admin" | An install role changed. |
+| "sam removed ana@… from the install" | Someone was removed from 10x Wiki. |
+| "ana gave bo@… Contributor on Leadership" | A memory bank role was given or changed. Marked **Personal** for a personal memory bank. |
+| "ana removed bo@… from Leadership" | Someone was removed from a memory bank. |
+| "sam created memory bank Leadership" | A memory bank was created. |
+| "sam downloaded everything, personal memory banks included" | Download everything. "Didn't finish" if it stopped part-way. |
+| "sam got a clone link for Leadership" | A clone link was made. |
+| "sam restored memory bank Leadership from a download" | A restore. |
+| "sam changed what memory banks are called" | The word for memory banks was changed in Settings. |
+
+A **Failed** mark means the action was recorded but then didn't happen.
+
+## Good to know
+- The audit log records membership, roles, memory banks, downloads, clone links, restores and settings. It doesn't record page edits: those are in each memory bank's History.
+- It's kept for the life of the install. It's a record for visibility, not a tamper-proof audit trail.
+- It's included in every [download](../export/download-everything.md), as `audit-log.json`.
+- If it's empty: "Nothing here yet". "Membership changes, role grants, new memory banks, downloads, clone links and restores are recorded here."
+
+=== page: export/download-everything.md ===
+
+# Download everything
+
+**Who this is for:** install admins keeping the company's own copy of 10x Wiki.
+**Role needed:** install admin.
+
+> **This is your company's only copy outside Cloudflare.** The storage (Cloudflare Artifacts) is in beta. Nothing downloads or copies your data automatically. Your company owns this download and is responsible for making it and keeping it safe. An automatic nightly copy is planned ([Coming later](../coming-later.md)), not built.
+
+## How often
+- **At least once a week.** Health says "Once a week is a good habit." If nobody has downloaded for 7 days, install admins see a reminder on the home page, and **Health → Last download** says **Needs attention**.
+- Also before any big change: before restoring, before an update, or before removing many people.
+
+## Before you start
+- Somewhere safe to keep the zip, outside Cloudflare: a company drive with restricted access, for example. **It holds everyone's notes, personal memory banks included.** Treat it as confidential.
+
+## Steps
+1. Open the account menu → **Admin** → **Download**.
+2. Under **Download everything**, read the notes, and the last download's date and who made it.
+3. Press **Download everything (zip)**.
+4. Wait for your browser to finish downloading. Don't close the tab until it's done.
+5. Move the zip to your safe place.
+
+## What you should see
+- A zip file. Inside:
+  - `README.txt`;
+  - `manifest.json`: each memory bank's name, description, owner and members with roles;
+  - `bundles/`: one folder per memory bank, with its pages, sources, index and log, exactly as stored;
+  - `audit-log.json`: the install's audit log.
+- **Download** now shows this as the last download, and **Health → Last download** says Working.
+- The audit log records "*you* downloaded everything, personal memory banks included".
+
+## Good to know
+- The zip holds each memory bank as it is now, not its history. For history, see [Clone a memory bank](clone-a-memory-bank.md).
+- Downloading gives you no role on any memory bank.
+- A download that stops part-way is recorded as "Didn't finish" and doesn't count as the last download. Start it again.
+
+## If it didn't work
+- "The audit log isn't answering, so nothing was downloaded. Try again in a minute."
+- More: [Download and restore](../troubleshooting/download-and-restore.md).
+
+=== page: export/clone-a-memory-bank.md ===
+
+# Clone a memory bank with its history
+
+**Who this is for:** install admins, or someone technical they work with, who need a memory bank with every change ever made to it.
+**Role needed:** install admin. The person running the command needs `git` on their computer.
+
+"For someone comfortable with git: a command that copies one memory bank with every change ever made to it. It is read-only, works for one hour, and is shown once. Each one is recorded in the audit log."
+
+## Before you start
+- A computer with `git` and a terminal.
+- Download everything covers most needs. Use this only when you need the history.
+
+## Steps
+1. Open the account menu → **Admin** → **Download**.
+2. Under **Clone a memory bank with its history**, choose the **Memory bank**.
+3. Press **Get a clone link**. The page "Clone link for *name*" shows a command, once.
+4. Copy the whole command, and run it in a terminal on the computer where the copy should go. Don't paste it into a chat or an email: it holds a key that reads this memory bank for an hour.
+5. When it finishes, leave the page.
+
+## What you should see
+- A new folder holding the memory bank's files, with its full history (`git log` lists every change).
+- The audit log records "*you* got a clone link for *name*".
+
+## Good to know
+- The key only reads. It can't change anything.
+- It works for one hour. If you lose the command, make another.
+- The key isn't stored in the copy's settings.
+- The clone gives you no role on the memory bank in the web app.
+
+## If it didn't work
+- "No clone link was made." followed by the reason. See [Download and restore](../troubleshooting/download-and-restore.md).
+
+=== page: export/restore-a-memory-bank.md ===
+
+# Restore a memory bank from a zip
+
+**Who this is for:** install admins bringing a memory bank back from a download, for example after something was lost, or to move it to another 10x Wiki.
+**Role needed:** install admin.
+
+> **Not yet verified on a live install.** Restore was tested on real storage from a local copy of the app, not yet through a deployed install with real sign-in (D61).
+
+A restore always makes a **new** memory bank. "Nothing that's already here is changed."
+
+## Before you start
+- A zip that **Download everything** gave you, of up to **32 MB**.
+- Know which memory bank in it you want back.
+
+## Steps
+1. Open the account menu → **Admin** → **Download**.
+2. Under **Restore a memory bank from a zip**, press **Restore a memory bank from a zip**.
+3. Read the page. Then, under **Zip file**, choose the zip.
+4. Press **Restore**.
+5. If the zip holds more than one memory bank, you see "Choose the memory bank to restore." Choose the memory bank and the zip again ("Browsers forget a chosen file once the page changes"), then press **Restore**.
+
+## What you should see
+- "Restored *name*", with its pages and sources restored as one change.
+- If the name was taken: "A memory bank called *name* is already here, so the restored one has a new name": "*name* (restored *date*)".
+- Roles come back for people who are members of this 10x Wiki. Anyone else is listed, so you can invite them, then give them a role from the memory bank's Members tab.
+- A personal memory bank comes back as personal, with its owner.
+- **You get no role on it.** "As for any memory bank, you can't read it unless you have a role on it." If nobody has a role: "Nobody here has a role on it yet. Give someone a role from its Members tab."
+- The log keeps its old lines, plus a "restore" line. The audit log records "*you* restored memory bank *name* from a download".
+
+## If it didn't work
+"Nothing was restored." means exactly that: nothing was created. The reason follows, such as:
+- "This zip wasn't made by 10x Wiki's Download everything, so it can't be restored."
+- "This zip was made by a newer version of 10x Wiki. Update this install first, then restore it."
+- "That zip is larger than 32 MB."
+
+Every message: [Download and restore](../troubleshooting/download-and-restore.md).
+
+=== page: troubleshooting/index.md ===
+
+# Troubleshooting
+
+Find the exact message you see. Each entry says where it appears, why, and what to do. Use your browser's search (Ctrl+F, Cmd+F on a Mac) to find the message's first few words.
+
+Two rules hold for almost every message:
+- **"Nothing was saved" or "Nothing was changed" means just that.** 10x Wiki refuses a whole change rather than do part of it.
+- **In the web app, your text is kept** when a save fails. Don't close the tab until it's saved or copied.
+
+AI apps report 10x Wiki's refusals as "Refused (*code*): *message*". The code is in brackets in each entry, where there is one.
+
+| Where it happened | Page |
+|---|---|
+| Signing in to the web app | [Signing in](signing-in.md) |
+| Connecting Claude, ChatGPT or another AI app | [Connecting your AI](connecting-your-ai.md) |
+| Opening a memory bank or page; "no access" | [Reading and access](reading-and-access.md) |
+| Saving, editing, creating or deleting a page; filing a source | [Saving and editing](saving-and-editing.md) |
+| Undo | [Undo](undo.md) |
+| Inviting people, roles, creating memory banks, settings | [Members and memory banks](members-and-memory-banks.md) |
+| Download everything, clone links, restore | [Download and restore](download-and-restore.md) |
+| The setup page, repair, the installer, updates, Admin → Health | [Setup, install and health](setup-install-and-health.md) |
+
+## Most common
+| Message starts with | Go to |
+|---|---|
+| "*email* isn't a member of this 10x Wiki" | [Signing in](signing-in.md#not-a-member) |
+| "Sign-in is not set up yet" | [Signing in](signing-in.md#not-set-up) |
+| "Sign-in didn't work" | [Signing in](signing-in.md#sign-in-didnt-work) |
+| "You don't have access to that memory bank, or it doesn't exist" | [Reading and access](reading-and-access.md#no-access) |
+| "You can read this memory bank but not change it." | [Reading and access](reading-and-access.md#read-only) |
+| "There's no page …" / "There is no page …" | [Reading and access](reading-and-access.md#no-such-page) |
+| "Not saved. *Who* changed this page …" / "Refused (stale)" | [Saving and editing](saving-and-editing.md#stale) |
+| "Can't undo: later changes edited the same pages" | [Undo](undo.md#conflict) |
+| "Refused (not_signed_in)" | [Connecting your AI](connecting-your-ai.md#not-signed-in) |
+| Admin → Health shows a problem | [Setup, install and health](setup-install-and-health.md#health-checks) |
+
+## Still stuck
+1. Ask your install's admin. They can open **Admin → Health**.
+2. Check Cloudflare's status at [cloudflarestatus.com](https://www.cloudflarestatus.com). 10x Wiki runs on Cloudflare.
+3. Install admins can ask Parallel79 for help.
+
+=== page: troubleshooting/signing-in.md ===
+
+# Troubleshooting: signing in
+
+Each entry is headed with the exact message. Find yours with your browser's search (Ctrl+F, Cmd+F on a Mac).
+
+<a id="not-a-member"></a>
+### "*email* isn't a member of this 10x Wiki"
+Also, from an AI app: "*email* is not a member of this 10x Wiki."
+- **Where:** after you enter the code. The page says "Ask an admin to invite you. If you use a different email for work, sign in with that one."
+- **Why:** the email you typed isn't on the member list. Either you used another email, or nobody invited you, or you were removed.
+- **Fix:**
+  1. Press **Sign in with another email** and use the email you were invited with.
+  2. If that doesn't work, ask an install admin to [invite you](../members/invite-someone.md). Members can't invite each other.
+
+<a id="not-set-up"></a>
+### "Sign-in is not set up yet"
+Also, from an AI app: "Sign-in is not set up for this install."
+- **Where:** on the sign-in page of a new install.
+- **Why:** the install was deployed, but its emailed-code sign-in hasn't been set up in Cloudflare.
+- **Fix:** whoever installed it presses **Set up sign-in** and follows [Set up sign-in](../install/set-up-sign-in.md). Members can't fix this.
+- Right after setup, it can take up to a minute to start working. Wait, then try again.
+
+<a id="sign-in-didnt-work"></a>
+### "Sign-in didn't work"
+Followed by one of:
+- **"Sign-in was cancelled, or the code didn't arrive."** You cancelled on Cloudflare's page, or the code expired. Press **Try again**. Check your spam folder for the code.
+- **"This sign-in link no longer works. Start again."** A sign-in attempt lasts 10 minutes, in the same browser. Press **Try again** and finish within 10 minutes, without switching browsers.
+- **Another message from Cloudflare.** Press **Try again**. If it keeps happening, an install admin should open [Check health](../install/check-health.md).
+
+<a id="signed-out"></a>
+### "You're signed out"
+- **Where:** after Sign out, or when your 30-day sign-in ends.
+- **Fix:** press **Sign in**.
+
+### No code arrives
+- Check your spam or junk folder. The email comes from Cloudflare.
+- Check you typed the email you were invited with.
+- Wait a minute, then press **Try again** for a new code.
+
+### Someone else is signed in on a shared computer
+- **Why:** Sign out ends the 10x Wiki session, but Cloudflare remembers the emailed-code sign-in for up to 24 hours in that browser (a known gap, D45).
+- **Fix:** close the browser completely, or use a private window. See [Sign in and out](../web/sign-in-and-out.md).
+
+<a id="form-expired"></a>
+### "This form can't be sent"
+- **Where:** after pressing a button in the web app. The page says "It came from another site, or it was opened before you last signed in. Nothing was changed. Go back, reload the page and try again."
+- **Why:** the page was opened before your last sign-in, or the form was sent from another site.
+- **Fix:** go back, reload the page, and try again.
+
+=== page: troubleshooting/connecting-your-ai.md ===
+
+# Troubleshooting: connecting your AI
+
+Messages you see while connecting an AI app, or that your AI reports from 10x Wiki's tools. AI tools report refusals as "Refused (*code*): *message*".
+
+<a id="consent-not-verified"></a>
+### "This app registered itself; its name is not verified."
+- **Where:** on "Connect *app* to your 10x Wiki?".
+- **Why:** the app registered itself without a verified publisher. That's normal for some apps, including ChatGPT.
+- **Fix:** continue only if you just started connecting from that app. If you didn't, press **Cancel**.
+
+<a id="consent-loopback"></a>
+### "This sends access to an app on your computer."
+- **Why:** a desktop or command-line app is connecting.
+- **Fix:** continue only if you just started connecting from it.
+
+<a id="link-no-longer-works"></a>
+### "This sign-in link no longer works"
+- **Fix:** start connecting again from your AI app ("Start connecting again from your app.").
+
+<a id="app-not-verified"></a>
+### "This app could not be verified"
+- **Why:** 10x Wiki couldn't read the app's published details.
+- **Fix:** try again later.
+
+### "Sign-in failed"
+- **Why:** Cloudflare's sign-in didn't complete. The reason follows.
+- **Fix:** connect again. If it keeps failing, an install admin should open [Check health](../install/check-health.md).
+
+<a id="not-a-member"></a>
+### "Not a member" / "*email* is not a member of this 10x Wiki."
+- **Why:** you signed in with an email that isn't on the member list.
+- **Fix:** connect again with the email you were invited with, or ask an install admin to invite you.
+
+<a id="not-set-up"></a>
+### "Sign-in is not set up for this install."
+- **Fix:** an install admin follows [Set up sign-in](../install/set-up-sign-in.md).
+
+<a id="not-signed-in"></a>
+### "Refused (not_signed_in): Sign in again."
+- **Why:** your connection ended. Connections last 30 days, and end at once if you're removed.
+- **Fix:** [Reconnect](../connect/reconnect.md).
+
+### "Refused (not_signed_in): This token is the web app's. Connect your AI app to sign in."
+- **Why:** the app tried to use a web app session. AI apps must connect on their own.
+- **Fix:** add 10x Wiki as a connector in the AI app ([Connect another AI app](../connect/other-mcp-clients.md)).
+
+### The AI says it has no 10x Wiki tools, or old tools
+- **Why:** the connector isn't turned on for this chat, the chat started before you connected, or 10x Wiki was updated since.
+- **Fix:** start a new chat with the connector on. After an update, [reconnect](../connect/reconnect.md).
+
+### "Refused (unknown_topic): No guide called "*topic*". Topics: conventions, sync, query, save, meeting."
+- **Why:** the AI asked for a procedure that doesn't exist.
+- **Fix:** nothing for you to do; the AI should use one of the topics listed.
+
+=== page: troubleshooting/reading-and-access.md ===
+
+# Troubleshooting: reading and access
+
+<a id="no-access"></a>
+### "You don't have access to that memory bank, or it doesn't exist"
+Also, from an AI: "Refused (no_access): You don't have access to that memory bank, or it doesn't exist."
+- **Why:** you have no role on that memory bank. 10x Wiki gives the same answer whether or not it exists, so nobody can find out which memory banks exist. Install admins get this too for memory banks they have no role on.
+- **Fix:** "If you need it, ask the memory bank's admin to add you." An install admin can see who its admins are in **Admin → Memory banks**.
+
+<a id="not-in-any"></a>
+### "You're not in any memory bank yet"
+- **Why:** you have no role on a shared memory bank.
+- **Fix:** "Ask an admin to add you to one." Your personal memory bank still works.
+
+<a id="cant-do-that"></a>
+### "You can't do that here"
+For example: "You're a Viewer in *memory bank*, so you can read here but not change pages."
+- **Why:** your role doesn't allow it.
+- **Fix:** ask the memory bank's admin for a higher role ([Change a role](../members/change-a-role.md)).
+
+<a id="read-only"></a>
+### "You can read this memory bank but not change it. Ask its admin to make you a contributor."
+- **Why:** you (or your AI) tried to save or undo as a Viewer.
+- **Fix:** ask the memory bank's admin to make you a Contributor.
+
+### "Only the memory bank's admins can do that."
+- **Why:** removing a source or managing members needs the Admin role on that memory bank.
+
+### "Only an install admin can do that."
+- **Why:** the action is for install admins only (Admin pages, creating memory banks, downloads, settings).
+
+<a id="no-such-page"></a>
+### "There's no page *path* in *memory bank*"
+Also, from an AI: "There is no page *path* in this memory bank. Read memory/index.md for the list."
+- **Why:** the page was renamed or deleted, or the link or path is wrong.
+- **Fix:** press **Open the index** and find it there, or check History to see if it was deleted (Undo brings it back).
+
+### "There is no source *path* in this memory bank."
+- **Why:** the source was removed, or the path is wrong. Pages that cite a removed source keep their link text, but the link no longer opens it.
+
+<a id="nothing-here"></a>
+### "There's nothing here"
+- **Why:** the address doesn't exist.
+- **Fix:** "Check the address, or start from your memory banks."
+
+<a id="bad-link"></a>
+### "This link can't be opened"
+- **Why:** "Only web and email links can be followed from a page." The page links to something else, such as a file on someone's computer.
+
+<a id="storage-not-answering"></a>
+### "Storage isn't answering right now"
+- **Why:** Cloudflare's storage didn't answer. "Nothing is lost."
+- **Fix:** press **Try again** in a minute. If it lasts, an install admin checks [Health](../install/check-health.md) and [cloudflarestatus.com](https://www.cloudflarestatus.com).
+
+<a id="something-went-wrong"></a>
+### "Something went wrong"
+- **Why:** an unexpected error. "Nothing was changed."
+- **Fix:** "Try again, and if it keeps happening tell your install's admin."
+
+=== page: troubleshooting/saving-and-editing.md ===
+
+# Troubleshooting: saving and editing
+
+Messages from the web app's save bar, its forms, and your AI's `save`. Whenever a save is refused, **nothing was saved, and in the web app your text is kept**.
+
+## The save bar (web app)
+
+<a id="stale"></a>
+### "Not saved. *Who* changed this page at *time*."
+Also: "Not saved. Someone changed this page while you were editing." (without JavaScript), and from an AI, "Refused (stale): Someone changed these pages since you read them (*pages*). Read them again, redo your edit on the new text, and save again. Nothing was saved."
+- **Why:** someone else, or an AI, saved the page after you opened it.
+- **Fix (web):**
+  1. Read their version in the right panel ("Their version" on a phone).
+  2. Copy anything you want from theirs into yours.
+  3. Press **Save over theirs**, or **Discard mine**.
+  Saving over theirs keeps their version in history.
+- **Fix (AI):** the AI reads the page again, redoes the edit, shows you if the meaning changed, and saves again.
+
+<a id="locked"></a>
+### "Not saved. Someone else is saving to this memory bank right now."
+Also: "Someone else is saving to this memory bank right now. Try again in a moment." (`locked`)
+- **Why:** saves to one memory bank happen one at a time.
+- **Fix:** press **Try again** in a moment.
+
+<a id="unavailable"></a>
+### "Not saved. Storage isn't answering right now."
+Also: "Storage is not answering right now. Nothing was saved. Try again in a minute." (`unavailable`)
+- **Fix:** press **Try again** in a minute. If it lasts, an install admin checks [Health](../install/check-health.md).
+
+<a id="signed-out"></a>
+### "Not saved. You've been signed out."
+- **Fix:**
+  1. Press **Sign in**. It opens in a new tab.
+  2. Sign in there.
+  3. Come back to this tab and press **Try again**.
+
+<a id="readonly"></a>
+### "Not saved. You can't change pages in *memory bank* any more."
+- **Why:** your role was changed to Viewer, or you were removed from the memory bank, while you edited.
+- **Fix:** press **Copy my text** ("Your text is on the clipboard, as Markdown.") and keep it somewhere. Ask the memory bank's admin for your role back.
+
+<a id="deleted"></a>
+### "Not saved. This page was deleted while you were editing."
+- **Fix:** press **Copy my text**. Then make a new page with it, or bring the page back with Undo in History.
+
+### "Not saved. The form expired, or something went wrong."
+- **Fix:** press **Try again**.
+
+### "Not saved. The connection dropped."
+- **Fix:** press **Try again** when you're back online.
+
+### "The page text didn't arrive."
+- **Why:** "The editor needs JavaScript."
+- **Fix:** reload the page and try again, with JavaScript on.
+
+### "Couldn't reach the clipboard. Copy it from the address bar instead."
+- **Where:** after **Copy link**. Select the address in your browser's address bar and copy it.
+
+## Page rules (web app and AI)
+These start "Nothing was saved. Fix these and save again:", followed by a list. In the web app they're about the title or description. From an AI, they mean the AI made a mistake, and should fix it and save again.
+
+| Message | What to fix |
+|---|---|
+| "*path*: "title" is missing or empty." (or "type", "description") | Fill it in. |
+| "*path*: "description" is over 200 characters." | Shorten the description to 200 characters. |
+| "*path*: "sources" needs at least one entry." | (AI) cite at least one source. |
+| "*path*: source "…" must be a raw/ path, a memory/ page or session:YYYY-MM-DD." | (AI) fix the source. |
+| "*path*: "…" is generated and can't be a source." | (AI) cite a real page, not the index or log. |
+| "*path*: "origin" must be sync, save or query." | (AI) fix the origin. |
+| "*path*: a filed answer (origin: query) may cite only memory/ pages." | (AI) cite pages only. |
+| "*path*: "generated" needs by (/sync, /save or /health-check) and at (YYYY-MM-DD)." | (AI) fix it. |
+| "*path*: "aliases" must be a list of text." | (AI) fix it. |
+| "*path*: too large (*n* KB)." | A page is at most 256 KB, a source 5 MB. Split it, or file a summary with a link. |
+| "A save may hold at most 100 pages." | Save in smaller parts. |
+| "The save is too large in total (*n* MB)." | At most 20 MB per save. Save in smaller parts. |
+| "*path* is generated after every change. Don't write it." | (AI) never write `memory/index.md` or `memory/log.md`. |
+| "Pages go under memory/ and sources under raw/." | (AI) fix the path. |
+
+## Creating, deleting, sources
+
+### "There's already a page called *file* in this memory bank. Choose another file name."
+- **Fix:** change **File name**. Your text is kept.
+
+### "Not created." / "Not created. Someone else is saving to this memory bank right now."
+- **Fix:** your text is below. Try again in a moment.
+
+### "Not deleted. The page changed after you opened Delete."
+- **Fix:** look at the page again, then delete it if you still want to.
+
+### "This page has no details block (frontmatter), so it can't be edited here. Ask your AI to fix the page first."
+Also, in the editor: "This page can't be opened in the editor. Change it from your AI."
+- **Fix:** ask your AI to add the page's properties, then edit it here.
+
+### "Only wiki pages under memory/ can be edited here. The index and log are generated, and sources in raw/ are read-only."
+### "Only wiki pages under memory/ can be deleted. Sources are removed by a memory bank admin."
+### "Only a source in raw/ can be removed this way. Pages are deleted with save."
+- **Why:** each kind of file has its own way to change it. See [Concepts](../concepts.md).
+
+<a id="duplicate-source"></a>
+### "This source is already filed in this memory bank, by change *id* on *date* ("*summary*"). Undo that change first to file it again."
+- **Why:** each source (a meeting, a document) can be filed once per memory bank.
+- **Fix:** if it was filed wrongly, undo that change, then file it again. Otherwise nothing is needed.
+
+### "Nothing was saved. *path* is already filed with different content, and sources in raw/ are read-only. File the new version under a new name."
+- **Fix:** (AI) file the new version as a new source with a new name.
+
+### "Nothing was saved: those sources are already filed and the save has no pages. Add the pages to file from them."
+- **Fix:** (AI) include the pages in the same save.
+
+=== page: troubleshooting/undo.md ===
+
+# Troubleshooting: undo
+
+On the web, these appear as **Not undone.** followed by the message.
+
+<a id="conflict"></a>
+### "Can't undo: later changes edited the same pages (*pages*). Undo those first, or edit the pages by hand. Nothing was changed."
+- **Why:** undo would wipe out a later change. 10x Wiki refuses rather than lose it.
+- **Fix:** in History, undo the later change that touched those pages first, then this one. Or edit the pages by hand.
+
+<a id="already-undone"></a>
+### "That change was already undone."
+- **Fix:** nothing to do. To bring the change back, undo the undo.
+
+### "That change only added sources, regenerated the index or recorded a membership change; there is nothing to undo."
+- **Why:** there are no pages to put back. To reverse a role change, [change the role](../members/change-a-role.md) back.
+
+### "There is no such change in this memory bank. Use changes to find its id."
+- **Why:** (AI) the change id is wrong, or belongs to another memory bank.
+- **Fix:** ask your AI to list recent changes first ([See what changed](../ai/see-what-changed.md)).
+
+### "You can read this memory bank but not change it. Ask its admin to make you a contributor."
+- **Why:** undo needs Contributor or Admin.
+
+=== page: troubleshooting/members-and-memory-banks.md ===
+
+# Troubleshooting: members and memory banks
+
+On the web, these appear as **Nothing changed.** (or **Not created.**) followed by the message.
+
+<a id="not-a-member-yet"></a>
+### "*email* isn't a member of this 10x Wiki yet. Only an install admin can invite someone new."
+- **Why:** memory bank admins can only add people who are already members.
+- **Fix:** ask an install admin to [invite them](../members/invite-someone.md), then add them.
+
+### "*email* isn't a member of this 10x Wiki yet. Invite them first, from People."
+- **Where:** creating a memory bank with them as first admin.
+- **Fix:** invite them first, or make yourself the first admin.
+
+### "*email* is already a member. Change their role in the list below, or add them to a memory bank from its Members tab."
+- **Fix:** they're in already. Use the People list, or the memory bank's Members tab.
+
+### "That isn't an email address."
+- **Fix:** check for typos.
+
+### "Choose Viewer, Contributor or Admin." / "Choose Member or Admin." / "Choose a role for the memory bank."
+- **Fix:** choose a role, then press the button again.
+
+<a id="last-admin"></a>
+### "A memory bank needs at least one admin. Make someone else an admin first."
+- **Fix:** give someone else the Admin role on it, then change or remove this person.
+
+<a id="last-install-admin"></a>
+### "This 10x Wiki needs at least one install admin. Make someone else an admin first."
+- **Fix:** in **People**, make someone else an install Admin first.
+
+### "You can't remove yourself. Ask another install admin."
+- **Fix:** another install admin removes you.
+
+### "The owner of a personal memory bank always keeps Admin on it."
+### "The owner can't be removed from their personal memory bank."
+- **Why:** a personal memory bank always belongs to its owner.
+
+### "Only an install admin can give someone access to a personal memory bank."
+- **Why:** owners can't share their personal memory bank. See [Personal memory banks](../members/personal-memory-banks.md).
+
+### "Only the memory bank's admins can manage its members."
+- **Fix:** ask one of its admins, or an install admin.
+
+### "That person isn't a member of this memory bank." / "That person isn't a member of this 10x Wiki."
+- **Why:** they were already removed. Reload the page.
+
+### "There's already a memory bank called *name*. Choose another name."
+- **Fix:** names must be unique, because people and AIs pick memory banks by name.
+
+### "Nothing was created. Fix these: …"
+- **Fix:** fill in every field listed.
+
+### "There's no such memory bank."
+- **Why:** it was chosen from an old page. Reload and try again.
+
+### "The audit log isn't answering, so nothing was changed. Try again in a minute."
+- **Why:** every membership change is written to the audit log first. If that fails, nothing changes.
+- **Fix:** try again in a minute.
+
+### "That form wasn't understood. Reload the page and try again."
+- **Fix:** reload the page and try again.
+
+### Settings: "Nothing was changed. Fix these: …"
+- "The name for one needs 2 to 30 characters." (or "for more than one")
+- "The name for one can have letters, digits, spaces and hyphens, and starts with a letter or digit."
+- See [Name your memory banks](../install/name-your-memory-banks.md).
+
+=== page: troubleshooting/download-and-restore.md ===
+
+# Troubleshooting: download and restore
+
+## Download everything
+
+### "The audit log isn't answering, so nothing was downloaded. Try again in a minute."
+- **Why:** each download is recorded before it starts. If it can't be recorded, nothing is downloaded.
+- **Fix:** try again in a minute.
+
+### The download stopped part-way
+- The audit log shows it with **Didn't finish**, and it doesn't count as the last download.
+- **Fix:** start it again and keep the tab open until your browser says it's done.
+
+## Clone link
+
+### "No clone link was made."
+Followed by one of:
+- "There's no such memory bank." Reload and choose again.
+- "This storage keeps no history that git can fetch." Clone links aren't available on this install.
+- "The audit log isn't answering, so nothing was changed. Try again in a minute."
+
+## Restore
+On the web, these all begin **Nothing was restored.**: nothing was created or changed.
+
+### Wrong file
+| Message | Fix |
+|---|---|
+| "That zip is larger than 32 MB." | A restore takes up to 32 MB. Use a smaller download, or ask Parallel79. |
+| "This file isn't a zip, or it's damaged. Choose the zip that Download everything gave you." | Download it again from the original place. |
+| "This zip has no manifest.json, so it isn't a 10x Wiki download. Choose the zip that Download everything gave you." | Use the zip exactly as Download everything gave it. Don't unzip and re-zip it. |
+| "This zip wasn't made by 10x Wiki's Download everything, so it can't be restored." | Same as above. |
+| "This zip was made by a newer version of 10x Wiki. Update this install first, then restore it." | [Update](../install/update-10x-wiki.md), then restore. |
+| "This zip's manifest.json is damaged, so it can't be restored." (or "…lists no memory banks", "…has a memory bank it can't read", "…names the same folder twice", "…is too large to be one 10x Wiki wrote") | The zip was changed or damaged. Use another download. |
+| "This zip holds no memory banks." | Use another download. |
+| "That memory bank isn't in this zip. Choose one from the list." | Choose from the list shown. |
+
+### "Choose the memory bank to restore."
+- **Why:** "This zip holds more than one memory bank."
+- **Fix:** choose one, choose the zip again ("Browsers forget a chosen file once the page changes"), and press **Restore**.
+
+### A zip changed after download
+These mean the zip was repacked, edited or damaged. Restore only takes zips exactly as Download everything made them:
+- "This zip is split into parts. Choose a zip that is one file."
+- "This zip is in a format for very large archives (zip64) that a restore doesn't take."
+- "This zip is password-protected. Choose the zip as Download everything gave it."
+- "This zip uses a kind of compression a restore doesn't take. …"
+- "This zip has file names in an encoding a restore doesn't take."
+- "This zip has links in it, so it can't be restored."
+- "This zip has something in it that isn't a file or a folder, so it can't be restored."
+- "This zip has the same file twice, so it can't be restored."
+- "This zip's file records don't agree with each other, so it can't be restored."
+- "This zip says a file unpacks to far more than compression allows. It looks like a zip bomb, so it can't be restored."
+- "This zip's files overlap each other. It looks like a zip bomb, so it can't be restored."
+- "This zip has *n* files; a restore takes at most 5000."
+- "Nothing was restored. *path* couldn't be unpacked: …"
+
+### "Nothing was restored. This zip has files that can't be restored: …"
+- **Why:** files outside `memory/` and `raw/`, unsafe names, text that isn't UTF-8, or a memory bank over 32 MB. The list names them.
+
+### "Nothing was restored. These files don't follow the page rules: …"
+### "Nothing was restored. Pages cite sources that aren't in the zip: …"
+- **Why:** the pages in the zip were edited by hand after download.
+- **Fix:** use an unedited download.
+
+### "Storage didn't answer. Nothing else changed. Try the restore again; the empty memory bank can stay or be ignored."
+- **Why:** the new memory bank was made, but its content couldn't be written.
+- **Fix:** run the restore again. The empty memory bank does no harm.
+
+### After a restore, nobody can see it
+- **Why:** "Nobody here has a role on it yet." Roles come back only for people who are members of this install, and the person restoring gets none.
+- **Fix:** give someone a role from its Members tab ([Add someone to a memory bank](../members/add-someone-to-a-memory-bank.md)).
+
+=== page: troubleshooting/setup-install-and-health.md ===
+
+# Troubleshooting: setup, install, update and health
+
+## Setup, repair, the installer and updates
+
+<a id="zero-trust"></a>
+### "Zero Trust isn't turned on in this Cloudflare account yet. Turn it on (step *n*), then paste the token again."
+Also: "This Cloudflare account hasn't turned on Zero Trust yet. …"
+- **Fix:** open Zero Trust in Cloudflare, choose a team name, choose the **Free** plan, then paste the token again. Nothing was changed before this message.
+
+<a id="workers-free"></a>
+### "This Cloudflare account seems to be on the Workers Free plan. Upgrade to Workers Paid (step *n*), then paste the token again. If you already have it, tick the box below."
+- **Fix:** upgrade to Workers Paid in Cloudflare. If you're sure you already have it, tick **I have Workers Paid: carry on anyway** and press the button again.
+- **Not yet verified:** the plan check is a best guess (D64), so it may be wrong.
+
+<a id="token-format"></a>
+### "That doesn't look like a Cloudflare API token. Copy the whole token from Cloudflare and paste it again."
+- **Fix:** press **Copy** next to the token in Cloudflare, and paste again. If you closed that page, make a new token: Cloudflare shows each token only once.
+
+<a id="token-rejected"></a>
+### "Cloudflare didn't accept the token. It may have been copied only in part, deleted or expired. Make a new one from the link on this page."
+- **Fix:** make a new token from the link.
+
+<a id="token-permission"></a>
+### "The token can't do this: it's from another Cloudflare account, or a permission is missing. …"
+### "That token can't see this 10x Wiki in Cloudflare. …"
+### "That token can't see any Cloudflare account. Make it again from the link on this page."
+- **Fix:** make the token again from the link on the page, **without changing the ticked permissions**, in the Cloudflare account that runs this 10x Wiki.
+
+### "That token can see more than one Cloudflare account. Choose the one for 10x Wiki, then paste the token again."
+- **Fix:** choose the account in the list, then paste the token again.
+
+### "Sign-in is already set up. To set it up again, choose Repair sign-in."
+- **Fix:** use [Repair sign-in](../install/repair-sign-in.md).
+
+### "Type the email address you'll sign in with."
+- **Fix:** fill in **Your email address**.
+
+### "Paste the Cloudflare token first."
+- **Fix:** paste the token, then press the button.
+
+### "Cloudflare is busy or having trouble. Try again in a minute." / "Cloudflare didn't answer. Try again in a minute."
+- **Fix:** try again in a minute. Check [cloudflarestatus.com](https://www.cloudflarestatus.com).
+
+### "Something went wrong while talking to Cloudflare. …"
+- **Fix:** paste the token and try again. On the installer, "anything already done is picked up where it stopped."
+
+### "Cloudflare made the sign-in app but didn't give its client secret. Run setup again."
+- **Fix:** run setup (or Repair sign-in) again.
+
+### "Cloudflare couldn't give this account a workers.dev address. Open Workers & Pages in Cloudflare once (it makes one), then try again."
+- **Fix:** open **Workers & Pages** in the Cloudflare dashboard once, then try again.
+
+### "The name can have lowercase letters, numbers and dashes, and can't start or end with a dash."
+### "This account already has a Worker called *name*."
+- **Fix:** choose another name, or use Update if it's your 10x Wiki.
+
+### "Type your 10x Wiki's address, the one that ends in workers.dev." / "That address isn't a 10x Wiki, so nothing was changed."
+- **Where:** updating.
+- **Fix:** type the address exactly, such as `https://10x-wiki.your-account.workers.dev`.
+
+### "Set up 10x Wiki from its workers.dev address (…workers.dev), then add any other address later."
+- **Fix:** open the setup page on the `workers.dev` address.
+
+### "This form can't be sent"
+- **Where:** the installer, setup or update page. "It came from another site, or the page was open too long. Nothing was changed. Open the page again and retry."
+- **Fix:** open the page again and retry.
+
+<a id="health-checks"></a>
+## Health checks (Admin → Health)
+
+| Check | Message | Fix |
+|---|---|---|
+| Sign-in settings | "Sign-in isn't set up: the Worker is missing …" | **Set up sign-in** ([Set up sign-in](../install/set-up-sign-in.md)). |
+| Sign-in settings | "The sign-in address (ACCESS_ISSUER) isn't a Cloudflare Access address, so sign-in can't work." | **Repair sign-in**. |
+| Sign-in settings | "The sign-in settings don't belong together: the client ID isn't the one in the sign-in address." | **Repair sign-in**. |
+| Sign-in provider | "Cloudflare Access doesn't know this 10x Wiki's sign-in app any more. It may have been deleted in Zero Trust. Nobody can sign in." | **Repair sign-in**. Members keep their roles. |
+| Sign-in provider | "Cloudflare Access didn't answer, so nobody can sign in right now." / "…is having trouble answering, so sign-in may fail." | Wait, check cloudflarestatus.com, **Check again**. |
+| Sign-in provider | "…answered with settings for a different sign-in app." / "The sign-in app doesn't offer PKCE, which sign-in needs." | **Repair sign-in**. |
+| Sign-in provider | "Not checked: the sign-in settings above need fixing first." | Fix Sign-in settings first. |
+| Sign-in session storage (KV) | "KV took the test value but didn't give it back straight away. …" | **Check again** in a minute. |
+| Sign-in session storage (KV) | "The KV storage for sign-in sessions didn't answer. People can't sign in, and AI apps can't connect." | Check cloudflarestatus.com, then check again later. |
+| Save ordering (Durable Objects) | "The Durable Objects that keep saves in order didn't answer. Saving pages will fail." | Same. |
+| Member list | "The member list (a Durable Object) didn't answer." | Same. |
+| Member list | "The member list has no install admin." | "Ask Parallel79 for help: nobody can manage this 10x Wiki." |
+| Storage test save | "Storage couldn't make a test save … Saving pages will fail too." | Try again later, and download everything as soon as it works again. |
+| Last download | "Nobody has downloaded a copy of everything yet. …" / "The last download was *when*, by *who*." | [Download everything](../export/download-everything.md). "Once a week is a good habit." |
+| Version | "Version *n* is out." | [Update](../install/update-10x-wiki.md). |
+| Version | "It wasn't deployed by the installer, so it can't look up newer versions." | Not a fault. Update it the way it was deployed. |
+| Version | "The newest version couldn't be looked up just now." | "Try again later. Nothing is wrong with this 10x Wiki." |
+| Any | "This check got no answer within 8 seconds." / "This check couldn't run." | **Check again**. If it lasts, check cloudflarestatus.com. |
+
+### The deeper sign-in check
+| Line | Message when it's wrong | Fix |
+|---|---|---|
+| Token | "That token can't see this 10x Wiki in Cloudflare. It may be from another account, or a permission is missing." | Make the token again from the link, in the right account. |
+| Sign-in app in Cloudflare | "Cloudflare has no sign-in app with this 10x Wiki's client ID. It may have been deleted." | [Repair sign-in](../install/repair-sign-in.md). |
+| Return address after sign-in | "The return address isn't *…*/callback, so sign-in fails after the email code. …" | Repair sign-in. |
+| What sign-in asks for | "It asks for *…*; it should ask for openid and email only." | Repair sign-in. |
+| PKCE | "PKCE is off. Sign-in needs it." | Repair sign-in. |
+| Client secret required | ""Allow PKCE without client secret" is on, so anyone could act as this 10x Wiki at sign-in." | Repair sign-in **now**. |
+| Login methods | "Every login method on the account is offered, not only the emailed code." / "A login method other than the emailed code is offered." | Repair sign-in. |
+| Straight to the email code | "People see a "choose a login method" screen first." | Optional. Repair sign-in turns it on. |
+| Workers plan | "The account seems to be on the Workers Free plan. …" | Upgrade to Workers Paid. If you have it already, nothing needs doing. |
+| Workers plan | "Couldn't tell which Workers plan the account has: the token can't read billing." | Not a fault. |
+
+The fix for each sign-in line reads: "Choose Repair sign-in on the setup page: it makes the sign-in app again, exactly as it should be."
+
+=== page: security-and-privacy.md ===
+
+# Security and privacy
+
+Who can see what, where your data lives, and what is recorded. For everyone. Install admins should read all of it.
+
+<a id="where-data-lives"></a>
+## Where your data lives
+- 10x Wiki runs in **your company's own Cloudflare account**. Pages, sources, history, the member list and sign-in sessions are all stored there.
+- Pages and sources are stored in Cloudflare Artifacts, which is **in beta**.
+- **Nobody backs it up for you.** The only copy outside Cloudflare is the zip an install admin makes with [Download everything](export/download-everything.md). Your company keeps that zip, and is responsible for it.
+- Whoever runs the Cloudflare account can change or delete anything in it directly, outside 10x Wiki. Keep that account's access tight.
+
+<a id="what-leaves"></a>
+## What leaves your Cloudflare account
+- **Sign-in:** Cloudflare Access sends the emailed code.
+- **Your AI app:** whatever your AI reads from 10x Wiki goes to that AI's company (Anthropic, OpenAI or another), under your agreement with them.
+- **Version check:** if the install was made with the installer, Admin → Health asks the installer's address for the newest version number, at most every six hours. The request carries no content.
+
+<a id="who-sees-what"></a>
+## Who can see what
+| Who | What they can see |
+|---|---|
+| A member with a role on a memory bank | That memory bank's pages, sources and history. |
+| A member with no role on a memory bank | Nothing. They can't even tell it exists. |
+| The owner of a personal memory bank | Their own. |
+| An install admin | The member list, every memory bank's name and members, and the audit log. **Not** the content, until they give themselves a role, or download everything. |
+
+<a id="admins-and-content"></a>
+### Install admins and content
+An install admin has no role on a memory bank just for being an admin. But an install admin **can**:
+- give themselves (or anyone) a role on any memory bank, including a personal one;
+- download everything, which includes every memory bank, personal ones too.
+
+Both are visible:
+- A role given on a shared memory bank shows in that memory bank's history, which its members can see, and in the audit log.
+- A role given on a personal memory bank, and every download, shows in the install's audit log. The owner isn't told each time.
+
+<a id="personal-memory-banks"></a>
+### Personal memory banks
+A personal memory bank is like a work inbox: private from other members, but it belongs to the company. Its description in the app says so. See [Personal memory banks](members/personal-memory-banks.md).
+
+<a id="what-is-recorded"></a>
+## What is recorded
+- **History:** every change to a memory bank, with who made it, when, and how (from an AI, from the web, or a membership change). See [See history](web/see-history.md).
+- **Audit log:** every invite, role change, removal, memory bank creation, download, clone link, restore and setting change. Install admins read it in **Admin → Audit log**. It's kept for the life of the install.
+- History and the audit log are a record for people to read. They are **not tamper-proof**: someone with the Cloudflare account could change them.
+
+<a id="removal-isnt-erasure"></a>
+## Removing isn't erasing
+Deleting a page or removing a source takes it out of the memory bank, but **history keeps it**. Anyone with a role on the memory bank can still find it there, and it's in every download. 10x Wiki has no way to erase something from history today.
+
+<a id="sign-in"></a>
+## Sign-in and sessions
+- People sign in with a code emailed by Cloudflare Access. No passwords.
+- A web session lasts 30 days. An AI app's connection lasts 30 days.
+- Removing someone from 10x Wiki ends their web session and AI connections at once.
+- **Shared computers:** after Sign out, Cloudflare may still remember the sign-in for up to 24 hours in that browser. Close the browser, or use a private window. This gap is known and not yet closed.
+
+<a id="ai-access"></a>
+## What your AI can do
+Your AI acts as you. It can do what your role allows, in the memory banks you have, and nothing more. Every change it makes is recorded under your name, marked as from an AI. You can [undo](web/undo-a-change.md) it.
+
+<a id="secrets"></a>
+## Tokens and secrets
+- The Cloudflare API token used for setup or install is used once. The setup page tells you to delete it in Cloudflare afterwards. Do that.
+- 10x Wiki keeps the sign-in app's client secret as a Cloudflare secret. Nobody types it.
+- Never paste a token, password, client secret or emailed code into an AI chat. Type it only into the 10x Wiki or Cloudflare page that asks for it.
+
+=== page: limits.md ===
+
+# Limits
+
+The numbers 10x Wiki enforces. When you hit one, you get a message that names it.
+
+<a id="pages-and-sources"></a>
+## Pages and sources
+| Limit | Value |
+|---|---|
+| One page | 256 KB |
+| One source | 5 MB |
+| Pages and sources in one save | 100 |
+| One save, in total | 20 MB |
+| A page's description | 200 characters (the **New page** field takes up to 300, but a save over 200 is refused) |
+| A path | 1 to 300 characters |
+
+<a id="lists"></a>
+## Lists and results
+| Limit | Value |
+|---|---|
+| Search results | 50 |
+| History shown | the latest 100 changes |
+| Audit log | 50 lines per page, with **Older** to see more |
+| Items per folder in the left panel | 300 |
+
+<a id="download-and-restore"></a>
+## Download and restore
+| Limit | Value |
+|---|---|
+| A zip you restore | 32 MB, and at most 5000 files |
+| A clone link | works for 1 hour |
+
+<a id="time"></a>
+## Time
+| Limit | Value |
+|---|---|
+| Web session | 30 days |
+| AI connection | 30 days |
+| AI access token (renewed by the app on its own) | 1 hour |
+| A sign-in attempt | 10 minutes, in the same browser |
+| Cloudflare remembers a sign-in | up to 24 hours, even after Sign out |
+
+All times in the app are shown in UTC.
+
+<a id="names"></a>
+## Names
+| Limit | Value |
+|---|---|
+| What memory banks are called | 2 to 30 characters: letters, digits, spaces and hyphens, starting with a letter or digit |
+| A memory bank's name | unique in the install |
+| A worker name (installer) | lowercase letters, numbers and dashes; not starting or ending with a dash |
+
+<a id="people"></a>
+## People
+- At least one install admin. At least one admin on each memory bank.
+- Cloudflare Zero Trust's Free plan limits how many people can sign in. It's widely given as 50 users. **Not yet verified.** See [What it costs](start-here/what-it-costs.md).
+
+=== page: faq.md ===
+
+# Questions people ask
+
+<a id="is-it-backed-up"></a>
+### Is my data backed up?
+No, not automatically. Your data is in your company's Cloudflare account, in storage that is in beta. The only copy outside Cloudflare is the zip an install admin makes with [Download everything](export/download-everything.md). Your company keeps it. Once a week is a good habit.
+
+<a id="can-admins-read"></a>
+### Can admins read my pages?
+Not by default. But an install admin can give themselves a role on any memory bank, including your personal one, and can download everything. Each time is recorded. See [Security and privacy](security-and-privacy.md#admins-and-content).
+
+<a id="bundle-vs-memory-bank"></a>
+### What's the difference between a bundle and a memory bank?
+None. The app calls them memory banks (or what your install chose). The AI tools and addresses say "bundle".
+
+<a id="which-ai"></a>
+### Which AI apps work?
+Any app that can add an MCP connector with OAuth sign-in. Only Claude on the web has been checked end to end. See [Connect Claude](connect/claude.md), [Connect ChatGPT](connect/chatgpt.md) and [Connect another AI app](connect/other-mcp-clients.md).
+
+<a id="ai-mistake"></a>
+### My AI saved something wrong. What do I do?
+Undo it. From the web: [Undo a change](web/undo-a-change.md). Or ask your AI: [Undo with your AI](ai/undo-with-your-ai.md).
+
+<a id="who-changed"></a>
+### How do I see who changed a page?
+Open the page's history. See [See history](web/see-history.md).
+
+<a id="invite"></a>
+### How do I add a colleague?
+An install admin [invites them](members/invite-someone.md). Then a memory bank admin [adds them to a memory bank](members/add-someone-to-a-memory-bank.md).
+
+<a id="cant-see-memory-bank"></a>
+### Why can't I see a memory bank my colleague can?
+You don't have a role on it. Ask its admin to add you.
+
+<a id="delete-for-good"></a>
+### Can I delete something for good?
+No. Deleting takes a page out of the memory bank, but history keeps it. See [Removing isn't erasing](security-and-privacy.md#removal-isnt-erasure).
+
+<a id="cost"></a>
+### What does it cost?
+Cloudflare Workers Paid, from US$5 a month, plus usage. See [What it costs](start-here/what-it-costs.md).
+
+<a id="phone"></a>
+### Does it work on my phone?
+The web app does. See [Use it on your phone](web/use-it-on-your-phone.md).
+
+<a id="leaving"></a>
+### What happens to my pages when someone leaves?
+Their pages and changes stay. Their personal memory bank stays, and an install admin can give someone access to it. See [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md).
+
+<a id="scheduled"></a>
+### Can my meetings be filed automatically?
+Not yet. Today you ask your AI. See [File a meeting](meetings/file-a-meeting.md) and [Coming later](coming-later.md#scheduled-filing).
+
+=== page: glossary.md ===
+
+# Glossary
+
+Short definitions. [Concepts](concepts.md) explains how they fit together.
+
+<a id="10x-wiki"></a>**10x Wiki.** A shared memory for your company, written by people and their AI apps, that runs in your own Cloudflare account.
+
+<a id="access"></a>**Access (Cloudflare Access).** The Cloudflare service that emails sign-in codes.
+
+<a id="admin"></a>**Admin.** Either an install admin (manages people, memory banks and the install) or a memory bank's Admin (manages that memory bank's members and sources). They are separate roles.
+
+<a id="artifacts"></a>**Artifacts.** The Cloudflare storage that holds pages, sources and history. In beta.
+
+<a id="audit-log"></a>**Audit log.** The install's record of membership, download, restore and setting changes. Install admins read it.
+
+<a id="bundle"></a>**Bundle.** What the AI tools and addresses call a memory bank. Same thing.
+
+<a id="change"></a>**Change.** One save, undo, deletion or membership change, with who, when and how. Each has an id.
+
+<a id="clone-link"></a>**Clone link.** A one-hour address that lets git copy one memory bank with its history.
+
+<a id="connector"></a>**Connector.** How an AI app connects to 10x Wiki. The address ends in `/mcp`.
+
+<a id="contributor"></a>**Contributor.** A memory bank role that can read and change pages.
+
+<a id="description"></a>**Description.** A page's one-line summary, up to 200 characters. Shown in search and the index.
+
+<a id="download-everything"></a>**Download everything.** A zip of every memory bank, made by an install admin. The only copy outside Cloudflare.
+
+<a id="frontmatter"></a>**Frontmatter (details block).** The block at the top of a page file that holds its properties.
+
+<a id="generated"></a>**Generated pages.** `memory/index.md` and `memory/log.md`. 10x Wiki rewrites them after every change. Nobody edits them.
+
+<a id="history"></a>**History.** The list of changes to a memory bank.
+
+<a id="install"></a>**Install.** One 10x Wiki, at one address, in one Cloudflare account.
+
+<a id="mcp"></a>**MCP.** Model Context Protocol, the standard AI apps use to talk to tools like 10x Wiki.
+
+<a id="member"></a>**Member.** Someone invited to the install. Roles: Member or Admin.
+
+<a id="memory-bank"></a>**Memory bank.** A set of pages about one subject, with its own members. Your install may call it something else.
+
+<a id="page"></a>**Page.** A Markdown file under `memory/`, with a title, description and sources.
+
+<a id="personal-memory-bank"></a>**Personal memory bank.** Each member's own memory bank. Other members can't see it; it belongs to the company.
+
+<a id="repair-sign-in"></a>**Repair sign-in.** Makes the Cloudflare sign-in app again. Members keep their roles.
+
+<a id="restore"></a>**Restore.** Makes a new memory bank from a Download everything zip.
+
+<a id="source"></a>**Source.** A raw file (notes, a transcript, a document) under `raw/`, that pages are written from. Read-only.
+
+<a id="stale"></a>**Stale save.** A save refused because someone changed the page since you opened it.
+
+<a id="undo"></a>**Undo.** A new change that puts back what a change replaced.
+
+<a id="viewer"></a>**Viewer.** A memory bank role that can only read.
+
+<a id="workers-paid"></a>**Workers Paid.** The Cloudflare plan 10x Wiki needs, from US$5 a month.
+
+<a id="zero-trust"></a>**Zero Trust.** The Cloudflare product that includes Access. The Free plan is enough.
+
+=== page: coming-later.md ===
+
+# Coming later
+
+Planned, not built. None of this works today. Don't plan around a date: there isn't one.
+
+<a id="scheduled-filing"></a>
+## Scheduled meeting filing
+An AI that files your meetings on a schedule, without you asking, through its own connector address with an allow-list of memory banks. Today, [ask your AI to file a meeting](meetings/file-a-meeting.md).
+
+<a id="nightly-backup"></a>
+## Nightly backup
+An automatic copy of everything each night, to storage your company controls. Today, nothing is backed up automatically: an install admin must [download everything](export/download-everything.md).
+
+<a id="drive"></a>
+## Google Drive storage
+Keeping memory banks in Google Drive instead of Cloudflare Artifacts.
+
+<a id="hosted-installer"></a>
+## A hosted installer
+A public installer page anyone can use. Today, Parallel79 installs 10x Wiki, or a developer deploys it. See [Install 10x Wiki](install/install-10x-wiki.md).
+
+<a id="one-click-update"></a>
+## One-click update
+Updating from Admin → Health with one button. Today, see [Update 10x Wiki](install/update-10x-wiki.md).
+
+<a id="editing"></a>
+## More editing on the web
+- Editing a page's other properties (sources, type, aliases) on the web. Today, your AI changes them.
+- Editing tables on the web. Today, tables are locked in the editor.
+- Renaming and moving pages.
+- Comparing two versions of a page.
+- Comments.
+- Seeing `raw/` sources in the left panel.
+
+<a id="memory-banks"></a>
+## Memory banks
+Renaming or deleting a memory bank.
+
+<a id="erasing"></a>
+## Erasing from history
+A way to remove something from history for good. Today, [removing isn't erasing](security-and-privacy.md#removal-isnt-erasure).
+
+<a id="sign-in"></a>
+## Sign-in
+- Signing out of Cloudflare too, so a shared computer is safe straight after Sign out.
+- Remembering that you approved an AI app, so reconnecting skips the question.
+
+<a id="more-ai-apps"></a>
+## More AI apps checked
+Today only Claude on the web has been checked end to end. Claude's desktop and phone apps, ChatGPT and others should work, but haven't been checked.
