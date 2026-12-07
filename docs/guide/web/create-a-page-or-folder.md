@@ -32,7 +32,7 @@ A folder exists only once it holds a page. Until then the tree shows "empty: add
 - The page in the tree, in the page list and in search.
 
 ## Good to know
-- A page made here is recorded as filed from a conversation: its properties show **Sources** "Conversation on *date*" and **Filed** "*date*, from a conversation (/save)". The date is in UTC, so late in the evening it can be tomorrow's date.
+- A page made here has no file source. Its properties show **Sources** "Written on *date*, in a conversation or the web app" and **Filed** "*date*, saved by a person or their AI (/save)". The date is in UTC, so late in the evening it can be tomorrow's date.
 - **Kind** starts as **Reference**. Change it before you press **Create page**; afterwards only your AI can change it.
 
 ## If it didn't work

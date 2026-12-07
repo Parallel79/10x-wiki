@@ -87,7 +87,7 @@ export function updateView(v: UpdateView): Html {
   return html`<main class="main setup">
 ${brand}
 <h1>Update 10x Wiki</h1>
-<p class="lead">This brings your 10x Wiki up to version ${v.version}. Bundles, members and settings stay as they are, and nobody is signed out. It takes about a minute.</p>
+<p class="lead">This brings your 10x Wiki up to version ${v.version}. Memory banks, members and settings stay as they are, and nobody is signed out. It takes about a minute.</p>
 ${banner(v.problem)}
 <ol class="setup-steps">
 ${setupViews.tokenStep(v.links, "update 10x Wiki")}

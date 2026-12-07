@@ -1,5 +1,7 @@
 # Your personal bundle and who can see it
 
+> The full user guide is now in [docs/guide](../guide/index.md). This page is kept for reference.
+
 Source text for the user guides. It explains, in plain words, how privacy works in 10x Wiki for members and for admins. The decision behind it is D37 in `docs/DECISIONS.md`. The rules are in spec sections 3, 5 and 10.
 
 ## The short version
@@ -16,13 +18,13 @@ These are the same rules Microsoft Exchange uses for a work mailbox.
 Everyone who joins your company's 10x Wiki gets a personal bundle. It's a place for your own notes: things you're working on, drafts, and things you've learned. Your AI can save to it and read from it, just like any other bundle.
 
 ### Who can see it?
-By default, only you. Other members can't see it, search it or read it. That includes the people who run 10x Wiki for your company (the install admins). Being an admin doesn't let anyone read your bundle.
+By default, only you. Other members can't see it, search it or read it. Being an install admin gives no role on it either. But an install admin can give someone a role on it (themselves included), or download everything, and each time is recorded in the install's audit log.
 
 ### Can that change?
 Yes, in two ways. Both are the same as for a work inbox.
 
 1. **An install admin gives someone access.** For example, if you leave the company, your manager may be given access so your notes aren't lost. The admin could give access to themselves, too.
-2. **An install admin downloads everything.** The company's backup download includes every bundle, personal ones too.
+2. **An install admin downloads everything.** Download everything makes a zip of every bundle, personal ones too.
 
 Each grant and each download is recorded in the install's audit log. You won't get a message each time. That's how a work inbox works too, and it's why your bundle says this in its description.
 

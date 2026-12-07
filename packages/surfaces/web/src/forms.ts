@@ -98,7 +98,7 @@ ${clash}
 <form class="form" method="post" action="${bundleHref(b.id)}/edit/${pathHref(f.path)}">
 ${csrfField(f.csrf)}<input type="hidden" name="base" value="${f.baseRevision}">
 <label class="field"><span class="label">Title</span><input type="text" name="title" value="${f.title}" required maxlength="200"></label>
-<label class="field"><span class="label">Description</span><input type="text" name="description" value="${f.description}" required maxlength="300"><span class="hint">One line. Shown in the index and in search.</span></label>
+<label class="field"><span class="label">Description</span><input type="text" name="description" value="${f.description}" required maxlength="200"><span class="hint">One line. Shown in the index and in search.</span></label>
 ${editor(f.body, f.theirs ? "Page (your text)" : "Page", "Write the page.")}
 ${keptDetails(f.data)}
 <label class="field"><span class="label">What did you change?</span><input type="text" name="summary" value="${f.summary}" maxlength="200" placeholder="Edited ${f.title}"><span class="hint">Shown in the ${W.one}'s history.</span></label>
@@ -135,7 +135,7 @@ export function inPlace(f: InPlaceForm): InPlace {
     head: html`<div class="title-wrap"><span class="edit-flag">${ICON.edit}Editing</span></div>
 <label class="sr-only" for="ed-title">Title</label><input id="ed-title" class="title-input" type="text" name="title" value="${f.title}" required maxlength="200" autocomplete="off" aria-describedby="err-title">
 <p class="field-err" id="err-title" hidden></p>
-<label class="sr-only" for="ed-desc">Description</label><input id="ed-desc" class="desc-input" type="text" name="description" value="${f.description}" required maxlength="300" autocomplete="off" placeholder="One line. Shown in the index and in search.">`,
+<label class="sr-only" for="ed-desc">Description</label><input id="ed-desc" class="desc-input" type="text" name="description" value="${f.description}" required maxlength="200" autocomplete="off" placeholder="One line. Shown in the index and in search.">`,
     editor: editor(f.body, "Page", "Write the page.", true),
     bar: html`<div class="savebar edit-part" id="savebar"><div class="savebar-in">
 <div class="state" id="save-state" tabindex="-1"><span class="msg"><span>Editing</span><small>Saving makes a change anyone with a role can see and undo.</small></span></div>
@@ -169,7 +169,7 @@ ${banner(f.problem)}
 <form class="form" method="post" action="${bundleHref(b.id)}/new">
 ${csrfField(f.csrf)}
 <label class="field"><span class="label">Title</span><input type="text" name="title" value="${f.title}" required maxlength="200" data-title></label>
-<label class="field"><span class="label">Description</span><input type="text" name="description" value="${f.description}" required maxlength="300" placeholder="One line: what this page is about"></label>
+<label class="field"><span class="label">Description</span><input type="text" name="description" value="${f.description}" required maxlength="200" placeholder="One line: what this page is about"></label>
 <div class="inline-form two"><label>Kind<select name="kind">${KINDS.map((k) => html`<option value="${k}"${selected(k === f.kind)}>${k.charAt(0).toUpperCase()}${k.slice(1)}</option>`)}</select></label><label>File name<span class="with-prefix"><span>memory/</span><input type="text" name="file" value="${f.file}" placeholder="from the title" spellcheck="false" data-file${f.folder ? html` data-folder="${f.folder}"` : ""}></span></label></div>
 ${editor(f.body, "Page", "Write the page. Say where it came from and when, for example “Agreed in the leadership meeting on 5 December 2026.”")}
 <div class="form-actions"><button class="btn" type="submit" data-needs-editor disabled>Create page</button><a class="btn ghost" href="${bundleHref(b.id)}">Cancel</a></div>
@@ -366,7 +366,7 @@ export function peopleView(v: PeopleView): Html {
     });
   const shared = v.bundles.filter((b) => !b.personal);
   return html`<main class="main">
-<div class="page-head"><div><h1>Admin</h1><p class="lede">Who belongs to this 10x Wiki, its ${W.many}, and the audit log. Being an admin doesn't let you read ${W.many}.</p></div></div>
+<div class="page-head"><div><h1>Admin</h1><p class="lede">Who belongs to this 10x Wiki, its ${W.many}, and the audit log. Being an admin gives you no role in any ${W.one}; if you give yourself one, that is recorded.</p></div></div>
 ${adminTabs("people", v.people.length, v.bundles.length)}
 ${banner(v.done)}
 ${v.invited ? inviteBox(v.invited) : ""}
@@ -419,7 +419,7 @@ ${crumbs(["Admin", "/admin/people"], [W.Many, "/admin/bundles"], "Create")}
 ${banner(f.problem)}
 <form class="form" method="post" action="/admin/bundles/new">${csrfField(f.csrf)}
 <label class="field"><span class="label">Name</span><input type="text" name="name" value="${f.name}" required maxlength="80"><span class="hint">Must differ from every other ${W.one}'s name. People and AIs pick ${W.many} by name.</span></label>
-<label class="field"><span class="label">What goes in it</span><input type="text" name="description" value="${f.description}" required maxlength="300" placeholder="Roadmap, specs and product decisions."></label>
+<label class="field"><span class="label">What goes in it</span><input type="text" name="description" value="${f.description}" required maxlength="200" placeholder="Roadmap, specs and product decisions."></label>
 <label class="field"><span class="label">Who it's for</span><input type="text" name="audience" value="${f.audience}" required maxlength="120" placeholder="Product and engineering"></label>
 <label class="field"><span class="label">First admin</span><input type="email" name="first_admin" value="${f.firstAdmin}" required><span class="hint">Admins manage its members. As an install admin you can't read ${W.aOne} unless you give yourself a role, and that is recorded in the audit log.</span></label>
 <div class="form-actions"><button class="btn" type="submit">Create ${W.one}</button><a class="btn ghost" href="/admin/bundles">Cancel</a></div>

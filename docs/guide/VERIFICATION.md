@@ -52,10 +52,20 @@ Conflicts and gaps:
 | connect/other-mcp-clients | Fixed: the resource metadata is at `/.well-known/oauth-protected-resource/mcp`. `/mcp` without a token answers 401 with `WWW-Authenticate`. |
 | ai/* (ping, whoami, list_bundles, get_guide, search, read, changes) | Called live. Refusals match the troubleshooting entries word for word, in the install's word. See the app finding below. save and undo through the AI weren't run. |
 
-## App findings (for Shahed, not fixed in the app)
+## App findings (fixed after the walk, D76; not yet deployed)
 1. **The naming note doesn't reach Claude from `whoami` or `list_bundles`.** Both put it in their text reply, but they also send structured data without it, and Claude passes only the structured data to the model. Only `get_guide` (whose data includes the text) reaches it. The same applies to `whoami`'s "Signed in to 10x Wiki as …", `ping`'s "pong (…)" and the "[undone]" marks in `changes`. The guide now describes what the person sees, and tells agents to read the word from `get_guide`.
 2. Pages made on the web are filed as `origin: save` with `session:<date>` and `generated.by: /save`, so they read "from a conversation (/save)".
 3. The signed-out page says "Your memory banks are as you left them." in the default word. This is by design for pages before sign-in, but this one follows a signed-in session.
+
+Fixed on 7 December 2026 at Shahed's request (D76):
+- `whoami` and `list_bundles` now carry the naming note in their data (`note`), so Claude's model sees it.
+- Web-made pages read "Written on *date*, in a conversation or the web app" and "saved by a person or their AI (/save)". The page format is unchanged.
+- The signed-out page says "Everything is as you left it.", so it needs no word.
+- Admin → People now says an admin has no role by default, and that giving yourself one is recorded (D31).
+- Description fields allow 200 characters, as core does.
+- The setup page no longer links into the private repository.
+- The installer's update page says "Memory banks".
+- The conventions guide names all three roles.
 
 ## Not verified
 - Phone layout (the window couldn't be resized).

@@ -60,13 +60,15 @@ export function createMcpServer({ version, core, principal }: McpSurfaceOptions)
     {
       title: "Who am I",
       description: "Show which email this 10x Wiki connection is signed in as.",
-      outputSchema: z.object({ email: z.string(), type: z.literal("person") }),
+      outputSchema: z.object({ email: z.string(), type: z.literal("person"), note: z.string().optional() }),
       annotations: readOnly,
     },
     async () => {
       const me = core.whoami(principal);
       const words = await core.terms(principal).catch(() => null);
-      return { content: [{ type: "text", text: `Signed in to 10x Wiki as ${me.email}.${words ? ` ${wordsNote(words)}` : ""}` }], structuredContent: { ...me } };
+      // The note goes in the data too: some apps (Claude) pass only the data to the model.
+      const note = words ? wordsNote(words) : undefined;
+      return { content: [{ type: "text", text: `Signed in to 10x Wiki as ${me.email}.${note ? ` ${note}` : ""}` }], structuredContent: { ...me, ...(note ? { note } : {}) } };
     },
   );
 
@@ -85,7 +87,7 @@ export function createMcpServer({ version, core, principal }: McpSurfaceOptions)
             ? bundles.map((b) => `- ${b.name} (${b.id}), your role: ${b.role}. ${b.description} Audience: ${b.audience}.`).join("\n")
             : `You don't belong to any ${words.one} yet. Ask an admin to add you.`
         }`;
-        return { text, data: { bundles: bundles.map((b) => ({ id: b.id, name: b.name, description: b.description, audience: b.audience, owner: b.owner, personal: b.personal, my_role: b.role })) } };
+        return { text, data: { note: wordsNote(words), bundles: bundles.map((b) => ({ id: b.id, name: b.name, description: b.description, audience: b.audience, owner: b.owner, personal: b.personal, my_role: b.role })) } };
       }),
   );
 

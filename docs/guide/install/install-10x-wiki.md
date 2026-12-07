@@ -5,7 +5,7 @@
 
 > **Not available yet.** The installer page described below is built, but Parallel79 hasn't put it online yet (decision D62). Until it is, 10x Wiki is deployed in one of two ways:
 > - Parallel79 deploys it into your Cloudflare account with you. Then you finish with [Set up sign-in](set-up-sign-in.md).
-> - A technical person deploys it with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the 10x Wiki repository. Then you finish with [Set up sign-in](set-up-sign-in.md).
+> - A technical person deploys it with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the 10x Wiki repository (the repository is private: ask Parallel79 for access). Then you finish with [Set up sign-in](set-up-sign-in.md).
 >
 > **Not yet verified:** no full install has been timed yet. The goal is under 20 minutes.
 

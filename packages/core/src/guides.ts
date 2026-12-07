@@ -13,7 +13,7 @@ const conventions = `# 10x Wiki: conventions
 Rules for every task in a 10x Wiki bundle. Follow them before anything else. The people you work with aren't technical: use plain, short sentences.
 
 ## What a bundle is
-A bundle holds what a company knows about one subject. Each person sees only the bundles they belong to; \`list_bundles\` shows yours and your role (viewer reads; contributor also saves and undoes).
+A bundle holds what a company knows about one subject. Each person sees only the bundles they belong to; \`list_bundles\` shows yours and your role (viewer reads; contributor also saves and undoes; admin also manages the bundle's members and removes sources, in the web app).
 
     memory/            the wiki pages
     memory/index.md    generated list of pages (title and description of each)

@@ -17,8 +17,6 @@ export interface SetupLinks {
   readonly tokensPage: string;
   readonly zeroTrustPage: string;
   readonly plansPage: string;
-  /** The install guide, with pictures of each Cloudflare screen. */
-  readonly guide: string;
 }
 
 /** A guided step the last attempt found missing. */
@@ -44,7 +42,7 @@ export function prerequisiteSteps(links: SetupLinks, need: SetupNeed): Html {
 <li class="setup-step${need === "zero_trust" ? " attention" : ""}" id="zero-trust">
 <h2>Turn on Cloudflare Zero Trust (free)</h2>
 <p>Sign-in uses Cloudflare Zero Trust to email people a code. Turning it on takes two minutes and the Free plan is enough. Cloudflare asks for a payment card even for the Free plan; it isn't charged.</p>
-<p><a href="${links.zeroTrustPage}"${out}>Open Zero Trust in Cloudflare</a>, choose a team name (anything, such as your company's name), then choose the <strong>Free</strong> plan. <a href="${links.guide}"${out}>Pictures of each screen</a>.</p>
+<p><a href="${links.zeroTrustPage}"${out}>Open Zero Trust in Cloudflare</a>, choose a team name (anything, such as your company's name), then choose the <strong>Free</strong> plan.</p>
 </li>`;
 }
 

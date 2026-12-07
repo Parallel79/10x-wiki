@@ -68,7 +68,7 @@ Don't suggest workarounds around a role. Don't say install admins can't see cont
 
 <a id="words"></a>
 ## 8. Use the install's word
-"Memory bank" is the default. Each install can choose its own word (for example "memory vault"). If you're connected, call `get_guide("conventions")`: its first line names the word. Use it with the person. (`whoami` and `list_bundles` say it too, but some AI apps, Claude among them, show you only their data, without that line.) The tools and addresses say "bundle"; that's the same thing.
+"Memory bank" is the default. Each install can choose its own word (for example "memory vault"). If you're connected, `whoami`, `list_bundles` and `get_guide` tell you the word (the `note` field, or the first line of a guide): use it with the person.
 
 <a id="linking"></a>
 ## 9. Link to the guide
@@ -257,7 +257,7 @@ A page is one wiki article, such as "Pricing for the pilot".
 A **source** is what a page came from: meeting notes, a transcript, a document. It's kept as it arrived, in the memory bank's `raw/` folder.
 - Sources are read-only. Nobody edits them, not even an admin.
 - A memory bank admin can remove a source. The removal is a change in history and can be undone.
-- A page can also cite another page, or a conversation ("Conversation on *date*").
+- A page can also cite another page, or a conversation or web edit ("Written on *date*, in a conversation or the web app").
 
 ## Generated pages
 10x Wiki writes two pages itself, after every change:
@@ -338,7 +338,7 @@ A zip of everything in the install, made by an install admin when they choose. I
 
 > **Not available yet.** The installer page described below is built, but Parallel79 hasn't put it online yet (decision D62). Until it is, 10x Wiki is deployed in one of two ways:
 > - Parallel79 deploys it into your Cloudflare account with you. Then you finish with [Set up sign-in](set-up-sign-in.md).
-> - A technical person deploys it with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the 10x Wiki repository. Then you finish with [Set up sign-in](set-up-sign-in.md).
+> - A technical person deploys it with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the 10x Wiki repository (the repository is private: ask Parallel79 for access). Then you finish with [Set up sign-in](set-up-sign-in.md).
 >
 > **Not yet verified:** no full install has been timed yet. The goal is under 20 minutes.
 
@@ -616,7 +616,7 @@ To go back to the default, open the same page and choose **Go back to "memory ba
 ## What you should see
 - Every page now uses your word, such as "Your team spaces" and "Create team space".
 - The audit log records the change, in your new word, for example "sam changed what team spaces are called". It doesn't record the old word.
-- AI apps are told the word in every `get_guide` answer, which they read before working. `whoami` and `list_bundles` say it too, but some apps (Claude among them) don't pass that line on to the AI. Their tools still say `bundle`.
+- AI apps are told the word when they next call `whoami`, `list_bundles` or `get_guide`. Their tools still say `bundle`.
 
 Some pages keep the default word: the setup and repair pages before anyone signs in, and the installer page. This guide also uses "memory bank".
 
@@ -746,7 +746,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 6. Ask the app to call the `whoami` tool.
 
 ## What you should see
-- `whoami` answers "Signed in to 10x Wiki as *your email*." as text, and `{"email": …, "type": "person"}` as structured data.
+- `whoami` answers "Signed in to 10x Wiki as *your email*." as text, and `{"email": …, "type": "person", "note": …}` as structured data. `note` says what this install calls bundles; `list_bundles` has it too.
 - The tools listed are `ping`, `whoami`, `list_bundles`, `get_guide`, `search`, `read`, `save`, `changes` and `undo`. See [What to ask your AI](../ai/what-to-ask.md).
 
 ## How long a connection lasts
@@ -968,10 +968,10 @@ All times in the app are in UTC, for example "7 Dec, 05:04 UTC".
    - **Sources**: what the page came from:
      - a source in raw/ ("source, read-only") opens the source;
      - another page opens that page;
-     - "Conversation on *date*" means it was filed from a chat.
+     - "Written on *date*, in a conversation or the web app" means it was written in a chat with an AI, or on the web, not from a file.
    - **Also called**: other names for the subject.
    - **Kind**: Reference, Decision, Person, Project, Meeting, Process or Note, or whatever the AI chose.
-   - **Filed**: when, and how, for example "4 December 2026, from a source (/sync)".
+   - **Filed**: when, and how, for example "4 December 2026, from a source (/sync)" or "7 December 2026, saved by a person or their AI (/save)".
    - **All properties (*n*)**: every property the page has, including ones not shown above.
 4. **The text**.
 5. **The path** at the bottom, such as `memory/pricing.md`.
@@ -1092,7 +1092,7 @@ A folder exists only once it holds a page. Until then the tree shows "empty: add
 - The page in the tree, in the page list and in search.
 
 ## Good to know
-- A page made here is recorded as filed from a conversation: its properties show **Sources** "Conversation on *date*" and **Filed** "*date*, from a conversation (/save)". The date is in UTC, so late in the evening it can be tomorrow's date.
+- A page made here has no file source. Its properties show **Sources** "Written on *date*, in a conversation or the web app" and **Filed** "*date*, saved by a person or their AI (/save)". The date is in UTC, so late in the evening it can be tomorrow's date.
 - **Kind** starts as **Reference**. Change it before you press **Create page**; afterwards only your AI can change it.
 
 ## If it didn't work
@@ -1372,7 +1372,7 @@ Your AI sees the technical word **bundle** in its tools (`list_bundles`, `bundle
 3. Ask: **"Ping 10x Wiki."** Your AI uses the `ping` tool.
 
 ## What you should see
-- `whoami`: the email you're signed in with. (Its full text answer is "Signed in to 10x Wiki as *your email*.", followed by what your people call memory banks; some apps, Claude among them, show the AI only the email.)
+- `whoami`: the email you're signed in with, and what your people call memory banks.
 - `ping`: that 10x Wiki answered, and its version, such as 0.1.0.
 
 ## If it didn't work
@@ -1466,7 +1466,7 @@ Your AI follows the **query** procedure from `get_guide`: it reads the index fir
 ## What you should see
 - "Saved as change *id*." with the pages and their new revisions.
 - The pages in the web app, and the change in History under your name, marked **AI**.
-- New pages cite "Conversation on *today's date*" as their source.
+- New pages cite today's conversation as their source. The page shows it as "Written on *today's date*, in a conversation or the web app".
 
 ## Good to know
 - A save is all or nothing. If one page has a problem, nothing is saved, and the AI is told what to fix.

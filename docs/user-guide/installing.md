@@ -1,5 +1,7 @@
 # Installing 10x Wiki, keeping it healthy, and updating it
 
+> The full user guide is now in [docs/guide](../guide/index.md). This page is kept for reference.
+
 For the person who installs 10x Wiki for their company. You don't need to know anything about Cloudflare or programming. It takes about fifteen minutes, most of it in Cloudflare's own screens. The decisions behind it are D62–D70 in `docs/DECISIONS.md`.
 
 Your 10x Wiki runs in **your own Cloudflare account**: your notes stay there, not with Parallel79.
@@ -82,7 +84,7 @@ Install admins can open **Admin → Health** at any time. Each part of 10x Wiki 
 | Sign-in session storage, Save ordering | A part of Cloudflare didn't answer. | Check cloudflarestatus.com, then try again later. |
 | Member list | It didn't answer, or nobody is an install admin. | Try again later; ask Parallel79 if there's no admin. |
 | Storage test save | Saving pages will fail. | Try again later, and download everything as soon as it works. |
-| Last download | Nobody has downloaded a copy for a week, or ever. | **Download everything** (see the backup guide). |
+| Last download | Nobody has downloaded a copy for a week, or ever. | **Download everything** (see the download and restore guide). |
 | Version | A newer version is out. | **Update** (below). |
 
 **Check the sign-in settings in Cloudflare**, at the bottom of the page, looks deeper: it compares the sign-in app in Cloudflare with how 10x Wiki needs it, and says which setting is off. It needs a read-only token from the link there, used once. Delete it afterwards.

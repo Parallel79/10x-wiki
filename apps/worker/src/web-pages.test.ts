@@ -162,7 +162,7 @@ describe("page view", () => {
     expect(html).toContain('<p class="lede">About pricing 2027.</p>');
     expect(html).toContain('<dt>Sources</dt><dd><ul><li><a href="' + b(s.leadership) + '/raw/2026-12-02-call.md">raw/2026-12-02-call.md</a><span class="src-kind">source, read-only</span></li>');
     expect(html).toContain(`<a href="${b(s.leadership)}/memory/discounts.md">Discounts</a><span class="src-kind">page</span>`);
-    expect(html).toContain("<li>Conversation on 4 December 2026</li>");
+    expect(html).toContain("<li>Written on 4 December 2026, in a conversation or the web app</li>");
     expect(html).toContain("<dt>Also called</dt><dd>Price list, 2027 prices</dd>");
     expect(html).toContain("<dt>Kind</dt><dd>Decision</dd>");
     expect(html).toContain("<dt>Filed</dt><dd>2 December 2026, from a source (/sync)</dd>");

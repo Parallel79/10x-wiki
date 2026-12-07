@@ -29,7 +29,6 @@ import type { Env } from "./env";
 import { readCookie, sameOrigin, sameToken } from "./web";
 
 export const SETUP_COOKIE = "__Host-setup";
-export const GUIDE_URL = "https://github.com/Parallel79/10x-wiki/blob/main/docs/user-guide/installing.md";
 const MAX_BODY = 8 * 1024;
 
 export interface SetupOptions {
@@ -43,7 +42,6 @@ const LINKS: setupViews.SetupLinks = {
   tokensPage: TOKENS_PAGE,
   zeroTrustPage: ZERO_TRUST_PAGE,
   plansPage: WORKERS_PLANS_PAGE,
-  guide: GUIDE_URL,
 };
 
 export const isConfigured = (env: Env) => SECRET_NAMES.every((k) => !!env[k]);

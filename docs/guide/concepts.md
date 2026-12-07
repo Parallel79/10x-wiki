@@ -27,7 +27,7 @@ A page is one wiki article, such as "Pricing for the pilot".
 A **source** is what a page came from: meeting notes, a transcript, a document. It's kept as it arrived, in the memory bank's `raw/` folder.
 - Sources are read-only. Nobody edits them, not even an admin.
 - A memory bank admin can remove a source. The removal is a change in history and can be undone.
-- A page can also cite another page, or a conversation ("Conversation on *date*").
+- A page can also cite another page, or a conversation or web edit ("Written on *date*, in a conversation or the web app").
 
 ## Generated pages
 10x Wiki writes two pages itself, after every change:

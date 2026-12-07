@@ -1,5 +1,7 @@
 # Keeping a copy of everything, and putting a bundle back
 
+> The full user guide is now in [docs/guide](../guide/index.md). This page is kept for reference.
+
 Source text for the admin guide. It is for install admins. The decisions behind it are D56–D59 in `docs/DECISIONS.md`; the rules are in spec section 10.
 
 ## Why you need your own copy

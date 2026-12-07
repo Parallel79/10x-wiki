@@ -257,7 +257,7 @@ export interface PageDetails {
 
 const text = (v: FrontmatterValue | undefined): v is string => typeof v === "string" && v.trim() !== "";
 const list = (v: FrontmatterValue | undefined): string[] => (Array.isArray(v) ? v.filter(text) : text(v) ? [v] : []);
-const FILED_BY: Record<string, string> = { "/sync": "from a source (/sync)", "/save": "from a conversation (/save)", "/health-check": "by a health check (/health-check)" };
+const FILED_BY: Record<string, string> = { "/sync": "from a source (/sync)", "/save": "saved by a person or their AI (/save)", "/health-check": "by a health check (/health-check)" };
 
 /** UI-SPEC 3: the tooltip on every locked row. */
 export const LOCK_TIP = "Kept exactly as filed. Ask your AI to change it.";
@@ -286,7 +286,7 @@ function friendlyRows(bundle: string, d: Readonly<Record<string, FrontmatterValu
       if (s.startsWith("raw/")) return html`<li><a href="${bundleHref(bundle, s)}">${s}</a><span class="src-kind">source, read-only</span></li>`;
       if (s.startsWith("memory/")) return html`<li><a href="${bundleHref(bundle, s)}">${titles.get(s) ?? s}</a><span class="src-kind">page</span></li>`;
       const day = /^session:(\d{4}-\d{2}-\d{2})$/.exec(s);
-      return html`<li>${day ? `Conversation on ${longDate(day[1]!)}` : s}</li>`;
+      return html`<li>${day ? `Written on ${longDate(day[1]!)}, in a conversation or the web app` : s}</li>`;
     })}</ul></dd>${lock}`);
   }
   const aliases = list(d.aliases);
@@ -516,7 +516,7 @@ export const signIn = (start: string) =>
   });
 
 export const signedOut = (signInHref: string) =>
-  message({ full: true, icon: "brand", title: "You're signed out", lines: [`Sign in again to carry on. Your ${W.many} are as you left them.`], actions: [{ label: "Sign in", href: signInHref, block: true }] });
+  message({ full: true, icon: "brand", title: "You're signed out", lines: [`Sign in again to carry on. Everything is as you left it.`], actions: [{ label: "Sign in", href: signInHref, block: true }] });
 
 export const notMember = (email: string, retry: string) =>
   message({

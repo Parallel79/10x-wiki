@@ -13,10 +13,10 @@
    - **Sources**: what the page came from:
      - a source in raw/ ("source, read-only") opens the source;
      - another page opens that page;
-     - "Conversation on *date*" means it was filed from a chat.
+     - "Written on *date*, in a conversation or the web app" means it was written in a chat with an AI, or on the web, not from a file.
    - **Also called**: other names for the subject.
    - **Kind**: Reference, Decision, Person, Project, Meeting, Process or Note, or whatever the AI chose.
-   - **Filed**: when, and how, for example "4 December 2026, from a source (/sync)".
+   - **Filed**: when, and how, for example "4 December 2026, from a source (/sync)" or "7 December 2026, saved by a person or their AI (/save)".
    - **All properties (*n*)**: every property the page has, including ones not shown above.
 4. **The text**.
 5. **The path** at the bottom, such as `memory/pricing.md`.

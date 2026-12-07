@@ -26,7 +26,6 @@ import { page, views, type setupViews } from "@10x-wiki/surface-web";
 import * as pages from "./views";
 
 export const FORM_COOKIE = "__Host-installer";
-export const GUIDE_URL = "https://github.com/Parallel79/10x-wiki/blob/main/docs/user-guide/installing.md";
 const MAX_BODY = 8 * 1024;
 
 export interface InstallerOptions {
@@ -43,7 +42,6 @@ const links = (kind: "install"): setupViews.SetupLinks => ({
   tokensPage: TOKENS_PAGE,
   zeroTrustPage: ZERO_TRUST_PAGE,
   plansPage: WORKERS_PLANS_PAGE,
-  guide: GUIDE_URL,
 });
 
 export function createInstaller(o: InstallerOptions) {

@@ -20,7 +20,7 @@
 ## What you should see
 - "Saved as change *id*." with the pages and their new revisions.
 - The pages in the web app, and the change in History under your name, marked **AI**.
-- New pages cite "Conversation on *today's date*" as their source.
+- New pages cite today's conversation as their source. The page shows it as "Written on *today's date*, in a conversation or the web app".
 
 ## Good to know
 - A save is all or nothing. If one page has a problem, nothing is saved, and the AI is told what to fix.
