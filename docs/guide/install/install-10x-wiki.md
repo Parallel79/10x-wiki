@@ -7,6 +7,8 @@
 > - Parallel79 deploys it into your Cloudflare account with you. Then you finish with [Set up sign-in](set-up-sign-in.md).
 > - A technical person deploys it with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the 10x Wiki repository (the repository is private: ask Parallel79 for access). Then you finish with [Set up sign-in](set-up-sign-in.md).
 >
+> **Also not available yet:** installing with a coding agent (such as Claude Code) that runs `npx 10x-wiki install` on your computer. It's built, but the package isn't published yet (D77). See [Install 10x Wiki with your agent](../install-with-your-agent.md).
+>
 > **Not yet verified:** no full install has been timed yet. The goal is under 20 minutes.
 
 ## Before you start

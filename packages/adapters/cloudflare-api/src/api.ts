@@ -100,6 +100,10 @@ export interface KvNamespace {
   readonly title: string;
 }
 
+export interface ArtifactRepo {
+  readonly name: string;
+}
+
 export interface AssetFile {
   /** The address path, such as /assets/app.css. */
   readonly path: string;
@@ -174,6 +178,14 @@ export class CloudflareApi {
     await this.call("POST", `/accounts/${seg(account)}/workers/scripts/${seg(script)}/subdomain`, { enabled: true, previews_enabled: false });
   }
 
+  /**
+   * Deletes the Worker. `force` also deletes the Durable Object namespaces
+   * it implements (API reference, Delete script). Already gone counts as done.
+   */
+  async deleteScript(account: string, script: string): Promise<void> {
+    await this.gone(() => this.call("DELETE", `/accounts/${seg(account)}/workers/scripts/${seg(script)}?force=true`));
+  }
+
   async subscriptions(account: string): Promise<Subscription[]> {
     return this.call<Subscription[]>("GET", `/accounts/${seg(account)}/subscriptions`);
   }
@@ -186,6 +198,18 @@ export class CloudflareApi {
 
   createKvNamespace(account: string, title: string): Promise<KvNamespace> {
     return this.call<KvNamespace>("POST", `/accounts/${seg(account)}/storage/kv/namespaces`, { title });
+  }
+
+  /** Deletes the namespace and every key in it. Already gone counts as done. */
+  async deleteKvNamespace(account: string, namespace: string): Promise<void> {
+    await this.gone(() => this.call("DELETE", `/accounts/${seg(account)}/storage/kv/namespaces/${seg(namespace)}`));
+  }
+
+  /** Up to `limit` key names under `prefix` (names only, never values). */
+  async kvKeyNames(account: string, namespace: string, prefix: string, limit = 10): Promise<string[]> {
+    const q = `?prefix=${encodeURIComponent(prefix)}&limit=${Math.max(10, Math.min(1000, limit))}`;
+    const keys = await this.call<{ name: string }[]>("GET", `/accounts/${seg(account)}/storage/kv/namespaces/${seg(namespace)}/keys${q}`);
+    return (keys ?? []).map((k) => k.name);
   }
 
   // ── Access (Zero Trust) ───────────────────────────────────────────────
@@ -229,6 +253,44 @@ export class CloudflareApi {
     await this.call("DELETE", `/accounts/${seg(account)}/access/apps/${seg(app)}`);
   }
 
+  async deleteAccessPolicy(account: string, policy: string): Promise<void> {
+    await this.gone(() => this.call("DELETE", `/accounts/${seg(account)}/access/policies/${seg(policy)}`));
+  }
+
+  async deleteIdentityProvider(account: string, idp: string): Promise<void> {
+    await this.gone(() => this.call("DELETE", `/accounts/${seg(account)}/access/identity_providers/${seg(idp)}`));
+  }
+
+  // ── Artifacts (REST API, open beta) ───────────────────────────────────
+
+  /** The repos in a namespace; none if the namespace doesn't exist (yet). */
+  async artifactRepos(account: string, namespace: string): Promise<ArtifactRepo[]> {
+    const out: ArtifactRepo[] = [];
+    let cursor: string | undefined;
+    try {
+      for (let i = 0; i < 50; i++) {
+        const q = `?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+        const { result, info } = await this.envelope<ArtifactRepo[]>("GET", `/accounts/${seg(account)}/artifacts/namespaces/${seg(namespace)}/repos${q}`);
+        out.push(...(result ?? []));
+        cursor = info?.cursor || undefined;
+        if (!cursor || !(result ?? []).length) break;
+      }
+    } catch (error) {
+      if (error instanceof CloudflareError && error.kind === "not_found") return [];
+      throw error;
+    }
+    return out;
+  }
+
+  async deleteArtifactRepo(account: string, namespace: string, repo: string): Promise<void> {
+    await this.gone(() => this.call("DELETE", `/accounts/${seg(account)}/artifacts/namespaces/${seg(namespace)}/repos/${seg(repo)}`));
+  }
+
+  /** The namespace must be empty first (409 otherwise). */
+  async deleteArtifactNamespace(account: string, namespace: string): Promise<void> {
+    await this.gone(() => this.call("DELETE", `/accounts/${seg(account)}/artifacts/namespaces/${seg(namespace)}`));
+  }
+
   // ── Deploying a Worker (the installer) ────────────────────────────────
 
   /**
@@ -269,6 +331,16 @@ export class CloudflareApi {
   }
 
   // ── Plumbing ──────────────────────────────────────────────────────────
+
+  /** A delete that finds nothing to delete has done its job. */
+  private async gone(run: () => Promise<unknown>): Promise<void> {
+    try {
+      await run();
+    } catch (error) {
+      if (error instanceof CloudflareError && error.kind === "not_found") return;
+      throw error;
+    }
+  }
 
   private call<T>(method: string, path: string, body?: unknown): Promise<T> {
     return this.raw<T>(method, path, body === undefined ? undefined : JSON.stringify(body));

@@ -1,4 +1,4 @@
-export { API_BASE, assetHash, base64, CloudflareApi, CloudflareError, type AccessApp, type AccessOrganization, type Account, type AssetFile, type CloudflareErrorKind, type Fetch, type ScriptModule, type Subscription } from "./api";
+export { API_BASE, assetHash, base64, CloudflareApi, CloudflareError, type AccessApp, type AccessPolicy, type ArtifactRepo, type IdentityProvider, type KvNamespace, type ScriptSettings, type AccessOrganization, type Account, type AssetFile, type CloudflareErrorKind, type Fetch, type ScriptModule, type Subscription } from "./api";
 export {
   APP_NAME,
   createSignIn,
@@ -6,6 +6,7 @@ export {
   hasWorkersPaid,
   inspectSignIn,
   installFresh,
+  isTenX,
   locate,
   parseWorkersHost,
   POLICY_NAME,
@@ -26,5 +27,5 @@ export {
   type Release,
   type SignInSettings,
 } from "./install";
-export { tokenTemplateLink, TOKENS_PAGE, WORKERS_PLANS_PAGE, ZERO_TRUST_PAGE } from "./templates";
+export { tokenGrants, tokenTemplateLink, TOKENS_PAGE, WORKERS_PLANS_PAGE, ZERO_TRUST_PAGE, type TokenKind } from "./templates";
 export { FakeCloudflare } from "./fake";

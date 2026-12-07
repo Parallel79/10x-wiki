@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "50640d09-9d60-4e50-87e5-316549f407eb",
+  "status": "current",
+  "command": "deliver",
+  "type": "tree",
+  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-2-development.json",
+  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-2-development.html",
+  "specification": {
+    "sha256": "c2a7ecaec9730866605a050804a30a7516571db74d6e4ff290efe8b3c6659148",
+    "bytes": 6260
+  },
+  "artifact": {
+    "sha256": "4798d53e91ec04df00bffb48986918e6faf099a944e3dc7df5302f0962d52152",
+    "bytes": 975358
+  }
+}

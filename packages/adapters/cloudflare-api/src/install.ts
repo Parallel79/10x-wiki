@@ -209,7 +209,11 @@ export interface Release {
 export interface DeployOptions {
   readonly accountId: string;
   readonly script: string;
-  /** This installer's address, so the install can offer updates (D63). */
+  /**
+   * This installer's address, so the install can offer updates (D63).
+   * Empty for an install made by the CLI before an installer address is
+   * decided (D62): the install then says to update with the CLI.
+   */
   readonly installerUrl: string;
 }
 
@@ -237,7 +241,7 @@ export async function deploy(api: CloudflareApi, release: Release, o: DeployOpti
       { name: "OAUTH_KV", type: "kv_namespace", namespace_id: kvId },
       ...release.durableObjects.map((d) => ({ name: d.name, type: "durable_object_namespace", class_name: d.class_name })),
       { name: "ARTIFACTS", type: "artifacts", namespace: o.script },
-      { name: "INSTALLER_URL", type: "plain_text", text: o.installerUrl },
+      ...(o.installerUrl ? [{ name: "INSTALLER_URL", type: "plain_text", text: o.installerUrl }] : []),
     ],
     exports: release.exports,
     keep_bindings: ["secret_text"],
@@ -292,7 +296,8 @@ function timer(now: () => number) {
   };
 }
 
-const isTenX = (s: ScriptSettings | null) => !!s?.bindings?.some((b) => b.name === "MEMBERS" && b.type === "durable_object_namespace");
+/** Is this Worker a 10x Wiki? (It binds the member registry.) */
+export const isTenX = (s: ScriptSettings | null) => !!s?.bindings?.some((b) => b.name === "MEMBERS" && b.type === "durable_object_namespace");
 
 /**
  * A fresh install: checks the account (Zero Trust, Workers Paid), makes

@@ -665,3 +665,43 @@ The user guide's live check (docs/guide/VERIFICATION.md) found these. Shahed sai
   - The installer's update page says "Memory banks", not "Bundles".
   - The conventions guide lists the admin role.
 
+### D77. Agent-led install: `npx 10x-wiki` (2026-12-06) — publishing needs Shahed's approval
+- **What:** a command-line installer an AI agent can run on the person's computer: `install`, `doctor` and `uninstall` (`apps/cli`, npm package `10x-wiki`, bundled to one file with the packed release). It's a third front end to the same Cloudflare adapter as the installer page (D62) and `/setup` (D65), so all three make the same resources the same way. The design, with every step marked script, API or human, is `docs/AGENT-INSTALL.md`.
+- **Why a CLI and not the Deploy button:** current Cloudflare docs, checked 6 December, still list no Artifacts among the button's resources. The button needs a public repo, clones it into the person's own GitHub or GitLab account, and can't make an Access app. Wrangler's login still has no Access scope (4.171.0). One API token covers everything.
+- **Idempotent and resumable:** every step is checked against Cloudflare before it's done, so a re-run skips it. `~/.10x-wiki/<name>.json` (0600) records ids, what this install made, timings and human steps, never a secret.
+- **Exit codes** 0, 1, 2, 3 (the person said no), 20 (waiting for a person). `--json` gives one event per line; `doctor --json` gives one object with `next`.
+- The root workspace package is renamed `10x-wiki-workspace`, so the CLI can have the name `10x-wiki`.
+- **Needs your approval:** publishing to npm under Parallel79, which is outward-facing. The package is `private: true` until then. Tests and the test run use the local build (`npm run build -w 10x-wiki`, then `node apps/cli/dist/cli.mjs`).
+
+### D78. Secrets in the agent-led install (2026-12-06) — the API route chosen by Shahed
+- **Your choice (6 December):** secrets go through Cloudflare's Workers secrets API directly (`PUT …/secrets`, the call `wrangler secret put` makes), not by piping into wrangler. There's one token for everything and no wrangler download.
+- **The only two secrets:** the API token, which the person makes, and the Access client secret, which Cloudflare makes when the app is created. We generate none of our own.
+- **The token** is read by a hidden terminal prompt, or on the hand-off page (D79). It's held in a `Secret` object that prints `[hidden]` every way it can be turned into text, and is revealed only to the API client. It's never accepted on the command line: `--token` is refused with exit 2 and the advice to delete that token. `CLOUDFLARE_API_TOKEN` is used only if the person set it; the guide forbids agents from setting it.
+- **The client secret** goes from the create-app response straight into one secrets call, then is dropped.
+- **Enforced in code and tests:** the state file refuses to be written if it would contain a known secret. Every CLI test scans everything the CLI wrote (stdout, stderr, the state folder, the page's answers) for the token and the client secret.
+
+### D79. The hand-off page, and what `doctor` sees without a token (2026-12-06) — small Worker change
+- **The hand-off page:** when there's no terminal the person can type into (an agent's shell), the CLI serves a page on `127.0.0.1`, on a random port and a random 128-bit path. The person opens it in their browser, presses the button to Cloudflare's pre-filled token form, and pastes the token there. It refuses another Host (DNS rebinding) and another Origin. No scripts, `no-store`, `no-referrer`. It closes once answered, or after 30 minutes. Live smoke test from the built CLI: the page served with these headers, and a cross-site POST got 403.
+- **Worker change:** `GET /setup` now sends `x-10x-wiki-setup: done` or `needed`. That's public, and only what the setup page already shows. It lets `doctor` tell whether sign-in is set up with no token. Older installs fall back to the page's title.
+- **The connection:** at the end of `install`, the CLI watches `OAUTH_KV` for a key starting `grant:` (key names only, with the install token's KV permission). That's how it knows the person signed in from Claude. User ids in those names are hashes (`sessions.ts`), never emails.
+- **A wait whose process has stopped:** the waiting record keeps the process id. `doctor` then says "install stopped, run it again" instead of sending the person to a page that's gone (found by killing a real run).
+
+### D80. Uninstall: its own token, with Artifacts Edit (2026-12-06) — chosen by Shahed
+- **Found in current docs:** Artifacts now has a REST API (namespaces, repos, and deleting both), with permissions "Artifacts Read" and "Artifacts Edit". None of the D63 tokens had Artifacts. I stopped and asked, as you'd told me to. **Your choice:** a separate uninstall token, so the install token stays as narrow as before.
+- **The uninstall token:** Workers Scripts Edit, Workers KV Storage Edit, both Access groups Edit, Account Settings Read, and Artifacts Edit. Cloudflare's template page lists no key for Artifacts. The link sends `{"key":"artifacts","type":"edit"}`, and an unknown key is dropped without a word, so before deleting anything the CLI reads the repos. If that's refused it says 'tick "Artifacts → Edit" by hand' and deletes nothing.
+- **Order:** repos first, then the Access app, the Worker (`force=true`, for its Durable Objects), KV, the empty namespace, then the policy and One-time PIN method, only if this install made them and no other Access app uses them. Already gone counts as done, so a re-run finishes a half-done removal (tested with a failure injected half way).
+- **Confirmation:** the person types the install's name and ticks that they have a backup. The CLI and the guide both point to `<url>/admin/download` first. Account-level things (Zero Trust, Workers Paid, the workers.dev name) are left, and the CLI says how to stop Workers Paid.
+
+### D81. The agent guide at `/install.md`, and the cost confirmed by the person (2026-12-06)
+- `docs/guide/install-with-your-agent.md`, bundled into the installer Worker as a text module and served at `/install.md` (tested: the response equals the file). It covers the rules (no secrets in chat, explain US$5 before anything is made, never enter payment details, confirm before anything paid), the prerequisite check (a terminal on the person's own computer, or else point to the manual guide), the run → doctor → hand-off → resume loop, and the exact words for each human step.
+- **Cost:** on a first install the hand-off page has a tick box, "I understand 10x Wiki needs Cloudflare Workers Paid (US$5 a month), which I pay to Cloudflare myself." The person ticks it themselves, so an agent can't confirm the cost for them. The guide also has the agent ask in chat first.
+
+### D82. The workers.dev name never comes from the account name (2026-12-06) — the installer page's behaviour needs Shahed's call
+- A new account's name is often the owner's email ("someone@company.com's Account"). The installer page (D62, `installFresh` → `claimSubdomain`) builds the workers.dev name from it, which would put the email into every public address. The CLI doesn't: it uses `--subdomain`, or a random `wiki-xxxxxx`, and the guide has the agent ask for a short name.
+- **Not changed in the installer page,** because that's outside this step. **Needs your call:** apply the same rule there (a small change).
+
+### D83. Open: does uploading a Worker with an Artifacts binding need Artifacts permission? (2026-12-06)
+- Cloudflare's docs don't say. Wrangler's login asks for `artifacts:write` by default, so wrangler deploys never showed it, and the installer page has never deployed with a token live (D69). If the first live CLI install fails at the upload, the fix is adding Artifacts Edit to the install token. **I'll ask before adding it.** Recorded in `docs/tests/agent-install.md`.
+
+### D84. Zero Trust sign-up stays a human step (2026-12-06)
+- `POST /accounts/{id}/access/organizations` exists, and every field is optional. But Cloudflare's onboarding says a plan and payment details are "still needed" even for Free, and the docs don't say whether the API works on an account that never onboarded. The CLI only reads it and waits for the person. Worth one try on the test account. If it works, it could remove a human step for accounts that already have a card on file.

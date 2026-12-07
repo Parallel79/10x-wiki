@@ -14,7 +14,9 @@ const SIGN_IN: Grant[] = [
   { key: "billing", type: "read" }, // the Workers Paid check
 ];
 
-const TOKENS: Record<"setup" | "install" | "check", { name: string; grants: Grant[] }> = {
+export type TokenKind = "setup" | "install" | "check" | "uninstall";
+
+const TOKENS: Record<TokenKind, { name: string; grants: Grant[] }> = {
   /** The setup page in an install: sign-in and secrets. */
   setup: { name: "10x Wiki setup (delete after use)", grants: SIGN_IN },
   /** The installer: deploy or update the Worker, then sign-in. */
@@ -30,9 +32,32 @@ const TOKENS: Record<"setup" | "install" | "check", { name: string; grants: Gran
       { key: "billing", type: "read" },
     ],
   },
+  /**
+   * Removing an install (the CLI's uninstall, D80): delete the Worker, its
+   * KV, its sign-in app and its bundle repos. Cloudflare's template page
+   * lists no key for Artifacts; "artifacts" is our best guess, and an
+   * unknown key is dropped silently, so the CLI checks the permission
+   * before deleting anything and names the box to tick if it's missing.
+   */
+  uninstall: {
+    name: "10x Wiki uninstall (delete after use)",
+    grants: [
+      { key: "access", type: "edit" },
+      { key: "access_acct", type: "edit" },
+      { key: "workers_scripts", type: "edit" },
+      { key: "workers_kv_storage", type: "edit" },
+      { key: "account_settings", type: "read" },
+      { key: "artifacts", type: "edit" },
+    ],
+  },
 };
 
-export function tokenTemplateLink(kind: keyof typeof TOKENS): string {
+/** The permissions a kind of token asks for, as "<key>:<type>". */
+export function tokenGrants(kind: TokenKind): string[] {
+  return TOKENS[kind].grants.map((g) => `${g.key}:${g.type}`);
+}
+
+export function tokenTemplateLink(kind: TokenKind): string {
   const t = TOKENS[kind];
   return `https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=${encodeURIComponent(JSON.stringify(t.grants))}&name=${encodeURIComponent(t.name)}`;
 }

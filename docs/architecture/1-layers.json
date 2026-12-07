@@ -1,0 +1,939 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "10x Wiki layers: surfaces, core, interfaces, adapters",
+    "output": "docs/architecture/1-layers.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Parallel79/10x-wiki.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ca2f3a529207a8ecd4a48332f4b32041d785282"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "Surface (MCP, web)"
+        },
+        "backend": {
+          "label": "Host or core"
+        },
+        "cloud": {
+          "label": "Interface (contract only)"
+        },
+        "database": {
+          "label": "Adapter"
+        },
+        "security": {
+          "label": "Rule enforcement"
+        },
+        "external": {
+          "label": "Outside library"
+        },
+        "messagebus": {
+          "label": "Test suite"
+        }
+      }
+    },
+    "parentHref": "index.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 6,
+    "cellW": 180,
+    "cellH": 64,
+    "gapX": 22,
+    "gapY": 86
+  },
+  "components": [
+    {
+      "id": "host",
+      "type": "backend",
+      "label": "Worker host",
+      "sublabel": "apps/worker · composition root",
+      "explanation": "The one place allowed to touch both Cloudflare and our packages. services() builds the adapters from the bindings and hands them to createCore. layers.json lists apps/* as unchecked.",
+      "sources": [
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 90,
+          "end_line": 101,
+          "label": "services(): adapters into core"
+        },
+        {
+          "path": "layers.json",
+          "line": 69,
+          "end_line": 71,
+          "label": "apps/* unchecked"
+        }
+      ],
+      "row": 0,
+      "col": 0,
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "cflibs",
+      "type": "external",
+      "label": "Cloudflare libraries",
+      "sublabel": "agents, workers-oauth-provider",
+      "sources": [
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 14,
+          "end_line": 21,
+          "label": "imports in the host"
+        }
+      ],
+      "row": 0,
+      "col": 1,
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "frontend",
+      "label": "MCP surface",
+      "sublabel": "surfaces/mcp · 9 tools",
+      "sources": [
+        {
+          "path": "packages/surfaces/mcp/src/index.ts",
+          "line": 10,
+          "end_line": 12,
+          "label": "imports: MCP SDK, zod, core"
+        },
+        {
+          "path": "packages/surfaces/mcp/src/index.ts",
+          "line": 40,
+          "end_line": 43,
+          "label": "server, trigger ai"
+        }
+      ],
+      "row": 1,
+      "col": 2,
+      "explanation": "Tools: ping, whoami, list_bundles, get_guide, search, read, save, changes, undo. No member admin, no source removal, no undo options.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web surface",
+      "sublabel": "surfaces/web · server pages",
+      "sources": [
+        {
+          "path": "packages/surfaces/web/src/index.ts",
+          "line": 17,
+          "end_line": 26,
+          "label": "imports core only"
+        },
+        {
+          "path": "packages/surfaces/web/src/bundle-actions.ts",
+          "line": 23,
+          "label": "trigger web"
+        }
+      ],
+      "row": 1,
+      "col": 3,
+      "explanation": "No browser script for reading; renders Markdown through markdown-it then an allow-list sanitiser.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "editor",
+      "type": "frontend",
+      "label": "Page editor",
+      "sublabel": "surfaces/web-editor",
+      "sources": [
+        {
+          "path": "packages/surfaces/web-editor/package.json",
+          "label": "ProseMirror deps"
+        },
+        {
+          "path": "layers.json",
+          "line": 32,
+          "end_line": 48,
+          "label": "packageAllow (D38, D46)"
+        }
+      ],
+      "row": 1,
+      "col": 4,
+      "explanation": "Bundled by scripts/build-assets.mjs into /assets/editor.js and served as a Workers static asset; the web surface's edit page loads it. Frontmatter never reaches the browser (D47).",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "mcpsdk",
+      "type": "external",
+      "label": "MCP SDK (D4)",
+      "sublabel": "@modelcontextprotocol/server",
+      "sources": [
+        {
+          "path": "layers.json",
+          "line": 22,
+          "end_line": 29,
+          "label": "surfaces allow-list"
+        }
+      ],
+      "row": 0,
+      "col": 2,
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "zod",
+      "type": "external",
+      "label": "zod (D4)",
+      "sublabel": "schema language for MCP",
+      "sources": [
+        {
+          "path": "layers.json",
+          "line": 22,
+          "end_line": 29,
+          "label": "surfaces allow-list"
+        }
+      ],
+      "row": 0,
+      "col": 3,
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "markdownit",
+      "type": "external",
+      "label": "markdown-it (D38)",
+      "sublabel": "web package only",
+      "sources": [
+        {
+          "path": "layers.json",
+          "line": 32,
+          "end_line": 35,
+          "label": "packageAllow web"
+        }
+      ],
+      "row": 0,
+      "col": 4,
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "prosemirror",
+      "type": "external",
+      "label": "ProseMirror (D46)",
+      "sublabel": "editor package only",
+      "sources": [
+        {
+          "path": "layers.json",
+          "line": 36,
+          "end_line": 47,
+          "label": "packageAllow web-editor"
+        }
+      ],
+      "row": 0,
+      "col": 5,
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "layercheck",
+      "type": "security",
+      "label": "Layer check",
+      "sublabel": "scripts/check-layers.mjs",
+      "explanation": "Allow-lists, not a block-list: core may import only @10x-wiki/interfaces, so any vendor SDK, protocol library, node:* or cloudflare:* import fails the build.",
+      "sources": [
+        {
+          "path": "scripts/check-layers.mjs",
+          "line": 71,
+          "end_line": 77,
+          "label": "allowed()"
+        },
+        {
+          "path": "layers.json",
+          "line": 14,
+          "end_line": 21,
+          "label": "core: interfaces only"
+        },
+        {
+          "path": "package.json",
+          "line": 17,
+          "label": "check:layers"
+        }
+      ],
+      "row": 2,
+      "col": 0,
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "Core",
+      "sublabel": "packages/core · write path",
+      "sources": [
+        {
+          "path": "packages/core/src/index.ts",
+          "line": 103,
+          "label": "createCore"
+        },
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 149,
+          "end_line": 165,
+          "label": "save"
+        },
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 186,
+          "end_line": 230,
+          "label": "writeChange"
+        }
+      ],
+      "row": 2,
+      "col": 2,
+      "explanation": "Write path (spec 6), generated memory/index.md and memory/log.md, undo with skip and alsoApply (D28), export and restore, Health.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "authz",
+      "type": "security",
+      "label": "Bundle roles",
+      "sublabel": "core/authorise.ts, actions.ts",
+      "explanation": "viewer: read. contributor: read, save, undo. admin: also remove a filed source and manage a shared bundle's members. Every bundle call in core goes through authorise(); the web app draws its buttons from the same table but decides nothing.",
+      "sources": [
+        {
+          "path": "packages/core/src/authorise.ts",
+          "line": 34,
+          "end_line": 43,
+          "label": "authorise()"
+        },
+        {
+          "path": "packages/core/src/actions.ts",
+          "line": 19,
+          "end_line": 23,
+          "label": "ROLE_ACTIONS"
+        }
+      ],
+      "row": 2,
+      "col": 3,
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "installadmin",
+      "type": "security",
+      "label": "Install admin gate",
+      "sublabel": "core/members.ts · D31",
+      "explanation": "requireInstallAdmin guards invites, install roles, create bundle, the audit log, download everything, clone links and Health. It grants no bundle role: content needs a role on that bundle, like anyone else.",
+      "sources": [
+        {
+          "path": "packages/core/src/members.ts",
+          "line": 56,
+          "end_line": 62,
+          "label": "requireInstallAdmin"
+        },
+        {
+          "path": "packages/core/src/export.ts",
+          "line": 98,
+          "end_line": 104,
+          "label": "downloadEverything"
+        }
+      ],
+      "row": 2,
+      "col": 4,
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "istorage",
+      "type": "cloud",
+      "label": "Storage",
+      "sublabel": "interfaces/storage.ts",
+      "sources": [
+        {
+          "path": "packages/interfaces/src/storage.ts",
+          "line": 183,
+          "end_line": 234
+        }
+      ],
+      "row": 3,
+      "col": 0,
+      "explanation": "listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export, cloneAccess, selfTest.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "iperm",
+      "type": "cloud",
+      "label": "Permissions",
+      "sublabel": "interfaces/permissions.ts",
+      "sources": [
+        {
+          "path": "packages/interfaces/src/permissions.ts",
+          "line": 36,
+          "end_line": 78
+        }
+      ],
+      "row": 3,
+      "col": 1,
+      "explanation": "isMember, roleFor, setRole, removeMember, listMembers. Every call takes the caller context (D26).",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "iident",
+      "type": "cloud",
+      "label": "Identity",
+      "sublabel": "interfaces/identity.ts",
+      "sources": [
+        {
+          "path": "packages/interfaces/src/identity.ts",
+          "line": 69,
+          "end_line": 101
+        }
+      ],
+      "row": 3,
+      "col": 3,
+      "explanation": "signInUrl + completeSignIn, principal, revoke, storageCredential, optional signOutUrl.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "isearch",
+      "type": "cloud",
+      "label": "Search",
+      "sublabel": "interfaces/search.ts",
+      "sources": [
+        {
+          "path": "packages/interfaces/src/search.ts",
+          "line": 39,
+          "end_line": 51
+        }
+      ],
+      "row": 3,
+      "col": 4,
+      "explanation": "index(change), query(ctx, text, bundles), format(bundle) (D43).",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "icoord",
+      "type": "cloud",
+      "label": "Coordination",
+      "sublabel": "interfaces/coordination.ts",
+      "sources": [
+        {
+          "path": "packages/interfaces/src/coordination.ts",
+          "line": 12,
+          "end_line": 19
+        }
+      ],
+      "row": 3,
+      "col": 5,
+      "explanation": "withBundleLock(bundle, fn).",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "iaudit",
+      "type": "cloud",
+      "label": "Audit",
+      "sublabel": "interfaces/audit.ts (D50)",
+      "sources": [
+        {
+          "path": "packages/interfaces/src/audit.ts",
+          "line": 82,
+          "end_line": 87
+        }
+      ],
+      "row": 3,
+      "col": 2,
+      "explanation": "record(ctx, entry), list(ctx, query). Added in S6 (D50).",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "aartifacts",
+      "type": "database",
+      "label": "Artifacts adapter",
+      "sublabel": "adapters/artifacts",
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 90,
+          "end_line": 92,
+          "label": "implements Storage"
+        },
+        {
+          "path": "packages/adapters/artifacts/src/change-index.ts",
+          "line": 49,
+          "label": "ChangeIndex DO"
+        }
+      ],
+      "row": 4,
+      "col": 0,
+      "explanation": "ArtifactsStorage implements Storage: one repo per bundle, one commit per change, thin git push. Its ChangeIndex Durable Object caches history and the source_id lookup.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "aregistry",
+      "type": "database",
+      "label": "Member registry",
+      "sublabel": "adapters/member-registry",
+      "sources": [
+        {
+          "path": "packages/adapters/member-registry/src/index.ts",
+          "line": 220,
+          "label": "registryPermissions"
+        },
+        {
+          "path": "packages/adapters/member-registry/src/index.ts",
+          "line": 250,
+          "label": "registryAudit"
+        }
+      ],
+      "row": 4,
+      "col": 1,
+      "explanation": "One SQLite Durable Object per install: members, bundle roles, the seeded flag and the append-only audit log. Implements Permissions and Audit.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "aaccess",
+      "type": "database",
+      "label": "Cloudflare Access",
+      "sublabel": "adapters/cloudflare-access",
+      "sources": [
+        {
+          "path": "packages/adapters/cloudflare-access/src/index.ts",
+          "line": 38,
+          "label": "createAccessIdentity"
+        }
+      ],
+      "row": 4,
+      "col": 3,
+      "explanation": "Cloudflare Access for SaaS (OIDC, email one-time code). Implements Identity; storageCredential is null.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "ado",
+      "type": "database",
+      "label": "Lock and search",
+      "sublabel": "adapters/durable-objects",
+      "sources": [
+        {
+          "path": "packages/adapters/durable-objects/src/lock.ts",
+          "line": 74,
+          "end_line": 88,
+          "label": "durableCoordination"
+        },
+        {
+          "path": "packages/adapters/durable-objects/src/search.ts",
+          "line": 65,
+          "label": "durableSearch"
+        }
+      ],
+      "row": 4,
+      "col": 4,
+      "explanation": "BundleLock (FIFO lease per bundle) implements Coordination; SearchIndex (SQLite FTS5 per bundle) implements Search.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "amemory",
+      "type": "database",
+      "label": "In-memory adapter",
+      "sublabel": "adapters/memory · tests only",
+      "tag": "tests",
+      "sources": [
+        {
+          "path": "packages/adapters/memory/src/index.ts",
+          "line": 1,
+          "end_line": 10
+        },
+        {
+          "path": "packages/adapters/memory/src/memory.test.ts",
+          "line": 4,
+          "end_line": 15,
+          "label": "runs the suite"
+        }
+      ],
+      "row": 4,
+      "col": 5,
+      "explanation": "Storage, Permissions, Search, Coordination and Audit in memory. Used by the conformance tests and worker tests, never deployed.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "acfapi",
+      "type": "database",
+      "label": "Cloudflare API",
+      "sublabel": "adapters/cloudflare-api",
+      "sources": [
+        {
+          "path": "packages/adapters/cloudflare-api/src/index.ts",
+          "line": 1,
+          "end_line": 30
+        }
+      ],
+      "row": 1,
+      "col": 0,
+      "explanation": "Plain fetch calls for the installer, /setup and Health. Sits behind no interface; core never imports it.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "adrive",
+      "type": "database",
+      "label": "Drive adapter",
+      "sublabel": "PLANNED · not built",
+      "tag": "planned",
+      "sources": [
+        {
+          "path": "docs/DRIVE-FIT.md",
+          "line": 1,
+          "end_line": 20,
+          "label": "design note only"
+        }
+      ],
+      "row": 4,
+      "col": 2,
+      "explanation": "Not built. docs/DRIVE-FIT.md describes how a shared-drive adapter would meet each interface; dashed lines show where it would plug in.",
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "conformance",
+      "type": "messagebus",
+      "label": "Conformance suite",
+      "sublabel": "packages/conformance",
+      "sources": [
+        {
+          "path": "packages/conformance/src/index.ts",
+          "line": 1,
+          "end_line": 10
+        },
+        {
+          "path": "apps/worker/src/adapters.test.ts",
+          "line": 16,
+          "end_line": 37,
+          "label": "on Artifacts + DOs"
+        }
+      ],
+      "row": 5,
+      "col": 5,
+      "size": [
+        176,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Host · apps/worker",
+      "wraps": [
+        "host",
+        "cflibs"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Surfaces · packages/surfaces/*",
+      "wraps": [
+        "mcp",
+        "web",
+        "editor"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Core · packages/core",
+      "wraps": [
+        "core",
+        "authz",
+        "installadmin"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Interfaces · packages/interfaces",
+      "wraps": [
+        "istorage",
+        "iperm",
+        "iident",
+        "isearch",
+        "icoord",
+        "iaudit"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Adapters · packages/adapters/*",
+      "wraps": [
+        "aartifacts",
+        "aregistry",
+        "aaccess",
+        "ado",
+        "amemory",
+        "adrive"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Adapter, no interface",
+      "wraps": [
+        "acfapi"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "host",
+      "to": "cflibs"
+    },
+    {
+      "from": "host",
+      "to": "mcp",
+      "label": "serves /mcp",
+      "variant": "emphasis"
+    },
+    {
+      "from": "host",
+      "to": "web",
+      "label": "serves pages",
+      "variant": "emphasis"
+    },
+    {
+      "from": "host",
+      "to": "core",
+      "label": "createCore(adapters)"
+    },
+    {
+      "from": "host",
+      "to": "acfapi",
+      "label": "setup, Health"
+    },
+    {
+      "from": "mcp",
+      "to": "mcpsdk",
+      "label": "D4"
+    },
+    {
+      "from": "mcp",
+      "to": "zod",
+      "label": "D4"
+    },
+    {
+      "from": "web",
+      "to": "markdownit",
+      "label": "D38"
+    },
+    {
+      "from": "editor",
+      "to": "prosemirror",
+      "label": "D46"
+    },
+    {
+      "from": "mcp",
+      "to": "core",
+      "label": "calls",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "core",
+      "label": "calls",
+      "variant": "emphasis"
+    },
+    {
+      "from": "layercheck",
+      "to": "core",
+      "label": "allows only interfaces",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "authz",
+      "label": "every bundle call",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "installadmin",
+      "label": "admin-only calls",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "istorage"
+    },
+    {
+      "from": "core",
+      "to": "iperm"
+    },
+    {
+      "from": "core",
+      "to": "iident"
+    },
+    {
+      "from": "core",
+      "to": "isearch"
+    },
+    {
+      "from": "core",
+      "to": "icoord"
+    },
+    {
+      "from": "core",
+      "to": "iaudit"
+    },
+    {
+      "from": "aartifacts",
+      "to": "istorage",
+      "label": "implements"
+    },
+    {
+      "from": "aregistry",
+      "to": "iperm",
+      "label": "implements"
+    },
+    {
+      "from": "aregistry",
+      "to": "iaudit",
+      "label": "implements"
+    },
+    {
+      "from": "aaccess",
+      "to": "iident",
+      "label": "implements"
+    },
+    {
+      "from": "ado",
+      "to": "isearch",
+      "label": "implements"
+    },
+    {
+      "from": "ado",
+      "to": "icoord",
+      "label": "implements"
+    },
+    {
+      "from": "adrive",
+      "to": "istorage",
+      "label": "planned",
+      "variant": "dashed"
+    },
+    {
+      "from": "adrive",
+      "to": "iperm",
+      "label": "planned",
+      "variant": "dashed"
+    },
+    {
+      "from": "adrive",
+      "to": "iident",
+      "label": "planned",
+      "variant": "dashed"
+    },
+    {
+      "from": "adrive",
+      "to": "isearch",
+      "label": "planned",
+      "variant": "dashed"
+    },
+    {
+      "from": "amemory",
+      "to": "conformance",
+      "label": "passes"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Import rule (D3, D4, D38, D46)",
+      "items": [
+        "Core imports only @10x-wiki/interfaces: no vendor SDK, no protocol library, no node:* or cloudflare:*",
+        "Surfaces import core plus @modelcontextprotocol/server and zod (D4)",
+        "Two more per-package allowances exist in layers.json: markdown-it (web, D38) and ProseMirror (editor, D46)",
+        "Checked first in npm run build, deploy and CI; apps/* is unchecked"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Roles and where they are enforced",
+      "items": [
+        "Bundle roles: viewer reads; contributor also saves and undoes; admin also removes sources and manages a shared bundle's members",
+        "Enforced in core authorise(); the web app shows buttons from the same table, never decides",
+        "Install admin: people, bundles, audit log, export, Health. No bundle content without a role on it (D31)",
+        "Member admin is web only; MCP has no tool for it"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned or unverified",
+      "items": [
+        "Google Drive adapter: PLANNED, no code; dashed lines show the interfaces it is meant to sit behind",
+        "In-memory adapter: tests only, never deployed",
+        "Conformance runs on Artifacts and the Durable Objects in the local simulator, not on the live service",
+        "authorise() supports an agent acting for a person (onBehalfOf), but no surface sets it yet"
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@
 ## For agents
 - [How to guide a person](for-agents.md): ask their role and AI app first, one step at a time, no secrets in chat, never say data is backed up.
 - [Every page in one file](llms-full.txt): the whole guide, for loading at once.
+- [Install 10x Wiki with your agent](install-with-your-agent.md): how a coding agent with a terminal installs 10x Wiki with `npx 10x-wiki` (served by the installer as /install.md).
 
 ## Start here
 - [Home](index.md): what 10x Wiki is, and where to find each task.

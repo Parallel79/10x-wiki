@@ -30,7 +30,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 |---|---|
 | Know what it costs and what you need | [What it costs](start-here/what-it-costs.md), [Before you begin](start-here/before-you-begin.md) |
 | Understand the words | [Concepts](concepts.md), [Glossary](glossary.md) |
-| Install it, or finish setting it up | [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md) |
+| Install it, or finish setting it up | [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md), [Install with your agent](install-with-your-agent.md) (not available yet) |
 | Connect your AI app | [Claude](connect/claude.md), [ChatGPT](connect/chatgpt.md), [Other AI apps](connect/other-mcp-clients.md) |
 | Use the web app | [Find your way around](web/find-your-way-around.md) |
 | Ask your AI to read or save | [What to ask your AI](ai/what-to-ask.md) |
@@ -63,4 +63,4 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Reference:** [Security and privacy](security-and-privacy.md) · [Limits](limits.md) · [FAQ](faq.md) · [Glossary](glossary.md) · [Coming later](coming-later.md)
 
-**For AI agents:** [How to guide a person](for-agents.md) · [llms.txt](llms.txt)
+**For AI agents:** [How to guide a person](for-agents.md) · [Install 10x Wiki with your agent](install-with-your-agent.md) · [llms.txt](llms.txt)

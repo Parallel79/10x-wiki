@@ -1,5 +1,7 @@
 # Install notes: every manual step so far (input for S8)
 
+> **Agent-led install (6 December 2026).** `npx 10x-wiki install` does the same steps from a terminal, so an AI agent can run it with the person handing over only the human steps. See `docs/AGENT-INSTALL.md` (the design, with every step below marked script, API or human) and D77–D84.
+
 > **S8 status (5 December 2026).** The installer (D62) and `/setup` (D65) now do W1, W3, A2–A6 and S1–S4 through the Cloudflare API with one pasted token, and the doctor (Admin → Health, D66) checks the results in the list at the end. What stays by hand: P1 (an account), Workers Paid, A1 (Zero Trust sign-up), and making the token from our pre-filled link. P2 is done by the installer when the account has no workers.dev address. P3 and P4 are no longer needed. The tables below are kept as the record of the hand install.
 
 What it took to stand up the pilot install by hand, December 2026, in the order it was done. S8's installer must do or remove each step, and the doctor must check each result. Gate A6 means a non-technical person does all of it in under 20 minutes without help.

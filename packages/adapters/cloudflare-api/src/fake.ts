@@ -28,6 +28,10 @@ interface FakeAccount {
   apps: (AccessApp & { saas_app?: AccessApp["saas_app"] & { client_secret?: string } })[];
   scripts: Map<string, FakeScript>;
   kv: { id: string; title: string }[];
+  /** KV key names per namespace id (values aren't modelled). */
+  kvKeys: Map<string, string[]>;
+  /** Artifacts: repo names per namespace. */
+  artifacts: Map<string, Set<string>>;
 }
 
 export class FakeCloudflare {
@@ -52,6 +56,8 @@ export class FakeCloudflare {
       apps: [],
       scripts: new Map(),
       kv: [],
+      kvKeys: new Map(),
+      artifacts: new Map(),
     };
     this.accounts.set(id, a);
     return a;
@@ -61,6 +67,20 @@ export class FakeCloudflare {
     const s: FakeScript = { settings: { bindings }, secrets: new Map(), workersDev: true, metadata: null, modules: [], assets: new Map() };
     this.accounts.get(account)!.scripts.set(name, s);
     return s;
+  }
+
+  /** A key in a KV namespace, such as a sign-in grant ("grant:<user>:<id>"). */
+  addKvKey(account: string, namespace: string, key: string): void {
+    const a = this.accounts.get(account)!;
+    a.kvKeys.set(namespace, [...(a.kvKeys.get(namespace) ?? []), key]);
+  }
+
+  /** A repo in an Artifacts namespace (made by the Worker in real life). */
+  addArtifactRepo(account: string, namespace: string, repo: string): void {
+    const a = this.accounts.get(account)!;
+    const set = a.artifacts.get(namespace) ?? new Set<string>();
+    set.add(repo);
+    a.artifacts.set(namespace, set);
   }
 
   addToken(token: string, accounts: string[], perms: Perm[]): void {
@@ -154,6 +174,14 @@ export class FakeCloudflare {
         this.uploadSessions.set(jwt, { account: account.id, script: name, need: new Set(missing) });
         return ok({ jwt: missing.length ? jwt : `done-${jwt}`, buckets: missing.length ? [missing] : [] });
       }
+      if (sub === "" && method === "DELETE") {
+        if (!need("workers_scripts", "edit")) return deny();
+        if (!script) return err(404, 10007, "This Worker does not exist on your account.");
+        const hasObjects = script.settings.bindings.some((b) => b["type"] === "durable_object_namespace");
+        if (hasObjects && url.searchParams.get("force") !== "true") return err(400, 10064, "Cannot delete a Worker that implements Durable Objects without force");
+        account.scripts.delete(name);
+        return ok(null);
+      }
       if (sub === "" && method === "PUT") {
         if (!need("workers_scripts", "edit")) return deny();
         const form = init.body as FormData;
@@ -185,6 +213,51 @@ export class FakeCloudflare {
         const ns = { id: `kv${++this.seq}`, title: (await json()).title };
         account.kv.push(ns);
         return ok(ns);
+      }
+    }
+
+    s = /^\/storage\/kv\/namespaces\/([^/]+)(\/keys)?$/.exec(rest);
+    if (s) {
+      const ns = account.kv.find((k) => k.id === s![1]);
+      if (s[2] && method === "GET") {
+        if (!need("workers_kv_storage", "read")) return deny();
+        if (!ns) return err(404, 10013, "namespace not found");
+        const prefix = url.searchParams.get("prefix") ?? "";
+        const limit = Number(url.searchParams.get("limit") ?? "1000");
+        return ok((account.kvKeys.get(ns.id) ?? []).filter((k) => k.startsWith(prefix)).slice(0, limit).map((name) => ({ name })));
+      }
+      if (!s[2] && method === "DELETE") {
+        if (!need("workers_kv_storage", "edit")) return deny();
+        if (!ns) return err(404, 10013, "namespace not found");
+        account.kv = account.kv.filter((k) => k !== ns);
+        account.kvKeys.delete(ns.id);
+        return ok(null);
+      }
+    }
+
+    // Artifacts
+    s = /^\/artifacts\/namespaces\/([^/]+)(?:\/repos(?:\/([^/]+))?)?$/.exec(rest);
+    if (s) {
+      const [, nsName, repo] = s;
+      const repos = account.artifacts.get(nsName!);
+      const isRepos = rest.includes("/repos");
+      if (isRepos && !repo && method === "GET") {
+        if (!need("artifacts", "read")) return deny();
+        if (!repos) return err(404, 30404, "namespace not found");
+        return ok([...repos].map((name) => ({ name })), { count: repos.size });
+      }
+      if (repo && method === "DELETE") {
+        if (!need("artifacts", "edit")) return deny();
+        if (!repos?.has(repo)) return err(404, 30404, "repo not found");
+        repos.delete(repo);
+        return new Response(JSON.stringify({ success: true, errors: [], messages: [], result: null }), { status: 202, headers: { "content-type": "application/json" } });
+      }
+      if (!isRepos && method === "DELETE") {
+        if (!need("artifacts", "edit")) return deny();
+        if (!repos) return err(404, 30404, "namespace not found");
+        if (repos.size) return err(409, 30409, "Namespace contains repositories");
+        account.artifacts.delete(nsName!);
+        return new Response(null, { status: 204 });
       }
     }
 
@@ -220,6 +293,16 @@ export class FakeCloudflare {
       const app = { ...b, id: `app${n}`, saas_app: { ...b.saas_app, client_id: `client${n}abc`, client_secret: `secret${n}xyz` } };
       account.apps.push(app);
       return ok(app);
+    }
+    s = /^\/access\/(policies|identity_providers)\/([^/]+)$/.exec(rest);
+    if (s && method === "DELETE") {
+      const policies = s[1] === "policies";
+      if (!need(policies ? "access" : "access_acct", "edit")) return deny();
+      const list: { id: string }[] = policies ? account.policies : account.idps;
+      const i = list.findIndex((x) => x.id === s![2]);
+      if (i < 0) return err(404, 12130, "not found");
+      list.splice(i, 1);
+      return ok({ id: s[2] });
     }
     s = /^\/access\/apps\/([^/]+)$/.exec(rest);
     if (s && method === "DELETE") {

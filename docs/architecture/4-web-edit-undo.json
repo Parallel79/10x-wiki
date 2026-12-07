@@ -1,0 +1,490 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Person edits in the web app, then undoes it",
+    "output": "docs/architecture/4-web-edit-undo.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Parallel79/10x-wiki.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ca2f3a529207a8ecd4a48332f4b32041d785282"
+    },
+    "parentHref": "index.html"
+  },
+  "participants": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Browser",
+      "sublabel": "person · editor.js",
+      "sources": [
+        {
+          "path": "packages/surfaces/web-editor/src/browser.ts",
+          "line": 1,
+          "end_line": 12
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Worker host",
+      "sublabel": "worker.ts, web.ts",
+      "explanation": "Unwraps the __Host-wiki session cookie, refreshes after an hour (the refresh re-checks membership), runs core.authenticate, and checks every POST's Origin and per-session form token (D52) before the web surface sees it.",
+      "sources": [
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 280,
+          "end_line": 301,
+          "label": "form check, authenticate"
+        },
+        {
+          "path": "apps/worker/src/web.ts",
+          "line": 168,
+          "end_line": 176,
+          "label": "readForm (D52)"
+        },
+        {
+          "path": "apps/worker/src/web.ts",
+          "line": 306,
+          "end_line": 320,
+          "label": "session refresh"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web surface",
+      "sublabel": "bundle-actions.ts",
+      "explanation": "Calls core with trigger web. Buttons come from core's role table; showing a button is never the check. Undo passes only bundle and change id.",
+      "sources": [
+        {
+          "path": "packages/surfaces/web/src/bundle-actions.ts",
+          "line": 105,
+          "end_line": 121,
+          "label": "edit, stale → 409"
+        },
+        {
+          "path": "packages/surfaces/web/src/bundle-actions.ts",
+          "line": 201,
+          "end_line": 219,
+          "label": "undo route"
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "Core",
+      "sublabel": "core/wiki.ts",
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 374,
+          "end_line": 390,
+          "label": "editPage → save"
+        },
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 238,
+          "end_line": 284,
+          "label": "undo (D28)"
+        }
+      ]
+    },
+    {
+      "id": "registry",
+      "type": "security",
+      "label": "Registry",
+      "sublabel": "member-registry",
+      "sources": [
+        {
+          "path": "packages/core/src/authorise.ts",
+          "line": 34,
+          "end_line": 43,
+          "label": "authorise"
+        }
+      ]
+    },
+    {
+      "id": "lock",
+      "type": "database",
+      "label": "BundleLock",
+      "sublabel": "lock.ts",
+      "sources": [
+        {
+          "path": "packages/adapters/durable-objects/src/lock.ts",
+          "line": 74,
+          "end_line": 88
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "type": "database",
+      "label": "ChangeIndex",
+      "sublabel": "change-index.ts",
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/change-index.ts",
+          "line": 148,
+          "end_line": 152,
+          "label": "touchedAfter"
+        }
+      ]
+    },
+    {
+      "id": "repos",
+      "type": "database",
+      "label": "Artifacts",
+      "sublabel": "repo · storage.ts",
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 169,
+          "end_line": 198,
+          "label": "revertChange"
+        },
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 351,
+          "end_line": 412,
+          "label": "push, CAS"
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "type": "database",
+      "label": "SearchIndex",
+      "sublabel": "FTS5 · search.ts",
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 641,
+          "end_line": 660,
+          "label": "updateSearch"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 184,
+      "to": 536,
+      "label": "Open the editor (S6: deployed, unverified live)"
+    },
+    {
+      "from": 564,
+      "to": 1148,
+      "label": "Save: the same core path as the AI"
+    },
+    {
+      "from": 1176,
+      "to": 1948,
+      "label": "Undo (history page)"
+    }
+  ],
+  "messages": [
+    {
+      "from": "browser",
+      "to": "worker",
+      "y": 210,
+      "label": "GET /b/<bundle>/edit/<path>",
+      "variant": "emphasis",
+      "note": "cookie session"
+    },
+    {
+      "from": "worker",
+      "to": "registry",
+      "y": 272,
+      "label": "authenticate: isMember",
+      "variant": "security"
+    },
+    {
+      "from": "worker",
+      "to": "web",
+      "y": 306,
+      "label": "handleWeb",
+      "variant": "default"
+    },
+    {
+      "from": "web",
+      "to": "core",
+      "y": 340,
+      "label": "read(bundle, path)",
+      "variant": "default"
+    },
+    {
+      "from": "core",
+      "to": "registry",
+      "y": 374,
+      "label": "authorise: viewer+",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "repos",
+      "y": 408,
+      "label": "read page",
+      "variant": "default"
+    },
+    {
+      "from": "repos",
+      "to": "core",
+      "y": 442,
+      "label": "content + revision",
+      "variant": "return"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 476,
+      "label": "editor: title, description, body",
+      "variant": "return",
+      "note": "frontmatter stays on server (D47)"
+    },
+    {
+      "from": "browser",
+      "to": "worker",
+      "y": 590,
+      "label": "POST edit + base revision",
+      "variant": "emphasis",
+      "note": "Origin + form token (D52)"
+    },
+    {
+      "from": "worker",
+      "to": "browser",
+      "y": 652,
+      "label": "REFUSED 403: cross-site form",
+      "variant": "return"
+    },
+    {
+      "from": "worker",
+      "to": "web",
+      "y": 686,
+      "label": "form accepted",
+      "variant": "default"
+    },
+    {
+      "from": "web",
+      "to": "core",
+      "y": 720,
+      "label": "editPage(..., trigger web)",
+      "variant": "default"
+    },
+    {
+      "from": "core",
+      "to": "registry",
+      "y": 754,
+      "label": "authorise write: contributor+",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "repos",
+      "y": 788,
+      "label": "read current revision",
+      "variant": "default"
+    },
+    {
+      "from": "core",
+      "to": "web",
+      "y": 822,
+      "label": "REFUSED: stale",
+      "variant": "return",
+      "note": "AI saved meanwhile"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 884,
+      "label": "409: your text kept, theirs below",
+      "variant": "return"
+    },
+    {
+      "from": "core",
+      "to": "lock",
+      "y": 918,
+      "label": "acquire lease",
+      "variant": "default"
+    },
+    {
+      "from": "core",
+      "to": "repos",
+      "y": 952,
+      "label": "index + log + page: git push",
+      "variant": "emphasis",
+      "note": "one commit, compare-and-swap"
+    },
+    {
+      "from": "core",
+      "to": "changes",
+      "y": 1026,
+      "label": "append change record",
+      "variant": "dashed"
+    },
+    {
+      "from": "core",
+      "to": "search",
+      "y": 1060,
+      "label": "index(change)",
+      "variant": "default"
+    },
+    {
+      "from": "core",
+      "to": "lock",
+      "y": 1094,
+      "label": "release",
+      "variant": "default"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 1128,
+      "label": "303 ?done=saved",
+      "variant": "return"
+    },
+    {
+      "from": "browser",
+      "to": "worker",
+      "y": 1202,
+      "label": "POST /b/<bundle>/undo/<change>",
+      "variant": "emphasis",
+      "note": "Origin + form token"
+    },
+    {
+      "from": "worker",
+      "to": "web",
+      "y": 1264,
+      "label": "form accepted",
+      "variant": "default"
+    },
+    {
+      "from": "web",
+      "to": "core",
+      "y": 1298,
+      "label": "undo(bundle, change_id)",
+      "variant": "default",
+      "note": "no skip or alsoApply from surfaces"
+    },
+    {
+      "from": "core",
+      "to": "registry",
+      "y": 1372,
+      "label": "authorise write: contributor+",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "lock",
+      "y": 1406,
+      "label": "acquire lease",
+      "variant": "default"
+    },
+    {
+      "from": "core",
+      "to": "changes",
+      "y": 1440,
+      "label": "getChange(target)",
+      "variant": "default",
+      "note": "caught up from repo first"
+    },
+    {
+      "from": "core",
+      "to": "repos",
+      "y": 1502,
+      "label": "revertChange(skip, alsoApply)",
+      "variant": "emphasis",
+      "note": "skip: index.md, log.md, raw/ it added"
+    },
+    {
+      "from": "repos",
+      "to": "changes",
+      "y": 1576,
+      "label": "touchedAfter(target, paths)?",
+      "variant": "default"
+    },
+    {
+      "from": "repos",
+      "to": "core",
+      "y": 1610,
+      "label": "REFUSED: conflict / already_undone",
+      "variant": "return",
+      "note": "later edit to same page"
+    },
+    {
+      "from": "repos",
+      "to": "core",
+      "y": 1672,
+      "label": "alsoApply(restored pages)",
+      "variant": "default",
+      "note": "core returns new index + undo log line"
+    },
+    {
+      "from": "repos",
+      "to": "core",
+      "y": 1746,
+      "label": "new change id",
+      "variant": "return",
+      "note": "one commit: restore + index + log"
+    },
+    {
+      "from": "core",
+      "to": "search",
+      "y": 1820,
+      "label": "index restored pages",
+      "variant": "default"
+    },
+    {
+      "from": "core",
+      "to": "lock",
+      "y": 1854,
+      "label": "release",
+      "variant": "default"
+    },
+    {
+      "from": "web",
+      "to": "browser",
+      "y": 1888,
+      "label": "303 history ?done=undone",
+      "variant": "return",
+      "note": "refusal: 409 on history page"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Roles here",
+      "items": [
+        "Open the editor: any bundle role; the Edit button shows only for contributor or admin",
+        "Save, delete, undo: contributor or admin, checked in core",
+        "Remove a filed source: bundle admin only (not shown)",
+        "An install admin with no role on the bundle is refused like anyone else (D31)"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Undo options (D28)",
+      "items": [
+        "Only core sets skip and alsoApply; MCP and the web app pass bundle and change id only",
+        "skip: memory/index.md, memory/log.md, and raw/ sources the change added",
+        "A raw/ source the change removed comes back (D36)",
+        "alsoApply: the patched index and the undo's log line, in the same commit"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Live or unverified",
+      "items": [
+        "S6 web edit and undo: deployed 5 Dec, awaiting live review",
+        "Stale save (A9) and undo refusals: tested in workerd on both adapter sets, not live",
+        "Undo through MCP did run live on Artifacts (D34)"
+      ]
+    }
+  ]
+}

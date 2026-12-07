@@ -82,6 +82,7 @@ describe("first-run setup page", () => {
     expect(html).toContain('type="password" name="token"');
     expect(html).toContain('name="email"');
     expect(cf.calls).toEqual([]); // nothing asked of Cloudflare until a token is pasted
+    expect(res.headers.get("x-10x-wiki-setup")).toBe("needed"); // for `npx 10x-wiki doctor` (D79)
   });
 
   it("the sign-in page of an install that isn't set up points to it", async () => {
@@ -190,7 +191,9 @@ describe("once sign-in is set up", () => {
     const { cf, script, acct } = world();
     const call = site(cf, true);
     const shown = await call("/setup");
+    expect(shown.headers.get("x-10x-wiki-setup")).toBe("done");
     expect(await shown.text()).toContain('href="/setup?repair=1"');
+    expect((await call("/setup?repair=1")).headers.get("x-10x-wiki-setup")).toBe("done");
     // A form from an earlier visit, without Repair, is refused.
     const { jar, csrf, html } = await open(call, "/setup?repair=1");
     expect(html).toContain("Repair sign-in");

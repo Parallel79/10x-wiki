@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f8d93c99-3c03-4fc6-9074-6695ecb57368",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/2-runtime-storage.json",
+  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/2-runtime-storage.html",
+  "specification": {
+    "sha256": "51a371a48fc79c7049389bf6474bc14fd30d9586f58ff75a768a5b3583e9f233",
+    "bytes": 14982
+  },
+  "artifact": {
+    "sha256": "fcdf07f08a1fc368549b988538bdde7ed3662f25bbf36bb527f3f45d39dee8f2",
+    "bytes": 980252
+  }
+}
