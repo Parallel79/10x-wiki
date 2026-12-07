@@ -13,6 +13,7 @@ import { INSTALL, type CallContext, type Principal } from "@10x-wiki/interfaces"
 import { refusalFrom } from "./errors";
 import { lastDownload, REMIND_AFTER_DAYS, type ExportDeps } from "./export";
 import { requireInstallAdmin } from "./members";
+import { W } from "./marks";
 
 export type HealthStatus = "ok" | "warn" | "fail" | "skipped";
 
@@ -133,7 +134,7 @@ export function version(current: string, latest: string | null, updateLink: stri
     return {
       status: "warn",
       detail: `This is version ${current}. Version ${latest} is out.`,
-      fix: updateLink ? "Update: it keeps every bundle, member and setting." : "Ask whoever installed this 10x Wiki to update it.",
+      fix: updateLink ? `Update: it keeps every ${W.one}, member and setting.` : "Ask whoever installed this 10x Wiki to update it.",
       fixLink: updateLink ? { label: `Update to ${latest}`, href: updateLink } : null,
     };
   }

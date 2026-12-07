@@ -7,8 +7,8 @@
  * what each role may do (bundleActions), so a person sees only what core
  * would let them do.
  */
-import type { AuditEntry, BundleActions, BundleInfo, BundleSummary, ChangeRecord, FrontmatterValue, Member } from "@10x-wiki/core";
-import { bundleHref, html, longDate, shortDate, trusted, type Html } from "./html";
+import { DEFAULT_TERMS, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type TermKey, type Terms } from "@10x-wiki/core";
+import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
 import { banner, bundleTabs, crumbs, ICON, ROLE, type Banner, type InPlace } from "./views";
 
 const csrfField = (token: string) => html`<input type="hidden" name="csrf" value="${token}">`;
@@ -92,7 +92,7 @@ export function editView(f: EditForm, now: Date): Html {
       })
     : banner(f.problem);
   return html`<main class="main">
-${crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], [f.pageTitle, page], "Edit")}
+${crumbs([W.Many, "/"], [b.name, bundleHref(b.id)], [f.pageTitle, page], "Edit")}
 <h1>Edit page</h1>
 ${clash}
 <form class="form" method="post" action="${bundleHref(b.id)}/edit/${pathHref(f.path)}">
@@ -101,7 +101,7 @@ ${csrfField(f.csrf)}<input type="hidden" name="base" value="${f.baseRevision}">
 <label class="field"><span class="label">Description</span><input type="text" name="description" value="${f.description}" required maxlength="300"><span class="hint">One line. Shown in the index and in search.</span></label>
 ${editor(f.body, f.theirs ? "Page (your text)" : "Page", "Write the page.")}
 ${keptDetails(f.data)}
-<label class="field"><span class="label">What did you change?</span><input type="text" name="summary" value="${f.summary}" maxlength="200" placeholder="Edited ${f.title}"><span class="hint">Shown in the bundle's history.</span></label>
+<label class="field"><span class="label">What did you change?</span><input type="text" name="summary" value="${f.summary}" maxlength="200" placeholder="Edited ${f.title}"><span class="hint">Shown in the ${W.one}'s history.</span></label>
 <div class="form-actions"><button class="btn" type="submit" data-needs-editor disabled>${f.theirs ? "Save over their version" : "Save"}</button><a class="btn ghost" href="${page}">${f.theirs ? "Discard my changes" : "Cancel"}</a><span class="small">Saving makes a change anyone with a role can see and undo.</span></div>
 </form>
 ${f.theirs ? html`<details class="theirs" open><summary>Their version <small>saved ${when(f.theirs.at, now)} by ${f.theirs.by}${f.theirs.trigger === "ai" ? ", through AI" : ""}</small></summary><div class="prose">${f.theirs.html}</div></details>` : ""}
@@ -163,7 +163,7 @@ export interface NewPageForm {
 export function newPageView(f: NewPageForm): Html {
   const b = f.bundle;
   return html`<main class="main">
-${crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], "New page")}
+${crumbs([W.Many, "/"], [b.name, bundleHref(b.id)], "New page")}
 <h1>New page</h1>
 ${banner(f.problem)}
 <form class="form" method="post" action="${bundleHref(b.id)}/new">
@@ -187,7 +187,7 @@ export function deleteConfirm(b: BundleSummary, path: string, title: string, rev
     ICON.trash,
     true,
     `Delete “${title}”?`,
-    ["It leaves the bundle's index and search. It stays in the bundle's history, and Undo brings it back."],
+    [`It leaves the ${W.one}'s index and search. It stays in the ${W.one}'s history, and Undo brings it back.`],
     html`<form class="actions" method="post" action="${bundleHref(b.id)}/delete/${pathHref(path)}">${csrfField(csrf)}<input type="hidden" name="base" value="${revision}"><button class="btn danger" type="submit">Delete page</button><a class="btn ghost" href="${bundleHref(b.id, path)}">Cancel</a></form>`,
   );
 }
@@ -215,7 +215,7 @@ export function removeSourceConfirm(b: BundleSummary, path: string, citedBy: rea
   const cites = citedBy.length
     ? html`<p>${citedBy.length === 1 ? "1 page still cites it" : `${citedBy.length} pages still cite it`}: ${citedBy.map((p, i) => html`${i ? (i === citedBy.length - 1 ? " and " : ", ") : ""}<a href="${bundleHref(b.id, p)}">${titles.get(p) ?? p}</a>`)}. Their link to it will stop working.</p>`
     : html`<p>No page cites it.</p>`;
-  return html`<div class="message wide"><h2>Remove this source?</h2>${cites}<p>It stays in this bundle's history and in any clone or export of the history. Undo puts it back.</p>
+  return html`<div class="message wide"><h2>Remove this source?</h2>${cites}<p>It stays in this ${W.one}'s history and in any clone or export of the history. Undo puts it back.</p>
 <form class="actions" method="post" action="${bundleHref(b.id)}/remove/${pathHref(path)}">${csrfField(csrf)}<button class="btn danger" type="submit">Remove source</button><a class="btn ghost" href="${bundleHref(b.id, path)}">Cancel</a></form></div>`;
 }
 
@@ -252,12 +252,12 @@ export function historyView(h: HistoryView, now: Date): Html {
   });
   const list = rows.length ? html`<ul class="history">${rows}</ul>` : html`<div class="empty"><h2>No changes yet</h2><p>Changes appear here when pages are saved, from your AI or here.</p></div>`;
   return html`<main class="main">
-${crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], ...(h.page ? [[h.page.title, bundleHref(b.id, h.page.path)] as const, "History"] : ["History"]))}
+${crumbs([W.Many, "/"], [b.name, bundleHref(b.id)], ...(h.page ? [[h.page.title, bundleHref(b.id, h.page.path)] as const, "History"] : ["History"]))}
 <h1>${h.page ? `History of ${h.page.title}` : b.name}</h1>
 ${h.page ? "" : bundleTabs(b.id, "history", h.can)}
 ${banner(h.done)}
 ${list}
-${h.more ? html`<p class="note">Showing the latest ${h.changes.length} changes. Older ones are in the bundle's <a href="${bundleHref(b.id, "memory/log.md")}">log</a>.</p>` : ""}
+${h.more ? html`<p class="note">Showing the latest ${h.changes.length} changes. Older ones are in the ${W.one}'s <a href="${bundleHref(b.id, "memory/log.md")}">log</a>.</p>` : ""}
 </main>`;
 }
 
@@ -313,10 +313,10 @@ export function membersView(m: MembersView): Html {
       return html`<li><div class="who">${avatar(p.email)}<span>${p.email}${you}</span></div>${controls}</li>`;
     });
   const personalNote = b.personal
-    ? html`<p class="note">This is ${b.owner}'s personal bundle. Only install admins give roles here, every grant is recorded in the audit log, and the owner always keeps Admin.</p>`
+    ? html`<p class="note">This is ${b.owner}'s personal ${W.one}. Only install admins give roles here, every grant is recorded in the audit log, and the owner always keeps Admin.</p>`
     : html`<p class="note">They must already be a member of this 10x Wiki. To invite someone new, ask an install admin.</p>`;
   return html`<main class="main">
-${crumbs(["Bundles", "/"], m.can.read ? [b.name, bundleHref(b.id)] : b.name, "Members")}
+${crumbs([W.Many, "/"], m.can.read ? [b.name, bundleHref(b.id)] : b.name, "Members")}
 <h1>${b.name}</h1>
 ${bundleTabs(b.id, "members", m.can, undefined, m.members.length)}
 ${banner(m.done)}
@@ -331,11 +331,11 @@ ${personalNote}
 
 // ── Admin (install admins) ────────────────────────────────────────────────
 
-type AdminTab = "people" | "bundles" | "audit" | "download" | "health";
+type AdminTab = "people" | "bundles" | "audit" | "download" | "health" | "settings";
 export const adminTabs = (current: AdminTab, people?: number, bundles?: number) => {
   const tab = (id: AdminTab, label: string, count?: number) =>
     html`<a href="/admin/${id}"${current === id ? trusted(' aria-current="page"') : ""}>${label}${count !== undefined ? html` <span class="count">${count}</span>` : ""}</a>`;
-  return html`<nav class="tabs" aria-label="Admin">${tab("people", "People", people)}${tab("bundles", "Bundles", bundles)}${tab("audit", "Audit log")}${tab("download", "Download")}${tab("health", "Health")}</nav>`;
+  return html`<nav class="tabs" aria-label="Admin">${tab("people", "People", people)}${tab("bundles", W.Many, bundles)}${tab("audit", "Audit log")}${tab("download", "Download")}${tab("health", "Health")}${tab("settings", "Settings")}</nav>`;
 };
 
 export interface PeopleView {
@@ -357,7 +357,7 @@ export function peopleView(v: PeopleView): Html {
     .sort((x, y) => x.email.localeCompare(y.email))
     .map((p) => {
       const you = p.email === v.me.toLowerCase();
-      const count = `${p.bundles} bundle${p.bundles === 1 ? "" : "s"}`;
+      const count = `${p.bundles} ${p.bundles === 1 ? W.one : W.many}`;
       return html`<li><div class="who">${avatar(p.email)}<span>${p.email}${you ? html` <span class="you">(you)</span>` : ""}<small>${count}</small></span></div><form class="role-form" method="post" action="/admin/people">${csrfField(v.csrf)}<input type="hidden" name="do" value="role"><input type="hidden" name="member" value="${p.id}">${roleSelect("role", p.role, INSTALL_ROLES, `Install role of ${p.email}`)}<button class="btn small ghost" type="submit">Save</button></form>${
         you
           ? html`<span></span>`
@@ -366,14 +366,14 @@ export function peopleView(v: PeopleView): Html {
     });
   const shared = v.bundles.filter((b) => !b.personal);
   return html`<main class="main">
-<div class="page-head"><div><h1>Admin</h1><p class="lede">Who belongs to this 10x Wiki, its bundles, and the audit log. Being an admin doesn't let you read bundles.</p></div></div>
+<div class="page-head"><div><h1>Admin</h1><p class="lede">Who belongs to this 10x Wiki, its ${W.many}, and the audit log. Being an admin doesn't let you read ${W.many}.</p></div></div>
 ${adminTabs("people", v.people.length, v.bundles.length)}
 ${banner(v.done)}
 ${v.invited ? inviteBox(v.invited) : ""}
 <div class="section-head"><h2>Invite someone</h2></div>
 <form class="form tight" method="post" action="/admin/people">${csrfField(v.csrf)}<input type="hidden" name="do" value="invite">
 <div class="inline-form"><label>Email<input type="email" name="email" required autocomplete="off" placeholder="name@company.com"></label><label>Install role${roleSelect("install_role", "member", INSTALL_ROLES, "Install role")}</label><span></span></div>
-<div class="inline-form"><label>Also add to bundle (optional)<select name="bundle"><option value="">None</option>${shared.map((b) => html`<option value="${b.id}">${b.name}</option>`)}</select></label><label>Role there${roleSelect("bundle_role", "viewer", BUNDLE_ROLES, "Role in the bundle")}</label><button class="btn" type="submit">Invite</button></div>
+<div class="inline-form"><label>Also add to ${W.one} (optional)<select name="bundle"><option value="">None</option>${shared.map((b) => html`<option value="${b.id}">${b.name}</option>`)}</select></label><label>Role there${roleSelect("bundle_role", "viewer", BUNDLE_ROLES, `Role in the ${W.one}`)}</label><button class="btn" type="submit">Invite</button></div>
 </form>
 <p class="note">Inviting adds them to the member list; no email is sent. Send them the sign-in link yourself.</p>
 <div class="section-head"><h2>People</h2></div>
@@ -396,7 +396,7 @@ export function bundlesView(v: BundlesView, now: Date): Html {
     return html`<li><div><div class="name">${b.name}${b.personal ? html` <span class="chip personal">Personal</span>` : ""}</div><div class="meta">${meta}</div></div><a class="btn small ghost" href="${bundleHref(b.id)}/members">${ICON.users}Members</a></li>`;
   });
   return html`<main class="main">
-<div class="page-head"><div><h1>Admin</h1></div><a class="btn small" href="/admin/bundles/new">${ICON.plus}Create bundle</a></div>
+<div class="page-head"><div><h1>Admin</h1></div><a class="btn small" href="/admin/bundles/new">${ICON.plus}Create ${W.one}</a></div>
 ${adminTabs("bundles", v.people, v.bundles.length)}
 ${banner(v.done)}
 <ul class="admin-list spaced">${rows}</ul>
@@ -414,16 +414,48 @@ export interface NewBundleForm {
 
 export function newBundleView(f: NewBundleForm): Html {
   return html`<main class="main">
-${crumbs(["Admin", "/admin/people"], ["Bundles", "/admin/bundles"], "Create")}
-<h1>Create bundle</h1>
+${crumbs(["Admin", "/admin/people"], [W.Many, "/admin/bundles"], "Create")}
+<h1>Create ${W.one}</h1>
 ${banner(f.problem)}
 <form class="form" method="post" action="/admin/bundles/new">${csrfField(f.csrf)}
-<label class="field"><span class="label">Name</span><input type="text" name="name" value="${f.name}" required maxlength="80"><span class="hint">Must differ from every other bundle's name. People and AIs pick bundles by name.</span></label>
+<label class="field"><span class="label">Name</span><input type="text" name="name" value="${f.name}" required maxlength="80"><span class="hint">Must differ from every other ${W.one}'s name. People and AIs pick ${W.many} by name.</span></label>
 <label class="field"><span class="label">What goes in it</span><input type="text" name="description" value="${f.description}" required maxlength="300" placeholder="Roadmap, specs and product decisions."></label>
 <label class="field"><span class="label">Who it's for</span><input type="text" name="audience" value="${f.audience}" required maxlength="120" placeholder="Product and engineering"></label>
-<label class="field"><span class="label">First admin</span><input type="email" name="first_admin" value="${f.firstAdmin}" required><span class="hint">Admins manage its members. As an install admin you can't read a bundle unless you give yourself a role, and that is recorded in the audit log.</span></label>
-<div class="form-actions"><button class="btn" type="submit">Create bundle</button><a class="btn ghost" href="/admin/bundles">Cancel</a></div>
+<label class="field"><span class="label">First admin</span><input type="email" name="first_admin" value="${f.firstAdmin}" required><span class="hint">Admins manage its members. As an install admin you can't read ${W.aOne} unless you give yourself a role, and that is recorded in the audit log.</span></label>
+<div class="form-actions"><button class="btn" type="submit">Create ${W.one}</button><a class="btn ghost" href="/admin/bundles">Cancel</a></div>
 </form>
+</main>`;
+}
+
+export interface SettingsForm {
+  /** What the fields show: the saved words, or what was just typed when it was refused. */
+  readonly one: string;
+  readonly many: string;
+  /** The words in use now. */
+  readonly current: Terms;
+  readonly csrf: string;
+  readonly done?: Banner | null;
+}
+
+/** Admin → Settings: what this install calls a bundle (D75). */
+export function settingsView(f: SettingsForm): Html {
+  const isDefault = f.current.one === DEFAULT_TERMS.one && f.current.many === DEFAULT_TERMS.many;
+  const say = (k: TermKey) => termWord(k, f.current);
+  return html`<main class="main">
+<div class="page-head"><div><h1>Admin</h1></div></div>
+${adminTabs("settings")}
+${banner(f.done)}
+<section class="panel spaced settings">
+<h2>What people call ${W.many}</h2>
+<p>Each ${W.one} holds what your company knows about one subject. Choose the word your people will recognise. It is used everywhere in the web app, and connected AI apps are told to use it too.</p>
+<p class="note">The technical name stays "bundle", from the Open Knowledge Format: in the AI tools' names, in addresses (/b/…) and in downloads.</p>
+<form class="form" method="post" action="/admin/settings">${csrfField(f.csrf)}
+<label class="field"><span class="label">For one</span><input type="text" name="one" value="${f.one}" required minlength="2" maxlength="${TERM_LIMIT}" autocomplete="off" spellcheck="false"><span class="hint">As it reads in the middle of a sentence, for example: ${DEFAULT_TERMS.one}, team space, notebook.</span></label>
+<label class="field"><span class="label">For more than one</span><input type="text" name="many" value="${f.many}" required minlength="2" maxlength="${TERM_LIMIT}" autocomplete="off" spellcheck="false"></label>
+<p class="hint">People see it like this now: “Your ${say("many")}”, “Create ${say("one")}”, “Ask ${say("aOne")} admin”.</p>
+<div class="form-actions"><button class="btn" type="submit" name="do" value="terms">Save</button>${isDefault ? "" : html`<button class="btn ghost" type="submit" name="do" value="reset">Go back to “${DEFAULT_TERMS.one}”</button>`}</div>
+</form>
+</section>
 </main>`;
 }
 
@@ -450,13 +482,15 @@ export function auditLine(e: AuditEntry): Html {
     case "removed_from_bundle":
       return html`${actor} removed ${who} from ${where}${personal}${failed}`;
     case "bundle_created":
-      return html`${actor} created bundle <strong>${where}</strong>${failed}`;
+      return html`${actor} created ${W.one} <strong>${where}</strong>${failed}`;
     case "downloaded":
-      return html`${actor} downloaded everything, personal bundles included${e.failedOf ? html` <span class="chip warn">Didn't finish</span>` : ""}`;
+      return html`${actor} downloaded everything, personal ${W.many} included${e.failedOf ? html` <span class="chip warn">Didn't finish</span>` : ""}`;
     case "clone_link":
       return html`${actor} got a clone link for <strong>${where}</strong>${personal}${failed}`;
     case "restored":
-      return html`${actor} restored bundle <strong>${where}</strong> from a download${personal}${failed}`;
+      return html`${actor} restored ${W.one} <strong>${where}</strong> from a download${personal}${failed}`;
+    case "setting_changed":
+      return html`${actor} changed what ${W.many} are called${failed}`;
     default:
       return html`${actor}: ${e.action}`;
   }
@@ -476,8 +510,8 @@ export function auditView(entries: readonly AuditEntry[], filter: AuditFilter, o
   return html`<main class="main">
 <div class="page-head"><div><h1>Admin</h1></div></div>
 ${adminTabs("audit")}
-<form class="filters" method="get" action="/admin/audit"><label class="sr-only" for="audit-show">Show</label><select id="audit-show" name="show">${option("", "Everything")}${option("personal", "Personal bundle access")}${option("members", "Members and roles")}${option("bundles", "Bundles created")}${option("downloads", "Downloads, clone links and restores")}</select><button class="btn small ghost" type="submit">Show</button></form>
-${rows.length ? html`<ul class="audit">${rows}</ul>` : html`<div class="empty"><h2>Nothing here yet</h2><p>Membership changes, role grants, new bundles, downloads, clone links and restores are recorded here.</p></div>`}
+<form class="filters" method="get" action="/admin/audit"><label class="sr-only" for="audit-show">Show</label><select id="audit-show" name="show">${option("", "Everything")}${option("personal", `Personal ${W.one} access`)}${option("members", "Members and roles")}${option("bundles", `${W.Many} created`)}${option("downloads", "Downloads, clone links and restores")}</select><button class="btn small ghost" type="submit">Show</button></form>
+${rows.length ? html`<ul class="audit">${rows}</ul>` : html`<div class="empty"><h2>Nothing here yet</h2><p>Membership changes, role grants, new ${W.many}, downloads, clone links and restores are recorded here.</p></div>`}
 ${older ? html`<p class="more"><a href="/admin/audit?${new URLSearchParams({ ...(filter ? { show: filter } : {}), before: older }).toString()}">Older entries</a></p>` : ""}
 </main>`;
 }

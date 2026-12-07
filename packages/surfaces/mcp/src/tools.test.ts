@@ -10,6 +10,9 @@ const principal = { type: "person", id: "ana@example.com", email: "ana@example.c
 const core = {
   ping: () => ({ ok: true, service: "10x-wiki", version: "test" }),
   whoami: (p) => ({ email: p.email, type: p.type }),
+  terms: async () => ({ one: "team space", many: "team spaces" }),
+  listBundles: async () => [],
+  guide: () => "Rules for every task in a 10x Wiki bundle.",
   save: async () => {
     throw new Refused("read_only", "You can read this bundle but not change it.");
   },
@@ -59,6 +62,17 @@ describe("MCP tools", () => {
   it("ping answers pong", async () => {
     const call = await rpc(handler, 3, "tools/call", { name: "ping", arguments: {} });
     expect(call.result.structuredContent).toEqual({ ok: true, service: "10x-wiki", version: "test" });
+  });
+
+  it("tells the AI what this install calls bundles (D75); tool names keep bundle", async () => {
+    const note = 'people call bundles "team spaces" (one: "team space")';
+    const who = await rpc(handler, 40, "tools/call", { name: "whoami", arguments: {} });
+    expect(who.result.content[0].text).toContain(note);
+    const list = await rpc(handler, 41, "tools/call", { name: "list_bundles", arguments: {} });
+    expect(list.result.content[0].text).toContain(note);
+    expect(list.result.content[0].text).toContain("You don't belong to any team space yet.");
+    const guide = await rpc(handler, 42, "tools/call", { name: "get_guide", arguments: { topic: "conventions" } });
+    expect(guide.result.content[0].text).toMatch(/^In this 10x Wiki, people call bundles "team spaces"[\s\S]*Rules for every task in a 10x Wiki bundle\.$/);
   });
 
   it("whoami answers with the signed-in email", async () => {

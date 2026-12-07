@@ -17,6 +17,7 @@ import { NOTE as GENERATED_NOTE } from "./generated";
 import { audited, requireInstallAdmin, requireManagesMembers, type MembersDeps } from "./members";
 import { INDEX, isPage, isRaw, LOG, MAX_PAGE_BYTES, MAX_RAW_BYTES, pageProblems, pathProblem } from "./pages";
 import { recordMembership, validate, writeChange, type Acting, type ChangeLimits } from "./wiki";
+import { W } from "./marks";
 
 export interface ExportDeps extends MembersDeps {
   version: string;
@@ -240,7 +241,7 @@ export async function cloneLink(deps: ExportDeps, principal: Principal, bundle: 
   const ctx = await requireInstallAdmin(deps, principal);
   if (!deps.storage.capabilities.clones) throw new Refused("bad_format", "This storage keeps no history that git can fetch.");
   const info = (await deps.storage.listBundles(ctx).catch(refusalFrom)).find((b) => b.id === bundle);
-  if (!info) throw new Refused("not_found", "There's no such bundle.");
+  if (!info) throw new Refused("not_found", `There's no such ${W.one}.`);
   const access = await audited(deps, ctx, { action: "clone_link", subject: null, scope: bundle, bundleName: info.name, personal: info.personal, role: null }, () => deps.storage.cloneAccess(ctx, bundle, CLONE_SECONDS));
   return { bundle: info, remote: access.remote, token: access.token, expiresAt: access.expiresAt };
 }
@@ -299,12 +300,12 @@ function readManifest(text: string): { bundles: (RestoreChoice & { description: 
   const m = data as Record<string, unknown>;
   if (!m || typeof m !== "object" || m.format !== EXPORT_FORMAT) throw refuse("This zip wasn't made by 10x Wiki's Download everything, so it can't be restored.");
   if (m.formatVersion !== EXPORT_FORMAT_VERSION) throw refuse("This zip was made by a newer version of 10x Wiki. Update this install first, then restore it.");
-  if (!Array.isArray(m.bundles)) throw refuse("This zip's manifest.json lists no bundles.");
+  if (!Array.isArray(m.bundles)) throw refuse(`This zip's manifest.json lists no ${W.many}.`);
   const str = (v: unknown, max: number) => typeof v === "string" && v.length <= max;
   const bundles = m.bundles.map((raw: unknown) => {
     const b = raw as Record<string, unknown>;
     if (!b || typeof b !== "object" || !str(b.folder, 200) || !/^bundles\/[a-z0-9][a-z0-9-]{0,80}$/.test(b.folder as string) || !str(b.name, 200) || !(b.name as string).trim()) {
-      throw refuse("This zip's manifest.json has a bundle it can't read.");
+      throw refuse(`This zip's manifest.json has ${W.aOne} it can't read.`);
     }
     const members = Array.isArray(b.members) ? b.members : [];
     return {
@@ -350,17 +351,17 @@ function freeName(name: string, taken: readonly BundleInfo[], today: Date): stri
 export async function restoreBundle(deps: ExportDeps, principal: Principal, archive: RestoreArchive, choice: string | null, acting: Acting = { trigger: "web" }): Promise<RestoreOutcome> {
   const ctx = await requireInstallAdmin(deps, principal);
   requireManagesMembers(deps);
-  if (!deps.storage.capabilities.createsBundles) throw refuse("This storage can't create bundles from here.");
+  if (!deps.storage.capabilities.createsBundles) throw refuse(`This storage can't create ${W.many} from here.`);
 
   // 1. The manifest says what's in the zip.
   const manifestFile = archive.files.find((f) => f.path === MANIFEST);
   if (!manifestFile) throw refuse("This zip has no manifest.json, so it isn't a 10x Wiki download. Choose the zip that Download everything gave you.");
   if (manifestFile.size > MAX_MANIFEST_BYTES) throw refuse("This zip's manifest.json is too large to be one 10x Wiki wrote.");
   const manifest = readManifest(await readText(archive, MANIFEST));
-  if (!manifest.bundles.length) throw refuse("This zip holds no bundles.");
+  if (!manifest.bundles.length) throw refuse(`This zip holds no ${W.many}.`);
   const choices: RestoreChoice[] = manifest.bundles.map(({ folder, name, personal, owner, files }) => ({ folder, name, personal, owner, files }));
   const picked = choice ? manifest.bundles.find((b) => b.folder === choice) : manifest.bundles.length === 1 ? manifest.bundles[0] : undefined;
-  if (choice && !picked) throw refuse("That bundle isn't in this zip. Choose one from the list.");
+  if (choice && !picked) throw refuse(`That ${W.one} isn't in this zip. Choose one from the list.`);
   if (!picked) return { kind: "choose", bundles: choices };
 
   // 2. Its files: checked by path and size before anything is unpacked.
@@ -376,8 +377,8 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
     if (bad) problems.push(`${f.path}: ${bad}`);
     else if (f.size > max) problems.push(`${f.path}: too large (${Math.ceil(f.size / 1024)} KB).`);
   }
-  if (mine.length > RESTORE_LIMITS.files) problems.push(`The bundle has ${mine.length} files; a restore takes at most ${RESTORE_LIMITS.files}.`);
-  if (total > RESTORE_LIMITS.bytes) problems.push(`The bundle is ${Math.ceil(total / (1024 * 1024))} MB unpacked; a restore takes at most ${RESTORE_LIMITS.bytes / (1024 * 1024)} MB.`);
+  if (mine.length > RESTORE_LIMITS.files) problems.push(`The ${W.one} has ${mine.length} files; a restore takes at most ${RESTORE_LIMITS.files}.`);
+  if (total > RESTORE_LIMITS.bytes) problems.push(`The ${W.one} is ${Math.ceil(total / (1024 * 1024))} MB unpacked; a restore takes at most ${RESTORE_LIMITS.bytes / (1024 * 1024)} MB.`);
   if (problems.length) throw refuse(`Nothing was restored. This zip has files that can't be restored:\n- ${problems.slice(0, 20).join("\n- ")}${problems.length > 20 ? `\n- and ${problems.length - 20} more` : ""}`);
 
   // 3. Unpack and check them as a save would.

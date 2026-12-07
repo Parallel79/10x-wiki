@@ -313,7 +313,7 @@ for (const [name, make] of adapters) {
       );
       const removed = await s.core.removeSource(ana, s.other, "raw/call.md", { trigger: "web" });
       expect(removed.citedBy).toEqual(["memory/call.md"]);
-      expect(removed.message).toContain("stays in this bundle's history");
+      expect(removed.message).toContain("stays in the history");
       await refusedWith(s.core.read(ana, s.other, "raw/call.md"), "not_found");
       expect((await s.core.read(ana, s.other, "memory/log.md")).content).toContain("- **remove** raw/call.md: source removed, still cited by 1 page (ana)");
 

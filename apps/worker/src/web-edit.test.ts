@@ -369,10 +369,10 @@ for (const [name, make] of adapters) {
       expect(made.location).toMatch(/^\/b\/.+\/members\?done=created$/);
       const dup = await web(s.core, sam, "/admin/bundles/new", { name: `product ${s.name}`.toUpperCase(), description: "x", audience: "x", first_admin: bo.email });
       expect(dup.status).toBe(400);
-      expect(dup.html).toContain("already a bundle");
+      expect(dup.html).toContain("already a memory bank");
 
       const audit = main((await web(s.core, sam, "/admin/audit")).html);
-      expect(audit).toContain(`sam created bundle <strong>Product ${s.name}</strong>`);
+      expect(audit).toContain(`sam created memory bank <strong>Product ${s.name}</strong>`);
       expect(audit).toContain(`sam made <strong>eve@example.com</strong> install Admin`);
       expect(audit).toContain(`sam invited <strong>eve@example.com</strong> as Member`);
       expect(audit).toContain(`sam gave <strong>eve@example.com</strong> Viewer on ${s.name}`);

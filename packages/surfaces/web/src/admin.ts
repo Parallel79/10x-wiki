@@ -10,7 +10,7 @@ import * as forms from "./forms";
 import * as exportViews from "./export-views";
 import { healthView } from "./health-views";
 import { BUNDLE_FOLDER_HINT, openUpload } from "./restore-upload";
-import { bundleHref } from "./html";
+import { bundleHref, W } from "./html";
 import { page, redirect, securityHeaders } from "./respond";
 import { zipStream } from "./zip";
 import * as views from "./views";
@@ -26,11 +26,37 @@ export async function route(ctx: Ctx): Promise<Response> {
   if (path === "/admin/download") return download(ctx);
   if (path === "/admin/restore") return restore(ctx);
   if (path === "/admin/health") return health(ctx);
+  if (path === "/admin/settings") return settings(ctx);
   if (ctx.post && path !== "/admin/bundles/new") return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "GET" }));
   if (path === "/admin/bundles") return bundles(ctx);
   if (path === "/admin/bundles/new") return newBundle(ctx);
   if (path === "/admin/audit") return audit(ctx);
   return page(404, "Not found", views.notFound(), ctx.frame);
+}
+
+/** What this install calls a bundle (D75). Core checks the words and who may change them. */
+async function settings(ctx: Ctx): Promise<Response> {
+  const { app } = ctx;
+  requireAdmin(ctx);
+  let current = ctx.frame.terms ?? (await app.core.terms(app.principal));
+  let typed = { one: current.one, many: current.many };
+  let done: views.Banner | null = null;
+  let status = 200;
+  if (ctx.post) {
+    const what = field(ctx, "do", 20);
+    typed = { one: field(ctx, "one", 200), many: field(ctx, "many", 200) };
+    try {
+      current = await app.core.setTerms(app.principal, what === "reset" ? null : typed);
+      typed = { one: current.one, many: current.many };
+      done = { kind: "ok", title: "Saved.", lines: [`Everyone sees “${current.one}” from their next page.`] };
+    } catch (error) {
+      if (!(error instanceof Refused) || !["bad_format", "unavailable"].includes(error.code)) throw error;
+      status = error.code === "unavailable" ? 503 : 400;
+      done = { kind: "warn", title: "Not saved.", lines: error.message.split("\n").map((l) => l.replace(/^- /, "")).filter((l) => l && !/^Nothing was changed/.test(l)) };
+    }
+  }
+  // The page is drawn with the words now in use, so a save shows at once.
+  return page(status, "Admin: settings", forms.settingsView({ ...typed, current, csrf: app.csrf, done }), { ...ctx.frame, terms: current });
 }
 
 function requireAdmin(ctx: Ctx) {
@@ -50,7 +76,7 @@ async function people(ctx: Ctx): Promise<Response> {
         const bundle = field(ctx, "bundle", 200);
         const bundleRole = field(ctx, "bundle_role", 20);
         if (!INSTALL_ROLES.has(installRole)) throw new Refused("bad_format", "Choose Member or Admin.");
-        if (bundle && !BUNDLE_ROLES.has(bundleRole)) throw new Refused("bad_format", "Choose Viewer, Contributor or Admin for the bundle.");
+        if (bundle && !BUNDLE_ROLES.has(bundleRole)) throw new Refused("bad_format", `Choose Viewer, Contributor or Admin for the ${W.one}.`);
         const r = await app.core.invite(app.principal, { email: field(ctx, "email", 320).trim(), installRole: installRole as InstallRole, bundle: bundle || null, bundleRole: bundle ? (bundleRole as "viewer") : null });
         const where = bundle ? ((await app.core.allBundles(app.principal)).find((b) => b.bundle.id === bundle)?.bundle.name ?? null) : null;
         invited = { email: r.member.email, role: bundle ? (views.ROLE as Record<string, string>)[bundleRole]! : "Member", where, link: signInLink(ctx, bundle || undefined) };
@@ -61,7 +87,7 @@ async function people(ctx: Ctx): Promise<Response> {
         done = { kind: "ok", title: `${m.email} is now ${role === "admin" ? "an install Admin" : "a Member"}.` };
       } else if (what === "remove") {
         const r = await app.core.removeFromInstall(app.principal, field(ctx, "member", 200));
-        done = { kind: "ok", title: `${r.email} was removed from this 10x Wiki.`, lines: [r.sessionsEnded === null ? "They'll be signed out at their next request." : "Their sessions have ended. Their personal bundle stays."] };
+        done = { kind: "ok", title: `${r.email} was removed from this 10x Wiki.`, lines: [r.sessionsEnded === null ? "They'll be signed out at their next request." : `Their sessions have ended. Their personal ${W.one} stays.`] };
       } else throw new Refused("bad_format", "That form wasn't understood. Reload the page and try again.");
     } catch (error) {
       if (!(error instanceof Refused) || !["bad_format", "not_found", "unavailable"].includes(error.code)) throw error;
@@ -79,13 +105,13 @@ async function people(ctx: Ctx): Promise<Response> {
 async function bundles(ctx: Ctx): Promise<Response> {
   const { app } = ctx;
   const [all, people] = await Promise.all([app.core.allBundles(app.principal), app.core.installMembers(app.principal)]);
-  return page(200, "Admin: bundles", forms.bundlesView({ bundles: all, people: people.length }, ctx.now), ctx.frame);
+  return page(200, `Admin: ${W.many}`, forms.bundlesView({ bundles: all, people: people.length }, ctx.now), ctx.frame);
 }
 
 async function newBundle(ctx: Ctx): Promise<Response> {
   const { app } = ctx;
   requireAdmin(ctx);
-  if (!ctx.post) return page(200, "Create bundle", forms.newBundleView({ name: "", description: "", audience: "", firstAdmin: app.principal.email, csrf: app.csrf }), ctx.frame);
+  if (!ctx.post) return page(200, `Create ${W.one}`, forms.newBundleView({ name: "", description: "", audience: "", firstAdmin: app.principal.email, csrf: app.csrf }), ctx.frame);
   const input = { name: field(ctx, "name", 80), description: field(ctx, "description", 300), audience: field(ctx, "audience", 120), firstAdmin: field(ctx, "first_admin", 320) };
   try {
     const made = await app.core.createBundle(app.principal, input);
@@ -93,7 +119,7 @@ async function newBundle(ctx: Ctx): Promise<Response> {
   } catch (error) {
     if (!(error instanceof Refused) || !["bad_format", "unavailable"].includes(error.code)) throw error;
     const problem: views.Banner = { kind: "warn", title: "Not created.", lines: error.message.split("\n").map((l) => l.replace(/^- /, "")).filter(Boolean) };
-    return page(error.code === "unavailable" ? 503 : 400, "Create bundle", forms.newBundleView({ ...input, csrf: app.csrf, problem }), ctx.frame);
+    return page(error.code === "unavailable" ? 503 : 400, `Create ${W.one}`, forms.newBundleView({ ...input, csrf: app.csrf, problem }), ctx.frame);
   }
 }
 
@@ -149,15 +175,15 @@ async function restore(ctx: Ctx): Promise<Response> {
   const { app } = ctx;
   requireAdmin(ctx);
   const form = (problem: views.Banner | null, status = 200, choices: import("@10x-wiki/core").RestoreChoice[] | null = null) =>
-    page(status, "Restore a bundle", exportViews.restoreView({ csrf: app.csrf, problem, choices, maxMb: MAX_UPLOAD_MB }), ctx.frame);
+    page(status, `Restore ${W.aOne}`, exportViews.restoreView({ csrf: app.csrf, problem, choices, maxMb: MAX_UPLOAD_MB }), ctx.frame);
   if (!ctx.post) return form(null);
   const opened = openUpload(app.upload ?? null);
   if ("problem" in opened) return form({ kind: "warn", title: "Nothing was restored.", lines: [opened.problem] }, 400);
   const choice = field(ctx, "bundle", 200) || null;
-  if (choice && !BUNDLE_FOLDER_HINT.test(choice)) return form({ kind: "warn", title: "Nothing was restored.", lines: ["Choose a bundle from the list."] }, 400);
+  if (choice && !BUNDLE_FOLDER_HINT.test(choice)) return form({ kind: "warn", title: "Nothing was restored.", lines: [`Choose ${W.aOne} from the list.`] }, 400);
   try {
     const outcome = await app.core.restoreBundle(app.principal, opened.archive, choice);
-    if (outcome.kind === "choose") return form({ kind: "warn", title: "Choose the bundle to restore.", lines: ["This zip holds more than one bundle."] }, 200, [...outcome.bundles]);
+    if (outcome.kind === "choose") return form({ kind: "warn", title: `Choose the ${W.one} to restore.`, lines: [`This zip holds more than one ${W.one}.`] }, 200, [...outcome.bundles]);
     return page(200, "Restored", exportViews.restoredView(outcome), ctx.frame);
   } catch (error) {
     if (!(error instanceof Refused) || !["bad_format", "not_found", "unavailable"].includes(error.code)) throw error;

@@ -32,12 +32,15 @@ import {
   type MemberId,
   type NewAuditEntry,
   type Principal,
+  type Settings,
 } from "@10x-wiki/interfaces";
+import { checkTerms, DEFAULT_TERMS, TERMS_KEY, type Terms } from "./terms";
 import { isInstallAdmin, managesMembers } from "./actions";
 import { bundleRole } from "./authorise";
 import { Refused, refusalFrom } from "./errors";
 import { callContext } from "./session";
 import { PERSONAL, recordMembership, type Acting, type WikiDeps } from "./wiki";
+import { W } from "./marks";
 
 export interface MembersDeps extends WikiDeps {
   audit: Audit;
@@ -45,7 +48,7 @@ export interface MembersDeps extends WikiDeps {
 
 const ROLE_NAME: Record<string, string> = { viewer: "Viewer", contributor: "Contributor", admin: "Admin", member: "Member" };
 const now = (deps: MembersDeps) => (deps.now ?? (() => new Date()))();
-const NO_ACCESS = "You don't have access to that bundle, or it doesn't exist.";
+const NO_ACCESS = `You don't have access to that ${W.one}, or it doesn't exist.`;
 
 /** The caller's install role, or null if they are not a member. */
 export async function installRole(deps: MembersDeps, principal: Principal): Promise<InstallRole | null> {
@@ -89,7 +92,7 @@ async function authoriseMembers(deps: MembersDeps, principal: Principal, bundle:
   if (!info) throw new Refused("no_access", NO_ACCESS);
   if (!managesMembers(role, installAdmin ? "admin" : "member", info.personal)) {
     if (!role) throw new Refused("no_access", NO_ACCESS);
-    throw new Refused("read_only", info.personal ? "Only an install admin can give someone access to a personal bundle." : "Only the bundle's admins can manage its members.");
+    throw new Refused("read_only", info.personal ? `Only an install admin can give someone access to a personal ${W.one}.` : `Only the ${W.one}'s admins can manage its members.`);
   }
   return { ctx, bundle: info, installAdmin };
 }
@@ -157,9 +160,9 @@ export async function setBundleRole(deps: MembersDeps, principal: Principal, bun
   const members = await deps.permissions.listMembers(access.ctx, bundle).catch(refusalFrom);
   const existing = members.find((m) => m.email === who);
   if (existing?.role === role) return { member: existing, historyWritten: true };
-  if (owns(access.bundle, who) && role !== "admin") throw new Refused("bad_format", "The owner of a personal bundle always keeps Admin on it.");
+  if (owns(access.bundle, who) && role !== "admin") throw new Refused("bad_format", `The owner of a personal ${W.one} always keeps Admin on it.`);
   if (existing?.role === "admin" && role !== "admin" && members.filter((m) => m.role === "admin").length === 1) {
-    throw new Refused("bad_format", "A bundle needs at least one admin. Make someone else an admin first.");
+    throw new Refused("bad_format", `${W.AOne} needs at least one admin. Make someone else an admin first.`);
   }
   const member = await audited(deps, access.ctx, { action: "bundle_role", subject: who, scope: bundle, bundleName: access.bundle.name, personal: access.bundle.personal, role }, () =>
     deps.permissions.setRole(access.ctx, bundle, who, role),
@@ -173,10 +176,10 @@ export async function removeFromBundle(deps: MembersDeps, principal: Principal, 
   requireManagesMembers(deps);
   const members = await deps.permissions.listMembers(access.ctx, bundle).catch(refusalFrom);
   const target = members.find((m) => m.id === member);
-  if (!target) throw new Refused("not_found", "That person isn't a member of this bundle.");
-  if (owns(access.bundle, target.email)) throw new Refused("bad_format", "The owner can't be removed from their personal bundle.");
+  if (!target) throw new Refused("not_found", `That person isn't a member of this ${W.one}.`);
+  if (owns(access.bundle, target.email)) throw new Refused("bad_format", `The owner can't be removed from their personal ${W.one}.`);
   if (target.role === "admin" && members.filter((m) => m.role === "admin").length === 1) {
-    throw new Refused("bad_format", "A bundle needs at least one admin. Make someone else an admin first.");
+    throw new Refused("bad_format", `${W.AOne} needs at least one admin. Make someone else an admin first.`);
   }
   await audited(deps, access.ctx, { action: "removed_from_bundle", subject: target.email, scope: bundle, bundleName: access.bundle.name, personal: access.bundle.personal, role: null }, () =>
     deps.permissions.removeMember(access.ctx, bundle, member),
@@ -215,11 +218,11 @@ export async function invite(deps: MembersDeps, principal: Principal, input: Inv
   const who = normaliseEmail(input.email);
   if (!who) throw new Refused("bad_format", "That isn't an email address.");
   if (!roleFits(INSTALL, input.installRole)) throw new Refused("bad_format", "Choose Member or Admin.");
-  if (input.bundle && (!input.bundleRole || !roleFits(input.bundle, input.bundleRole))) throw new Refused("bad_format", "Choose a role for the bundle.");
+  if (input.bundle && (!input.bundleRole || !roleFits(input.bundle, input.bundleRole))) throw new Refused("bad_format", `Choose a role for the ${W.one}.`);
   const first = input.bundle ? await bundleInfo(deps, ctx, input.bundle) : null;
-  if (input.bundle && !first) throw new Refused("not_found", "There's no such bundle.");
+  if (input.bundle && !first) throw new Refused("not_found", `There's no such ${W.one}.`);
   if ((await deps.permissions.listMembers(ctx, INSTALL).catch(refusalFrom)).some((m) => m.email === who)) {
-    throw new Refused("bad_format", `${who} is already a member. Change their role in the list below, or add them to a bundle from its Members tab.`);
+    throw new Refused("bad_format", `${who} is already a member. Change their role in the list below, or add them to ${W.aOne} from its Members tab.`);
   }
   let member = await audited(deps, ctx, { action: "invited", subject: who, scope: INSTALL, bundleName: null, personal: false, role: input.installRole }, () =>
     deps.permissions.setRole(ctx, INSTALL, who, input.installRole),
@@ -297,19 +300,19 @@ export interface NewBundleInput {
 export async function createBundle(deps: MembersDeps, principal: Principal, input: NewBundleInput): Promise<{ bundle: BundleInfo; historyWritten: boolean }> {
   const ctx = await requireInstallAdmin(deps, principal);
   requireManagesMembers(deps);
-  if (!deps.storage.capabilities.createsBundles) throw new Refused("bad_format", "This storage can't create bundles from here.");
+  if (!deps.storage.capabilities.createsBundles) throw new Refused("bad_format", `This storage can't create ${W.many} from here.`);
   const name = input.name.replace(/\s+/g, " ").trim();
   const description = input.description.replace(/\s+/g, " ").trim();
   const audience = input.audience.replace(/\s+/g, " ").trim();
   const admin = normaliseEmail(input.firstAdmin);
   const problems: string[] = [];
-  if (!name || name.length > 80) problems.push("Give the bundle a name of up to 80 characters.");
+  if (!name || name.length > 80) problems.push(`Give the ${W.one} a name of up to 80 characters.`);
   if (!description || description.length > 200) problems.push("Say what goes in it, in up to 200 characters.");
   if (!audience || audience.length > 100) problems.push("Say who it's for, in up to 100 characters.");
   if (!admin) problems.push("Give its first admin's email.");
   if (problems.length) throw new Refused("bad_format", `Nothing was created. Fix these:\n- ${problems.join("\n- ")}`);
   const existing = await deps.storage.listBundles(ctx).catch(refusalFrom);
-  if (existing.some((b) => b.name.toLowerCase() === name.toLowerCase())) throw new Refused("bad_format", `There's already a bundle called ${name}. Choose another name.`);
+  if (existing.some((b) => b.name.toLowerCase() === name.toLowerCase())) throw new Refused("bad_format", `There's already ${W.aOne} called ${name}. Choose another name.`);
   if (!(await deps.permissions.listMembers(ctx, INSTALL).catch(refusalFrom)).some((m) => m.email === admin)) {
     throw new Refused("bad_format", `${admin} isn't a member of this 10x Wiki yet. Invite them first, from People.`);
   }
@@ -318,6 +321,17 @@ export async function createBundle(deps: MembersDeps, principal: Principal, inpu
   );
   const { historyWritten } = await setBundleRole(deps, principal, bundle.id, admin!, "admin");
   return { bundle, historyWritten };
+}
+
+/** Chooses what this install calls a bundle, or null for the default (D75). Install admins only. */
+export async function setTerms(deps: MembersDeps & { settings?: Settings }, principal: Principal, input: { one: string; many: string } | null): Promise<Terms> {
+  const ctx = await requireInstallAdmin(deps, principal);
+  if (!deps.settings) throw new Refused("bad_format", "This install can't keep settings.");
+  const chosen = input ? checkTerms(input) : null;
+  await audited(deps, ctx, { action: "setting_changed", subject: null, scope: INSTALL, bundleName: null, personal: false, role: null }, () =>
+    deps.settings!.set(ctx, TERMS_KEY, chosen ? JSON.stringify(chosen) : null),
+  );
+  return chosen ?? DEFAULT_TERMS;
 }
 
 /** The install's audit log, newest first (install admins). */

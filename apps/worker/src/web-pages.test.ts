@@ -217,7 +217,7 @@ describe("spec 7.1 on a hostile page", () => {
     const link = /<a class="ext" href="([^"]+)" rel="noopener noreferrer">analyst report<\/a>/.exec(html)![1]!.replace(/&#38;/g, "&");
     const leave = await get(s.core, bo, link);
     expect(leave.status).toBe(200);
-    expect(leave.html).toContain("<h1>You are leaving this bundle</h1>");
+    expect(leave.html).toContain("<h1>You are leaving this memory bank</h1>");
     expect(leave.html).toContain("This link on <strong>Pricing 2027</strong> goes to a website outside your 10x Wiki:");
     expect(leave.html).toContain('<div class="url">https://<b>analyst.example</b>/report?x=1</div>');
     expect(leave.html).toContain('<a class="btn" href="https://analyst.example/report?x=1" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer">Continue to analyst.example</a>');
@@ -340,7 +340,7 @@ describe("gate A4 in the web app: each person gets only what their role allows",
       expect(a.status, real).toBe(403);
       expect(z.status, fake).toBe(403);
       expect(a.html, real).toBe(z.html);
-      expect(a.html).toContain("You don&#39;t have access to that bundle, or it doesn&#39;t exist");
+      expect(a.html).toContain("You don&#39;t have access to that memory bank, or it doesn&#39;t exist");
       expect(a.html).not.toMatch(/Leadership|Pricing|seat pricing/);
     }
     expect((await get(s.core, cy, "/")).html).not.toContain("Leadership");

@@ -34,7 +34,9 @@ export type AuditAction =
   /** A read-only clone link for one bundle, with its history (S7). */
   | "clone_link"
   /** A bundle restored from a download into a new bundle (S7). */
-  | "restored";
+  | "restored"
+  /** An install setting changed, such as what bundles are called (D75). */
+  | "setting_changed";
 
 export interface NewAuditEntry {
   readonly action: AuditAction;

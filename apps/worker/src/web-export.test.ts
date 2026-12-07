@@ -137,7 +137,7 @@ describe("S7 web: download, clone link, restore", () => {
     const home = await (await browser.get("/")).text();
     expect(home).toContain("Nobody has downloaded a copy of everything yet"); // never downloaded: the reminder
     const pageBefore = await (await browser.get("/admin/download")).text();
-    expect(pageBefore).toContain("It includes personal bundles.");
+    expect(pageBefore).toContain("It includes personal memory banks.");
     expect(pageBefore).toContain("Each download is recorded in the audit log");
     expect(pageBefore).toContain("Nobody has downloaded a copy yet.");
     const token = tokenIn(pageBefore);
@@ -156,7 +156,7 @@ describe("S7 web: download, clone link, restore", () => {
     expect(pageAfter).toMatch(/Last download.*ana@example\.com/s);
     expect(await (await browser.get("/")).text()).not.toContain("Nobody has downloaded");
     const audit = await (await browser.get("/admin/audit?show=downloads")).text();
-    expect(audit).toContain("downloaded everything, personal bundles included");
+    expect(audit).toContain("downloaded everything, personal memory banks included");
   });
 
   it("other people can't open the pages or use the forms", async () => {
@@ -227,7 +227,7 @@ describe("S7 web: download, clone link, restore", () => {
     const html = await res.text();
     const command = /id="clone-command" type="text" readonly value="([^"]+)"/.exec(html)![1]!;
     expect(command).toMatch(/^git -c http\.extraHeader=&#34;Authorization: Bearer [^&]+&#34; clone \S+ leadership-[a-z0-9]{5}$/);
-    expect(html).toMatch(/Read-only: it can(&#39;|')t change the bundle\./);
+    expect(html).toMatch(/Read-only: it can(&#39;|')t change the memory bank\./);
     expect(html).toContain("(one hour)");
     expect(html).toContain("shown only this once");
     const secret = /Bearer ([^&]+)&#34;/.exec(command)![1]!;
@@ -264,7 +264,7 @@ describe("S7 web: download, clone link, restore", () => {
     const bad1 = multipart({ csrf: token, bundle: "../../etc" }, zip);
     const r1 = await browser.post("/admin/restore", bad1.body, { origin: ORIGIN, "content-type": bad1.type });
     expect(r1.status).toBe(400);
-    expect(await r1.text()).toContain("Choose a bundle from the list.");
+    expect(await r1.text()).toContain("Choose a memory bank from the list.");
     const bad2 = multipart({ csrf: token }, new TextEncoder().encode("not a zip"));
     const r2 = await browser.post("/admin/restore", bad2.body, { origin: ORIGIN, "content-type": bad2.type });
     expect(r2.status).toBe(400);

@@ -302,7 +302,7 @@ for (const [name, make] of adapters) {
       expect((await s.core.bundleMembers(sam, made.bundle.id)).members).toEqual([expect.objectContaining({ email: bo.email, role: "admin" })]);
       expect((await refused(s.core.read(sam, made.bundle.id, "memory/index.md"))).code).toBe("no_access");
       expect((await s.core.changes(bo, { bundles: [made.bundle.id] })).changes.map((c) => c.meta.summary)).toEqual(["members: bo@example.com is now Admin"]);
-      expect((await refused(s.core.createBundle(sam, { name: `product ${s.suffix}`.toUpperCase(), description: "x", audience: "x", firstAdmin: bo.email }))).message).toContain("already a bundle");
+      expect((await refused(s.core.createBundle(sam, { name: `product ${s.suffix}`.toUpperCase(), description: "x", audience: "x", firstAdmin: bo.email }))).message).toContain("already a memory bank");
       expect((await refused(s.core.createBundle(sam, { name: `Other ${s.suffix}`, description: "x", audience: "x", firstAdmin: "stranger@example.com" }))).message).toContain("isn't a member");
       const log = (await s.core.auditLog(sam)).entries;
       expect(log.slice(0, 2).map((x) => x.action)).toEqual(["bundle_role", "bundle_created"]);

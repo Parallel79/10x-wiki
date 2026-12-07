@@ -254,6 +254,8 @@ html.shelled body { overflow: hidden; }
 
 /* New page and New folder in the panel (UI-SPEC 2.2) */
 .panel-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Admin → Settings (D75): the same gap as the other admin lists below the tabs and banners. */
+.main .settings { margin-top: 20px; }
 .panel-actions[hidden], .panel-actions .btn[hidden], .new-folder[hidden] { display: none; }
 .panel-actions .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
 .new-folder { display: grid; gap: 6px; font-size: .82rem; }

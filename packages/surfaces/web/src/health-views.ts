@@ -6,7 +6,7 @@
  */
 import type { HealthItem, HealthReport, HealthStatus, UpdateNotice } from "@10x-wiki/core";
 import { adminTabs, when } from "./forms";
-import { html, trusted, type Html } from "./html";
+import { html, trusted, type Html, W } from "./html";
 import { banner, ICON, type Banner } from "./views";
 
 const csrfField = (token: string) => html`<input type="hidden" name="csrf" value="${token}">`;
@@ -79,7 +79,7 @@ ${deep}
 /** The line above admin pages when a newer version is out. */
 export function updateBanner(n: UpdateNotice): Html {
   const action = n.link
-    ? html`<p><a href="${n.link}" rel="noopener noreferrer">Update to ${n.latest}</a>. It keeps every bundle, member and setting.</p>`
+    ? html`<p><a href="${n.link}" rel="noopener noreferrer">Update to ${n.latest}</a>. It keeps every ${W.one}, member and setting.</p>`
     : html`<p>Ask whoever installed this 10x Wiki to update it.</p>`;
   return html`<div class="banner ok update" role="status">${ICON.upload}<div><strong>Version ${n.latest} of 10x Wiki is out</strong><p>This one runs ${n.current}.</p>${action}</div></div>`;
 }

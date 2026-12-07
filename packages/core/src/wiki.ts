@@ -25,6 +25,7 @@ import { Refused, refusalFrom } from "./errors";
 import { appendLog, parseIndex, renderIndex, type IndexEntry, type LogKind } from "./generated";
 import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, pageProblems, pathProblem, SEARCH_FORMAT, searchText, titleOf, utf8Length } from "./pages";
 import { callContext, type SessionDeps } from "./session";
+import { W } from "./marks";
 
 export interface WikiDeps extends SessionDeps {
   storage: Storage;
@@ -100,7 +101,7 @@ export async function listBundles(deps: WikiDeps, principal: Principal): Promise
 export async function read(deps: WikiDeps, principal: Principal, bundle: BundleId, path: string) {
   const { ctx } = await authorise(deps, principal, null, bundle, "read");
   const page = await deps.storage.read(ctx, bundle, path).catch(refusalFrom);
-  if (!page) throw new Refused("not_found", `There is no page ${path} in this bundle. Read memory/index.md for the list.`);
+  if (!page) throw new Refused("not_found", `There is no page ${path} in this ${W.one}. Read memory/index.md for the list.`);
   return { bundle, ...page };
 }
 
@@ -240,7 +241,7 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
   return deps.coordination
     .withBundleLock(bundle, async () => {
       const target = await deps.storage.getChange(ctx, bundle, changeId);
-      if (!target) throw new Refused("not_found", "There is no such change in this bundle. Use changes to find its id.");
+      if (!target) throw new Refused("not_found", `There is no such change in this ${W.one}. Use changes to find its id.`);
       const added = new Set(target.pages.filter((p) => p.before === null).map((p) => p.path));
       const skip = target.paths.filter((p) => GENERATED.includes(p) || (isRaw(p) && added.has(p)));
       if (target.paths.every((p) => skip.includes(p))) throw new Refused("bad_format", "That change only added sources, regenerated the index or recorded a membership change; there is nothing to undo.");
@@ -319,7 +320,7 @@ export async function removeSource(deps: WikiDeps, principal: Principal, bundle:
   return deps.coordination
     .withBundleLock(bundle, async () => {
       const file = await deps.storage.read(ctx, bundle, path);
-      if (!file) throw new Refused("not_found", `There is no source ${path} in this bundle.`, [path]);
+      if (!file) throw new Refused("not_found", `There is no source ${path} in this ${W.one}.`, [path]);
       const citedBy = await pagesCiting(deps, ctx, bundle, path);
       const time = now(deps).toISOString();
       const generated = await readGenerated(deps, ctx, bundle);
@@ -334,7 +335,7 @@ export async function removeSource(deps: WikiDeps, principal: Principal, bundle:
         revisions: applied.revisions,
         searchUpdated: true, // raw/ is not in the search index
         citedBy,
-        message: `${path} is removed from the bundle. It stays in this bundle's history and in any clone or export of the history. Undo puts it back.`,
+        message: `${path} is removed. It stays in the history and in any clone or export of the history. Undo puts it back.`,
       };
     })
     .catch(refusalFrom);
@@ -375,7 +376,7 @@ export async function editPage(deps: WikiDeps, principal: Principal, input: Edit
   const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, input.bundle, "write");
   if (!isPage(input.path)) throw new Refused("bad_format", "Only wiki pages under memory/ can be edited here. The index and log are generated, and sources in raw/ are read-only.", [input.path]);
   const current = await deps.storage.read(ctx, input.bundle, input.path).catch(refusalFrom);
-  if (!current) throw new Refused("not_found", `There is no page ${input.path} in this bundle.`, [input.path]);
+  if (!current) throw new Refused("not_found", `There is no page ${input.path} in this ${W.one}.`, [input.path]);
   if (current.revision !== input.baseRevision) throw staleRefusal(input.path);
   const parts = splitPage(current.content);
   if (!parts) throw new Refused("bad_format", "This page has no details block (frontmatter), so it can't be edited here. Ask your AI to fix the page first.", [input.path]);
@@ -415,7 +416,7 @@ export async function createPage(deps: WikiDeps, principal: Principal, input: Cr
   else if (!/^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*\.md$/.test(file)) problems.push("File name: use lower-case letters, digits and hyphens, such as hiring-plan-2027.md.");
   if (problems.length) throw new Refused("bad_format", `Nothing was saved. Fix these and save again:\n- ${problems.join("\n- ")}`, [path]);
   if (await deps.storage.read(ctx, input.bundle, path).catch(refusalFrom)) {
-    throw new Refused("bad_format", `There's already a page called ${file} in this bundle. Choose another file name.`, [path]);
+    throw new Refused("bad_format", `There's already a page called ${file} in this ${W.one}. Choose another file name.`, [path]);
   }
   const today = now(deps).toISOString().slice(0, 10);
   const content = newPageContent({ type: input.type, title: input.title, description: input.description, body: input.body, today });
@@ -426,9 +427,9 @@ export async function createPage(deps: WikiDeps, principal: Principal, input: Cr
 /** Deletes a page through save. The revision must be the one the person saw. */
 export async function deletePage(deps: WikiDeps, principal: Principal, input: { bundle: BundleId; path: string; baseRevision: Revision }, acting: Acting): Promise<Saved> {
   const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, input.bundle, "write");
-  if (!isPage(input.path)) throw new Refused("bad_format", "Only wiki pages under memory/ can be deleted. Sources are removed by a bundle admin.", [input.path]);
+  if (!isPage(input.path)) throw new Refused("bad_format", `Only wiki pages under memory/ can be deleted. Sources are removed by ${W.aOne} admin.`, [input.path]);
   const current = await deps.storage.read(ctx, input.bundle, input.path).catch(refusalFrom);
-  if (!current) throw new Refused("not_found", `There is no page ${input.path} in this bundle.`, [input.path]);
+  if (!current) throw new Refused("not_found", `There is no page ${input.path} in this ${W.one}.`, [input.path]);
   if (current.revision !== input.baseRevision) throw staleRefusal(input.path);
   const title = titleOf(input.path, current.content).title;
   return save(deps, principal, { bundle: input.bundle, changes: [{ path: input.path, delete: true, baseRevision: input.baseRevision }], summary: `Deleted ${title}` }, acting);
@@ -560,7 +561,7 @@ async function refuseDuplicate(deps: WikiDeps, ctx: CallContext, bundle: BundleI
   const { changes: filed } = await deps.storage.listChanges(ctx, bundle, { sourceId });
   const live = filed.find((c) => c.revertedBy === null);
   if (live) {
-    throw new Refused("duplicate_source", `This source is already filed in this bundle, by change ${live.id} on ${live.meta.time.slice(0, 10)} ("${live.meta.summary}"). Undo that change first to file it again.`);
+    throw new Refused("duplicate_source", `This source is already filed in this ${W.one}, by change ${live.id} on ${live.meta.time.slice(0, 10)} ("${live.meta.summary}"). Undo that change first to file it again.`);
   }
 }
 

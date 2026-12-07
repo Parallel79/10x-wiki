@@ -5,7 +5,7 @@
  */
 import type { BundleInfo, CloneLink, DownloadReminder, LastDownload, RestoreChoice, Restored } from "@10x-wiki/core";
 import { adminTabs, when } from "./forms";
-import { bundleHref, html, trusted, type Html } from "./html";
+import { bundleHref, html, trusted, type Html, W } from "./html";
 import { banner, crumbs, ICON, type Banner } from "./views";
 
 const csrfField = (token: string) => html`<input type="hidden" name="csrf" value="${token}">`;
@@ -41,8 +41,8 @@ ${adminTabs("download")}
 ${banner(v.done)}
 <section class="panel-section">
 <h2>Download everything</h2>
-<p>A zip of every bundle, with its pages, sources, index and log; who belongs to each one, with their roles; and the install's audit log.</p>
-<div class="notice">${ICON.shield}<div><p><strong>It includes personal bundles.</strong> Like an export of every mailbox, it holds everyone's personal notes. Each personal bundle tells its owner that an install admin can download it.</p><p><strong>Each download is recorded in the audit log</strong>, with your name and the time.</p></div></div>
+<p>A zip of every ${W.one}, with its pages, sources, index and log; who belongs to each one, with their roles; and the install's audit log.</p>
+<div class="notice">${ICON.shield}<div><p><strong>It includes personal ${W.many}.</strong> Like an export of every mailbox, it holds everyone's personal notes. Each personal ${W.one} tells its owner that an install admin can download it.</p><p><strong>Each download is recorded in the audit log</strong>, with your name and the time.</p></div></div>
 <p>The storage is in beta, so this download is your copy outside Cloudflare. Keep it somewhere safe; it may hold confidential notes.</p>
 ${last}
 <form method="post" action="/admin/download">${csrfField(v.csrf)}<input type="hidden" name="do" value="download"><button class="btn" type="submit">${ICON.download}Download everything (zip)</button></form>
@@ -50,20 +50,20 @@ ${last}
 ${
   v.clonable
     ? html`<section class="panel-section">
-<h2>Clone a bundle with its history</h2>
-<p>For someone comfortable with git: a command that copies one bundle with every change ever made to it. It is read-only, works for one hour, and is shown once. Each one is recorded in the audit log.</p>
+<h2>Clone ${W.aOne} with its history</h2>
+<p>For someone comfortable with git: a command that copies one ${W.one} with every change ever made to it. It is read-only, works for one hour, and is shown once. Each one is recorded in the audit log.</p>
 ${
   options.length
-    ? html`<form class="inline-form clone" method="post" action="/admin/download">${csrfField(v.csrf)}<input type="hidden" name="do" value="clone"><label>Bundle<select name="bundle">${options}</select></label><button class="btn ghost" type="submit">${ICON.link}Get a clone link</button></form>`
-    : html`<p class="note">There are no bundles yet.</p>`
+    ? html`<form class="inline-form clone" method="post" action="/admin/download">${csrfField(v.csrf)}<input type="hidden" name="do" value="clone"><label>${W.One}<select name="bundle">${options}</select></label><button class="btn ghost" type="submit">${ICON.link}Get a clone link</button></form>`
+    : html`<p class="note">There are no ${W.many} yet.</p>`
 }
 </section>`
     : ""
 }
 <section class="panel-section">
-<h2>Restore a bundle from a zip</h2>
-<p>Put one bundle from a download back, as a new bundle. Nothing that's already here is changed.</p>
-<p><a class="btn ghost" href="/admin/restore">${ICON.upload}Restore a bundle from a zip</a></p>
+<h2>Restore ${W.aOne} from a zip</h2>
+<p>Put one ${W.one} from a download back, as a new ${W.one}. Nothing that's already here is changed.</p>
+<p><a class="btn ghost" href="/admin/restore">${ICON.upload}Restore ${W.aOne} from a zip</a></p>
 </section>
 </main>`;
 }
@@ -78,12 +78,12 @@ export function cloneView(c: CloneLink, folder: string, now: Date): Html {
 ${crumbs(["Admin", "/admin/people"], ["Download", "/admin/download"], "Clone link")}
 <h1>Clone link for ${c.bundle.name}</h1>
 <div class="banner ok" role="status">${ICON.check}<div><strong>Here is the command. It's shown only this once.</strong><p>It is recorded in the audit log. If you lose it, get another.</p></div></div>
-<p>Run it in a terminal on a computer with git. It makes a folder called <code>${folder}</code> with the bundle's files and every change ever made to it.</p>
+<p>Run it in a terminal on a computer with git. It makes a folder called <code>${folder}</code> with the ${W.one}'s files and every change ever made to it.</p>
 <div class="copy-row"><label class="sr-only" for="clone-command">Clone command</label><input id="clone-command" type="text" readonly value="${cloneCommand(c, folder)}" spellcheck="false" autocomplete="off"><button class="btn small" type="button" data-copy="clone-command" hidden>${ICON.copy}Copy</button></div>
 <ul class="facts">
 <li>Works until <strong>${when(c.expiresAt, now)}</strong> (one hour).</li>
-<li>Read-only: it can't change the bundle.</li>
-<li>Anyone with the command can copy the bundle until then. Don't paste it into a chat or a shared document.</li>
+<li>Read-only: it can't change the ${W.one}.</li>
+<li>Anyone with the command can copy the ${W.one} until then. Don't paste it into a chat or a shared document.</li>
 </ul>
 <p><a class="btn ghost" href="/admin/download">Back to Download</a></p>
 </main>`;
@@ -99,20 +99,20 @@ export interface RestoreForm {
 
 export function restoreView(f: RestoreForm): Html {
   const choose = f.choices?.length
-    ? html`<fieldset class="choices"><legend>This zip holds ${f.choices.length} bundles. Which one?</legend>${f.choices.map(
+    ? html`<fieldset class="choices"><legend>This zip holds ${f.choices.length} ${W.many}. Which one?</legend>${f.choices.map(
         (c, i) =>
           html`<label class="choice"><input type="radio" name="bundle" value="${c.folder}"${i === 0 ? trusted(" checked") : ""}><span><strong>${c.name}</strong>${c.personal ? html` <span class="chip personal">Personal</span>` : ""}<small>${c.files} file${c.files === 1 ? "" : "s"}</small></span></label>`,
       )}</fieldset><p class="note">Browsers forget a chosen file once the page changes, so choose the zip again below.</p>`
     : "";
   return html`<main class="main">
 ${crumbs(["Admin", "/admin/people"], ["Download", "/admin/download"], "Restore")}
-<h1>Restore a bundle from a zip</h1>
+<h1>Restore ${W.aOne} from a zip</h1>
 ${banner(f.problem)}
-<p class="lede">Choose a zip that Download everything gave you. One of its bundles comes back as a new bundle, with its pages and sources as one change. Nothing that's already here is changed.</p>
+<p class="lede">Choose a zip that Download everything gave you. One of its ${W.many} comes back as a new ${W.one}, with its pages and sources as one change. Nothing that's already here is changed.</p>
 <ul class="facts">
 <li>Roles come back for people who are members of this 10x Wiki. Anyone else is listed, so you can invite them.</li>
-<li>If a bundle with that name is already here, the restored one gets "(restored <i>date</i>)" after its name.</li>
-<li>As for any bundle, you can't read it unless you have a role on it. Restoring is recorded in the audit log.</li>
+<li>If ${W.aOne} with that name is already here, the restored one gets "(restored <i>date</i>)" after its name.</li>
+<li>As for any ${W.one}, you can't read it unless you have a role on it. Restoring is recorded in the audit log.</li>
 <li>The zip can be up to ${f.maxMb} MB.</li>
 </ul>
 <form class="form" method="post" action="/admin/restore" enctype="multipart/form-data">${csrfField(f.csrf)}
@@ -127,7 +127,7 @@ export function restoredView(r: Restored): Html {
   const ROLE: Record<string, string> = { viewer: "Viewer", contributor: "Contributor", admin: "Admin" };
   const roles = r.roles.length ? html`<p>Roles given back:</p><ul>${r.roles.map((x) => html`<li>${x.email} (${ROLE[x.role] ?? x.role})</li>`)}</ul>` : "";
   const skipped = r.skipped.length
-    ? html`<div class="banner warn" role="status">${ICON.alert}<div><strong>${r.skipped.length === 1 ? "One role wasn't" : `${r.skipped.length} roles weren't`} given back</strong><p>${r.contentWritten ? "These people aren't members of this 10x Wiki. Invite them from People, then give them a role from the bundle's Members tab." : "The bundle's content couldn't be written, so no roles were given."}</p><ul>${r.skipped.map((x) => html`<li>${x.email} (${ROLE[x.role] ?? x.role})</li>`)}</ul></div></div>`
+    ? html`<div class="banner warn" role="status">${ICON.alert}<div><strong>${r.skipped.length === 1 ? "One role wasn't" : `${r.skipped.length} roles weren't`} given back</strong><p>${r.contentWritten ? `These people aren't members of this 10x Wiki. Invite them from People, then give them a role from the ${W.one}'s Members tab.` : `The ${W.one}'s content couldn't be written, so no roles were given.`}</p><ul>${r.skipped.map((x) => html`<li>${x.email} (${ROLE[x.role] ?? x.role})</li>`)}</ul></div></div>`
     : "";
   const what = `${r.pages} page${r.pages === 1 ? "" : "s"} and ${r.sources} source${r.sources === 1 ? "" : "s"}`;
   return html`<main class="main">
@@ -135,8 +135,8 @@ ${crumbs(["Admin", "/admin/people"], ["Download", "/admin/download"], "Restore")
 <h1>Restored ${r.bundle.name}</h1>
 ${
   r.contentWritten
-    ? html`<div class="banner ok" role="status">${ICON.check}<div><strong>${r.bundle.name} is a new bundle with ${what}.</strong>${r.renamedFrom ? html`<p>A bundle called ${r.renamedFrom} is already here, so the restored one has a new name.</p>` : ""}${roles}</div></div>`
-    : html`<div class="banner warn" role="alert">${ICON.alert}<div><strong>The bundle was created, but its content couldn't be written.</strong><p>Storage didn't answer. Nothing else changed. Try the restore again; the empty bundle can stay or be ignored.</p></div></div>`
+    ? html`<div class="banner ok" role="status">${ICON.check}<div><strong>${r.bundle.name} is a new ${W.one} with ${what}.</strong>${r.renamedFrom ? html`<p>${W.AOne} called ${r.renamedFrom} is already here, so the restored one has a new name.</p>` : ""}${roles}</div></div>`
+    : html`<div class="banner warn" role="alert">${ICON.alert}<div><strong>The ${W.one} was created, but its content couldn't be written.</strong><p>Storage didn't answer. Nothing else changed. Try the restore again; the empty ${W.one} can stay or be ignored.</p></div></div>`
 }
 ${skipped}
 ${r.roles.length ? "" : html`<p>Nobody here has a role on it yet. Give someone a role from its Members tab.</p>`}

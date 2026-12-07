@@ -15,7 +15,7 @@
  * keys, resizing, the phone drawer and the remembered state.
  */
 import { type BundleSummary, type IndexEntry } from "@10x-wiki/core";
-import { bundleHref, html, trusted, type Html } from "./html";
+import { bundleHref, html, trusted, type Html, W } from "./html";
 
 const svg = (cls: string, body: string) => trusted(`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`);
 export const SHELL_ICON = {
@@ -40,7 +40,7 @@ export const SHELL_ICON = {
 /** Items one tree request returns at most; the rest come with "Show more" (UI-SPEC answer 3). */
 export const LEVEL_SIZE = 300;
 
-export const VIEWER_TIP = "You can read and search here. Ask a bundle admin to change pages.";
+export const VIEWER_TIP = `You can read and search here. Ask ${W.aOne} admin to change pages.`;
 
 /** Where the person is, so the tree can open the way to it. */
 export interface TreeAt {
@@ -118,7 +118,7 @@ export function levelItems(bundle: string, index: Index, folder: string, at: Tre
       const p = item.page;
       const current = here?.current && here.path === p.path;
       items.push(html`<li role="treeitem" aria-level="${level}" aria-setsize="${total}" aria-posinset="${pos}" data-kind="page" data-bundle="${bundle}" data-path="${p.path}"${p.description ? html` title="${p.description}"` : ""}>
-<a class="row ${indent(level)}" href="${bundleHref(bundle, p.path)}"${current ? trusted(' aria-current="page"') : ""}><span class="leaf-dot">${SHELL_ICON.page}</span><span class="name">${p.title}</span>${p.description === null ? html`<span title="Needs fixing: ask your AI to run a health check on this bundle.">${SHELL_ICON.warn}</span><span class="sr-only">(needs fixing)</span>` : ""}</a></li>`);
+<a class="row ${indent(level)}" href="${bundleHref(bundle, p.path)}"${current ? trusted(' aria-current="page"') : ""}><span class="leaf-dot">${SHELL_ICON.page}</span><span class="name">${p.title}</span>${p.description === null ? html`<span title="Needs fixing: ask your AI to run a health check on this ${W.one}.">${SHELL_ICON.warn}</span><span class="sr-only">(needs fixing)</span>` : ""}</a></li>`);
     }
   });
   if (after + LEVEL_SIZE < total) {
@@ -158,18 +158,18 @@ export function leftPanel(p: PanelInput): Html {
 <a class="row bundle-row" href="${bundleHref(b.id)}"${current ? trusted(' aria-current="page"') : ""}><span class="twisty">${SHELL_ICON.chev}</span><span class="name">${b.name}</span>${chips}</a>${loaded ? html`<ul role="group">${levelItems(b.id, p.index ?? null, "", p.at)}</ul>` : ""}</li>`;
   });
   const tree = sorted.length
-    ? html`<ul class="tree" role="tree" aria-label="Bundles and pages" id="tree">${bundles}</ul>`
-    : html`<p class="empty-level">You're not in any bundle yet.</p>`;
-  return html`<nav class="left" id="left" aria-label="Bundles">
+    ? html`<ul class="tree" role="tree" aria-label="${W.Many} and pages" id="tree">${bundles}</ul>`
+    : html`<p class="empty-level">You're not in any ${W.one} yet.</p>`;
+  return html`<nav class="left" id="left" aria-label="${W.Many}">
 <div class="left-head">
 <div class="drawer-top"><b><span>10x</span> Wiki</b><a class="icon-btn" href="#" data-action="close-drawer" aria-label="Close the panel">${SHELL_ICON.x}</a></div>
-<form class="panel-search" role="search" method="get" action="/search" id="tree-search">${SHELL_ICON.search}<input type="search" name="q" id="tree-filter" placeholder="Search…" aria-label="Filter pages by title. Enter searches ${scope ? "this bundle" : "everything"}." autocomplete="off" maxlength="200">${scope ? html`<input type="hidden" name="b" value="${scope}">` : ""}<span class="kbd" aria-hidden="true">/</span></form>
-<div class="panel-actions" id="panel-actions"${p.canCreateBundle ? "" : trusted(" hidden")}><a class="btn ghost small js-only" id="new-page" href="#" hidden>${SHELL_ICON.filePlus}<span class="sr-only">New </span>Page</a><button class="btn ghost small js-only" type="button" id="new-folder" aria-expanded="false" aria-controls="new-folder-form" hidden>${SHELL_ICON.folderPlus}<span class="sr-only">New </span>Folder</button>${p.canCreateBundle ? html`<a class="btn ghost small" id="new-bundle" href="/admin/bundles/new" title="Create a bundle">${SHELL_ICON.bundlePlus}<span class="sr-only">New </span>Bundle</a>` : ""}</div>
+<form class="panel-search" role="search" method="get" action="/search" id="tree-search">${SHELL_ICON.search}<input type="search" name="q" id="tree-filter" placeholder="Search…" aria-label="Filter pages by title. Enter searches ${scope ? `this ${W.one}` : "everything"}." autocomplete="off" maxlength="200">${scope ? html`<input type="hidden" name="b" value="${scope}">` : ""}<span class="kbd" aria-hidden="true">/</span></form>
+<div class="panel-actions" id="panel-actions"${p.canCreateBundle ? "" : trusted(" hidden")}><a class="btn ghost small js-only" id="new-page" href="#" hidden>${SHELL_ICON.filePlus}<span class="sr-only">New </span>Page</a><button class="btn ghost small js-only" type="button" id="new-folder" aria-expanded="false" aria-controls="new-folder-form" hidden>${SHELL_ICON.folderPlus}<span class="sr-only">New </span>Folder</button>${p.canCreateBundle ? html`<a class="btn ghost small" id="new-bundle" href="/admin/bundles/new" title="Create ${W.aOne}">${SHELL_ICON.bundlePlus}<span class="sr-only">New </span>${W.One}</a>` : ""}</div>
 <form class="new-folder js-only" id="new-folder-form" hidden novalidate><label for="new-folder-name">New folder in <span id="new-folder-where"></span></label><div class="new-folder-row"><input type="text" id="new-folder-name" maxlength="80" autocomplete="off" spellcheck="false" placeholder="for example: customers" aria-describedby="new-folder-hint"><button class="btn small" type="submit">Add</button><button class="btn ghost small" type="button" data-action="cancel-folder">Cancel</button></div><p class="hint" id="new-folder-hint">Lower-case letters, digits and hyphens. Nothing is saved until you save its first page.</p></form>
 </div>
 <p class="filter-note" id="filter-note" hidden></p>
 <div class="tree-wrap">${tree}</div>
-<div class="left-foot"><span>${sorted.length} ${sorted.length === 1 ? "bundle" : "bundles"}</span><button class="icon-btn hide-phone js-only" type="button" data-action="toggle-left" aria-label="Hide the panel">${SHELL_ICON.panelLeft}</button></div>
+<div class="left-foot"><span>${sorted.length} ${sorted.length === 1 ? W.one : W.many}</span><button class="icon-btn hide-phone js-only" type="button" data-action="toggle-left" aria-label="Hide the panel">${SHELL_ICON.panelLeft}</button></div>
 <button class="resize js-only" type="button" id="resize" role="separator" aria-orientation="vertical" aria-label="Resize the panel. Arrow keys, Shift for bigger steps; double-click resets." aria-valuemin="200" aria-valuemax="480" aria-controls="left"></button>
 </nav>`;
 }

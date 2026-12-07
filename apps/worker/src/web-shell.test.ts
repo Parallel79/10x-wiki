@@ -148,13 +148,13 @@ describe("the left panel (UI-SPEC 2.2)", () => {
     expect(panel((await get(s.core, bo, b(s.leadership))).html)).toContain(`<input type="hidden" name="b" value="${s.leadership}">`);
     expect(panel((await get(s.core, bo, "/")).html)).not.toContain('name="b"');
     const results = await get(s.core, bo, `/search?q=atlas&b=${s.leadership}`);
-    expect(results.html).toContain('<a href="/search?q=atlas">Search all bundles</a>');
+    expect(results.html).toContain('<a href="/search?q=atlas">Search all memory banks</a>');
   });
 
   it("marks a viewer's bundle, and a viewer's pages don't load the editor (answer 4)", async () => {
     const s = await install();
     const forCy = await get(s.core, cy, b(s.leadership, "/memory/pricing.md"));
-    expect(panel(forCy.html)).toContain('<span class="chip role" title="You can read and search here. Ask a bundle admin to change pages.">Viewer</span>');
+    expect(panel(forCy.html)).toContain('<span class="chip role" title="You can read and search here. Ask a memory bank admin to change pages.">Viewer</span>');
     expect(forCy.html).not.toContain("editor.js");
     expect(forCy.html).toContain('<script src="/assets/shell.js?v=t"></script>');
     const forBo = await get(s.core, bo, b(s.leadership, "/edit/memory/pricing.md"));
@@ -236,7 +236,7 @@ describe("the right panel (UI-SPEC 2.5)", () => {
   it("is a landmark outside the page, closed until opened, with a toggle in the header and a shortcuts list", async () => {
     const s = await install();
     const html = (await get(s.core, bo, b(s.leadership, "/memory/pricing.md"))).html;
-    expect(right(html)).toMatch(/^<aside class="right" id="right" aria-labelledby="right-h">.*<h2 id="right-h">Page and bundle<\/h2>/s);
+    expect(right(html)).toMatch(/^<aside class="right" id="right" aria-labelledby="right-h">.*<h2 id="right-h">Page and memory bank<\/h2>/s);
     expect(html.indexOf('<aside class="right"')).toBeGreaterThan(html.indexOf("</main>"));
     expect(html).toContain('id="btn-right" aria-controls="right"');
     expect(html).toContain('<dialog class="dialog" id="keys" aria-labelledby="keys-h">');
@@ -271,7 +271,7 @@ describe("the right panel (UI-SPEC 2.5)", () => {
   it("is the same for a bundle that doesn't exist and one you have no role on (A4), and empty outside a bundle", async () => {
     const s = await install();
     const empty = right((await get(s.core, bo, "/")).html);
-    expect(empty).toContain("Open a bundle or a page");
+    expect(empty).toContain("Open a memory bank or a page");
     for (const rest of ["", "/memory/target.md", "/raw/x.md", "/history"]) {
       const real = right((await get(s.core, bo, b(s.board, rest))).html);
       const none = right((await get(s.core, bo, b("memory:no-such-bundle", rest))).html);

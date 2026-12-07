@@ -4,6 +4,7 @@
  * accident. Markup from page content comes only from renderMarkdown, which
  * sanitises it (spec 7.1).
  */
+import { fillTerms, type Terms } from "@10x-wiki/core";
 
 export class Html {
   constructor(readonly value: string) {}
@@ -32,6 +33,11 @@ export function html(strings: TemplateStringsArray, ...values: Part[]): Html {
   for (let i = 0; i < values.length; i++) out += render(values[i]!) + strings[i + 1]!;
   return new Html(out);
 }
+
+/** What this install calls a bundle (D75): markers in text, filled when the response is made (fillHtml). */
+export { W } from "@10x-wiki/core";
+/** Fills every marker in a finished page with the install's words, escaped for HTML. */
+export const fillHtml = (markup: string, t: Terms): string => fillTerms(markup, t, escape);
 
 /** Markup we produced ourselves (sanitised Markdown, icons). Never page text. */
 export const trusted = (markup: string) => new Html(markup);

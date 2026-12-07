@@ -20,7 +20,7 @@ import { reminderBanner } from "./export-views";
 import { updateBanner } from "./health-views";
 import * as bundleActions from "./bundle-actions";
 import { actionsFor, indexFor, indexOf, readableSummary, type Ctx, type WebApp } from "./context";
-import { bundleHref, trusted, type Html } from "./html";
+import { bundleHref, trusted, type Html, W } from "./html";
 import { leaveHref } from "./markdown";
 import { renderPage } from "./page-view";
 import { page, securityHeaders } from "./respond";
@@ -55,7 +55,7 @@ export function isWebPath(pathname: string): boolean {
 
 /** Paths that take a POST: the forms that change something. Everything else is GET only. */
 export function acceptsPost(pathname: string): boolean {
-  if (pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/download" || pathname === "/admin/health" || acceptsUpload(pathname)) return true;
+  if (pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/settings" || pathname === "/admin/download" || pathname === "/admin/health" || acceptsUpload(pathname)) return true;
   const route = bundleRoute(pathname);
   return route !== null && route.action !== null && bundleActions.POST_ACTIONS.has(route.action);
 }
@@ -85,11 +85,13 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
   const fragment = route?.action === "tree";
   // The edit POST from the shell script answers in a line of JSON (UI-SPEC 2.4): no page, so no panels.
   const json = post && route?.action === "edit" && (request.headers.get("accept") ?? "").includes("application/json");
+  const [user, terms] = await Promise.all([userKey(app.principal.id), app.core.terms(app.principal)]);
   const base: views.Frame = {
     version: app.version,
     email: app.principal.email,
     mcpUrl: app.mcpUrl,
-    user: await userKey(app.principal.id),
+    user,
+    terms,
     ...(app.signOutOrigin ? { signOutOrigin: app.signOutOrigin } : {}),
     ...(app.ops ? { release: app.ops.release } : {}),
   };
@@ -126,12 +128,12 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
       case "no_access":
         return page(403, "No access", views.noAccess(), frame);
       case "read_only":
-        return page(403, "Not allowed", views.notAllowed(error.message, known ? { label: `Back to ${known.name}`, href: bundleHref(known.id) } : { label: "Your bundles", href: "/" }), frame);
+        return page(403, "Not allowed", views.notAllowed(error.message, known ? { label: `Back to ${known.name}`, href: bundleHref(known.id) } : { label: `Your ${W.many}`, href: "/" }), frame);
       case "not_found":
       case "bad_format":
         return known ? page(404, "No such page", views.noPage(known, bundleRoute(url.pathname)?.path ?? ""), frame) : page(404, "Not found", views.notFound(), frame);
       case "locked":
-        return page(409, "Busy", views.message({ icon: "alert", warn: true, title: "Someone else is saving to this bundle right now", lines: ["Nothing was changed. Go back and try again in a moment."] }), frame);
+        return page(409, "Busy", views.message({ icon: "alert", warn: true, title: `Someone else is saving to this ${W.one} right now`, lines: ["Nothing was changed. Go back and try again in a moment."] }), frame);
       case "unavailable":
         return page(503, "Storage isn't answering", views.unavailable(post ? url.pathname : url.pathname + url.search), frame);
       default:
@@ -276,7 +278,7 @@ async function home(ctx: Ctx): Promise<Response> {
     app.core.listBundles(app.principal),
     ctx.installRole === "admin" ? app.core.downloadReminder(app.principal).catch(() => null) : Promise.resolve(null),
   ]);
-  return page(200, "Your bundles", views.bundleList(bundles, app.principal.id, reminder ? reminderBanner(reminder, ctx.now) : null), ctx.frame);
+  return page(200, `Your ${W.many}`, views.bundleList(bundles, app.principal.id, reminder ? reminderBanner(reminder, ctx.now) : null), ctx.frame);
 }
 
 async function search(ctx: Ctx): Promise<Response> {
@@ -308,7 +310,7 @@ async function leave(ctx: Ctx): Promise<Response> {
     const read = await app.core.read(app.principal, bundle, path).catch((e: unknown) => (e instanceof Refused && !["not_signed_in", "not_a_member"].includes(e.code) ? null : Promise.reject(e)));
     if (read) from = { title: titleOf(path, read.content).title, href: bundleHref(bundle, path) };
   }
-  return page(200, "You are leaving this bundle", views.leaveView(to, from), ctx.frame);
+  return page(200, `You are leaving this ${W.one}`, views.leaveView(to, from), ctx.frame);
 }
 
 
@@ -317,7 +319,7 @@ const DONE: Record<string, views.Banner> = {
   saved: { kind: "ok", title: "Saved.", lines: ["Anyone with a role can see the change in History, and undo it."] },
   unchanged: { kind: "ok", title: "Nothing changed, so nothing was saved." },
   created: { kind: "ok", title: "Page created.", lines: ["It's in the index and search, and in History."] },
-  deleted: { kind: "ok", title: "Page deleted.", lines: ["It's in the bundle's history, and Undo brings it back."] },
+  deleted: { kind: "ok", title: "Page deleted.", lines: [`It's in the ${W.one}'s history, and Undo brings it back.`] },
   removed: { kind: "ok", title: "Source removed.", lines: ["Pages that cite it keep their link text, but the link no longer opens it. Undo in History puts it back."] },
 };
 const done = (ctx: Ctx) => DONE[ctx.url.searchParams.get("done") ?? ""] ?? null;

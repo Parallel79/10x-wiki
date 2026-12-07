@@ -9,7 +9,7 @@
  */
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { Refused, TOPICS, type Core, type Principal } from "@10x-wiki/core";
+import { Refused, TOPICS, type Core, type Principal, type Terms } from "@10x-wiki/core";
 
 export interface McpSurfaceOptions {
   version: string;
@@ -65,7 +65,8 @@ export function createMcpServer({ version, core, principal }: McpSurfaceOptions)
     },
     async () => {
       const me = core.whoami(principal);
-      return { content: [{ type: "text", text: `Signed in to 10x Wiki as ${me.email}.` }], structuredContent: { ...me } };
+      const words = await core.terms(principal).catch(() => null);
+      return { content: [{ type: "text", text: `Signed in to 10x Wiki as ${me.email}.${words ? ` ${wordsNote(words)}` : ""}` }], structuredContent: { ...me } };
     },
   );
 
@@ -78,10 +79,12 @@ export function createMcpServer({ version, core, principal }: McpSurfaceOptions)
     },
     () =>
       tool(async () => {
-        const bundles = await core.listBundles(principal);
-        const text = bundles.length
-          ? bundles.map((b) => `- ${b.name} (${b.id}), your role: ${b.role}. ${b.description} Audience: ${b.audience}.`).join("\n")
-          : "You don't belong to any bundle yet. Ask an admin to add you.";
+        const [bundles, words] = await Promise.all([core.listBundles(principal), core.terms(principal)]);
+        const text = `${wordsNote(words)}\n\n${
+          bundles.length
+            ? bundles.map((b) => `- ${b.name} (${b.id}), your role: ${b.role}. ${b.description} Audience: ${b.audience}.`).join("\n")
+            : `You don't belong to any ${words.one} yet. Ask an admin to add you.`
+        }`;
         return { text, data: { bundles: bundles.map((b) => ({ id: b.id, name: b.name, description: b.description, audience: b.audience, owner: b.owner, personal: b.personal, my_role: b.role })) } };
       }),
   );
@@ -96,7 +99,7 @@ export function createMcpServer({ version, core, principal }: McpSurfaceOptions)
     },
     ({ topic }) =>
       tool(async () => {
-        const text = core.guide(topic);
+        const text = `${wordsNote(await core.terms(principal))}\n\n${core.guide(topic)}`;
         return { text, data: { topic, text } };
       }),
   );
@@ -228,4 +231,14 @@ export function createMcpServer({ version, core, principal }: McpSurfaceOptions)
   );
 
   return server;
+}
+
+/**
+ * What this install calls a bundle (D75). Tool names and fields keep
+ * "bundle"; the person should hear their own word.
+ */
+export function wordsNote(t: Terms): string {
+  return t.one.toLowerCase() === "bundle"
+    ? "In this 10x Wiki, people call bundles \"bundles\"."
+    : `In this 10x Wiki, people call bundles "${t.many}" (one: "${t.one}"). Say "${t.one}" and "${t.many}" to people wherever these tools and guides say bundle. Tool names and fields keep "bundle".`;
 }

@@ -386,7 +386,7 @@ describe("restore needs a plain bundle store", () => {
   it("nothing is created when the manifest lists no bundles", async () => {
     const s = await install(adapters[0]![1]);
     await s.permissions.setRole({ principal: sam, credential: null }, INSTALL, sam.email, "admin");
-    expect((await refused(s.core.restoreBundle(sam, archive({ "manifest.json": manifest([]) }), null), "bad_format")).message).toMatch(/holds no bundles/);
+    expect((await refused(s.core.restoreBundle(sam, archive({ "manifest.json": manifest([]) }), null), "bad_format")).message).toMatch(/holds no memory banks/);
     const listed: BundleInfo[] = await s.storage.listBundles({ principal: sam, credential: null });
     expect(listed).toEqual([]);
   });

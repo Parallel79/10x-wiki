@@ -32,6 +32,7 @@ import {
   type Permissions,
   type Role,
   type Scope,
+  type Settings,
 } from "@10x-wiki/interfaces";
 
 type Result<T> = { ok: true; value: T } | { ok: false; code: "invalid"; message: string };
@@ -56,6 +57,8 @@ export class MemberRegistry extends DurableObject<unknown> {
         role TEXT NOT NULL,
         PRIMARY KEY (bundle, email)
       );
+      -- Install settings people choose, such as what bundles are called (D75).
+      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       -- The install's audit log (S6). Append-only: rows are never updated or deleted.
       CREATE TABLE IF NOT EXISTS audit (
         seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -84,6 +87,16 @@ export class MemberRegistry extends DurableObject<unknown> {
     if (!who) return false;
     this.seedOnce(who, bootstrapAdmins);
     return this.row(who) !== null;
+  }
+
+  allSettings(): Record<string, string> {
+    const rows = this.ctx.storage.sql.exec<{ key: string; value: string }>("SELECT key, value FROM settings").toArray();
+    return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  }
+
+  setSetting(key: string, value: string | null): void {
+    if (value === null) this.ctx.storage.sql.exec("DELETE FROM settings WHERE key = ?", key);
+    else this.ctx.storage.sql.exec("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", key, value);
   }
 
   roleFor(email: string, scope: Scope): Role | null {
@@ -242,6 +255,24 @@ export function registryPermissions(namespace: DurableObjectNamespace<MemberRegi
       } finally {
         release(members);
       }
+    },
+  };
+}
+
+/** Install settings (D75), kept in the same object as membership: one strongly consistent place. */
+export function registrySettings(namespace: DurableObjectNamespace<MemberRegistry>): Settings {
+  const registry = () => memberRegistry(namespace);
+  return {
+    all: async (_ctx: CallContext) => {
+      const values = (await registry().allSettings()) as Record<string, string>;
+      try {
+        return { ...values };
+      } finally {
+        release(values);
+      }
+    },
+    set: async (_ctx: CallContext, key: string, value: string | null) => {
+      await registry().setSetting(key, value);
     },
   };
 }

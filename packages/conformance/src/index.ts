@@ -8,3 +8,4 @@ export { permissionsConformance, type PermissionsHarness } from "./permissions";
 export { searchConformance, type SearchHarness } from "./search";
 export { coordinationConformance, type CoordinationHarness } from "./coordination";
 export { auditConformance, type AuditHarness } from "./audit";
+export { settingsConformance, type SettingsHarness } from "./settings";

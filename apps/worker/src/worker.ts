@@ -26,7 +26,7 @@ import { makeOps } from "./ops";
 import { setupPage } from "./setup";
 import { acceptsPost, acceptsUpload, handleWeb, isWebPath, MAX_UPLOAD_BYTES, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
-import { registryAudit, registryPermissions } from "@10x-wiki/adapter-member-registry";
+import { registryAudit, registrySettings, registryPermissions } from "@10x-wiki/adapter-member-registry";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
 import { consentPage, page, refusalPage } from "./pages";
@@ -97,6 +97,7 @@ export function services(env: Env, options: HostOptions): { core: Core; identity
     search: durableSearch(env.SEARCH),
     coordination: durableCoordination(env.LOCKS),
     audit: registryAudit(env.MEMBERS),
+    settings: registrySettings(env.MEMBERS),
   });
   return { core, identity };
 }
@@ -283,7 +284,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       console.warn(JSON.stringify({ event: "web_form_refused", code: read.refused }));
       if (read.refused === "size" && acceptsUpload(url.pathname)) {
         const mb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
-        return webPage(413, "Zip too large", views.message({ icon: "alert", warn: true, title: `That zip is larger than ${mb} MB`, lines: ["Nothing was restored. A restore takes a zip of up to " + mb + " MB. Make a zip of just the bundle's folder and manifest.json, and restore that."], actions: [{ label: "Back to Restore", href: "/admin/restore", ghost: true }] }), { version: webVersion(options), email: String(session.props.email ?? "") });
+        return webPage(413, "Zip too large", views.message({ icon: "alert", warn: true, title: `That zip is larger than ${mb} MB`, lines: ["Nothing was restored. A restore takes a zip of up to " + mb + " MB. Make a zip of just the one folder you want, under bundles/, and manifest.json, and restore that."], actions: [{ label: "Back to Restore", href: "/admin/restore", ghost: true }] }), { version: webVersion(options), email: String(session.props.email ?? "") });
       }
       return webPage(read.refused === "size" ? 413 : 403, "Form not sent", views.formExpired(), { version: webVersion(options), email: String(session.props.email ?? "") });
     }

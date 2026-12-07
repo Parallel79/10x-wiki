@@ -6,8 +6,8 @@
  * theme; UI-SPEC 4), the editor and the copy-link button where needed.
  * Reading works without any of them.
  */
-import type { BundleActions, BundleSummary, ChangeRecord, FrontmatterValue, SearchHit } from "@10x-wiki/core";
-import { bundleHref, html, longDate, shortDate, trusted, type Html } from "./html";
+import type { BundleActions, BundleSummary, ChangeRecord, FrontmatterValue, SearchHit, Terms } from "@10x-wiki/core";
+import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
 import { SHELL_ICON, VIEWER_TIP } from "./shell";
 
 // ── Icons (inline SVG: markup, not script or style) ───────────────────────
@@ -64,6 +64,8 @@ export interface Frame {
   readonly scripts?: readonly ("editor" | "copy")[];
   /** The released version, shown in the footer (S8). */
   readonly release?: string;
+  /** What this install calls a bundle (D75). Absent: the default. */
+  readonly terms?: Terms;
   /** A line above the page for install admins, such as "a newer version is out" (S8). */
   readonly notice?: Html | null;
 }
@@ -78,20 +80,20 @@ const brand = html`<a class="brand" href="/"><b><span>10x</span> Wiki</b></a>`;
 function header(frame: Frame & { email: string }, title: string): Html {
   const initial = (frame.email[0] ?? "?").toUpperCase();
   const panel = frame.nav
-    ? html`<a class="icon-btn btn-left" href="#left" id="btn-left" aria-controls="left" aria-label="Bundles panel">${SHELL_ICON.menu}</a>`
+    ? html`<a class="icon-btn btn-left" href="#left" id="btn-left" aria-controls="left" aria-label="${W.Many} panel">${SHELL_ICON.menu}</a>`
     : "";
   return html`<header class="top"><div class="top-in">
 ${panel}${brand}<span class="top-title">${title}</span><span class="top-spacer"></span>
-${frame.aside ? html`<a class="icon-btn hide-phone btn-right" href="#right" id="btn-right" aria-controls="right" aria-label="Page and bundle panel" title="Page and bundle">${SHELL_ICON.panelRight}</a>` : ""}<button class="icon-btn hide-phone theme-toggle js-only" type="button" data-theme-toggle aria-label="Switch theme">${SHELL_ICON.moon}${SHELL_ICON.sun}</button>
+${frame.aside ? html`<a class="icon-btn hide-phone btn-right" href="#right" id="btn-right" aria-controls="right" aria-label="Page and ${W.one} panel" title="Page and ${W.one}">${SHELL_ICON.panelRight}</a>` : ""}<button class="icon-btn hide-phone theme-toggle js-only" type="button" data-theme-toggle aria-label="Switch theme">${SHELL_ICON.moon}${SHELL_ICON.sun}</button>
 <button class="icon-btn hide-phone js-only" type="button" data-action="shortcuts" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">${SHELL_ICON.help}</button>
-${frame.aside ? html`<a class="icon-btn show-phone btn-right" href="#right" id="btn-right-phone" aria-controls="right" aria-label="Page and bundle">${SHELL_ICON.more}</a>` : ""}<details class="account"><summary aria-label="Account"><span class="avatar" aria-hidden="true">${initial}</span><span class="who">${frame.email}</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><div class="theme-choice js-only"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
+${frame.aside ? html`<a class="icon-btn show-phone btn-right" href="#right" id="btn-right-phone" aria-controls="right" aria-label="Page and ${W.one}">${SHELL_ICON.more}</a>` : ""}<details class="account"><summary aria-label="Account"><span class="avatar" aria-hidden="true">${initial}</span><span class="who">${frame.email}</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><div class="theme-choice js-only"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
 </div></header>`;
 }
 
 /** UI-SPEC 6. Mod shows as Ctrl; shell.js writes ⌘ on a Mac. Opened by ? or the header's button. */
 const mod = trusted('<span data-mod>Ctrl+</span>');
 const shortcuts = html`<dialog class="dialog" id="keys" aria-labelledby="keys-h"><div class="dialog-in"><h2 id="keys-h">Keyboard shortcuts</h2>
-<dl class="keys"><dt><kbd class="kbd">${mod}S</kbd></dt><dd>Save, while editing</dd><dt><kbd class="kbd">e</kbd></dt><dd>Edit this page</dd><dt><kbd class="kbd">Esc</kbd></dt><dd>Done editing; close a panel or this box</dd><dt><kbd class="kbd">/</kbd></dt><dd>Search in the panel</dd><dt><kbd class="kbd">${mod}\\</kbd></dt><dd>Show or hide the bundles panel</dd><dt><kbd class="kbd">${mod}Shift+\\</kbd></dt><dd>Show or hide the page and bundle panel</dd><dt><kbd class="kbd">?</kbd></dt><dd>This list</dd><dt><kbd class="kbd">↑ ↓ ← →</kbd></dt><dd>Move in the tree, open and close folders. Type a letter to jump.</dd></dl>
+<dl class="keys"><dt><kbd class="kbd">${mod}S</kbd></dt><dd>Save, while editing</dd><dt><kbd class="kbd">e</kbd></dt><dd>Edit this page</dd><dt><kbd class="kbd">Esc</kbd></dt><dd>Done editing; close a panel or this box</dd><dt><kbd class="kbd">/</kbd></dt><dd>Search in the panel</dd><dt><kbd class="kbd">${mod}\\</kbd></dt><dd>Show or hide the ${W.many} panel</dd><dt><kbd class="kbd">${mod}Shift+\\</kbd></dt><dd>Show or hide the page and ${W.one} panel</dd><dt><kbd class="kbd">?</kbd></dt><dd>This list</dd><dt><kbd class="kbd">↑ ↓ ← →</kbd></dt><dd>Move in the tree, open and close folders. Type a letter to jump.</dd></dl>
 <div class="actions"><button class="btn" type="button" data-action="close-dialog">Close</button></div></div></dialog>`;
 
 /**
@@ -129,7 +131,7 @@ ${main}
 ${foot}
 </div>`;
   return html`<!doctype html>
-<html lang="en" class="no-js${signedIn ? " shelled" : ""}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer">
+<html lang="en" class="no-js${signedIn ? " shelled" : ""}" data-one="${W.one}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer">
 <title>${title} · 10x Wiki</title>
 ${frame.user && signedIn ? html`<meta name="wiki-user" content="${frame.user}">
 ` : ""}${frame.clearState ? html`<meta name="wiki-clear" content="1">
@@ -169,9 +171,9 @@ export function bundleList(bundles: readonly BundleSummary[], me: string, notice
         const a = about(b, me);
         return html`<li class="card">${chips(b)}<h2><a href="${bundleHref(b.id)}">${b.name}</a></h2><p>${a.description}</p><span class="meta">For: ${a.audience}</span></li>`;
       })}</ul>`
-    : html`<div class="empty spaced"><h2>You're not in any bundle yet</h2><p>Ask an admin to add you to one.</p></div>`;
+    : html`<div class="empty spaced"><h2>You're not in any ${W.one} yet</h2><p>Ask an admin to add you to one.</p></div>`;
   return html`<main class="main">
-<div class="page-head"><div><h1>Your bundles</h1><p class="lede">The bundles you can read. Your role in each one sets what you can do there.</p></div></div>
+<div class="page-head"><div><h1>Your ${W.many}</h1><p class="lede">The ${W.many} you can read. Your role in each one sets what you can do there.</p></div></div>
 ${notice ?? ""}
 ${list}
 </main>`;
@@ -199,7 +201,7 @@ export type BundleTab = "pages" | "history" | "members";
 export function bundleTabs(bundle: string, current: BundleTab, can: BundleActions, pageCount?: number, memberCount?: number): Html {
   const tab = (id: BundleTab, label: string, href: string, count?: number) =>
     html`<a href="${href}"${current === id ? trusted(' aria-current="page"') : ""}>${label}${count !== undefined ? html` <span class="count">${count}</span>` : ""}</a>`;
-  return html`<nav class="tabs" aria-label="Bundle">${can.read ? tab("pages", "Pages", bundleHref(bundle), pageCount) : ""}${can.read ? tab("history", "History", `${bundleHref(bundle)}/history`) : ""}${can.members ? tab("members", "Members", `${bundleHref(bundle)}/members`, memberCount) : ""}</nav>`;
+  return html`<nav class="tabs" aria-label="${W.One}">${can.read ? tab("pages", "Pages", bundleHref(bundle), pageCount) : ""}${can.read ? tab("history", "History", `${bundleHref(bundle)}/history`) : ""}${can.members ? tab("members", "Members", `${bundleHref(bundle)}/members`, memberCount) : ""}</nav>`;
 }
 
 export interface Banner {
@@ -230,7 +232,7 @@ export function bundleView(b: BundleSummary, me: string, items: readonly IndexIt
       })}</ul>`
     : html`<p>No changes in the last 30 days.</p>`;
   return html`<main class="main">
-${crumbs(["Bundles", "/"], b.name)}
+${crumbs([W.Many, "/"], b.name)}
 <div class="title-row"><div class="title-chips"><h1>${b.name}</h1>${chips(b)}</div>${can.write ? html`<div class="page-actions">${actionLink(`${bundleHref(b.id)}/new`, ICON.plus, "New page", "btn small")}</div>` : ""}</div>
 <p class="lede">${a.description}</p>
 ${bundleTabs(b.id, "pages", can, items?.length ?? 0)}
@@ -238,7 +240,7 @@ ${banner(done)}
 <div class="split">
 <section aria-labelledby="pages-h"><h2 id="pages-h" class="sr-only">Pages</h2>${pages}</section>
 <aside class="aside">
-<div class="panel"><h2>About this bundle</h2><p><strong>For:</strong> ${a.audience}</p><p><strong>Your role:</strong> ${ROLE_SAYS[b.role]}</p></div>
+<div class="panel"><h2>About this ${W.one}</h2><p><strong>For:</strong> ${a.audience}</p><p><strong>Your role:</strong> ${ROLE_SAYS[b.role]}</p></div>
 <div class="panel"><h2>Recent changes</h2>${changes}<p class="more"><a href="${bundleHref(b.id, "memory/log.md")}">Full log</a></p></div>
 </aside>
 </div>
@@ -347,7 +349,7 @@ export function pageView(b: BundleSummary, path: string, page: PageDetails, body
   const read = html`<div class="title-row"><div class="title-wrap"><h1>${page.title}</h1>${chip}</div>${actions}</div>
 ${page.description ? html`<p class="lede">${page.description}</p>` : ""}`;
   const props = page.data ? propsBlock(b.id, page.data, titles, editHref) : "";
-  const crumbsHtml = crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], page.title);
+  const crumbsHtml = crumbs([W.Many, "/"], [b.name, bundleHref(b.id)], page.title);
   if (!edit) {
     return html`<main class="main" id="page">
 ${crumbsHtml}
@@ -378,13 +380,13 @@ ${edit.bar}
 }
 
 /** Opens the right panel (UI-SPEC 2.5): the page's history, Delete, Copy link, the bundle's log and members. */
-const moreButton = html`<a class="btn small ghost more-btn" href="#right" data-action="toggle-right" aria-controls="right" aria-label="Page and bundle panel" title="History, delete, link and more">${SHELL_ICON.more}</a>`;
+const moreButton = html`<a class="btn small ghost more-btn" href="#right" data-action="toggle-right" aria-controls="right" aria-label="Page and ${W.one} panel" title="History, delete, link and more">${SHELL_ICON.more}</a>`;
 
 export function sourceView(b: BundleSummary, path: string, content: string, _can: BundleActions, confirm?: Html): Html {
   // Remove source is in the right panel, for bundle admins (UI-SPEC 2.5).
   const remove = confirm ? "" : html`<div class="page-actions">${moreButton}</div>`;
   return html`<main class="main">
-${crumbs(["Bundles", "/"], [b.name, bundleHref(b.id)], "Source")}
+${crumbs([W.Many, "/"], [b.name, bundleHref(b.id)], "Source")}
 <div class="title-row"><h1 class="source-name">${path.split("/").pop() ?? path}</h1>${remove}</div>
 ${confirm ?? ""}
 <div class="source-banner">${ICON.lock}<span><strong>Source, read-only.</strong> Kept exactly as it was filed, in raw/. Pages cite it; nobody edits it.</span></div>
@@ -417,7 +419,7 @@ export function searchView(q: string, scope: string, bundles: readonly BundleSum
   const words = q.split(/\s+/).filter(Boolean);
   const form = html`<form class="search-form" role="search" method="get" action="/search">
 <label>Words to find<input type="search" name="q" value="${q}"></label>
-<label>In<select name="b"><option value="">All my bundles</option>${[...bundles].sort((a, b) => a.name.localeCompare(b.name)).map((b) => html`<option value="${b.id}"${b.id === scope ? trusted(" selected") : ""}>${b.name}</option>`)}</select></label>
+<label>In<select name="b"><option value="">All my ${W.many}</option>${[...bundles].sort((a, b) => a.name.localeCompare(b.name)).map((b) => html`<option value="${b.id}"${b.id === scope ? trusted(" selected") : ""}>${b.name}</option>`)}</select></label>
 <button class="btn" type="submit">Search</button>
 </form>`;
   let results: Html | string = "";
@@ -428,7 +430,7 @@ export function searchView(q: string, scope: string, bundles: readonly BundleSum
     results = html`<p class="count">${count} Every word must match; word starts count, so “price” finds “pricing”.</p>
 <ul class="results">${hits.map((h) => html`<li><h2><a href="${bundleHref(h.bundle, h.path)}">${h.title}</a></h2><div class="where"><span class="chip">${names.get(h.bundle) ?? ""}</span><span>${h.path.replace(/^memory\//, "")}</span></div><p>${highlight(h.snippet, words)}</p></li>`)}</ul>`;
   }
-  const everywhere = q && scope ? html`<p class="small"><a href="/search?q=${encodeURIComponent(q)}">Search all bundles</a></p>` : "";
+  const everywhere = q && scope ? html`<p class="small"><a href="/search?q=${encodeURIComponent(q)}">Search all ${W.many}</a></p>` : "";
   return html`<main class="main"><h1>Search</h1>${form}${everywhere}${results}</main>`;
 }
 
@@ -442,13 +444,13 @@ export function leaveView(to: URL, from: { title: string; href: string } | null)
   return html`<main class="center">
 <div class="message">
 <div class="badge-icon warn">${to.protocol === "mailto:" ? ICON.mail : ICON.out}</div>
-<h1>You are leaving this bundle</h1>
+<h1>You are leaving this ${W.one}</h1>
 <p>This link${from ? html` on <strong>${from.title}</strong>` : ""} ${goes}</p>
 <div class="url">${prefix}<b>${host}</b>${rest}</div>
 <p>Pages are written by AI from your sources, so check the address before you go. The other site won't be told which page you came from.</p>
 <div class="actions">
 <a class="btn" href="${to.href}" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer">Continue to ${host.replace(/^www\./, "")}</a>
-${from ? html`<a class="btn ghost" href="${from.href}">Back to the page</a>` : html`<a class="btn ghost" href="/">Your bundles</a>`}
+${from ? html`<a class="btn ghost" href="${from.href}">Back to the page</a>` : html`<a class="btn ghost" href="/">Your ${W.many}</a>`}
 </div>
 </div>
 </main>`;
@@ -483,26 +485,26 @@ export const formExpired = () =>
     warn: true,
     title: "This form can't be sent",
     lines: ["It came from another site, or it was opened before you last signed in. Nothing was changed. Go back, reload the page and try again."],
-    actions: [{ label: "Your bundles", href: "/", ghost: true }],
+    actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }],
   });
 
-export const NO_ACCESS_TITLE = "You don't have access to that bundle, or it doesn't exist";
+export const NO_ACCESS_TITLE = `You don't have access to that ${W.one}, or it doesn't exist`;
 
 export const noAccess = () =>
-  message({ icon: "lock", title: NO_ACCESS_TITLE, lines: ["If you need it, ask the bundle's admin to add you."], actions: [{ label: "Your bundles", href: "/", ghost: true }] });
+  message({ icon: "lock", title: NO_ACCESS_TITLE, lines: [`If you need it, ask the ${W.one}'s admin to add you.`], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
 
 export const noPage = (b: BundleSummary, path: string) =>
-  message({ icon: "file", title: `There's no page ${path} in ${b.name}`, lines: ["It may have been renamed or deleted. The bundle's index lists every page."], actions: [{ label: "Open the index", href: bundleHref(b.id), ghost: true }] });
+  message({ icon: "file", title: `There's no page ${path} in ${b.name}`, lines: [`It may have been renamed or deleted. The ${W.one}'s index lists every page.`], actions: [{ label: "Open the index", href: bundleHref(b.id), ghost: true }] });
 
-export const notFound = () => message({ icon: "file", title: "There's nothing here", lines: ["Check the address, or start from your bundles."], actions: [{ label: "Your bundles", href: "/", ghost: true }] });
+export const notFound = () => message({ icon: "file", title: "There's nothing here", lines: [`Check the address, or start from your ${W.many}.`], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
 
 export const unavailable = (retry: string) =>
   message({ icon: "alert", warn: true, title: "Storage isn't answering right now", lines: ["Nothing is lost. Try again in a minute."], actions: [{ label: "Try again", href: retry, ghost: true }] });
 
 export const broken = () =>
-  message({ icon: "alert", warn: true, title: "Something went wrong", lines: ["Nothing was changed. Try again, and if it keeps happening tell your install's admin."], actions: [{ label: "Your bundles", href: "/", ghost: true }] });
+  message({ icon: "alert", warn: true, title: "Something went wrong", lines: ["Nothing was changed. Try again, and if it keeps happening tell your install's admin."], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
 
-export const badLink = () => message({ icon: "alert", warn: true, title: "This link can't be opened", lines: ["Only web and email links can be followed from a page."], actions: [{ label: "Your bundles", href: "/", ghost: true }] });
+export const badLink = () => message({ icon: "alert", warn: true, title: "This link can't be opened", lines: ["Only web and email links can be followed from a page."], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
 
 export const signIn = (start: string) =>
   message({
@@ -514,7 +516,7 @@ export const signIn = (start: string) =>
   });
 
 export const signedOut = (signInHref: string) =>
-  message({ full: true, icon: "brand", title: "You're signed out", lines: ["Sign in again to carry on. Your bundles are as you left them."], actions: [{ label: "Sign in", href: signInHref, block: true }] });
+  message({ full: true, icon: "brand", title: "You're signed out", lines: [`Sign in again to carry on. Your ${W.many} are as you left them.`], actions: [{ label: "Sign in", href: signInHref, block: true }] });
 
 export const notMember = (email: string, retry: string) =>
   message({

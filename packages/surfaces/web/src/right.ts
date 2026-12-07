@@ -15,7 +15,7 @@
  */
 import type { BundleActions, BundleSummary, ChangeRecord } from "@10x-wiki/core";
 import { when } from "./forms";
-import { bundleHref, html, trusted, type Html } from "./html";
+import { bundleHref, html, trusted, type Html, W } from "./html";
 import { SHELL_ICON } from "./shell";
 import { about, ICON, ROLE } from "./views";
 
@@ -88,9 +88,9 @@ const copyButton = (url: string) =>
   html`<button class="btn ghost small js-only" type="button" data-action="copy-link" data-text="${url}">${ICON.link}Copy link</button>`;
 
 export function rightPanel(r: RightPanel): Html {
-  const head = html`<div class="right-head"><h2 id="right-h">Page and bundle</h2><a class="icon-btn" href="#" data-action="close-right" aria-label="Close the panel">${SHELL_ICON.x}</a></div>`;
+  const head = html`<div class="right-head"><h2 id="right-h">Page and ${W.one}</h2><a class="icon-btn" href="#" data-action="close-right" aria-label="Close the panel">${SHELL_ICON.x}</a></div>`;
   const b = r.bundle;
-  if (!b) return html`<aside class="right" id="right" aria-labelledby="right-h">${head}<p class="rp-empty">Open a bundle or a page to see its history, and the bundle's log and members.</p></aside>`;
+  if (!b) return html`<aside class="right" id="right" aria-labelledby="right-h">${head}<p class="rp-empty">Open ${W.aOne} or a page to see its history, and the ${W.one}'s log and members.</p></aside>`;
 
   let page: Html | string = "";
   if (r.page) {
@@ -118,8 +118,8 @@ export function rightPanel(r: RightPanel): Html {
     r.can?.members ? html`<a class="btn ghost small" href="${bundleHref(b.id)}/members">${ICON.users}Members</a>` : "",
     r.can?.write ? html`<a class="btn ghost small" href="${bundleHref(b.id)}/new">${ICON.plus}New page</a>` : "",
   ];
-  const bundle = html`<details class="rp" open><summary>Bundle ${SHELL_ICON.chev}</summary><div class="rp-body">
-<section><h3>About</h3><dl><dt>Bundle</dt><dd><a href="${bundleHref(b.id)}">${b.name}</a></dd><dt>For</dt><dd>${a.audience}</dd><dt>Your role</dt><dd>${ROLE[b.role]}</dd></dl></section>
+  const bundle = html`<details class="rp" open><summary>${W.One} ${SHELL_ICON.chev}</summary><div class="rp-body">
+<section><h3>About</h3><dl><dt>${W.One}</dt><dd><a href="${bundleHref(b.id)}">${b.name}</a></dd><dt>For</dt><dd>${a.audience}</dd><dt>Your role</dt><dd>${ROLE[b.role]}</dd></dl></section>
 <section><h3>Recent changes</h3>${recent}<p><a href="${bundleHref(b.id)}/history">Full history</a></p></section>
 <details class="log"><summary>Log</summary><div class="log-body"><p class="note small">Written by 10x Wiki after every change. Read-only.</p>${log}<a href="${bundleHref(b.id, "memory/log.md")}">Full log</a></div></details>
 ${actions.some(Boolean) ? html`<div class="rp-row">${actions}</div>` : ""}

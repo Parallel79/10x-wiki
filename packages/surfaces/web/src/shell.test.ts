@@ -3,7 +3,8 @@
  * by hand. Through the whole surface, with core, in apps/worker/src/web-shell.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import type { BundleSummary, IndexEntry } from "@10x-wiki/core";
+import { DEFAULT_TERMS, type BundleSummary, type IndexEntry } from "@10x-wiki/core";
+import { fillHtml } from "./html";
 import { LEVEL_SIZE, leftPanel, levelItems, levelOf, validFolder } from "./shell";
 
 const index = (entries: Record<string, string | null>) => new Map<string, IndexEntry>(Object.entries(entries).map(([path, title]) => [path, { title: title ?? path, description: title ? `About ${title}.` : null }]));
@@ -57,7 +58,7 @@ describe("the panel", () => {
     }).value;
     expect([...html.matchAll(/data-kind="bundle" data-bundle="([^"]+)"/g)].map((m) => m[1])).toEqual(["mine", "a", "z"]);
     expect(html).toContain(">Viewer</span>");
-    expect(html).toContain("3 bundles");
+    expect(fillHtml(html, DEFAULT_TERMS)).toContain("3 memory banks");
     expect(html).not.toContain('name="b"');
   });
 

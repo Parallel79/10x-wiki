@@ -74,7 +74,7 @@ describe("the page carries its own form (UI-SPEC 2.3)", () => {
     expect(forBo).not.toMatch(/origin: save|generated:|^---$/m); // values only, never the YAML (D47)
     const forCy = (await get(s.core, cy, href(s.b, "/memory/pricing.md"))).html;
     for (const absent of ["edit-form", "editor.js", 'data-action="edit"', "data-body", 'class="why edit"']) expect([absent, forCy.includes(absent)]).toEqual([absent, false]);
-    expect(forCy).toContain('<span class="chip role" title="You can read and search here. Ask a bundle admin to change pages.">Viewer</span>');
+    expect(forCy).toContain('<span class="chip role" title="You can read and search here. Ask a memory bank admin to change pages.">Viewer</span>');
   });
 
   it("opens in edit mode at the edit address", async () => {

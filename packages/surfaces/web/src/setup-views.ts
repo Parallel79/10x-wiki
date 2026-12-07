@@ -4,7 +4,7 @@
  * someone who has never used Cloudflare's dashboard. The token field is a
  * password field; the token is never put back into a page.
  */
-import { html, trusted, type Html } from "./html";
+import { html, trusted, type Html, W } from "./html";
 import { banner, ICON, type Banner } from "./views";
 
 const csrfField = (token: string) => html`<input type="hidden" name="csrf" value="${token}">`;
@@ -78,7 +78,7 @@ ${brand}
 <h1>${v.repair ? "Repair sign-in" : "Set up sign-in"}</h1>
 <p class="lead">${
     v.repair
-      ? "This makes the sign-in app in Cloudflare again, exactly as 10x Wiki needs it, and stores its new settings. Members, roles and bundles stay as they are. People who are signed in stay signed in."
+      ? `This makes the sign-in app in Cloudflare again, exactly as 10x Wiki needs it, and stores its new settings. Members, roles and ${W.many} stay as they are. People who are signed in stay signed in.`
       : "One last step. People sign in to this 10x Wiki with a code Cloudflare emails them. This page sets that up in your Cloudflare account. It takes about five minutes."
   }</p>
 ${banner(v.problem)}

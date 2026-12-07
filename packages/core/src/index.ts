@@ -2,7 +2,7 @@
  * Core layer (spec 2.1). May import only @10x-wiki/interfaces and its own
  * files. Enforced by scripts/check-layers.mjs, which runs before every build.
  */
-import type { Audit, AuditPage, BundleId, BundleRole, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Search, SearchHit, Storage } from "@10x-wiki/interfaces";
+import type { Audit, AuditPage, BundleId, BundleRole, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Search, SearchHit, Settings, Storage } from "@10x-wiki/interfaces";
 import { Refused } from "./errors";
 import { guide, TOPICS } from "./guides";
 import { ping, type PingResult } from "./ping";
@@ -11,6 +11,7 @@ import * as members from "./members";
 import * as wiki from "./wiki";
 import * as exporting from "./export";
 import * as doctor from "./health";
+import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
 export { ping, type PingResult } from "./ping";
@@ -29,6 +30,7 @@ export type { BundleMembers, BundleOverview, InstallMember, InviteInput, Members
 export { AUDIT_FILE, BUNDLES, CLONE_SECONDS, EXPORT_FORMAT, MANIFEST, README, REMIND_AFTER_DAYS, RESTORE_LIMITS, folderFor, type ArchiveEntry, type CloneLink, type Download, type DownloadReminder, type LastDownload, type RestoreArchive, type RestoreChoice, type RestoreOutcome, type Restored } from "./export";
 export { compareVersions, type CheckResult, type HealthInput, type HealthItem, type HealthReport, type HealthStatus, type HostCheck, type UpdateNotice } from "./health";
 export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
+export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
 export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeRecord, InstallRole, Member, MemberId, Principal, Revision, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
@@ -40,6 +42,8 @@ export interface CoreDeps {
   coordination: Coordination;
   /** The install's audit log (S6). */
   audit: Audit;
+  /** Install settings, such as what bundles are called (D75). Without it, the defaults, and nothing can be changed. */
+  settings?: Settings;
   /** For tests. */
   now?: () => Date;
 }
@@ -98,10 +102,19 @@ export interface Core {
   health(principal: Principal, input: doctor.HealthInput): Promise<doctor.HealthReport>;
   /** "A newer version exists", for install admins only. */
   updateNotice(principal: Principal, latest: string | null, link: string | null): Promise<doctor.UpdateNotice | null>;
+
+  // ── What people call bundles (D75) ──
+  /** The install's words for a bundle; the default if none was chosen or settings can't be read. Read once per core. */
+  terms(principal: Principal): Promise<Terms>;
+  /** Install admins: choose the words, or null for the default. Recorded in the audit log first. */
+  setTerms(principal: Principal, input: { one: string; many: string } | null): Promise<Terms>;
 }
 
 export function createCore(deps: CoreDeps): Core {
-  return {
+  // Core is made per request, so this is read at most once per request.
+  let words: Promise<Terms> | null = null;
+  const terms = (principal: Principal) => (words ??= loadTerms(deps.settings, { principal, credential: null }));
+  const core: Core = {
     ping: () => ping(deps.version),
     admit: (principal) => admit(deps, principal),
     resume: (record) => resume(deps, record),
@@ -142,5 +155,32 @@ export function createCore(deps: CoreDeps): Core {
     restoreBundle: (principal, archive, choice) => exporting.restoreBundle(deps, principal, archive, choice),
     health: (principal, input) => doctor.health(deps, principal, input),
     updateNotice: (principal, latest, link) => doctor.updateNotice(deps, principal, latest, link),
+    terms,
+    setTerms: async (principal, input) => {
+      const chosen = await members.setTerms(deps, principal, input);
+      words = Promise.resolve(chosen);
+      return chosen;
+    },
   };
+  return withTerms(core, terms);
+}
+
+const isPrincipal = (v: unknown): v is Principal => typeof v === "object" && v !== null && typeof (v as Principal).email === "string" && typeof (v as Principal).type === "string";
+
+/** Every refusal leaves core with the install's word for a bundle in it, never a marker (D75). */
+function withTerms(core: Core, terms: (principal: Principal) => Promise<Terms>): Core {
+  const fill = async (error: unknown, first: unknown): Promise<never> => {
+    if (error instanceof Refused && error.message.includes("\u0001")) {
+      error.message = fillTerms(error.message, isPrincipal(first) ? await terms(first) : DEFAULT_TERMS);
+    }
+    throw error;
+  };
+  const wrapped: Record<string, unknown> = {};
+  for (const [name, fn] of Object.entries(core) as [string, (...args: unknown[]) => unknown][]) {
+    wrapped[name] = (...args: unknown[]) => {
+      const result = fn(...args);
+      return result instanceof Promise ? result.catch((e) => fill(e, args[0])) : result;
+    };
+  }
+  return wrapped as unknown as Core;
 }

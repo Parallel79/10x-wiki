@@ -11,10 +11,10 @@
 import { INDEX, isPage, isRaw, LOG, readFrontmatter, Refused, splitPage, titleOf, type BundleId, type BundleRole, type BundleSummary } from "@10x-wiki/core";
 import { actionsFor, field, indexOf, readableSummary, summaryOf, titlesOf, type Ctx } from "./context";
 import * as forms from "./forms";
-import { bundleHref, trusted } from "./html";
+import { bundleHref, trusted, W } from "./html";
 import { renderMarkdown } from "./markdown";
 import { editablePage, renderPage } from "./page-view";
-import { page, redirect, securityHeaders } from "./respond";
+import { fragment, page, redirect, securityHeaders } from "./respond";
 import { levelItems, validFolder } from "./shell";
 import * as views from "./views";
 
@@ -63,7 +63,7 @@ async function tree(ctx: Ctx, bundle: BundleId, path: string): Promise<Response>
   const after = /^\d{1,6}$/.test(afterText) ? Number(afterText) : -1;
   if (path || after < 0 || !validFolder(folder)) return page(404, "Not found", views.notFound(), ctx.frame);
   const index = await indexOf(ctx, bundle);
-  return new Response(levelItems(bundle, index, folder, null, after).value, { status: 200, headers: securityHeaders() });
+  return fragment(levelItems(bundle, index, folder, null, after), ctx.frame.terms);
 }
 
 /** The bundle, once core lets the person read it, and what they may do there. Refuses when the role table says no. */
@@ -71,7 +71,7 @@ async function allowed(ctx: Ctx, bundle: BundleId, need: "write" | "removeSource
   const b = await readableSummary(ctx, bundle);
   known(b);
   if (!actionsFor(ctx, b)[need]) {
-    throw new Refused("read_only", need === "write" ? `You're a ${views.ROLE[b.role]} in ${b.name}, so you can read here but not change pages.` : `Only a bundle admin can remove a source from ${b.name}.`);
+    throw new Refused("read_only", need === "write" ? `You're a ${views.ROLE[b.role]} in ${b.name}, so you can read here but not change pages.` : `Only ${W.aOne} admin can remove a source from ${b.name}.`);
   }
   return b;
 }
@@ -142,7 +142,7 @@ async function edit(ctx: Ctx, bundle: BundleId, path: string, known: (b: BundleS
       return again(409, { theirs, baseRevision: current.revision });
     }
     if (error.code === "bad_format") return again(400, { problem: { kind: "warn", title: "Not saved.", lines: error.message.replace(/^Nothing was saved\.\s*/, "").split("\n").filter(Boolean) } });
-    if (error.code === "locked") return again(409, { problem: { kind: "warn", title: "Not saved. Someone else is saving to this bundle right now.", lines: ["Your text is below. Save again in a moment."] } });
+    if (error.code === "locked") return again(409, { problem: { kind: "warn", title: `Not saved. Someone else is saving to this ${W.one} right now.`, lines: ["Your text is below. Save again in a moment."] } });
     if (error.code === "unavailable") return again(503, { problem: { kind: "warn", title: "Not saved. Storage isn't answering right now.", lines: ["Your text is below. Save again in a minute."] } });
     if (error.code === "not_found") return again(409, { problem: { kind: "warn", title: "Not saved. This page was deleted while you were editing.", lines: ["Your text is below. Copy it, then make a new page with it, or bring the page back with Undo in History."] } });
     throw error;
@@ -237,7 +237,7 @@ async function newPage(ctx: Ctx, bundle: BundleId, known: (b: BundleSummary) => 
   } catch (error) {
     if (!(error instanceof Refused)) throw error;
     if (error.code === "bad_format") return again(400, { kind: "warn", title: "Not created.", lines: error.message.replace(/^Nothing was saved\.[^\n]*\n?/, "").split("\n").map((l) => l.replace(/^- /, "")).filter(Boolean) });
-    if (error.code === "locked") return again(409, { kind: "warn", title: "Not created. Someone else is saving to this bundle right now.", lines: ["Your text is below. Try again in a moment."] });
+    if (error.code === "locked") return again(409, { kind: "warn", title: `Not created. Someone else is saving to this ${W.one} right now.`, lines: ["Your text is below. Try again in a moment."] });
     if (error.code === "unavailable") return again(503, { kind: "warn", title: "Not created. Storage isn't answering right now.", lines: ["Your text is below. Try again in a minute."] });
     throw error;
   }
@@ -337,7 +337,7 @@ async function removeSource(ctx: Ctx, bundle: BundleId, path: string, known: (b:
 
 const BUNDLE_ROLES = new Set(["viewer", "contributor", "admin"]);
 const roleName = (r: string) => (views.ROLE as Record<string, string>)[r] ?? r;
-const HISTORY_FAILED = "The bundle's history couldn't be updated this time; the audit log has the change.";
+const HISTORY_FAILED = `The ${W.one}'s history couldn't be updated this time; the audit log has the change.`;
 
 /** The sign-in link to send someone added to a bundle. Not a secret: only that email can use it. */
 export const signInLink = (ctx: Ctx, bundle?: BundleId) => `${ctx.url.origin}/sign-in${bundle ? `?next=${encodeURIComponent(bundleHref(bundle))}` : ""}`;
@@ -346,7 +346,7 @@ async function members(ctx: Ctx, bundle: BundleId): Promise<Response> {
   const { app } = ctx;
   // Core refuses with no_access when the person has no role and isn't an install admin (A4).
   let state = await app.core.bundleMembers(app.principal, bundle);
-  let done: views.Banner | null = ctx.url.searchParams.get("done") === "created" ? { kind: "ok", title: "Bundle created.", lines: ["Its first admin is below. Add more people here."] } : null;
+  let done: views.Banner | null = ctx.url.searchParams.get("done") === "created" ? { kind: "ok", title: `${W.One} created.`, lines: ["Its first admin is below. Add more people here."] } : null;
   let invited: forms.Invited | null = null;
   let status = 200;
 

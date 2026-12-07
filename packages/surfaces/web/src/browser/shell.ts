@@ -496,7 +496,7 @@
       for (const b of $$('[role=treeitem][data-kind="bundle"]', tree)) if (!own(b, "[role=group]")) b.classList.add("f-show");
       const scoped = !!document.querySelector('#tree-search input[name="b"]');
       note.hidden = false;
-      note.textContent = `${count} ${count === 1 ? "page" : "pages"} in the folders you've opened. Press Enter to search ${scoped ? "this bundle" : "everything"}.`;
+      note.textContent = `${count} ${count === 1 ? "page" : "pages"} in the folders you've opened. Press Enter to search ${scoped ? `this ${document.documentElement.dataset.one || "memory bank"}` : "everything"}.`;
       clearTimeout(noteTimer);
       noteTimer = setTimeout(() => announce(note.textContent ?? ""), 500); // once typing pauses, not on every key
     }
