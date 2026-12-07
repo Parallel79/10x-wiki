@@ -14,9 +14,9 @@
 2. Your AI uses `changes`. Without a date it looks at the last seven days.
 
 ## What you should see
-One line per change, newest first: time, summary, who made it, the change id, the memory bank, and the pages it touched. Undone changes are marked "[undone]".
+Your AI lists the changes, newest first. For each, 10x Wiki gives it: the time, the summary, who made it, how (from an AI or the web), the change id, the memory bank, the pages it touched, and whether it was undone (and by which change).
 
-If there are many, it says "(more: narrow with since)". Ask about a shorter period.
+If there are more than it can list at once, 10x Wiki tells your AI to narrow it with a date. Ask about a shorter period.
 
 ## If it didn't work
 - "No changes in that time." Ask about a longer period.

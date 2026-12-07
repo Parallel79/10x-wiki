@@ -68,7 +68,7 @@ Don't suggest workarounds around a role. Don't say install admins can't see cont
 
 <a id="words"></a>
 ## 8. Use the install's word
-"Memory bank" is the default. Each install can choose its own word (for example "memory vault"). If you're connected, `whoami`, `list_bundles` and `get_guide` tell you the word: use it with the person. The tools and addresses say "bundle"; that's the same thing.
+"Memory bank" is the default. Each install can choose its own word (for example "memory vault"). If you're connected, call `get_guide("conventions")`: its first line names the word. Use it with the person. (`whoami` and `list_bundles` say it too, but some AI apps, Claude among them, show you only their data, without that line.) The tools and addresses say "bundle"; that's the same thing.
 
 <a id="linking"></a>
 ## 9. Link to the guide
@@ -491,8 +491,8 @@ A short checklist for the first day. Each step links to its own page.
 ### The deeper sign-in check (optional)
 The checks above can't see how the sign-in app is set up inside Cloudflare. This one compares it with how 10x Wiki needs it.
 
-1. At the bottom of Health, under **Check the sign-in settings in Cloudflare**, choose the link to make a read-only token. Cloudflare's form opens with everything ticked.
-2. Under **Token expiration**, choose a short expiry. Press **Review token**, then **Create token**, then **Copy**.
+1. At the bottom of Health, under **Check the sign-in settings in Cloudflare**, choose **Make a read-only token**. Cloudflare's form opens with the permissions already ticked.
+2. Under **Token expiration**, choose **7 days**. Press **Review token**, then **Create token**, then **Copy**.
 3. Paste it into **Cloudflare token** on the Health page. Paste it only there, never into a chat.
 4. Press **Check sign-in settings**.
 5. Afterwards, choose **delete the token** and delete it in Cloudflare.
@@ -616,7 +616,7 @@ To go back to the default, open the same page and choose **Go back to "memory ba
 ## What you should see
 - Every page now uses your word, such as "Your team spaces" and "Create team space".
 - The audit log records the change, in your new word, for example "sam changed what team spaces are called". It doesn't record the old word.
-- AI apps are told the word when they next call `whoami`, `list_bundles` or `get_guide`. Their tools still say `bundle`.
+- AI apps are told the word in every `get_guide` answer, which they read before working. `whoami` and `list_bundles` say it too, but some apps (Claude among them) don't pass that line on to the AI. Their tools still say `bundle`.
 
 Some pages keep the default word: the setup and repair pages before anyone signs in, and the installer page. This guide also uses "memory bank".
 
@@ -637,7 +637,7 @@ Some pages keep the default word: the setup and repair pages before anyone signs
 | Claude desktop app | **Not yet verified** |
 | Claude on a phone | **Not yet verified** |
 
-Claude's menus change from time to time. If a label below doesn't match, look for "Connectors" in Claude's settings, or see Claude's help on custom connectors.
+Claude's menus change from time to time. If a label below doesn't match, look for **Plugins** or "Connectors" in Claude, or see Claude's help on custom connectors.
 
 ## Before you start
 - Your 10x Wiki's AI address. It's at the bottom of every page in the web app: "Connect your AI app to `https://…/mcp`." It always ends in `/mcp`.
@@ -646,26 +646,27 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 
 ## Steps: Claude on the web
 1. Open [claude.ai](https://claude.ai) and sign in to Claude.
-2. Open **Settings**, then **Connectors**.
-3. Choose **Add custom connector**.
-4. Name it, for example `10x Wiki`.
-5. Paste your 10x Wiki's AI address, ending in `/mcp`, into the server address field.
-6. Choose **Add**.
-7. Choose **Connect** next to the new connector. A 10x Wiki page opens: "Connect Claude to your 10x Wiki?"
-8. Check the page says "Published by **claude.ai**" (or another Anthropic address). Then press **Continue**.
-9. On Cloudflare's page, type your work email and press the button to get a code.
-10. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
-11. You return to Claude. The connector shows as connected.
-12. In a new chat, ask: "Using 10x Wiki, who am I signed in as?"
+2. In the left sidebar, choose **Plugins**. (Older Claude menus called this **Settings** → **Connectors**; that address now opens **Plugins** → **Your plugins**.)
+3. Press **Add** (top right of the list), then choose **Add custom connector**.
+4. Paste your 10x Wiki's AI address, ending in `/mcp`, into **Server URL**.
+5. Press **Continue**.
+6. A 10x Wiki page opens: "Connect Claude to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
+7. Check the page says "Published by **claude.ai**" (or another Anthropic address). Then press **Continue**.
+8. On Cloudflare's page, type your work email and press the button to get a code.
+9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
+10. You return to Claude. The connector is listed under **Your plugins** as a **Custom connector**, with your 10x Wiki's address under its name.
+11. In a new chat, ask: "Using 10x Wiki, who am I signed in as?"
+
+**Checked on 7 December 2026:** steps 1 to 5 match Claude's current menus, and a connector added this way works. Steps 6 to 10 were last walked on 4 December 2026, in Claude's older menus.
 
 ## Steps: Claude desktop app and phone
 **Not yet verified.**
 1. Connectors you add on claude.ai should also appear in the Claude desktop and phone apps when you're signed in to the same Claude account.
-2. If the desktop app asks you to connect, follow steps 7 to 11 above.
-3. To add the connector from the desktop app instead, use its **Settings** → **Connectors** → **Add custom connector**, as on the web.
+2. If the desktop app asks you to connect, follow steps 6 to 10 above.
+3. To add the connector from the desktop app instead, look for **Add custom connector** in its settings, as on the web.
 
 ## What you should see
-- Claude answers: "Signed in to 10x Wiki as *your email*."
+- Claude tells you the email you're signed in with (the `whoami` tool).
 - Asking "What memory banks can I see in 10x Wiki?" lists them, with your role in each.
 - In the web app, nothing changes. Connecting an AI doesn't sign you in or out there.
 
@@ -706,7 +707,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 10. You return to ChatGPT. In a chat, enable the 10x Wiki connector and ask: "Using 10x Wiki, who am I signed in as?"
 
 ## What you should see
-- ChatGPT answers with your email: "Signed in to 10x Wiki as *your email*."
+- ChatGPT answers with the email you're signed in with.
 
 ## If it didn't work
 - See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
@@ -729,7 +730,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
   - a Client ID Metadata Document (newer apps, including Claude);
   - dynamic client registration (older apps).
 - **Scope:** one scope, `wiki`. `offline_access` is allowed too.
-- 10x Wiki publishes its sign-in details at the standard addresses: `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`. Most apps find them by themselves from the `/mcp` address.
+- 10x Wiki publishes its sign-in details at the standard addresses: `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`. A request to `/mcp` without a token is answered 401, with a `WWW-Authenticate` header that points to the first. Most apps find them by themselves from the `/mcp` address.
 
 There are no API keys. Never paste a key or token into an AI app's settings for 10x Wiki; it signs in with your email instead.
 
@@ -745,7 +746,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 6. Ask the app to call the `whoami` tool.
 
 ## What you should see
-- `whoami` answers "Signed in to 10x Wiki as *your email*."
+- `whoami` answers "Signed in to 10x Wiki as *your email*." as text, and `{"email": …, "type": "person"}` as structured data.
 - The tools listed are `ping`, `whoami`, `list_bundles`, `get_guide`, `search`, `read`, `save`, `changes` and `undo`. See [What to ask your AI](../ai/what-to-ask.md).
 
 ## How long a connection lasts
@@ -773,7 +774,7 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 - Your work email, for the code.
 
 ## Steps
-1. Open your AI app's connector settings, for example Claude's **Settings** → **Connectors**.
+1. Open your AI app's connector settings, for example Claude's **Plugins** → **Your plugins**.
 2. Find the 10x Wiki connector.
 3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
 4. On "Connect *app* to your 10x Wiki?", press **Continue**.
@@ -781,7 +782,7 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 6. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
 
 ## What you should see
-- "Signed in to 10x Wiki as *your email*."
+- Your AI tells you the email you're signed in with.
 
 ## If it didn't work
 - "*email* isn't a member of this 10x Wiki": you're no longer a member, or you used another email. Ask an install admin.
@@ -852,6 +853,7 @@ The web app has three parts side by side on a computer: the **memory banks panel
   - inside each, folders first, then pages by title;
   - a page's description shows when you point at it;
   - a mark means a page needs fixing.
+- A memory bank you aren't in at the moment may show "Loading…" for a second while its pages load.
 - Folders open as you click their arrow. Big folders show 300 items, then **Show 300 more**.
 - Drag the panel's edge to resize it, or use the arrow keys on it. Double-click the edge to reset the width.
 - The button at the bottom hides the panel.
@@ -1006,7 +1008,7 @@ Opening a source shows it as filed: "Source, read-only. Kept exactly as it was f
 - Open the page you want to change.
 
 ## Steps
-1. Press **Edit** (or the `e` key, or the pencil next to the title or description). The page switches to editing in place, and a note says "Editing. Press Escape when you're done."
+1. Press **Edit** (or the `e` key, or the pencil next to the title or description). The page switches to editing in place. An **Editing** chip shows above the title, and the bar at the bottom says **Editing**. (Screen readers hear "Editing. Press Escape when you're done.")
 2. To change the **title** or **description**, type in their fields at the top.
 3. To change the **text**, type in the page. The toolbar has:
    - Paragraph, Heading and Subheading;
@@ -1088,6 +1090,10 @@ A folder exists only once it holds a page. Until then the tree shows "empty: add
 ## What you should see
 - The banner **Page created.** "It's in the index and search, and in History."
 - The page in the tree, in the page list and in search.
+
+## Good to know
+- A page made here is recorded as filed from a conversation: its properties show **Sources** "Conversation on *date*" and **Filed** "*date*, from a conversation (/save)". The date is in UTC, so late in the evening it can be tomorrow's date.
+- **Kind** starts as **Reference**. Change it before you press **Create page**; afterwards only your AI can change it.
 
 ## If it didn't work
 - "There's already a page called *file* in this memory bank. Choose another file name." Change **File name**. Your text is kept.
@@ -1178,12 +1184,12 @@ Each change shows:
 - Find the change in **History** (the memory bank's tab, or the page's right panel). See [See history](see-history.md).
 
 ## Steps
-1. Next to the change, press **Undo**.
+1. Next to the change, press **Undo**. In the memory bank's **History** tab it's a button labelled **Undo**; in the right panel it's the curved-arrow button.
 2. Read the question: "Undo "*summary*"?" and "This puts back *n* page(s) as they were before *time*: *page names*."
 3. Press **Undo this change**. Or press **Cancel**.
 
 ## What you should see
-- The banner **Undone.** "The undo is a new change in the history, so it can be undone too."
+- You land on the memory bank's **History** tab, with the banner **Undone.** "The undo is a new change in the history, so it can be undone too."
 - The pages are back as they were before that change. A page the change created is gone; a page it deleted is back.
 - History shows the undo as a new change, and the old one is marked as undone.
 
@@ -1344,7 +1350,7 @@ If your AI saves without showing you first, tell it to follow the 10x Wiki save 
 - **Read Google Drive through 10x Wiki.** If your AI app has its own Drive connection, it can read a Drive file there and then file it into 10x Wiki.
 
 ## Words
-Your AI sees the technical word **bundle** in its tools (`list_bundles`, `bundle`). 10x Wiki tells it what your people call them ("memory banks" by default), so it should use your word with you.
+Your AI sees the technical word **bundle** in its tools (`list_bundles`, `bundle`). 10x Wiki's guides tell it what your people call them ("memory banks" by default), so it should use your word with you. If it says "bundle", ask it to read the 10x Wiki conventions guide first.
 
 ## Related
 - [Concepts](../concepts.md)
@@ -1366,8 +1372,8 @@ Your AI sees the technical word **bundle** in its tools (`list_bundles`, `bundle
 3. Ask: **"Ping 10x Wiki."** Your AI uses the `ping` tool.
 
 ## What you should see
-- `whoami`: "Signed in to 10x Wiki as *your email*." It also says what your people call memory banks.
-- `ping`: "pong (10x-wiki *version*)".
+- `whoami`: the email you're signed in with. (Its full text answer is "Signed in to 10x Wiki as *your email*.", followed by what your people call memory banks; some apps, Claude among them, show the AI only the email.)
+- `ping`: that 10x Wiki answered, and its version, such as 0.1.0.
 
 ## If it didn't work
 - The AI says it has no 10x Wiki tools: the connector isn't turned on for this chat, or the chat started before you connected. Start a new chat.
@@ -1530,9 +1536,9 @@ Adding a source is called a **sync**. Your AI keeps the source's text as it arri
 2. Your AI uses `changes`. Without a date it looks at the last seven days.
 
 ## What you should see
-One line per change, newest first: time, summary, who made it, the change id, the memory bank, and the pages it touched. Undone changes are marked "[undone]".
+Your AI lists the changes, newest first. For each, 10x Wiki gives it: the time, the summary, who made it, how (from an AI or the web), the change id, the memory bank, the pages it touched, and whether it was undone (and by which change).
 
-If there are many, it says "(more: narrow with since)". Ask about a shorter period.
+If there are more than it can list at once, 10x Wiki tells your AI to narrow it with a date. Ask about a shorter period.
 
 ## If it didn't work
 - "No changes in that time." Ask about a longer period.

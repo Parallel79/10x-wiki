@@ -42,7 +42,7 @@ If your AI saves without showing you first, tell it to follow the 10x Wiki save 
 - **Read Google Drive through 10x Wiki.** If your AI app has its own Drive connection, it can read a Drive file there and then file it into 10x Wiki.
 
 ## Words
-Your AI sees the technical word **bundle** in its tools (`list_bundles`, `bundle`). 10x Wiki tells it what your people call them ("memory banks" by default), so it should use your word with you.
+Your AI sees the technical word **bundle** in its tools (`list_bundles`, `bundle`). 10x Wiki's guides tell it what your people call them ("memory banks" by default), so it should use your word with you. If it says "bundle", ask it to read the 10x Wiki conventions guide first.
 
 ## Related
 - [Concepts](../concepts.md)

@@ -17,8 +17,8 @@
 ### The deeper sign-in check (optional)
 The checks above can't see how the sign-in app is set up inside Cloudflare. This one compares it with how 10x Wiki needs it.
 
-1. At the bottom of Health, under **Check the sign-in settings in Cloudflare**, choose the link to make a read-only token. Cloudflare's form opens with everything ticked.
-2. Under **Token expiration**, choose a short expiry. Press **Review token**, then **Create token**, then **Copy**.
+1. At the bottom of Health, under **Check the sign-in settings in Cloudflare**, choose **Make a read-only token**. Cloudflare's form opens with the permissions already ticked.
+2. Under **Token expiration**, choose **7 days**. Press **Review token**, then **Create token**, then **Copy**.
 3. Paste it into **Cloudflare token** on the Health page. Paste it only there, never into a chat.
 4. Press **Check sign-in settings**.
 5. Afterwards, choose **delete the token** and delete it in Cloudflare.

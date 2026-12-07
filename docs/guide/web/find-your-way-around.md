@@ -23,6 +23,7 @@ The web app has three parts side by side on a computer: the **memory banks panel
   - inside each, folders first, then pages by title;
   - a page's description shows when you point at it;
   - a mark means a page needs fixing.
+- A memory bank you aren't in at the moment may show "Loading…" for a second while its pages load.
 - Folders open as you click their arrow. Big folders show 300 items, then **Show 300 more**.
 - Drag the panel's edge to resize it, or use the arrow keys on it. Double-click the edge to reset the width.
 - The button at the bottom hides the panel.

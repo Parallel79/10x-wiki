@@ -9,7 +9,7 @@
 | Claude desktop app | **Not yet verified** |
 | Claude on a phone | **Not yet verified** |
 
-Claude's menus change from time to time. If a label below doesn't match, look for "Connectors" in Claude's settings, or see Claude's help on custom connectors.
+Claude's menus change from time to time. If a label below doesn't match, look for **Plugins** or "Connectors" in Claude, or see Claude's help on custom connectors.
 
 ## Before you start
 - Your 10x Wiki's AI address. It's at the bottom of every page in the web app: "Connect your AI app to `https://…/mcp`." It always ends in `/mcp`.
@@ -18,26 +18,27 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 
 ## Steps: Claude on the web
 1. Open [claude.ai](https://claude.ai) and sign in to Claude.
-2. Open **Settings**, then **Connectors**.
-3. Choose **Add custom connector**.
-4. Name it, for example `10x Wiki`.
-5. Paste your 10x Wiki's AI address, ending in `/mcp`, into the server address field.
-6. Choose **Add**.
-7. Choose **Connect** next to the new connector. A 10x Wiki page opens: "Connect Claude to your 10x Wiki?"
-8. Check the page says "Published by **claude.ai**" (or another Anthropic address). Then press **Continue**.
-9. On Cloudflare's page, type your work email and press the button to get a code.
-10. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
-11. You return to Claude. The connector shows as connected.
-12. In a new chat, ask: "Using 10x Wiki, who am I signed in as?"
+2. In the left sidebar, choose **Plugins**. (Older Claude menus called this **Settings** → **Connectors**; that address now opens **Plugins** → **Your plugins**.)
+3. Press **Add** (top right of the list), then choose **Add custom connector**.
+4. Paste your 10x Wiki's AI address, ending in `/mcp`, into **Server URL**.
+5. Press **Continue**.
+6. A 10x Wiki page opens: "Connect Claude to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
+7. Check the page says "Published by **claude.ai**" (or another Anthropic address). Then press **Continue**.
+8. On Cloudflare's page, type your work email and press the button to get a code.
+9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
+10. You return to Claude. The connector is listed under **Your plugins** as a **Custom connector**, with your 10x Wiki's address under its name.
+11. In a new chat, ask: "Using 10x Wiki, who am I signed in as?"
+
+**Checked on 7 December 2026:** steps 1 to 5 match Claude's current menus, and a connector added this way works. Steps 6 to 10 were last walked on 4 December 2026, in Claude's older menus.
 
 ## Steps: Claude desktop app and phone
 **Not yet verified.**
 1. Connectors you add on claude.ai should also appear in the Claude desktop and phone apps when you're signed in to the same Claude account.
-2. If the desktop app asks you to connect, follow steps 7 to 11 above.
-3. To add the connector from the desktop app instead, use its **Settings** → **Connectors** → **Add custom connector**, as on the web.
+2. If the desktop app asks you to connect, follow steps 6 to 10 above.
+3. To add the connector from the desktop app instead, look for **Add custom connector** in its settings, as on the web.
 
 ## What you should see
-- Claude answers: "Signed in to 10x Wiki as *your email*."
+- Claude tells you the email you're signed in with (the `whoami` tool).
 - Asking "What memory banks can I see in 10x Wiki?" lists them, with your role in each.
 - In the web app, nothing changes. Connecting an AI doesn't sign you in or out there.
 

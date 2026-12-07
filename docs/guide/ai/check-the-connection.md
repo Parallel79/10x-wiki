@@ -12,8 +12,8 @@
 3. Ask: **"Ping 10x Wiki."** Your AI uses the `ping` tool.
 
 ## What you should see
-- `whoami`: "Signed in to 10x Wiki as *your email*." It also says what your people call memory banks.
-- `ping`: "pong (10x-wiki *version*)".
+- `whoami`: the email you're signed in with. (Its full text answer is "Signed in to 10x Wiki as *your email*.", followed by what your people call memory banks; some apps, Claude among them, show the AI only the email.)
+- `ping`: that 10x Wiki answered, and its version, such as 0.1.0.
 
 ## If it didn't work
 - The AI says it has no 10x Wiki tools: the connector isn't turned on for this chat, or the chat started before you connected. Start a new chat.

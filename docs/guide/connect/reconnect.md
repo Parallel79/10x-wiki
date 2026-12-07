@@ -13,7 +13,7 @@
 - Your work email, for the code.
 
 ## Steps
-1. Open your AI app's connector settings, for example Claude's **Settings** → **Connectors**.
+1. Open your AI app's connector settings, for example Claude's **Plugins** → **Your plugins**.
 2. Find the 10x Wiki connector.
 3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
 4. On "Connect *app* to your 10x Wiki?", press **Continue**.
@@ -21,7 +21,7 @@
 6. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
 
 ## What you should see
-- "Signed in to 10x Wiki as *your email*."
+- Your AI tells you the email you're signed in with.
 
 ## If it didn't work
 - "*email* isn't a member of this 10x Wiki": you're no longer a member, or you used another email. Ask an install admin.

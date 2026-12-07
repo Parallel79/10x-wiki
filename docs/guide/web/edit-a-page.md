@@ -8,7 +8,7 @@
 - Open the page you want to change.
 
 ## Steps
-1. Press **Edit** (or the `e` key, or the pencil next to the title or description). The page switches to editing in place, and a note says "Editing. Press Escape when you're done."
+1. Press **Edit** (or the `e` key, or the pencil next to the title or description). The page switches to editing in place. An **Editing** chip shows above the title, and the bar at the bottom says **Editing**. (Screen readers hear "Editing. Press Escape when you're done.")
 2. To change the **title** or **description**, type in their fields at the top.
 3. To change the **text**, type in the page. The toolbar has:
    - Paragraph, Heading and Subheading;

@@ -23,7 +23,7 @@
 10. You return to ChatGPT. In a chat, enable the 10x Wiki connector and ask: "Using 10x Wiki, who am I signed in as?"
 
 ## What you should see
-- ChatGPT answers with your email: "Signed in to 10x Wiki as *your email*."
+- ChatGPT answers with the email you're signed in with.
 
 ## If it didn't work
 - See [Connecting your AI](../troubleshooting/connecting-your-ai.md).

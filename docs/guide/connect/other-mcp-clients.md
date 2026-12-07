@@ -13,7 +13,7 @@
   - a Client ID Metadata Document (newer apps, including Claude);
   - dynamic client registration (older apps).
 - **Scope:** one scope, `wiki`. `offline_access` is allowed too.
-- 10x Wiki publishes its sign-in details at the standard addresses: `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`. Most apps find them by themselves from the `/mcp` address.
+- 10x Wiki publishes its sign-in details at the standard addresses: `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`. A request to `/mcp` without a token is answered 401, with a `WWW-Authenticate` header that points to the first. Most apps find them by themselves from the `/mcp` address.
 
 There are no API keys. Never paste a key or token into an AI app's settings for 10x Wiki; it signs in with your email instead.
 
@@ -29,7 +29,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 6. Ask the app to call the `whoami` tool.
 
 ## What you should see
-- `whoami` answers "Signed in to 10x Wiki as *your email*."
+- `whoami` answers "Signed in to 10x Wiki as *your email*." as text, and `{"email": …, "type": "person"}` as structured data.
 - The tools listed are `ping`, `whoami`, `list_bundles`, `get_guide`, `search`, `read`, `save`, `changes` and `undo`. See [What to ask your AI](../ai/what-to-ask.md).
 
 ## How long a connection lasts

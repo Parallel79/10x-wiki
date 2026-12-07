@@ -7,12 +7,12 @@
 - Find the change in **History** (the memory bank's tab, or the page's right panel). See [See history](see-history.md).
 
 ## Steps
-1. Next to the change, press **Undo**.
+1. Next to the change, press **Undo**. In the memory bank's **History** tab it's a button labelled **Undo**; in the right panel it's the curved-arrow button.
 2. Read the question: "Undo "*summary*"?" and "This puts back *n* page(s) as they were before *time*: *page names*."
 3. Press **Undo this change**. Or press **Cancel**.
 
 ## What you should see
-- The banner **Undone.** "The undo is a new change in the history, so it can be undone too."
+- You land on the memory bank's **History** tab, with the banner **Undone.** "The undo is a new change in the history, so it can be undone too."
 - The pages are back as they were before that change. A page the change created is gone; a page it deleted is back.
 - History shows the undo as a new change, and the old one is marked as undone.
 

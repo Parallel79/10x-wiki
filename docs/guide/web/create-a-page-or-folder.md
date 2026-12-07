@@ -31,6 +31,10 @@ A folder exists only once it holds a page. Until then the tree shows "empty: add
 - The banner **Page created.** "It's in the index and search, and in History."
 - The page in the tree, in the page list and in search.
 
+## Good to know
+- A page made here is recorded as filed from a conversation: its properties show **Sources** "Conversation on *date*" and **Filed** "*date*, from a conversation (/save)". The date is in UTC, so late in the evening it can be tomorrow's date.
+- **Kind** starts as **Reference**. Change it before you press **Create page**; afterwards only your AI can change it.
+
 ## If it didn't work
 - "There's already a page called *file* in this memory bank. Choose another file name." Change **File name**. Your text is kept.
 - "Nothing was saved. Fix these and save again: … "description" is over 200 characters." Shorten the description. The field lets you type more than the limit, so the check comes when you press Create page.
