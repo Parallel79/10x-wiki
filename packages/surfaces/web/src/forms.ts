@@ -7,7 +7,7 @@
  * what each role may do (bundleActions), so a person sees only what core
  * would let them do.
  */
-import { DEFAULT_TERMS, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type TermKey, type Terms } from "@10x-wiki/core";
+import { changeKind, DEFAULT_TERMS, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type TermKey, type Terms } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
 import { banner, bundleTabs, crumbs, ICON, ROLE, type Banner, type InPlace } from "./views";
 
@@ -222,7 +222,13 @@ export function removeSourceConfirm(b: BundleSummary, path: string, citedBy: rea
 // ── History ───────────────────────────────────────────────────────────────
 
 const TRIGGER = { ai: ["AI", "ai"], web: ["Web", "web"], scheduled: ["Scheduled", "scheduled"] } as const;
-const isMembers = (c: ChangeRecord) => c.meta.summary.startsWith("members: ");
+/** From the kind core recorded, never the summary the caller wrote (D85). */
+export const isMembers = (c: ChangeRecord) => changeKind(c) === "members";
+/** How a change came in, always; and "Members" beside it for a membership change (D85). */
+export function changeChips(c: ChangeRecord): Html {
+  const [chip, cls] = TRIGGER[c.meta.trigger] ?? TRIGGER.ai;
+  return html`<span class="chip ${cls}">${chip}</span>${isMembers(c) ? html`<span class="chip members">Members</span>` : ""}`;
+}
 const generated = (p: string) => p === "memory/index.md" || p === "memory/log.md";
 
 export interface HistoryView {
@@ -241,14 +247,13 @@ export function historyView(h: HistoryView, now: Date): Html {
   const rows = h.changes.map((c) => {
     const pages = c.paths.filter((p) => p.startsWith("memory/") && !generated(p));
     const sources = c.paths.filter((p) => p.startsWith("raw/")).length;
-    const [chip, cls] = isMembers(c) ? (["Members", "members"] as const) : TRIGGER[c.meta.trigger];
     const undone = c.revertedBy !== null;
     const undo = h.can.write && !undone && !isMembers(c) ? html`<a class="btn small ghost" href="${bundleHref(b.id)}/undo/${encodeURIComponent(c.id)}">${ICON.undo}Undo</a>` : "";
     return html`<li${undone ? trusted(' class="undone"') : ""}><div><div class="what">${c.meta.summary}</div>${
       pages.length || sources
         ? html`<div class="pages">${pages.map((p) => (h.titles.has(p) ? html`<a href="${bundleHref(b.id, p)}">${h.titles.get(p)}</a>` : html`<span>${p.slice("memory/".length)}</span>`))}${sources ? html`<span class="small">+${sources} source${sources === 1 ? "" : "s"}</span>` : ""}</div>`
         : ""
-    }<div class="meta"><span class="chip ${cls}">${chip}</span>${c.meta.actor.split("@")[0]} · <time datetime="${c.meta.time}">${when(c.meta.time, now)}</time></div></div><div>${undone ? html`<div class="state">Undone</div>` : undo}</div></li>`;
+    }<div class="meta">${changeChips(c)}${c.meta.actor.split("@")[0]} · <time datetime="${c.meta.time}">${when(c.meta.time, now)}</time></div></div><div>${undone ? html`<div class="state">Undone</div>` : undo}</div></li>`;
   });
   const list = rows.length ? html`<ul class="history">${rows}</ul>` : html`<div class="empty"><h2>No changes yet</h2><p>Changes appear here when pages are saved, from your AI or here.</p></div>`;
   return html`<main class="main">

@@ -16,7 +16,7 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="change"></a>**Change.** One save, undo, deletion or membership change, with who, when and how. Each has an id.
 
-<a id="clone-link"></a>**Clone link.** A one-hour address that lets git copy one memory bank with its history.
+<a id="clone-link"></a>**Clone link.** A ten-minute address that lets git copy one memory bank with its history.
 
 <a id="connector"></a>**Connector.** How an AI app connects to 10x Wiki. The address ends in `/mcp`.
 

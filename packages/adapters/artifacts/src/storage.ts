@@ -70,6 +70,8 @@ export interface ArtifactsStorageOptions {
   readonly tokenTtl?: number;
   /** For tests: what the git push uses to reach the server. */
   readonly fetch?: typeof fetch;
+  /** For tests: commits read per page of the log when the index catches up. Default 100. */
+  readonly logPage?: number;
 }
 
 interface Head {
@@ -431,12 +433,15 @@ export class ArtifactsStorage implements Storage {
     const head = await this.head(repo);
     if (head.commit === indexed) return index;
 
-    // Walk back from the head to the last commit we indexed.
+    // Walk back from the head to the last commit we indexed, or all the way
+    // when the index is empty. (Starting with found = true for an empty index
+    // stopped after the first page: only the newest 100 changes, review ST10.)
     const fresh: ArtifactsCommitMetadata[] = [];
-    let found = indexed === null;
+    let found = false;
+    const size = this.options.logPage ?? 100;
     if (head.commit) {
-      for (let offset = 0; ; offset += 100) {
-        const page = await repo.log({ ref: head.commit, limit: 100, offset });
+      for (let offset = 0; ; offset += size) {
+        const page = await repo.log({ ref: head.commit, limit: size, offset });
         this.usage.reads++;
         let full = false;
         // Released on every way out, including finding the indexed commit
@@ -449,7 +454,7 @@ export class ArtifactsStorage implements Storage {
             }
             fresh.push(c);
           }
-          full = page.length === 100;
+          full = page.length === size;
         } finally {
           release(page);
         }
@@ -457,7 +462,7 @@ export class ArtifactsStorage implements Storage {
       }
     }
     let from = indexed;
-    if (!found) {
+    if (indexed !== null && !found) {
       await index.reset(); // history we do not recognise: rebuild it all
       from = null;
     }

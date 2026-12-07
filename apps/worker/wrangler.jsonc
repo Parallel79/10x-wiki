@@ -10,6 +10,9 @@
   // (SSRF protection on the library's fetch of a client's metadata URL).
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
+  // No preview addresses: each uploaded version would get a public URL of
+  // its own. The installer turns them off too (previews_enabled: false).
+  "preview_urls": false,
   // OAuth clients, grants and hashed tokens. Eventually consistent: never
   // used for membership.
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
@@ -32,6 +35,9 @@
     ]
   },
   // One repo per bundle. Writes are git pushes from the Worker (D29).
+  // The namespace must equal "name" above, as the installer and CLI set it:
+  // two installs sharing a namespace see each other's bundles (review ST12).
+  // Deploying under another name (wrangler deploy --name) needs this changed too.
   "artifacts": [{ "binding": "ARTIFACTS", "namespace": "10x-wiki" }],
   // The web app's stylesheet, fonts and icons (S5). A request that matches a
   // file is served without running the Worker; everything else runs it.

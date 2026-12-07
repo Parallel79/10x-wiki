@@ -146,7 +146,13 @@ for (const [name, make] of adapters) {
       // Membership lines have no Undo.
       const rows = (await history(ana)).split("<li").filter((r) => r.includes("members: "));
       expect(rows.length).toBeGreaterThan(0);
-      for (const r of rows) expect(r).not.toContain(">Undo</a>");
+      for (const r of rows) {
+        expect(r).not.toContain(">Undo</a>");
+        // The trigger chip always shows, with "Members" beside it (D85).
+        expect(r).toMatch(/class="chip (web|ai|scheduled)"/);
+        expect(r).toContain('class="chip members"');
+      }
+      for (const r of (await history(ana)).split("<li").filter((r) => r.includes('class="what"') && !r.includes("members: "))) expect(r).not.toContain('class="chip members"');
 
       // Admin is in the account menu for install admins only.
       expect((await web(s.core, sam, "/")).html).toContain('href="/admin/people"');

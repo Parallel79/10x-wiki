@@ -160,7 +160,7 @@ More rules:
   - It includes personal bundles. It's recorded in the audit log before it starts.
   - The page shows the last download. After 7 days without one, the home page shows a reminder.
   - It's manual only, and the customer keeps the copy.
-- **Clone a bundle with its history:** a git command with a read-only token that works for one hour and is shown once. It's recorded in the audit log.
+- **Clone a bundle with its history:** a git command with a read-only token that works for 10 minutes and is shown once. It's recorded in the audit log.
 - **Restore a bundle from a zip** (`/admin/restore`):
   - It always restores into a new bundle. If the name is taken, it's called "<name> (restored <date>)".
   - Roles come back only for people who are members of this install. The person restoring gets no role.
@@ -299,7 +299,7 @@ The messages are listed in `docs/user-guide/installing.md` ("Things that can sto
 | Tree | 300 items per level per load |
 | Restore | 32 MB upload, 5000 files and 32 MB per bundle |
 | Form body | 4 MB |
-| Clone link | 1 hour |
+| Clone link | 10 minutes |
 | Web session and AI connection | 30 days |
 | Sign-in attempt | 10 minutes |
 | Artifacts repo | 1 GB |

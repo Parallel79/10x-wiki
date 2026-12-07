@@ -17,7 +17,7 @@ import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, Memor
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
 import { registryAudit, registryPermissions } from "@10x-wiki/adapter-member-registry";
-import { createCore, PERSONAL, type Core, type Principal, type RestoreArchive } from "@10x-wiki/core";
+import { CLONE_SECONDS, createCore, PERSONAL, type Core, type Principal, type RestoreArchive } from "@10x-wiki/core";
 import { openZip, openUpload, zipStream } from "@10x-wiki/surface-web";
 import { INSTALL, type Audit, type BundleInfo, type Identity, type Permissions, type Storage, type StorageContext } from "@10x-wiki/interfaces";
 import type { Env } from "./env";
@@ -361,8 +361,9 @@ for (const [name, make] of adapters) {
       await refused(s.core.cloneLink(sam, "artifacts:b-doesnotexist00"), "not_found");
       const link = await s.core.cloneLink(sam, s.leadership);
       expect(link.bundle.name).toBe("Leadership");
-      expect(Date.parse(link.expiresAt) - Date.now()).toBeLessThanOrEqual(3700 * 1000); // the store's own clock
-      expect(Date.parse(link.expiresAt) - Date.now()).toBeGreaterThan(3000 * 1000);
+      // Ten minutes (review ID7), by the store's own clock.
+      expect(Date.parse(link.expiresAt) - Date.now()).toBeLessThanOrEqual((CLONE_SECONDS + 100) * 1000);
+      expect(Date.parse(link.expiresAt) - Date.now()).toBeGreaterThan((CLONE_SECONDS - 100) * 1000);
       const audit = (await s.core.auditLog(sam, { actions: ["clone_link"] })).entries;
       expect(audit).toHaveLength(1);
       expect(audit[0]).toMatchObject({ action: "clone_link", bundleName: "Leadership", scope: s.leadership, personal: false, actor: sam.email });

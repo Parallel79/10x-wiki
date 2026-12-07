@@ -194,6 +194,16 @@ for (const [name, make] of adapters) {
       if (name !== "memory") await reset();
     });
 
+    it("the install scope is never a bundle: an install admin reading, searching or saving to \"install\" gets no_access (review AZ6)", async () => {
+      const s = await setup(make);
+      for (const bundle of [INSTALL, "install:", ":x", "nobackend", `other-backend:${s.bundle.split(":")[1]}`]) {
+        expect((await refused(s.core.read(sam, bundle, "memory/index.md"))).code, bundle).toBe("no_access");
+        expect((await refused(s.core.save(sam, { bundle, summary: "x", changes: [{ path: "memory/a.md", content: page("A", "a"), baseRevision: null }] }, { trigger: "web" }))).code, bundle).toBe("no_access");
+        expect((await refused(s.core.search(sam, "anything", [bundle]))).code, bundle).toBe("no_access");
+      }
+      expect((await s.core.listBundles(sam)).map((b) => b.id)).not.toContain(INSTALL);
+    });
+
     it("a bundle admin gives an existing member a role, changes it and removes them; history and audit log show each", async () => {
       const s = await setup(make);
       const added = await s.core.setBundleRole(ana, s.bundle, "Dan@Example.com", "viewer");

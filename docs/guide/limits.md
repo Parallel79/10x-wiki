@@ -27,7 +27,7 @@ The numbers 10x Wiki enforces. When you hit one, you get a message that names it
 | Limit | Value |
 |---|---|
 | A zip you restore | 32 MB, and at most 5000 files |
-| A clone link | works for 1 hour |
+| A clone link | works for 10 minutes |
 
 <a id="time"></a>
 ## Time

@@ -28,11 +28,12 @@ export function readFrontmatter(content: string): Frontmatter | null {
   let i = 1;
   while (i < end) {
     const line = lines[i]!;
-    const m = /^([A-Za-z_][\w-]*):(?:\s+(.*?))?\s*$/.exec(line);
+    const kv = keyAndRest(line);
     i++;
-    if (!m) continue; // comments, blank lines, things we do not read
-    const key = m[1]!;
-    const raw = m[2] ?? "";
+    // Comments, blank lines, things we do not read, and `key:value` with no space.
+    if (!kv || (kv.rest !== "" && !/^\s/.test(kv.rest))) continue;
+    const key = kv.key;
+    const raw = kv.rest.trim();
     if (raw !== "" && !raw.startsWith("#")) {
       data[key] = scalarOrInline(raw);
       continue;
@@ -45,8 +46,8 @@ export function readFrontmatter(content: string): Frontmatter | null {
       i++;
       if (inner.startsWith("- ") || inner === "-") items.push(scalarOrInline(inner.slice(1).trim()));
       else {
-        const kv = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(inner);
-        if (kv) map[kv[1]!] = scalarOrInline(kv[2]!);
+        const kv = keyAndRest(inner);
+        if (kv) map[kv.key] = scalarOrInline(kv.rest);
       }
     }
     data[key] = items.length ? items : Object.keys(map).length ? map : "";
@@ -60,8 +61,8 @@ function scalarOrInline(raw: string): Value {
   if (s.startsWith("{") && s.endsWith("}")) {
     const out: Record<string, Value> = {};
     for (const part of splitInline(s.slice(1, -1))) {
-      const kv = /^([A-Za-z_][\w-]*)\s*:\s*(.*)$/.exec(part.trim());
-      if (kv) out[kv[1]!] = scalarOrInline(kv[2]!);
+      const kv = keyAndRest(part.trim(), true);
+      if (kv) out[kv.key] = scalarOrInline(kv.rest);
     }
     return out;
   }
@@ -78,7 +79,22 @@ function scalar(s: string): string {
     }
   }
   if (s.startsWith("'")) return s.slice(1, closingQuote(s, "'")).replace(/''/g, "'");
-  return s.replace(/\s+#.*$/, "");
+  // A comment starts at whitespace then "#". Found with one linear search,
+  // since /\s+#.*$/ backtracks over every run of spaces (review ST2).
+  const comment = s.search(/\s#/);
+  return comment < 0 ? s : s.slice(0, comment).trimEnd();
+}
+
+/**
+ * `key: rest` split by hand: a regex ending in `\s*(.*)$` backtracks over a
+ * long run of spaces (review ST2). Rest is untrimmed. Null if there is no key,
+ * or a line break inside the value (a regex "." stops there, so we never read those).
+ */
+function keyAndRest(line: string, spaceBeforeColon = false): { key: string; rest: string } | null {
+  const m = (spaceBeforeColon ? /^([A-Za-z_][\w-]*)\s*:/ : /^([A-Za-z_][\w-]*):/).exec(line);
+  if (!m) return null;
+  const rest = line.slice(m[0].length);
+  return /[\r\u2028\u2029]/.test(rest.trim()) ? null : { key: m[1]!, rest };
 }
 
 function closingQuote(s: string, q: string): number {

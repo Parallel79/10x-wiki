@@ -36,8 +36,8 @@ export function splitPage(content: string): PageParts | null {
   return null;
 }
 
-/** Line breaks of every kind (including U+2028, which a regex "." does not match) become spaces. */
-const oneLine = (value: string) => value.replace(/\s*[\r\n\u0085\u2028\u2029]+\s*/g, " ");
+/** Line breaks of every kind (including U+2028, which a regex "." does not match) become spaces. Linear: one pass over each run of whitespace. */
+const oneLine = (value: string) => value.replace(/[\s\u0085]+/g, (run) => (/[\r\n\u0085\u2028\u2029]/.test(run) ? " " : run));
 
 /** A YAML plain scalar that our reader and common YAML readers both read back as this exact text. */
 function safePlain(value: string): boolean {

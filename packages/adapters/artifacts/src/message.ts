@@ -9,11 +9,17 @@
  *   10x-Time: 2026-12-04T09:01:00.000Z
  *   10x-Source-Id: meeting:evt1:2026-12-04T09:00:00Z
  *   10x-Summary: "Pricing from the board call"
+ *   10x-Kind: save
  *
  * A value that is not safe as a plain line (newlines, quotes, edge spaces)
  * is written as a JSON string. Plain values never start with a quote.
+ *
+ * Trailers are read from the last paragraph only, as git does, and a subject
+ * that looks like a trailer is prefixed: the subject is the caller's summary,
+ * and a summary "10x-Reverts: <id>" once marked another change undone
+ * (security review AI-H2). A commit from before D85 has no 10x-Kind.
  */
-import type { ChangeMeta, Trigger } from "@10x-wiki/interfaces";
+import { CHANGE_KINDS, type ChangeKind, type ChangeMeta, type Trigger } from "@10x-wiki/interfaces";
 
 const KEYS = {
   actor: "10x-Actor",
@@ -23,13 +29,17 @@ const KEYS = {
   sourceId: "10x-Source-Id",
   summary: "10x-Summary",
   reverts: "10x-Reverts",
+  kind: "10x-Kind",
 } as const;
+
+const TRAILER = /^(10x-[A-Za-z-]+): (.*)$/;
 
 const plain = (v: string) => /^[^\s"][^\n\r"]*$/.test(v) && v.trimEnd() === v;
 const encode = (v: string) => (plain(v) ? v : JSON.stringify(v));
 
 export function formatMessage(meta: ChangeMeta, revertOf: string | null): string {
-  const subject = meta.summary.split(/\r?\n/, 1)[0]!.trim().slice(0, 100) || "change";
+  const first = meta.summary.split(/\r?\n/, 1)[0]!.trim().slice(0, 100) || "change";
+  const subject = /^10x-[A-Za-z-]*:/i.test(first) ? `Summary: ${first}` : first;
   const trailers: [string, string | null][] = [
     [KEYS.actor, meta.actor],
     [KEYS.onBehalfOf, meta.onBehalfOf],
@@ -38,6 +48,7 @@ export function formatMessage(meta: ChangeMeta, revertOf: string | null): string
     [KEYS.sourceId, meta.sourceId],
     [KEYS.summary, meta.summary],
     [KEYS.reverts, revertOf],
+    [KEYS.kind, meta.kind ?? null],
   ];
   const lines = trailers.filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${encode(v!)}`);
   return `${subject}\n\n${lines.join("\n")}\n`;
@@ -48,11 +59,13 @@ export interface ParsedMessage {
   readonly revertOf: string | null;
 }
 
-/** Null for a commit not written by us (no actor, trigger or time trailer). */
+/** Null for a commit not written by us (no actor, trigger or time trailer in its last paragraph). */
 export function parseMessage(message: string): ParsedMessage | null {
+  const paragraphs = message.replace(/\r\n/g, "\n").split(/\n[ \t]*\n/).filter((p) => p.trim() !== "");
+  const last = paragraphs.length > 1 ? paragraphs.at(-1)! : ""; // a lone paragraph is the subject, never trailers
   const values = new Map<string, string>();
-  for (const line of message.split("\n")) {
-    const m = /^(10x-[A-Za-z-]+): (.*)$/.exec(line);
+  for (const line of last.split("\n")) {
+    const m = TRAILER.exec(line);
     if (!m) continue;
     const raw = m[2]!;
     try {
@@ -65,6 +78,7 @@ export function parseMessage(message: string): ParsedMessage | null {
   const trigger = values.get(KEYS.trigger);
   const time = values.get(KEYS.time);
   if (actor === undefined || time === undefined || !(trigger === "ai" || trigger === "web" || trigger === "scheduled")) return null;
+  const kind = values.get(KEYS.kind);
   return {
     meta: {
       actor,
@@ -73,6 +87,7 @@ export function parseMessage(message: string): ParsedMessage | null {
       time,
       sourceId: values.get(KEYS.sourceId) ?? null,
       summary: values.get(KEYS.summary) ?? "",
+      ...(kind !== undefined && (CHANGE_KINDS as readonly string[]).includes(kind) ? { kind: kind as ChangeKind } : {}),
     },
     revertOf: values.get(KEYS.reverts) ?? null,
   };

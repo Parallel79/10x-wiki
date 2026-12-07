@@ -75,6 +75,13 @@ export type PageEdit = PageWrite | PageDelete;
 
 export type Trigger = "ai" | "web" | "scheduled";
 
+/**
+ * What a change is (spec 6, D85). Set by core only, never read from the
+ * caller's summary: a save is "save" or "sync"; the others are made by core.
+ */
+export type ChangeKind = "save" | "sync" | "undo" | "remove" | "members" | "restore";
+export const CHANGE_KINDS: readonly ChangeKind[] = ["save", "sync", "undo", "remove", "members", "restore"];
+
 /** Carried by every change (spec 6, design rule 11.3). */
 export interface ChangeMeta {
   /** Principal id of who made the change. */
@@ -86,7 +93,13 @@ export interface ChangeMeta {
   readonly time: string;
   /** spec 8 format, or null. */
   readonly sourceId: string | null;
+  /** The caller's words. Shown, never parsed (D85). */
   readonly summary: string;
+  /**
+   * Set by core on every change since D85; storage keeps it and gives it
+   * back. Absent on older changes: read those with core's changeKind.
+   */
+  readonly kind?: ChangeKind;
 }
 
 export interface ChangeSet {

@@ -22,7 +22,7 @@ export { TOPICS, type Topic } from "./guides";
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
 export { INDEX, LOG, isPage, isRaw, titleOf, plainText, SEARCH_FORMAT } from "./pages";
 export { appendLog, parseIndex, renderIndex, NOTE as GENERATED_NOTE, type IndexEntry, type LogEntry } from "./generated";
-export { PERSONAL, SOURCE_ID, type SourceRemoved, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved, type EditPageInput, type CreatePageInput } from "./wiki";
+export { PERSONAL, SOURCE_ID, changeKind, type SourceRemoved, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved, type EditPageInput, type CreatePageInput } from "./wiki";
 /** The one table of what each role may do (S6): core's checks and the surfaces' buttons. */
 export { bundleActions, isInstallAdmin, managesMembers, ROLE_ACTIONS, type BundleAction, type BundleActions } from "./actions";
 export { splitPage, setFrontmatterValue, newPageContent, fileNameFor, type PageParts } from "./edit";
@@ -31,7 +31,7 @@ export { AUDIT_FILE, BUNDLES, CLONE_SECONDS, EXPORT_FORMAT, MANIFEST, README, RE
 export { compareVersions, type CheckResult, type HealthInput, type HealthItem, type HealthReport, type HealthStatus, type HostCheck, type UpdateNotice } from "./health";
 export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
-export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeRecord, InstallRole, Member, MemberId, Principal, Revision, SearchHit, Trigger } from "@10x-wiki/interfaces";
+export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Revision, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
   version: string;

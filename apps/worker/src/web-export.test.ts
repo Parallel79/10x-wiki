@@ -228,7 +228,7 @@ describe("S7 web: download, clone link, restore", () => {
     const command = /id="clone-command" type="text" readonly value="([^"]+)"/.exec(html)![1]!;
     expect(command).toMatch(/^git -c http\.extraHeader=&#34;Authorization: Bearer [^&]+&#34; clone \S+ leadership-[a-z0-9]{5}$/);
     expect(html).toMatch(/Read-only: it can(&#39;|')t change the memory bank\./);
-    expect(html).toContain("(one hour)");
+    expect(html).toContain("(10 minutes)");
     expect(html).toContain("shown only this once");
     const secret = /Bearer ([^&]+)&#34;/.exec(command)![1]!;
     const audit = await s.core.auditLog(ana, { actions: ["clone_link"] });

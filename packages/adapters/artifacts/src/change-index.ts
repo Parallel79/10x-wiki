@@ -9,6 +9,11 @@
  * between push and append loses nothing.
  *
  * Every method is synchronous inside the object, so appends cannot interleave.
+ *
+ * INDEX_FORMAT is how the entries were read from git. An index of another
+ * format forgets itself when the object starts, and the next read rebuilds
+ * it from the repo, as D43 does for search. 2 (D85): trailers only from a
+ * commit's last paragraph, and the change kind.
  */
 import { DurableObject } from "cloudflare:workers";
 import type { ChangeMeta, ChangeQuery, Revision } from "@10x-wiki/interfaces";
@@ -46,6 +51,8 @@ interface Row extends Record<string, SqlStorageValue> {
   reverted_by: string | null;
 }
 
+export const INDEX_FORMAT = 2;
+
 export class ChangeIndex extends DurableObject<unknown> {
   constructor(ctx: DurableObjectState, env: unknown) {
     super(ctx, env);
@@ -71,6 +78,13 @@ export class ChangeIndex extends DurableObject<unknown> {
       );
       CREATE INDEX IF NOT EXISTS change_pages_path ON change_pages (path, seq);
     `);
+    const format = this.ctx.storage.sql.exec<{ v: string }>("SELECT v FROM state WHERE k = 'format'").toArray()[0]?.v;
+    if (format !== String(INDEX_FORMAT)) {
+      this.ctx.storage.transactionSync(() => {
+        this.ctx.storage.sql.exec("DELETE FROM change_pages; DELETE FROM changes; DELETE FROM state;");
+        this.ctx.storage.sql.exec("INSERT INTO state (k, v) VALUES ('format', ?)", String(INDEX_FORMAT));
+      });
+    }
   }
 
   /** The newest commit indexed, or null. */
@@ -107,10 +121,10 @@ export class ChangeIndex extends DurableObject<unknown> {
     });
   }
 
-  /** Forgets everything, before a rebuild from the repo. */
+  /** Forgets every change, before a rebuild from the repo. Keeps the format. */
   reset(): void {
     this.ctx.storage.transactionSync(() => {
-      this.ctx.storage.sql.exec("DELETE FROM change_pages; DELETE FROM changes; DELETE FROM state;");
+      this.ctx.storage.sql.exec("DELETE FROM change_pages; DELETE FROM changes; DELETE FROM state WHERE k != 'format';");
     });
   }
 

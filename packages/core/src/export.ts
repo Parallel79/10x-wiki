@@ -47,8 +47,11 @@ export const AUDIT_FILE = "audit-log.json";
 export const README = "README.txt";
 /** Bundle folders sit under this folder in the archive. */
 export const BUNDLES = "bundles";
-/** How long a clone link works. */
-export const CLONE_SECONDS = 3600;
+/**
+ * How long a clone link works: long enough to copy and run the command. A
+ * link outlives removing its admin, so it is short (security review ID7).
+ */
+export const CLONE_SECONDS = 600;
 /** Install admins see a reminder on the home page once the last download is older than this. */
 export const REMIND_AFTER_DAYS = 7;
 
@@ -426,7 +429,7 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
     const sources = edits.filter((e) => isRaw(e.path)).length;
     contentWritten = await deps.coordination
       .withBundleLock(bundle.id, () =>
-        writeChange(deps, ctx, bundle.id, edits, { summary, sourceId: null, acting, previousLog, detail: `${pages} page${pages === 1 ? "" : "s"}, ${sources} source${sources === 1 ? "" : "s"}`, replaceSearch: true }),
+        writeChange(deps, ctx, bundle.id, edits, { summary, kind: "restore", sourceId: null, acting, previousLog, detail: `${pages} page${pages === 1 ? "" : "s"}, ${sources} source${sources === 1 ? "" : "s"}`, replaceSearch: true }),
       )
       .then(
         () => true,

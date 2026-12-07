@@ -7,7 +7,7 @@
  * role only: being an install admin gives no access to anyone's bundle (D31).
  * An agent acting for a person gets the overlap of the two (rule 11.2).
  */
-import type { BundleId, BundleRole, CallContext, Principal, Role } from "@10x-wiki/interfaces";
+import { INSTALL, type BundleId, type BundleRole, type CallContext, type Principal, type Role } from "@10x-wiki/interfaces";
 import { ROLE_RANK as RANK, roleAllows, type BundleAction } from "./actions";
 import { Refused } from "./errors";
 import { callContext, type SessionDeps } from "./session";
@@ -23,8 +23,20 @@ export interface Authorised {
 
 const asBundleRole = (r: Role | null): BundleRole | null => (r === "viewer" || r === "contributor" || r === "admin" ? r : null);
 
+/**
+ * A well-formed bundle id, "<backend>:<id>", of this install's backend when
+ * core knows it. Never the install scope: an install admin's role there is
+ * "admin", which must not read as a bundle role (security review AZ6).
+ */
+export function isBundleId(bundle: string, backend?: string): boolean {
+  if (bundle === INSTALL) return false;
+  const m = /^([a-z][a-z0-9-]*):./.exec(bundle);
+  return m !== null && (backend === undefined || m[1] === backend);
+}
+
 /** The caller's effective role in a bundle, or null. With onBehalfOf, the lower of the two. */
-export async function bundleRole(deps: SessionDeps, ctx: CallContext, bundle: BundleId, onBehalfOf: Principal | null = null): Promise<BundleRole | null> {
+export async function bundleRole(deps: SessionDeps & { storage?: { readonly backend: string } }, ctx: CallContext, bundle: BundleId, onBehalfOf: Principal | null = null): Promise<BundleRole | null> {
+  if (!isBundleId(bundle, deps.storage?.backend)) return null;
   const own = asBundleRole(await deps.permissions.roleFor(ctx, bundle));
   if (!own || !onBehalfOf || onBehalfOf.id === ctx.principal.id) return own;
   const theirs = asBundleRole(await deps.permissions.roleFor(await callContext(deps, onBehalfOf), bundle));

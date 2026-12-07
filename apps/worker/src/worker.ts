@@ -51,6 +51,12 @@ import {
 
 export const MCP_ROUTE = "/mcp";
 export const SCOPE = "wiki";
+/**
+ * The MCP SDK refuses an /mcp request body over 4 MiB, by its declared
+ * length or by counting as it reads (its default, maxRequestBodySize). We
+ * rely on that (review ST8); worker.test.ts pins it.
+ */
+export const MAX_MCP_BODY = 4 * 1024 * 1024;
 const CALLBACK_ROUTE = "/callback";
 
 export class NotConfigured extends Error {}
@@ -123,26 +129,34 @@ function buildProvider(origin: string, options: HostOptions): OAuthProvider<Env>
     requiredScopes: [SCOPE],
     resourceMetadata: { resource, authorization_servers: [origin] },
     accessTokenTTL: options.accessTokenTTL ?? 3600,
-    // Refresh: someone removed from the install cannot renew. Throwing
-    // invalid_grant makes the library revoke this grant with its tokens.
-    tokenExchangeCallback: async ({ grantType, props, env }) => {
-      if (grantType !== "refresh_token") return;
-      try {
-        await services(env, options).core.resume(props);
-      } catch (error) {
-        if (error instanceof Refused) throw new OAuthError("invalid_grant", { description: error.message });
-        if (error instanceof NotConfigured) {
-          throw new OAuthError("temporarily_unavailable", { description: "Sign-in is not set up.", statusCode: 503 });
-        }
-        throw error;
-      }
-    },
+    tokenExchangeCallback: ({ grantType, props, env }) => checkGrant(grantType, props, env, options),
     // Log the failed check only: never tokens, never request content (spec 7.1).
     onError: ({ code, internal }) => {
       console.warn(JSON.stringify({ event: "oauth_error", code, reason: internal?.reason }));
     },
   });
   return provider;
+}
+
+/**
+ * Every token the library issues, except for the code the sign-in just
+ * approved, goes through core.resume: someone removed from the install
+ * cannot renew. It fails closed, so a grant type the library adds later is
+ * checked too (security review ID6). Throwing invalid_grant makes the library
+ * revoke the grant with its tokens. Returns nothing, so the library never
+ * allows a cross-client token exchange.
+ */
+export async function checkGrant(grantType: string, props: unknown, env: Env, options: HostOptions): Promise<void> {
+  if (grantType === "authorization_code") return; // the sign-in itself checked membership
+  try {
+    await services(env, options).core.resume(props);
+  } catch (error) {
+    if (error instanceof Refused) throw new OAuthError("invalid_grant", { description: error.message });
+    if (error instanceof NotConfigured) {
+      throw new OAuthError("temporarily_unavailable", { description: "Sign-in is not set up.", statusCode: 503 });
+    }
+    throw error;
+  }
 }
 
 async function mcp(

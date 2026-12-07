@@ -103,7 +103,7 @@ Same for AI and web app.
 1. Authorise; validate format, base revisions, and that `source_id` is not already filed in the bundle.
 2. Take the bundle lock.
 3. Core builds the change set, including regenerated index and log.
-4. `applyChange` with actor, on_behalf_of, trigger, time, source_id, summary.
+4. `applyChange` with actor, on_behalf_of, trigger, time, source_id, summary, kind. The kind (save, sync, undo, remove, members, restore) is set by core; the summary is the caller's words, kept and shown but never parsed (D85).
 5. Update the search index; release the lock.
 
 Artifacts adapter: read the head tree through the binding; build only the new blobs, the trees on the changed paths and one commit with the metadata as trailers; push it naming the head it was built on. Git applies it only if the branch has not moved (compare-and-swap), so the lock is a lease and the push is the last guard (D30). If the branch moved, the change is rebuilt on the new head and base revisions are checked again; a page changed by both is refused as stale. A push that does not land leaves nothing behind. The change index and source_id lookup live in Durable Object SQLite, catch up from the repo before each use, and can be rebuilt from it. If step 5 fails after the push, the index is repaired from the repo.

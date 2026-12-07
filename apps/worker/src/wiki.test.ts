@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
-import { createCore, PERSONAL, SEARCH_FORMAT, type Core, type Principal } from "@10x-wiki/core";
+import { changeKind, createCore, PERSONAL, SEARCH_FORMAT, type ChangeRecord, type Core, type Principal } from "@10x-wiki/core";
 import type { Identity, Search, Storage } from "@10x-wiki/interfaces";
 import type { Env } from "./env";
 
@@ -398,6 +398,31 @@ for (const [name, make] of adapters) {
     });
   });
 
+  describe(`the change kind is core's, never the summary's (D85): ${name}`, () => {
+    it("records save, sync, undo, remove and members from what core did", async () => {
+      const s = await setup(make);
+      const saved = await s.core.save(ana, { bundle: s.other, summary: "Prices", changes: [create("memory/a.md", page("A", "a"))] }, ai);
+      const synced = await s.core.save(ana, { bundle: s.other, summary: "Board call", sourceId: "doc:k1", changes: [create("raw/k.md", "k"), create("memory/k.md", page("K", "k", ["raw/k.md"]))] }, ai);
+      const said = await s.core.save(ana, { bundle: s.other, summary: "sync: notes", changes: [create("memory/n.md", page("N", "n"))] }, ai);
+      const undone = await s.core.undo(ana, s.other, saved.changeId, ai);
+      const removed = await s.core.removeSource(ana, s.other, "raw/k.md", { trigger: "web" });
+      await s.core.setBundleRole(ana, s.other, bo.email, "viewer");
+      const { changes } = await s.core.changes(ana, { bundles: [s.other] });
+      const kind = (id: string) => changes.find((c) => c.id === id)?.meta.kind;
+      expect([kind(saved.changeId), kind(synced.changeId), kind(said.changeId), kind(undone.changeId), kind(removed.changeId)]).toEqual(["save", "sync", "sync", "undo", "remove"]);
+      expect(changes[0]!.meta.kind).toBe("members");
+      expect(changes.map(changeKind)).toEqual(changes.map((c) => c.meta.kind));
+    });
+
+    it.each(["members: Dan joined", "undo: everything", "Remove: raw/x.md", " restore : old"])("refuses a save whose summary reads %j, and writes nothing", async (summary) => {
+      const s = await setup(make);
+      const refused = await refusedWith(s.core.save(ana, { bundle: s.bundle, summary, changes: [create("memory/a.md", page("A", "a"))] }, ai), "bad_format");
+      expect(refused.message).toContain("10x Wiki writes those itself");
+      expect((await s.core.changes(ana, { bundles: [s.bundle] })).changes).toHaveLength(0);
+      await refusedWith(s.core.createPage(ana, { bundle: s.bundle, type: "reference", title: "A", description: "a", body: "a", summary }, { trigger: "web" }), "bad_format");
+    });
+  });
+
   describe(`gate A3, racing saves and a killed write: ${name}`, () => {
     it("two saves racing on the same page: exactly one lands, the other is refused, nothing partial", async () => {
       const s = await setup(make);
@@ -506,3 +531,27 @@ for (const [name, make] of adapters) {
     });
   });
 }
+
+describe("changeKind for changes recorded before D85 (no kind)", () => {
+  const record = (summary: string, paths: string[], extra: Partial<ChangeRecord> = {}): ChangeRecord => ({
+    id: "c1",
+    bundle: "b",
+    meta: { actor: "ana@example.com", onBehalfOf: null, trigger: "ai", time: "2026-12-01T00:00:00Z", sourceId: null, summary },
+    paths,
+    revertOf: null,
+    revertedBy: null,
+    ...extra,
+  });
+
+  it("trusts the summary only where the change's shape proves it", () => {
+    // A save can't touch only the generated pages, so this is a real membership change.
+    expect(changeKind(record("members: bo is a viewer", ["memory/log.md"]))).toBe("members");
+    // A save whose caller wrote "members:" stays a save, with its Undo.
+    expect(changeKind(record("members: bo is a viewer", ["memory/a.md", "memory/index.md", "memory/log.md"]))).toBe("save");
+    expect(changeKind(record("undo: a", ["memory/a.md"]))).toBe("save");
+    expect(changeKind(record("undo: a", ["memory/a.md"], { revertOf: "c0" }))).toBe("undo");
+    expect(changeKind(record("sync: call", ["memory/a.md"]))).toBe("sync");
+    expect(changeKind(record("call", ["raw/c.md"], { meta: { ...record("", []).meta, summary: "call", sourceId: "doc:c" } }))).toBe("sync");
+    expect(changeKind(record("restore: from a download", ["memory/a.md"]))).toBe("save");
+  });
+});

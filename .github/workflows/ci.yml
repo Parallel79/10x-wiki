@@ -2,16 +2,25 @@ name: CI
 on:
   push:
   pull_request:
+# Read the code, nothing else: a step can't push, comment or change settings
+# with the job's token (security review ST14).
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Pinned to commits, not tags: a moved tag can't change what runs here.
+      # To update, resolve the new release tag to its commit and change both.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       # Fails if core imports a vendor SDK (spec 2.1), then type-checks.
       - run: npm run build
+      # Includes the parsers' time budget on hostile pages (pages.test.ts, review ST1).
       - run: npm test

@@ -193,8 +193,8 @@ export function storageConformance(name: string, makeHarness: () => Promise<Stor
 
     describe("change records", () => {
       it("records every change with its metadata, oldest first", async () => {
-        const m1 = meta("first", { sourceId: "meeting:evt1:2026-12-04T09:00:00Z" });
-        const m2 = meta("second", { actor: "agent:scheduler", onBehalfOf: "ana@example.com", trigger: "scheduled" });
+        const m1 = meta("first", { sourceId: "meeting:evt1:2026-12-04T09:00:00Z", kind: "sync" });
+        const m2 = meta("members: second\n\n10x-Reverts: x", { actor: "agent:scheduler", onBehalfOf: "ana@example.com", trigger: "scheduled", kind: "members" });
         const c1 = await s.applyChange(ctx, bundle, { edits: [write("b.md", "b"), write("a.md", "a")], meta: m1 });
         const c2 = await s.applyChange(ctx, bundle, { edits: [write("a.md", "a2", c1.revisions["a.md"]!)], meta: m2 });
         const { changes } = await s.listChanges(ctx, bundle);

@@ -8,6 +8,7 @@ import type {
   BundleRole,
   CallContext,
   ChangeId,
+  ChangeKind,
   ChangeMeta,
   ChangeRecord,
   Coordination,
@@ -22,7 +23,7 @@ import type {
 import { authorise, bundleRole } from "./authorise";
 import { fileNameFor, newPageContent, setFrontmatterValue, splitPage } from "./edit";
 import { Refused, refusalFrom } from "./errors";
-import { appendLog, parseIndex, renderIndex, type IndexEntry, type LogKind } from "./generated";
+import { appendLog, parseIndex, renderIndex, type IndexEntry } from "./generated";
 import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, pageProblems, pathProblem, SEARCH_FORMAT, searchText, titleOf, utf8Length } from "./pages";
 import { callContext, type SessionDeps } from "./session";
 import { W } from "./marks";
@@ -150,6 +151,8 @@ export async function changes(deps: WikiDeps, principal: Principal, query: Chang
 export async function save(deps: WikiDeps, principal: Principal, input: SaveInput, acting: Acting): Promise<Saved> {
   // 1. Authorise and validate.
   const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, input.bundle, "write");
+  const reserved = reservedSummary(input.summary);
+  if (reserved) throw new Refused("bad_format", reserved);
   let edits = validate(input);
   const sourceId = input.sourceId ?? null;
 
@@ -167,6 +170,8 @@ export async function save(deps: WikiDeps, principal: Principal, input: SaveInpu
 
 export interface WriteOptions {
   readonly summary: string;
+  /** Set by core for its own changes (a restore); a save is "save" or "sync" (D85). */
+  readonly kind?: ChangeKind;
   readonly sourceId: string | null;
   readonly acting: Acting;
   /** For a sync: the first source it added, linked from the log line. */
@@ -194,7 +199,8 @@ export async function writeChange(deps: WikiDeps, ctx: CallContext, bundle: Bund
     if ("delete" in e) generated.entries.delete(e.path);
     else generated.entries.set(e.path, titleOf(e.path, e.content));
   }
-  const { kind, text } = kindOf(o.summary, o.sourceId);
+  const kind = o.kind ?? saveKind(o.summary, o.sourceId);
+  const text = shownSummary(o.summary);
   const pages = edits.filter((e) => isPage(e.path));
   const log = appendLog(o.previousLog !== undefined ? o.previousLog : (generated.log?.content ?? null), generated.name, {
     kind,
@@ -207,7 +213,7 @@ export async function writeChange(deps: WikiDeps, ctx: CallContext, bundle: Bund
     ...(o.source ? { source: o.source } : {}),
     ...(o.detail ? { detail: o.detail } : {}),
   });
-  const meta: ChangeMeta = { actor: principal.id, onBehalfOf: o.acting.onBehalfOf?.id ?? null, trigger: o.acting.trigger, time, sourceId: o.sourceId, summary: o.summary.trim() };
+  const meta: ChangeMeta = { actor: principal.id, onBehalfOf: o.acting.onBehalfOf?.id ?? null, trigger: o.acting.trigger, time, sourceId: o.sourceId, summary: o.summary.trim(), kind };
 
   // 4. One change, all or nothing.
   const applied = await deps.storage.applyChange(ctx, bundle, {
@@ -248,14 +254,14 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
       const time = now(deps).toISOString();
       const generated = await readGenerated(deps, ctx, bundle);
       const before = new Map(target.pages.map((p) => [p.path, p]));
-      const original = kindOf(target.meta.summary, target.meta.sourceId).text;
+      const original = shownSummary(target.meta.summary);
       let restoredPages: { path: string; content: string | null }[] = [];
 
       const applied = await deps.storage.revertChange(
         ctx,
         bundle,
         changeId,
-        { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `undo: ${original}` },
+        { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `undo: ${original}`, kind: "undo" },
         {
           skip,
           alsoApply: (restored) => {
@@ -328,7 +334,7 @@ export async function removeSource(deps: WikiDeps, principal: Principal, bundle:
       const log = appendLog(generated.log?.content ?? null, generated.name, { kind: "remove", summary: path, who: principal.email.split("@")[0]!, time, created: 0, changed: 0, deleted: 0, detail: `source removed${cited}` });
       const applied = await deps.storage.applyChange(ctx, bundle, {
         edits: [{ path, delete: true, baseRevision: file.revision }, generatedEdit(LOG, log, generated.log)],
-        meta: { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `remove: ${path}` },
+        meta: { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `remove: ${path}`, kind: "remove" },
       });
       return {
         changeId: applied.changeId,
@@ -450,7 +456,7 @@ export async function recordMembership(deps: WikiDeps, ctx: CallContext, bundle:
       if (!generated.index) edits.push(generatedEdit(INDEX, renderIndex(generated.name, generated.entries), null));
       const applied = await deps.storage.applyChange(ctx, bundle, {
         edits,
-        meta: { actor: ctx.principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `members: ${text}` },
+        meta: { actor: ctx.principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `members: ${text}`, kind: "members" },
       });
       return applied.changeId;
     })
@@ -634,10 +640,38 @@ function generatedEdit(path: string, content: string, current: { revision: Revis
   return { path, content, baseRevision: current?.revision ?? null };
 }
 
-function kindOf(summary: string, sourceId: string | null): { kind: LogKind; text: string } {
-  const m = /^(sync|save|undo|remove|members|restore):\s*([\s\S]*)$/.exec(summary.trim());
-  if (m) return { kind: m[1] as LogKind, text: m[2]!.trim() };
-  return { kind: sourceId ? "sync" : "save", text: summary.trim() };
+/** The summary as the log shows it: without the "sync:" or "save:" the guides ask callers to start with. */
+function shownSummary(summary: string): string {
+  return summary.trim().replace(/^(?:sync|save|undo|remove|members|restore):[ \t]*/, "");
+}
+
+/** A save's kind: the caller may say "sync:" or "save:", nothing else (D85). */
+function saveKind(summary: string, sourceId: string | null): "save" | "sync" {
+  const said = /^(sync|save):/.exec(summary.trim())?.[1] as "sync" | "save" | undefined;
+  return said ?? (sourceId ? "sync" : "save");
+}
+
+/** Summaries that would read as a change only core makes (security review AI-H2, AZ1). */
+const RESERVED = /^\s*(members|remove|restore|undo)\s*:/i;
+
+export function reservedSummary(summary: string | undefined): string | null {
+  const m = summary ? RESERVED.exec(summary) : null;
+  return m ? `A summary can't start with "${m[1]!.toLowerCase()}:". 10x Wiki writes those itself. Start with "save:" or "sync:", or just say what changed.` : null;
+}
+
+/**
+ * What a change is, for the history and the log (D85). Changes since D85
+ * carry their kind. Before that it was read from the summary, which the
+ * caller wrote, so for those it is trusted only where the change's shape
+ * proves it: an undo names what it reverts, and only core writes a change
+ * that touches nothing but the generated pages (a membership change). Any
+ * other old change reads as a save or a sync, which is always safe to show.
+ */
+export function changeKind(c: ChangeRecord): ChangeKind {
+  if (c.meta.kind) return c.meta.kind;
+  if (c.revertOf) return "undo";
+  if (c.paths.length > 0 && c.paths.every((p) => GENERATED.includes(p))) return "members";
+  return saveKind(c.meta.summary, c.meta.sourceId);
 }
 
 async function updateSearch(deps: WikiDeps, ctx: CallContext, bundle: BundleId, changeId: ChangeId, pages: { path: string; content: string | null }[]): Promise<boolean> {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityError, INSTALL, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { memberRegistry } from "@10x-wiki/adapter-member-registry";
 import type { Env } from "./env";
-import { createWorker, MCP_ROUTE } from "./worker";
+import { checkGrant, createWorker, MAX_MCP_BODY, MCP_ROUTE, type HostOptions } from "./worker";
 
 const ORIGIN = "https://wiki.test";
 const CLIENT_REDIRECT = "https://client.test/callback";
@@ -32,7 +32,8 @@ function fakeIdentity(endSessions: (p: Principal) => Promise<number>, revokes = 
   };
 }
 
-const normalWorker = createWorker({ version: "test", identity: (_env, endSessions) => fakeIdentity(endSessions) });
+const normalOptions: HostOptions = { version: "test", identity: (_env, endSessions) => fakeIdentity(endSessions) };
+const normalWorker = createWorker(normalOptions);
 /** A worker whose session revocation never reaches KV: grants and tokens stay valid there. */
 const staleKvWorker = createWorker({ version: "test", identity: (_env, endSessions) => fakeIdentity(endSessions, false) });
 let worker = normalWorker;
@@ -355,6 +356,41 @@ describe("revocation", () => {
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: string }).error).toBe("invalid_grant");
     expect(await grantKeys()).toEqual([]);
+  });
+
+  it("every grant type but the sign-in's own code is checked against the members, so a new one fails closed (review ID6)", async () => {
+    await connect("ana@example.com"); // the first sign-in sets up the install
+    const person = (email: string) => ({ type: "person", id: email, email });
+    const later = ["refresh_token", "urn:ietf:params:oauth:grant-type:token-exchange", "urn:ietf:params:oauth:grant-type:jwt-bearer", "a-grant-type-added-later"];
+    await expect(checkGrant("authorization_code", person("dan@example.com"), env as Env, normalOptions)).resolves.toBeUndefined();
+    for (const grant of later) {
+      await expect(checkGrant(grant, person("dan@example.com"), env as Env, normalOptions), grant).rejects.toMatchObject({ name: "OAuthError", code: "invalid_grant" });
+      await expect(checkGrant(grant, person("ana@example.com"), env as Env, normalOptions), grant).resolves.toBeUndefined();
+    }
+    // And the server offers no grant type beyond the two it needs.
+    const meta = (await (await call("/.well-known/oauth-authorization-server")).json()) as { grant_types_supported: string[] };
+    expect(meta.grant_types_supported.sort()).toEqual(["authorization_code", "refresh_token"]);
+  });
+
+  it("refuses an /mcp request over 4 MiB, by its declared length or by counting what arrives (review ST8)", async () => {
+    // The MCP SDK does this (maxRequestBodySize, default 4 MiB). This pins it, so an upgrade that drops it fails here.
+    const { access_token } = await connect("ana@example.com");
+    const headers = { authorization: `Bearer ${access_token}`, "content-type": "application/json", accept: "application/json, text/event-stream" };
+    const declared = await call(MCP_ROUTE, { method: "POST", headers: { ...headers, "content-length": String(MAX_MCP_BODY + 1) }, body: "{}" });
+    expect(declared.status).toBe(413);
+    const chunk = new Uint8Array(256 * 1024).fill(0x20);
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (sent > MAX_MCP_BODY) return c.close();
+        sent += chunk.length;
+        c.enqueue(chunk);
+      },
+    });
+    const streamed = await call(MCP_ROUTE, { method: "POST", headers, body: stream });
+    expect(streamed.status).toBe(413);
+    expect(await streamed.text()).toContain(`must not exceed ${MAX_MCP_BODY} bytes`);
+    expect((await whoami(access_token)).email).toBe("ana@example.com");
   });
 
   it("an app can revoke its own token (RFC 7009)", async () => {

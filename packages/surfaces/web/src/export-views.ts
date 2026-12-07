@@ -3,7 +3,7 @@
  * everyone else. Every form posts to this origin with the session's form
  * token, which the host checks before the surface sees it.
  */
-import type { BundleInfo, CloneLink, DownloadReminder, LastDownload, RestoreChoice, Restored } from "@10x-wiki/core";
+import { CLONE_SECONDS, type BundleInfo, type CloneLink, type DownloadReminder, type LastDownload, type RestoreChoice, type Restored } from "@10x-wiki/core";
 import { adminTabs, when } from "./forms";
 import { bundleHref, html, trusted, type Html, W } from "./html";
 import { banner, crumbs, ICON, type Banner } from "./views";
@@ -81,7 +81,7 @@ ${crumbs(["Admin", "/admin/people"], ["Download", "/admin/download"], "Clone lin
 <p>Run it in a terminal on a computer with git. It makes a folder called <code>${folder}</code> with the ${W.one}'s files and every change ever made to it.</p>
 <div class="copy-row"><label class="sr-only" for="clone-command">Clone command</label><input id="clone-command" type="text" readonly value="${cloneCommand(c, folder)}" spellcheck="false" autocomplete="off"><button class="btn small" type="button" data-copy="clone-command" hidden>${ICON.copy}Copy</button></div>
 <ul class="facts">
-<li>Works until <strong>${when(c.expiresAt, now)}</strong> (one hour).</li>
+<li>Works until <strong>${when(c.expiresAt, now)}</strong> (${CLONE_SECONDS / 60} minutes). Run it now.</li>
 <li>Read-only: it can't change the ${W.one}.</li>
 <li>Anyone with the command can copy the ${W.one} until then. Don't paste it into a chat or a shared document.</li>
 </ul>

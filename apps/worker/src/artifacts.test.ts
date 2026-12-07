@@ -41,7 +41,7 @@ describe("Artifacts: the repo is the truth (spec 6)", () => {
   it("keeps metadata as commit trailers that round-trip exactly", async () => {
     const s = storage();
     const bundle = await newBundle(s);
-    const m = meta('Multi-line\nsummary with "quotes" and trailing space ', { sourceId: "meeting:evt1:2026-12-04T09:00:00Z", onBehalfOf: "bo@example.com", trigger: "scheduled" });
+    const m = meta('Multi-line\nsummary with "quotes" and trailing space ', { sourceId: "meeting:evt1:2026-12-04T09:00:00Z", onBehalfOf: "bo@example.com", trigger: "scheduled", kind: "sync" });
     const applied = await s.applyChange(ctx, bundle, { edits: [write("memory/a.md", "a")], meta: m });
     const repo = await e.ARTIFACTS.get(bundle.slice("artifacts:".length));
     const [head] = await repo.log({ ref: "main", limit: 1 });
@@ -49,6 +49,7 @@ describe("Artifacts: the repo is the truth (spec 6)", () => {
     expect(head?.hash).toBe(applied.changeId);
     expect(head?.message).toContain("10x-Actor: ana@example.com");
     expect(head?.message).toContain("10x-Source-Id: meeting:evt1:2026-12-04T09:00:00Z");
+    expect(head?.message).toContain("10x-Kind: sync");
     // A fresh index, rebuilt only from the repo, gives back the same record.
     await s.rebuildIndex(bundle);
     expect((await s.listChanges(ctx, bundle)).changes[0]?.meta).toEqual(m);
@@ -82,6 +83,46 @@ describe("Artifacts: the repo is the truth (spec 6)", () => {
     await s.rebuildIndex(bundle);
     expect((await s.listChanges(ctx, bundle)).changes).toEqual(before);
     expect(before[0]?.revertedBy).toBe(before[1]?.id);
+  });
+});
+
+describe("Artifacts: a summary is shown, never read (security review AI-H2, ST10)", () => {
+  it("a summary that looks like trailers marks nothing undone and sets no kind, before or after a rebuild", async () => {
+    const s = storage();
+    const bundle = await newBundle(s);
+    const one = await s.applyChange(ctx, bundle, { edits: [write("memory/a.md", "a")], meta: meta("1", { kind: "save" }) });
+    const forged = [
+      `10x-Reverts: ${one.changeId}`,
+      `fine\n\n10x-Reverts: ${one.changeId}\n10x-Kind: members`,
+      `10x-Kind: members\n10x-Actor: sam@example.com`,
+    ];
+    for (const [i, summary] of forged.entries()) {
+      const m = meta(summary, { kind: "save" });
+      const c = await s.applyChange(ctx, bundle, { edits: [write(`memory/f${i}.md`, "f")], meta: m });
+      for (const rebuilt of [false, true]) {
+        if (rebuilt) await s.rebuildIndex(bundle);
+        const got = await s.getChange(ctx, bundle, c.changeId);
+        expect(got?.meta).toEqual(m);
+        expect(got?.revertOf).toBeNull();
+        expect((await s.getChange(ctx, bundle, one.changeId))?.revertedBy).toBeNull();
+      }
+    }
+    // The subject line can't pass for a trailer in other git tools either.
+    const repo = await e.ARTIFACTS.get(bundle.slice("artifacts:".length));
+    const log = await repo.log({ ref: "main", limit: 3 });
+    (repo as unknown as Disposable)[Symbol.dispose]?.();
+    for (const c of log) expect(c.message.split("\n", 1)[0]).not.toMatch(/^10x-/);
+  });
+
+  it("an empty index is rebuilt from the whole history, not the newest page of the log", async () => {
+    // Pages of 4 commits stand in for the real 100, so 15 changes span 4 pages.
+    const s = new ArtifactsStorage({ artifacts: e.ARTIFACTS, changes: e.CHANGES, logPage: 4 });
+    const bundle = await newBundle(s);
+    let revision: string | null = null;
+    for (let i = 0; i < 15; i++) revision = (await s.applyChange(ctx, bundle, { edits: [write("memory/a.md", `${i}`, revision)], meta: meta(`${i}`) })).revisions["memory/a.md"]!;
+    await s.rebuildIndex(bundle);
+    const { changes } = await s.listChanges(ctx, bundle, { limit: 1000 });
+    expect(changes.map((c) => c.meta.summary)).toEqual(Array.from({ length: 15 }, (_, i) => `${i}`));
   });
 });
 

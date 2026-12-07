@@ -67,3 +67,11 @@ describe("the dev-only screenshot entry stays out of the deploy", () => {
     }
   });
 });
+
+describe("each Worker config has its own Artifacts namespace and no preview addresses (review ST12, ID)", () => {
+  it.each(["wrangler.jsonc", "wrangler.screens.jsonc"])("%s: the namespace is the Worker's name, and preview_urls is off", (file) => {
+    const config = jsonc(file) as { name: string; preview_urls?: boolean; artifacts: { namespace: string }[] };
+    expect(config.artifacts.map((a) => a.namespace)).toEqual([config.name]);
+    expect(config.preview_urls).toBe(false);
+  });
+});

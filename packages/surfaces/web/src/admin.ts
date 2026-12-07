@@ -3,7 +3,7 @@
  * Core refuses everyone else (requireInstallAdmin); a form-only GET asks
  * core's table (isInstallAdmin) first so no one else sees the form.
  */
-import { folderFor, isInstallAdmin, Refused, type InstallRole } from "@10x-wiki/core";
+import { CLONE_SECONDS, folderFor, isInstallAdmin, Refused, type InstallRole } from "@10x-wiki/core";
 import { signInLink } from "./bundle-actions";
 import { field, type Ctx } from "./context";
 import * as forms from "./forms";
@@ -87,7 +87,7 @@ async function people(ctx: Ctx): Promise<Response> {
         done = { kind: "ok", title: `${m.email} is now ${role === "admin" ? "an install Admin" : "a Member"}.` };
       } else if (what === "remove") {
         const r = await app.core.removeFromInstall(app.principal, field(ctx, "member", 200));
-        done = { kind: "ok", title: `${r.email} was removed from this 10x Wiki.`, lines: [r.sessionsEnded === null ? "They'll be signed out at their next request." : `Their sessions have ended. Their personal ${W.one} stays.`] };
+        done = { kind: "ok", title: `${r.email} was removed from this 10x Wiki.`, lines: [r.sessionsEnded === null ? "They'll be signed out at their next request." : `Their sessions have ended. Their personal ${W.one} stays.`, `A clone link they already got works until it expires, at most ${CLONE_SECONDS / 60} minutes after it was made.`] };
       } else throw new Refused("bad_format", "That form wasn't understood. Reload the page and try again.");
     } catch (error) {
       if (!(error instanceof Refused) || !["bad_format", "not_found", "unavailable"].includes(error.code)) throw error;
