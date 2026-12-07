@@ -36,5 +36,5 @@ export async function renderPage(
     ? forms.inPlace({ bundle: b.id, path, title, description: description ?? "", body: parts.body, baseRevision: current.revision, csrf: ctx.app.csrf, editing: opts.editing })
     : null;
   const frame = edit ? { ...ctx.frame, scripts: ["editor"] as const } : ctx.frame;
-  return page(200, opts.editing ? `Edit ${title}` : title, views.pageView(b, path, { title, description, data: fm?.data ?? null }, body, titles, can, opts.done, edit), frame);
+  return page(200, opts.editing ? `Edit ${title}` : title, views.pageView(b, path, { title, description, data: fm?.data ?? null, unread: fm?.unread ?? [] }, body, titles, can, opts.done, edit), frame);
 }

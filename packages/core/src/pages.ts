@@ -8,6 +8,7 @@
  *   raw/               sources as they arrived; read-only once filed
  */
 import { readFrontmatter, type Value } from "./frontmatter";
+import { W } from "./marks";
 
 export const INDEX = "memory/index.md";
 export const LOG = "memory/log.md";
@@ -21,16 +22,33 @@ export const MAX_PAGES_PER_CHANGE = 100;
 export const isPage = (path: string) => path.startsWith("memory/") && path.endsWith(".md") && !GENERATED.includes(path);
 export const isRaw = (path: string) => path.startsWith("raw/");
 
-/** Why a path is not allowed, or null. */
-export function pathProblem(path: string): string | null {
+/**
+ * The shape every path has (security review AZ7). Invisible characters and
+ * other spellings of the same name are refused, so a page can't pass for
+ * another one in the tree, index or History.
+ */
+function shapeProblem(path: string): string | null {
   if (path.length === 0 || path.length > 300) return "A path must be 1 to 300 characters.";
   if (/[\\\u0000-\u001f\u007f]/.test(path)) return "A path may not contain backslashes or control characters.";
-  const parts = path.split("/");
-  if (parts.some((p) => p === "" || p === "." || p === ".." || p.startsWith("."))) {
+  if (/[\p{Cf}\p{Zl}\p{Zp}]|(?! )\p{Zs}/u.test(path)) return "A path may not contain invisible characters, or spaces other than a plain space.";
+  if (path.normalize("NFC") !== path) return "A path must be in Unicode NFC form (an accented letter written as one character).";
+  if (path.split("/").some((p) => p === "" || p === "." || p === ".." || p.startsWith("."))) {
     return "A path is folder names and a file name joined by '/', with no empty, '.' or '..' parts, and no hidden files.";
   }
+  return null;
+}
+
+/** Why a path can't be read, or null. The generated pages can be. */
+export function readPathProblem(path: string): string | null {
+  return shapeProblem(path) ?? (isRaw(path) || path.startsWith("memory/") ? null : "Pages are under memory/ and sources under raw/.");
+}
+
+/** Why a path can't be written, or null. */
+export function pathProblem(path: string): string | null {
+  const bad = shapeProblem(path);
+  if (bad) return bad;
   if (GENERATED.includes(path)) return `${path} is generated after every change. Don't write it.`;
-  if (isRaw(path)) return parts.length >= 2 ? null : "A source goes inside raw/, for example raw/2026-12-04-board-call.md.";
+  if (isRaw(path)) return path.split("/").length >= 2 ? null : "A source goes inside raw/, for example raw/2026-12-04-board-call.md.";
   if (path.startsWith("memory/")) return path.endsWith(".md") ? null : "Wiki pages are markdown files ending in .md.";
   return "Pages go under memory/ and sources under raw/.";
 }
@@ -52,6 +70,121 @@ function frontmatterLines(content: string): string[] {
   return lines.slice(1, end < 0 ? lines.length : end);
 }
 
+/** Flag sequences (🏴 + tag letters + cancel tag), the one fair use of tag characters. */
+const TAG_FLAG = /\u{1F3F4}[\u{E0020}-\u{E007E}]{1,7}\u{E007F}/gu;
+/** Zero-width joiners inside emoji (👩‍💻), and non-joiners between letters (Persian, Indic scripts). */
+const JOINER_IN_EMOJI = /(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F])\u200D(?=\p{Extended_Pictographic})/gu;
+const NON_JOINER_IN_WORD = /(?<=[\p{L}\p{M}])\u200C(?=[\p{L}\p{M}])/gu;
+/** Tag characters, bidi controls and zero-width characters; a byte order mark only at the start. */
+const HIDDEN = /[\u{E0000}-\u{E007F}\u202A-\u202E\u2066-\u2069\u200B-\u200D\u2060]|(?<!^)\uFEFF/u;
+
+/**
+ * What hidden characters a text holds, in words, or null (security review
+ * AI-M1). People reading the web app can't see them; an AI reading the bytes
+ * can, and some models read tag characters as letters. Refused, not
+ * stripped, so nothing is changed behind anyone's back and the AI rewrites.
+ * Their fair uses are allowed: flag emoji, joiners in emoji and between letters.
+ */
+export function hiddenText(text: string): string | null {
+  const rest = text.replace(TAG_FLAG, "").replace(JOINER_IN_EMOJI, "").replace(NON_JOINER_IN_WORD, "");
+  const m = HIDDEN.exec(rest);
+  if (!m) return null;
+  const code = m[0].codePointAt(0)!;
+  const name =
+    code >= 0xe0000 ? "invisible tag characters" : code >= 0x202a && code <= 0x2069 && code !== 0x2060 ? "characters that reverse the text direction" : "zero-width characters";
+  return `holds ${name} (U+${code.toString(16).toUpperCase().padStart(4, "0")}), which people can't see. Write it again in plain text.`;
+}
+
+/** A target outside the bundle: any scheme (https:, data:, file:), or a host (//host, \\\\share). */
+const REMOTE = /^([a-z][a-z0-9+.-]*:|[\\/]{2})/i;
+
+/**
+ * Image targets in a page that aren't a path in the bundle (security review
+ * AI-L2). The web app never loads them, but other Markdown readers do (an AI
+ * client echoing the page, a git host's preview of the download), and the
+ * address can carry what an AI read. Inline (`![a](t)`), reference
+ * (`![a][r]`, `![r]`) and HTML (`<img src>`) images. Linear: each "[" is
+ * pushed and popped once, and each line read once (security review ST1).
+ */
+export function remoteImages(body: string): string[] {
+  const out: string[] = [];
+  const refs = new Set<string>();
+  const label = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+  const open: { at: number; image: boolean }[] = [];
+  let escaped = -1; // the last character a backslash escaped
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]!;
+    if (c === "\\") escaped = ++i;
+    else if (c === "\n" && body[i + 1] === "\n") open.length = 0; // a link never spans paragraphs
+    else if (c === "[") open.push({ at: i, image: body[i - 1] === "!" && escaped !== i - 1 });
+    else if (c === "]" && open.length) {
+      const { at, image } = open.pop()!;
+      if (!image) continue;
+      if (body[i + 1] === "(") {
+        const target = /^[ \t]*\n?[ \t]*<?([^\s)>]*)/.exec(body.slice(i + 2, i + 2 + 2100))![1]!;
+        if (REMOTE.test(target)) out.push(target);
+      } else if (body[i + 1] === "[") {
+        const name = /^([^\]\n]{0,999})\]/.exec(body.slice(i + 2, i + 1002))?.[1] ?? "";
+        refs.add(label(name === "" ? body.slice(at + 1, i) : name));
+      } else refs.add(label(body.slice(at + 1, i)));
+    }
+  }
+  if (refs.size) {
+    for (const m of body.matchAll(/^ {0,3}\[([^\]\n]{1,999})\]:[ \t]*<?([^\s>]*)/gm)) {
+      if (refs.has(label(m[1]!)) && REMOTE.test(m[2]!)) out.push(m[2]!);
+    }
+  }
+  const lower = body.toLowerCase();
+  for (let at = lower.indexOf("<img"); at >= 0; ) {
+    const next = lower.indexOf("<img", at + 4);
+    const gt = lower.indexOf(">", at);
+    const tag = body.slice(at, Math.min(next < 0 ? body.length : next, gt < 0 ? body.length : gt + 1));
+    const src = /\ssrc\s*=\s*["']?\s*([^"'\s>]*)/i.exec(tag)?.[1] ?? "";
+    if (REMOTE.test(src)) out.push(src);
+    at = next;
+  }
+  return out;
+}
+
+const FAIR_OR_HIDDEN = new RegExp(`(${TAG_FLAG.source}|${JOINER_IN_EMOJI.source}|${NON_JOINER_IN_WORD.source})|${HIDDEN.source}`, "gu");
+
+/**
+ * The text without the characters hiddenText refuses, keeping their fair uses.
+ * For what a person typed in the web app: they can't see these, so they can't
+ * take them out, and removing them changes nothing they see.
+ */
+export const withoutHidden = (text: string): string => text.replace(FAIR_OR_HIDDEN, (m, fair: string | undefined) => (fair ? m : ""));
+
+/** A character written so people can see it: ⟨U+200B⟩. */
+const codeOf = (c: string) => `⟨U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}⟩`;
+
+/**
+ * The text with each character hiddenText refuses written as ⟨U+200B⟩,
+ * keeping their fair uses. For showing a source as it was filed (FIX-PLAN
+ * D-L): the file keeps them, and the person sees what an AI reads.
+ */
+export const showHidden = (text: string): string => text.replace(FAIR_OR_HIDDEN, (m, fair: string | undefined) => (fair ? m : codeOf(m)));
+
+const PATH_HIDDEN = /[\u0000-\u001f\u007f\p{Cf}\p{Zl}\p{Zp}]|(?! )\p{Zs}/gu;
+
+/** A path with what shapeProblem refuses made visible: invisible characters as ⟨U+200B⟩, and the marks of another Unicode spelling. */
+export function shownPath(path: string): string {
+  const marked = path.replace(PATH_HIDDEN, codeOf);
+  if (marked.normalize("NFC") === marked) return marked;
+  const marks = marked.replace(/\p{M}/gu, codeOf);
+  return marks === marked ? `${marked} (another Unicode spelling)` : marks;
+}
+
+/**
+ * A file saved before the path checks whose path they now refuse (FIX-PLAN
+ * D-L). Nobody can open it by that path, so a bundle admin may delete it
+ * from the web app (deleteStuck).
+ */
+export const isStuck = (path: string): boolean => (isRaw(path) || path.startsWith("memory/")) && !GENERATED.includes(path) && shapeProblem(path) !== null;
+
+/** Keys whose value people read in one line: a YAML block (`>` or `|`) would hide the lines below it. */
+const ONE_LINE_KEYS = /^(type|title|description):[ \t]+[>|]/;
+
 /**
  * Problems with a wiki page's frontmatter (the conventions' "checks"), and
  * the sources it cites under raw/ or memory/, for the caller to check exist.
@@ -64,7 +197,11 @@ export function pageProblems(path: string, content: string): { problems: string[
   }
   const d = fm.data;
   const problems: string[] = [];
-  for (const key of ["type", "title", "description"]) if (!text(d[key])) problems.push(`${path}: "${key}" is missing or empty.`);
+  const hidden = hiddenText(content);
+  if (hidden) problems.push(`${path}: ${hidden}`);
+  const block = frontmatterLines(content).find((line) => ONE_LINE_KEYS.test(line));
+  if (block) problems.push(`${path}: "${block.slice(0, block.indexOf(":"))}" must be one line of text, not a YAML block (> or |): the lines below it don't show.`);
+  for (const key of ["type", "title", "description"]) if (!block?.startsWith(`${key}:`) && !text(d[key])) problems.push(`${path}: "${key}" is missing or empty.`);
   if (text(d.description) && d.description.length > 200) problems.push(`${path}: "description" is over 200 characters.`);
 
   const sources = Array.isArray(d.sources) ? d.sources : text(d.sources) ? [d.sources] : [];
@@ -82,6 +219,11 @@ export function pageProblems(path: string, content: string): { problems: string[
     problems.push(`${path}: "generated" needs by (/sync, /save or /health-check) and at (YYYY-MM-DD).`);
   }
   if (d.aliases !== undefined && !(Array.isArray(d.aliases) && d.aliases.every(text))) problems.push(`${path}: "aliases" must be a list of text.`);
+  const images = remoteImages(fm.body);
+  if (images.length) {
+    const first = images[0]!.length > 80 ? `${images[0]!.slice(0, 80)}…` : images[0]!;
+    problems.push(`${path}: images must be files in this ${W.one}, not web addresses (${first}${images.length > 1 ? ` and ${images.length - 1} more` : ""}). Link to the page instead: [what it shows](https://…).`);
+  }
   return { problems, sources: sources.filter(text).filter((s) => !s.startsWith("session:")) };
 }
 

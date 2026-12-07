@@ -100,6 +100,19 @@ for (const [name, make] of adapters) {
       expect((await core.allBundles(sam)).map((b) => b.bundle.name)).not.toContain("doctor");
     });
 
+    it("lists files saved before the name checks, which nobody can open (D-L)", async () => {
+      const made = make();
+      const core = await install(made);
+      expect(item(await core.health(sam, input()), "names")).toMatchObject({ status: "ok", detail: "Every page and source has a name people can read." });
+      const { bundle } = await core.createBundle(sam, { name: "Board", description: "Board only.", audience: "Board", firstAdmin: sam.email });
+      const meta = { actor: sam.id, onBehalfOf: null, trigger: "ai" as const, time: "2026-12-01T00:00:00.000Z", sourceId: null, summary: "save: before the checks", kind: "save" as const };
+      await made.storage.applyChange({ principal: sam, credential: null }, bundle.id, { edits: [{ path: "memory/pric\u200Bing.md", content: "x", baseRevision: null }], meta });
+      const names = item(await core.health(sam, input()), "names");
+      expect(names.status).toBe("warn");
+      expect(names.detail).toContain("Board: memory/pric⟨U+200B⟩ing.md");
+      expect(names.fixLink).toEqual({ label: "Open the first", href: `/b/${encodeURIComponent(bundle.id)}/memory/pric%E2%80%8Bing.md` });
+    });
+
     it("the last download: recent is fine, a week old is a warning", async () => {
       const core = await install(make());
       await core.downloadEverything(sam);

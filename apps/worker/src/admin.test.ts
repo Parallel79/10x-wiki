@@ -194,6 +194,54 @@ for (const [name, make] of adapters) {
       if (name !== "memory") await reset();
     });
 
+    it("someone who leaves keeps nothing: the next holder of their email gets a new, empty personal bundle (D-C, review ID2, AZ3)", async () => {
+      const s = await setup(make);
+      const first = (await s.core.listBundles(dan)).find((b) => b.personal)!;
+      await s.core.save(dan, { bundle: first.id, summary: "save: notes", changes: [{ path: "memory/salary.md", content: page("Salary", "My offer was 90k."), baseRevision: null }] }, web);
+      const dan$ = (await s.core.installMembers(sam)).find((m) => m.email === dan.email)!;
+      await s.core.removeFromInstall(sam, dan$.id);
+      await s.core.invite(sam, { email: dan.email, installRole: "member" });
+      const before = (await s.core.auditLog(sam)).entries.length;
+
+      // The new holder of the email: a new personal bundle, empty, and no way into the old one.
+      const second = (await s.core.listBundles(dan)).filter((b) => b.personal);
+      expect(second.map((b) => b.id)).not.toContain(first.id);
+      expect(second).toHaveLength(1);
+      expect((await refused(s.core.read(dan, first.id, "memory/salary.md"))).code).toBe("no_access");
+      expect(await s.core.search(dan, "offer")).toEqual([]);
+      expect((await s.core.auditLog(sam)).entries.length).toBe(before); // nothing was granted
+      // Again: listing twice doesn't make a third.
+      expect((await s.core.listBundles(dan)).filter((b) => b.personal).map((b) => b.id)).toEqual(second.map((b) => b.id));
+
+      // Admin → Bundles shows the old one as a former owner's, the new one as theirs.
+      const overview = await s.core.allBundles(sam);
+      expect(overview.find((o) => o.bundle.id === first.id)?.former).toBe(true);
+      expect(overview.find((o) => o.bundle.id === second[0]!.id)?.former).toBe(false);
+
+      // An install admin can still give it back, on the record.
+      await s.core.setBundleRole(sam, first.id, dan.email, "admin");
+      expect((await s.core.read(dan, first.id, "memory/salary.md")).content).toContain("90k");
+      expect((await s.core.auditLog(sam)).entries[0]).toMatchObject({ action: "bundle_role", subject: dan.email, scope: first.id, personal: true });
+    });
+
+    it("a personal bundle with no role is repaired only within minutes of being made, and the repair is in the audit log", async () => {
+      const s = await setup(make);
+      const ctx = { principal: dan, credential: null };
+      // A crash after create: the bundle exists, the role was never set.
+      const crashed = await s.storage.createBundle(ctx, { name: `Personal (${dan.email})`, description: "", audience: "", personal: true });
+      expect((await s.core.listBundles(dan)).filter((b) => b.personal).map((b) => b.id)).toEqual([crashed.id]);
+      expect((await s.core.auditLog(sam)).entries[0]).toMatchObject({ action: "bundle_role", subject: dan.email, scope: crashed.id, personal: true, role: "admin" });
+
+      // Made longer ago than that: someone else's, left alone.
+      const eve$ = person("eve2");
+      await s.core.invite(sam, { email: eve$.email, installRole: "member" });
+      const old = await s.storage.createBundle({ principal: eve$, credential: null }, { name: `Personal (${eve$.email})`, description: "", audience: "", personal: true });
+      const later = createCore({ version: "t", identity, ...s, now: () => new Date(Date.now() + 11 * 60 * 1000) });
+      const mine = (await later.listBundles(eve$)).filter((b) => b.personal);
+      expect(mine.map((b) => b.id)).not.toContain(old.id);
+      expect(mine).toHaveLength(1);
+    });
+
     it("the install scope is never a bundle: an install admin reading, searching or saving to \"install\" gets no_access (review AZ6)", async () => {
       const s = await setup(make);
       for (const bundle of [INSTALL, "install:", ":x", "nobackend", `other-backend:${s.bundle.split(":")[1]}`]) {

@@ -263,22 +263,27 @@ for (const [name, make] of adapters) {
         { email: cy.email, role: "viewer" },
       ]);
 
-      // The same files: pages and sources byte for byte; the index rebuilt to the same; the log kept with a restore line.
+      // The same files: pages and sources byte for byte; the index rebuilt to the same. The log
+      // starts again with the restore, and the zip's log is kept as a source (AI-L3): its
+      // lines would otherwise read as if 10x Wiki wrote them here.
       const got = new Map<string, string>();
       for await (const f of (await t.storage.export(tctx, r.bundle.id)).files()) got.set(f.path, f.content);
-      expect([...got.keys()].sort()).toEqual([...want.keys()].sort());
+      expect([...got.keys()].sort()).toEqual([...want.keys(), "raw/restored-log-2026-12-05.md"].sort());
       for (const [path, content] of want) {
         if (path === "memory/log.md") continue;
         expect(got.get(path), path).toBe(content);
       }
+      expect(got.get("raw/restored-log-2026-12-05.md")).toBe(want.get("memory/log.md"));
       const log = got.get("memory/log.md")!;
-      expect(log).toContain("**restore** from a download of 2026-12-05: 3 pages, 1 source (sam)");
-      expect(log).toContain(want.get("memory/log.md")!.split("\n").find((l) => l.includes("**save** pricing"))!);
+      expect(log.split("\n").filter((l) => l.startsWith("- "))).toEqual([
+        `- **members** roles restored for ${bo.email} as contributor: membership changed (sam)`,
+        "- **restore** from a download of 2026-12-05: 3 pages, 1 source (sam)",
+      ]);
 
       // One change for the content, then one line for the roles; bo reads and searches it; sam has no role (D31).
       const history = await t.core.changes(bo, { bundles: [r.bundle.id] });
       expect(history.changes.map((c) => c.meta.summary)).toEqual([`members: roles restored for ${bo.email} as contributor`, "restore: from a download of 2026-12-05"]);
-      expect(history.changes[1]!.paths).toEqual([...want.keys()].sort());
+      expect(history.changes[1]!.paths).toEqual([...want.keys(), "raw/restored-log-2026-12-05.md"].sort());
       expect((await t.core.read(bo, r.bundle.id, "memory/pricing.md")).content).toBe(want.get("memory/pricing.md"));
       expect((await t.core.search(bo, "monthly")).map((h) => h.path)).toEqual(["memory/pricing.md"]);
       await refused(t.core.read(sam, r.bundle.id, "memory/plan.md"), "no_access");
@@ -318,8 +323,26 @@ for (const [name, make] of adapters) {
       expect((await t.core.read(ana, r.bundle.id, "memory/notes.md")).content).toContain("Private thoughts.");
       const audit = (await t.core.auditLog(sam)).entries;
       expect(audit.every((x) => x.personal)).toBe(true);
+      expect(audit.find((x) => x.action === "restored")?.subject).toBe(ana.email); // whose notes they are
       // Personal: no membership line in its history (D37), only the restore.
       expect((await t.core.changes(ana, { bundles: [r.bundle.id] })).changes.map((c) => c.meta.summary)).toEqual(["restore: from a download of 2026-12-05"]);
+    });
+
+    it("refuses a personal bundle whose owner isn't a member now, and creates nothing (review AZ3)", async () => {
+      const s = await sourceInstall(make);
+      const bytes = await downloadZip(s.core, sam);
+      if (name !== "memory") await reset();
+      const t = await install(make);
+      const tctx = { principal: sam, credential: null };
+      await t.permissions.setRole(tctx, INSTALL, sam.email, "admin");
+      const before = (await t.storage.listBundles(tctx)).length;
+      const err = await refused(t.core.restoreBundle(sam, archiveOf(bytes), "bundles/personal-ana-example-com"), "bad_format");
+      expect(err.message).toContain(`personal memory bank of ${ana.email}, who isn't a member`);
+      expect((await t.storage.listBundles(tctx)).length).toBe(before);
+      // Once invited, the same restore works, and it is hers.
+      await t.permissions.setRole(tctx, INSTALL, ana.email, "member");
+      const r = await t.core.restoreBundle(sam, archiveOf(bytes), "bundles/personal-ana-example-com");
+      expect(r.kind === "restored" && r.bundle.owner).toBe(ana.id);
     });
 
     it("refuses a malformed or hostile archive in plain words, and creates nothing", async () => {

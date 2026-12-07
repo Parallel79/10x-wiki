@@ -20,7 +20,7 @@ export type { WhoAmI } from "./session";
 export { TOPICS, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
-export { INDEX, LOG, isPage, isRaw, titleOf, plainText, SEARCH_FORMAT } from "./pages";
+export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT } from "./pages";
 export { appendLog, parseIndex, renderIndex, NOTE as GENERATED_NOTE, type IndexEntry, type LogEntry } from "./generated";
 export { PERSONAL, SOURCE_ID, changeKind, type SourceRemoved, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved, type EditPageInput, type CreatePageInput } from "./wiki";
 /** The one table of what each role may do (S6): core's checks and the surfaces' buttons. */
@@ -76,6 +76,8 @@ export interface Core {
   editPage(principal: Principal, input: EditPageInput, acting: Acting): Promise<Saved | null>;
   createPage(principal: Principal, input: CreatePageInput, acting: Acting): Promise<Saved & { path: string }>;
   deletePage(principal: Principal, input: { bundle: BundleId; path: string; baseRevision: string }, acting: Acting): Promise<Saved>;
+  /** Bundle admins, in the web app: delete a file whose path the checks now refuse (FIX-PLAN D-L). */
+  deleteStuck(principal: Principal, bundle: BundleId, path: string, acting: Acting): Promise<Saved>;
   installRole(principal: Principal): Promise<InstallRole | null>;
   bundleMembers(principal: Principal, bundle: BundleId): Promise<members.BundleMembers>;
   setBundleRole(principal: Principal, bundle: BundleId, email: string, role: BundleRole): Promise<members.MembershipResult>;
@@ -137,6 +139,7 @@ export function createCore(deps: CoreDeps): Core {
     editPage: (principal, input, acting) => wiki.editPage(deps, principal, input, acting),
     createPage: (principal, input, acting) => wiki.createPage(deps, principal, input, acting),
     deletePage: (principal, input, acting) => wiki.deletePage(deps, principal, input, acting),
+    deleteStuck: (principal, bundle, path, acting) => wiki.deleteStuck(deps, principal, bundle, path, acting),
     installRole: (principal) => members.installRole(deps, principal),
     bundleMembers: (principal, bundle) => members.bundleMembers(deps, principal, bundle),
     setBundleRole: (principal, bundle, email, role) => members.setBundleRole(deps, principal, bundle, email, role),

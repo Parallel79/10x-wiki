@@ -8,7 +8,7 @@
  * role table whether the person may use it, so they never see a form core
  * would refuse; the POST is refused by core in any case.
  */
-import { INDEX, isPage, isRaw, LOG, readFrontmatter, Refused, splitPage, titleOf, type BundleId, type BundleRole, type BundleSummary } from "@10x-wiki/core";
+import { INDEX, isPage, isRaw, isStuck, LOG, readFrontmatter, Refused, splitPage, titleOf, type BundleId, type BundleRole, type BundleSummary } from "@10x-wiki/core";
 import { actionsFor, field, indexOf, readableSummary, summaryOf, titlesOf, type Ctx } from "./context";
 import * as forms from "./forms";
 import { bundleHref, trusted, W } from "./html";
@@ -247,6 +247,7 @@ async function newPage(ctx: Ctx, bundle: BundleId, known: (b: BundleSummary) => 
 
 async function deletePage(ctx: Ctx, bundle: BundleId, path: string, known: (b: BundleSummary) => void): Promise<Response> {
   const { app } = ctx;
+  if (isStuck(path)) return deleteStuck(ctx, bundle, path, known);
   if (!editablePage(path)) {
     await readableSummary(ctx, bundle).then(known);
     throw new Refused("not_found", "Only wiki pages can be deleted.");
@@ -266,6 +267,15 @@ async function deletePage(ctx: Ctx, bundle: BundleId, path: string, known: (b: B
     }
     throw error;
   }
+  return redirect(`${bundleHref(bundle)}?done=deleted`);
+}
+
+/** A file saved before the path checks, which nobody can open: bundle admins delete it here (FIX-PLAN D-L). */
+async function deleteStuck(ctx: Ctx, bundle: BundleId, path: string, known: (b: BundleSummary) => void): Promise<Response> {
+  const { app } = ctx;
+  const b = await allowed(ctx, bundle, "removeSource", known);
+  if (!ctx.post) return page(200, "Delete this file", forms.stuckConfirm(b, path, app.csrf), ctx.frame);
+  await app.core.deleteStuck(app.principal, bundle, path, WEB);
   return redirect(`${bundleHref(bundle)}?done=deleted`);
 }
 

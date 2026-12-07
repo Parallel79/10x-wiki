@@ -7,7 +7,7 @@
  * what each role may do (bundleActions), so a person sees only what core
  * would let them do.
  */
-import { changeKind, DEFAULT_TERMS, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type TermKey, type Terms } from "@10x-wiki/core";
+import { changeKind, DEFAULT_TERMS, isRaw, shownPath, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type TermKey, type Terms } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
 import { banner, bundleTabs, crumbs, ICON, ROLE, type Banner, type InPlace } from "./views";
 
@@ -192,6 +192,20 @@ export function deleteConfirm(b: BundleSummary, path: string, title: string, rev
   );
 }
 
+/** Deleting a file whose name has hidden characters (FIX-PLAN D-L). It can't be opened, so the name is all there is to show. */
+export function stuckConfirm(b: BundleSummary, path: string, csrf: string): Html {
+  return confirmBox(
+    ICON.trash,
+    true,
+    `Delete this ${isRaw(path) ? "source" : "page"}?`,
+    [
+      html`Its name is <code>${shownPath(path)}</code>. It was saved before 10x Wiki checked names, and nobody can open it.`,
+      `It stays in the ${W.one}'s history and in any download. Only ${W.aOne} admin can undo this, and undoing it brings the name back.`,
+    ],
+    html`<form class="actions" method="post" action="${bundleHref(b.id)}/delete/${pathHref(path)}">${csrfField(csrf)}<button class="btn danger" type="submit">Delete</button><a class="btn ghost" href="${bundleHref(b.id)}">Cancel</a></form>`,
+  );
+}
+
 export function undoConfirm(b: BundleSummary, change: string, found: ChangeRecord | null, titles: ReadonlyMap<string, string>, now: Date, csrf: string): Html {
   const pages = (found?.paths ?? []).filter((p) => p.startsWith("memory/") && p !== "memory/index.md" && p !== "memory/log.md");
   const names = pages.map((p) => titles.get(p) ?? p.slice("memory/".length));
@@ -224,6 +238,9 @@ export function removeSourceConfirm(b: BundleSummary, path: string, citedBy: rea
 const TRIGGER = { ai: ["AI", "ai"], web: ["Web", "web"], scheduled: ["Scheduled", "scheduled"] } as const;
 /** From the kind core recorded, never the summary the caller wrote (D85). */
 export const isMembers = (c: ChangeRecord) => changeKind(c) === "members";
+/** Undo shows where core would allow it: nothing to undo in a membership change; a source removal is a bundle admin's (AZ2). */
+export const undoable = (c: ChangeRecord, can: BundleActions | null): boolean =>
+  !!can?.write && !isMembers(c) && (changeKind(c) !== "remove" || can.removeSource);
 /** How a change came in, always; and "Members" beside it for a membership change (D85). */
 export function changeChips(c: ChangeRecord): Html {
   const [chip, cls] = TRIGGER[c.meta.trigger] ?? TRIGGER.ai;
@@ -248,7 +265,7 @@ export function historyView(h: HistoryView, now: Date): Html {
     const pages = c.paths.filter((p) => p.startsWith("memory/") && !generated(p));
     const sources = c.paths.filter((p) => p.startsWith("raw/")).length;
     const undone = c.revertedBy !== null;
-    const undo = h.can.write && !undone && !isMembers(c) ? html`<a class="btn small ghost" href="${bundleHref(b.id)}/undo/${encodeURIComponent(c.id)}">${ICON.undo}Undo</a>` : "";
+    const undo = undoable(c, h.can) && !undone ? html`<a class="btn small ghost" href="${bundleHref(b.id)}/undo/${encodeURIComponent(c.id)}">${ICON.undo}Undo</a>` : "";
     return html`<li${undone ? trusted(' class="undone"') : ""}><div><div class="what">${c.meta.summary}</div>${
       pages.length || sources
         ? html`<div class="pages">${pages.map((p) => (h.titles.has(p) ? html`<a href="${bundleHref(b.id, p)}">${h.titles.get(p)}</a>` : html`<span>${p.slice("memory/".length)}</span>`))}${sources ? html`<span class="small">+${sources} source${sources === 1 ? "" : "s"}</span>` : ""}</div>`
@@ -317,7 +334,10 @@ export function membersView(m: MembersView): Html {
         : html`<form class="role-form" method="post" action="${action}">${csrfField(m.csrf)}<input type="hidden" name="do" value="role"><input type="hidden" name="email" value="${p.email}">${roleSelect("role", p.role, BUNDLE_ROLES, `Role of ${p.email}`)}<button class="btn small ghost" type="submit">Save</button></form><form method="post" action="${action}">${csrfField(m.csrf)}<input type="hidden" name="do" value="remove"><input type="hidden" name="member" value="${p.id}"><button class="btn small ghost danger-text" type="submit" aria-label="Remove ${p.email}">Remove</button></form>`;
       return html`<li><div class="who">${avatar(p.email)}<span>${p.email}${you}</span></div>${controls}</li>`;
     });
-  const personalNote = b.personal
+  const left = b.personal && owner !== null && !m.members.some((p) => p.email === owner);
+  const personalNote = left
+    ? html`<p class="note">These are the notes of ${b.owner}, who left. If that email is invited again, its new holder gets a new, empty personal ${W.one}, not this one. Only install admins give roles here, and every grant is recorded in the audit log.</p>`
+    : b.personal
     ? html`<p class="note">This is ${b.owner}'s personal ${W.one}. Only install admins give roles here, every grant is recorded in the audit log, and the owner always keeps Admin.</p>`
     : html`<p class="note">They must already be a member of this 10x Wiki. To invite someone new, ask an install admin.</p>`;
   return html`<main class="main">
@@ -387,18 +407,20 @@ ${v.invited ? inviteBox(v.invited) : ""}
 }
 
 export interface BundlesView {
-  readonly bundles: readonly { bundle: BundleInfo; members: number; admins: readonly string[] }[];
+  readonly bundles: readonly { bundle: BundleInfo; members: number; admins: readonly string[]; former?: boolean }[];
   readonly people: number;
   readonly done?: Banner | null;
 }
 
 export function bundlesView(v: BundlesView, now: Date): Html {
-  const rows = v.bundles.map(({ bundle: b, members, admins }) => {
+  const rows = v.bundles.map(({ bundle: b, members, admins, former }) => {
     const who = admins.map((a) => a.split("@")[0]).join(", ");
-    const meta = b.personal
+    const meta = former
+      ? `${b.owner} left · their notes stay here · ${members ? `${members} with access` : "nobody has access"} · giving anyone a role here is recorded in the audit log`
+      : b.personal
       ? `Owner: ${b.owner.split("@")[0]} · giving anyone a role here is recorded in the audit log`
       : `${admins.length === 1 ? "Admin" : "Admins"}: ${who || "none"} · ${members} member${members === 1 ? "" : "s"} · created ${shortDate(b.createdAt, now)}`;
-    return html`<li><div><div class="name">${b.name}${b.personal ? html` <span class="chip personal">Personal</span>` : ""}</div><div class="meta">${meta}</div></div><a class="btn small ghost" href="${bundleHref(b.id)}/members">${ICON.users}Members</a></li>`;
+    return html`<li><div><div class="name">${b.name}${b.personal ? html` <span class="chip personal">${former ? "Personal · left" : "Personal"}</span>` : ""}</div><div class="meta">${meta}</div></div><a class="btn small ghost" href="${bundleHref(b.id)}/members">${ICON.users}Members</a></li>`;
   });
   return html`<main class="main">
 <div class="page-head"><div><h1>Admin</h1></div><a class="btn small" href="/admin/bundles/new">${ICON.plus}Create ${W.one}</a></div>

@@ -253,7 +253,8 @@ export async function setInstallRole(deps: MembersDeps, principal: Principal, me
  * Removes someone from the install and every bundle, and ends every session
  * they hold at once. If ending sessions fails, their next request is refused
  * and ends them then (D14). Their personal bundle stays: it belongs to the
- * company (D37).
+ * company (D37). Without their role it is no longer theirs, and is never
+ * handed to the next holder of the email (ensurePersonal, D-C).
  */
 export async function removeFromInstall(deps: MembersDeps, principal: Principal, member: MemberId): Promise<{ email: string; sessionsEnded: number | null }> {
   const ctx = await requireInstallAdmin(deps, principal);
@@ -274,6 +275,8 @@ export interface BundleOverview {
   readonly bundle: BundleInfo;
   readonly members: number;
   readonly admins: readonly string[];
+  /** A personal bundle whose owner no longer holds it: they left (D-C). Their notes stay. */
+  readonly former: boolean;
 }
 
 /** Every bundle by name and members, personal ones included. Never content (D31). */
@@ -283,7 +286,8 @@ export async function allBundles(deps: MembersDeps, principal: Principal): Promi
   const out: BundleOverview[] = [];
   for (const b of bundles) {
     const members = await deps.permissions.listMembers(ctx, b.id).catch(refusalFrom);
-    out.push({ bundle: personalText(b), members: members.length, admins: members.filter((m) => m.role === "admin").map((m) => m.email) });
+    const former = b.personal && !members.some((m) => m.email === b.owner.toLowerCase());
+    out.push({ bundle: personalText(b), members: members.length, admins: members.filter((m) => m.role === "admin").map((m) => m.email), former });
   }
   return out.sort((a, b) => Number(a.bundle.personal) - Number(b.bundle.personal) || a.bundle.name.localeCompare(b.bundle.name));
 }

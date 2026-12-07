@@ -7,6 +7,10 @@
  * and block lists (`- item`) or block maps (`  key: value`) under a key.
  * Anything else is kept as plain text. Never throws on content; returns null
  * when there is no frontmatter block.
+ *
+ * Lines it doesn't read (comments, YAML blocks, other syntax) and lines with a
+ * trailing comment come back in `unread`, so the web app can show them: an AI
+ * reading the file sees them (security review AI-M1).
  */
 
 export type Value = string | Value[] | { [key: string]: Value };
@@ -15,6 +19,8 @@ export interface Frontmatter {
   readonly data: Record<string, Value>;
   /** The text after the closing `---`. */
   readonly body: string;
+  /** Lines of the block not read, or read without a trailing comment, as written. */
+  readonly unread: readonly string[];
 }
 
 export function readFrontmatter(content: string): Frontmatter | null {
@@ -25,34 +31,52 @@ export function readFrontmatter(content: string): Frontmatter | null {
   if (end < 0) return null;
 
   const data: Record<string, Value> = {};
+  const unread: string[] = [];
   let i = 1;
   while (i < end) {
     const line = lines[i]!;
     const kv = keyAndRest(line);
     i++;
     // Comments, blank lines, things we do not read, and `key:value` with no space.
-    if (!kv || (kv.rest !== "" && !/^\s/.test(kv.rest))) continue;
+    if (!kv || (kv.rest !== "" && !/^\s/.test(kv.rest))) {
+      if (line.trim() !== "") unread.push(line);
+      continue;
+    }
     const key = kv.key;
     const raw = kv.rest.trim();
     if (raw !== "" && !raw.startsWith("#")) {
       data[key] = scalarOrInline(raw);
+      if (dropsText(raw)) unread.push(line);
       continue;
     }
+    if (raw !== "") unread.push(line);
     // A block under the key: list items or nested key/values, indented.
     const items: Value[] = [];
     const map: Record<string, Value> = {};
     while (i < end && (/^\s+\S/.test(lines[i]!) || /^-\s/.test(lines[i]!))) {
-      const inner = lines[i]!.trim();
+      const line = lines[i]!;
+      const inner = line.trim();
       i++;
-      if (inner.startsWith("- ") || inner === "-") items.push(scalarOrInline(inner.slice(1).trim()));
-      else {
+      if (inner.startsWith("- ") || inner === "-") {
+        items.push(scalarOrInline(inner.slice(1).trim()));
+        if (dropsText(inner.slice(1).trim())) unread.push(line);
+      } else {
         const kv = keyAndRest(inner);
         if (kv) map[kv.key] = scalarOrInline(kv.rest);
+        if (!kv || dropsText(kv.rest.trim())) unread.push(line);
       }
     }
     data[key] = items.length ? items : Object.keys(map).length ? map : "";
   }
-  return { data, body: lines.slice(end + 1).join("\n") };
+  return { data, body: lines.slice(end + 1).join("\n"), unread };
+}
+
+/** Whether reading this value leaves text out: a trailing comment, or text after a closing quote. */
+function dropsText(raw: string): boolean {
+  const s = raw.trim();
+  if (s.startsWith('"') || s.startsWith("'")) return s.slice(closingQuote(s, s[0]!) + 1).trim() !== "";
+  if ((s.startsWith("[") && s.endsWith("]")) || (s.startsWith("{") && s.endsWith("}"))) return false;
+  return s.search(/\s#/) >= 0;
 }
 
 function scalarOrInline(raw: string): Value {

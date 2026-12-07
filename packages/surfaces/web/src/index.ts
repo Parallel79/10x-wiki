@@ -14,7 +14,7 @@
  * carries the strict headers in respond.ts; the only script is our own,
  * from /assets.
  */
-import { bundleActions as roleTable, INDEX, LOG, isInstallAdmin, isPage, isRaw, Refused, titleOf, type BundleId, type BundleSummary, type Core, type InstallRole } from "@10x-wiki/core";
+import { bundleActions as roleTable, INDEX, LOG, isInstallAdmin, isPage, isRaw, isStuck, Refused, titleOf, type BundleId, type BundleSummary, type Core, type InstallRole } from "@10x-wiki/core";
 import * as admin from "./admin";
 import { reminderBanner } from "./export-views";
 import { updateBanner } from "./health-views";
@@ -302,6 +302,8 @@ async function leave(ctx: Ctx): Promise<Response> {
   }
   // Only web and email links; no user:password@ (it can disguise the host).
   if (!to || !["http:", "https:", "mailto:"].includes(to.protocol) || to.username || to.password) return page(400, "Link can't be opened", views.badLink(), ctx.frame);
+  // An email link with a query can add cc, bcc and a body the step can't show plainly (security review AI-L1).
+  if (to.protocol === "mailto:" && (to.search || to.hash)) return page(400, "Link can't be opened", views.badLink(), ctx.frame);
   const bundle = url.searchParams.get("b");
   const path = url.searchParams.get("p");
   let from: { title: string; href: string } | null = null;
@@ -345,7 +347,12 @@ async function pageView(ctx: Ctx, bundle: BundleId, path: string, known: (b: Bun
     (e: unknown) => ({ e }),
   );
   if ("e" in found) {
-    if (found.e instanceof Refused && (found.e.code === "not_found" || found.e.code === "bad_format")) known(await readableSummary(ctx, bundle));
+    if (found.e instanceof Refused && (found.e.code === "not_found" || found.e.code === "bad_format")) {
+      const b = await readableSummary(ctx, bundle);
+      known(b);
+      // Saved before the path checks: say why it won't open, and let a bundle admin delete it (FIX-PLAN D-L).
+      if (found.e.code === "bad_format" && isStuck(path)) return page(409, "Can't open this file", views.stuckView(b, path, actionsFor(ctx, b)), ctx.frame);
+    }
     throw found.e;
   }
   const { content } = found.r;

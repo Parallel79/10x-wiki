@@ -3,6 +3,7 @@
  * format the result; adapters store; this decides (D25).
  */
 import type {
+  Audit,
   BundleId,
   BundleInfo,
   BundleRole,
@@ -24,7 +25,7 @@ import { authorise, bundleRole } from "./authorise";
 import { fileNameFor, newPageContent, setFrontmatterValue, splitPage } from "./edit";
 import { Refused, refusalFrom } from "./errors";
 import { appendLog, parseIndex, renderIndex, type IndexEntry } from "./generated";
-import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, pageProblems, pathProblem, SEARCH_FORMAT, searchText, titleOf, utf8Length } from "./pages";
+import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, hiddenText, isStuck, pageProblems, pathProblem, readPathProblem, SEARCH_FORMAT, searchText, shownPath, titleOf, utf8Length, withoutHidden } from "./pages";
 import { callContext, type SessionDeps } from "./session";
 import { W } from "./marks";
 
@@ -101,6 +102,8 @@ export async function listBundles(deps: WikiDeps, principal: Principal): Promise
 
 export async function read(deps: WikiDeps, principal: Principal, bundle: BundleId, path: string) {
   const { ctx } = await authorise(deps, principal, null, bundle, "read");
+  const bad = readPathProblem(path);
+  if (bad) throw new Refused("bad_format", bad, [path]);
   const page = await deps.storage.read(ctx, bundle, path).catch(refusalFrom);
   if (!page) throw new Refused("not_found", `There is no page ${path} in this ${W.one}. Read memory/index.md for the list.`);
   return { bundle, ...page };
@@ -248,6 +251,12 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
     .withBundleLock(bundle, async () => {
       const target = await deps.storage.getChange(ctx, bundle, changeId);
       if (!target) throw new Refused("not_found", `There is no such change in this ${W.one}. Use changes to find its id.`);
+      // Undoing a source removal puts the file back, so it takes what removing
+      // it took: a bundle admin, in the web app (D36; security review AZ2).
+      if (changeKind(target) === "remove" || target.pages.some((p) => isRaw(p.path) && p.after === null)) {
+        if (acting.trigger !== "web") throw new Refused("read_only", `That change removed a source. Only a ${W.one} admin can put it back, in the web app: ask one to undo it there.`);
+        await authorise(deps, principal, acting.onBehalfOf ?? null, bundle, "administer");
+      }
       const added = new Set(target.pages.filter((p) => p.before === null).map((p) => p.path));
       const skip = target.paths.filter((p) => GENERATED.includes(p) || (isRaw(p) && added.has(p)));
       if (target.paths.every((p) => skip.includes(p))) throw new Refused("bad_format", "That change only added sources, regenerated the index or recorded a membership change; there is nothing to undo.");
@@ -315,7 +324,8 @@ async function pagesCiting(deps: WikiDeps, ctx: CallContext, bundle: BundleId, p
 /** Pages whose sources name this file, for the confirm step before removing it. */
 export async function citedBy(deps: WikiDeps, principal: Principal, bundle: BundleId, path: string): Promise<string[]> {
   const { ctx } = await authorise(deps, principal, null, bundle, "read");
-  if (pathProblem(path) || !isRaw(path)) throw new Refused("bad_format", "Only sources in raw/ are cited.", [path]);
+  const bad = readPathProblem(path);
+  if (bad || !isRaw(path)) throw new Refused("bad_format", bad ?? "Only sources in raw/ are cited.", [path]);
   return pagesCiting(deps, ctx, bundle, path).catch(refusalFrom);
 }
 
@@ -390,10 +400,11 @@ export async function editPage(deps: WikiDeps, principal: Principal, input: Edit
   if (missing.length) throw new Refused("bad_format", `Nothing was saved. ${missing.join(" ")}`, [input.path]);
   let head = setFrontmatterValue(parts.head, "title", input.title.trim());
   head = setFrontmatterValue(head, "description", input.description.trim());
-  const content = head + input.body;
+  // Characters the person can't see are dropped, not refused: they couldn't find them (AI-M1).
+  const content = withoutHidden(head + input.body);
   if (content === current.content) return null;
   const title = input.title.trim() || titleOf(input.path, current.content).title;
-  return save(deps, principal, { bundle: input.bundle, changes: [{ path: input.path, content, baseRevision: input.baseRevision }], summary: input.summary?.trim() || `Edited ${title}` }, acting);
+  return save(deps, principal, { bundle: input.bundle, changes: [{ path: input.path, content, baseRevision: input.baseRevision }], summary: withoutHidden(input.summary?.trim() || `Edited ${title}`) }, acting);
 }
 
 export interface CreatePageInput {
@@ -425,8 +436,8 @@ export async function createPage(deps: WikiDeps, principal: Principal, input: Cr
     throw new Refused("bad_format", `There's already a page called ${file} in this ${W.one}. Choose another file name.`, [path]);
   }
   const today = now(deps).toISOString().slice(0, 10);
-  const content = newPageContent({ type: input.type, title: input.title, description: input.description, body: input.body, today });
-  const saved = await save(deps, principal, { bundle: input.bundle, changes: [{ path, content, baseRevision: null }], summary: input.summary?.trim() || `Created ${input.title.trim()}` }, acting);
+  const content = withoutHidden(newPageContent({ type: input.type, title: input.title, description: input.description, body: input.body, today }));
+  const saved = await save(deps, principal, { bundle: input.bundle, changes: [{ path, content, baseRevision: null }], summary: withoutHidden(input.summary?.trim() || `Created ${input.title.trim()}`) }, acting);
   return { ...saved, path };
 }
 
@@ -439,6 +450,32 @@ export async function deletePage(deps: WikiDeps, principal: Principal, input: { 
   if (current.revision !== input.baseRevision) throw staleRefusal(input.path);
   const title = titleOf(input.path, current.content).title;
   return save(deps, principal, { bundle: input.bundle, changes: [{ path: input.path, delete: true, baseRevision: input.baseRevision }], summary: `Deleted ${title}` }, acting);
+}
+
+/**
+ * Deletes a file saved before the path checks whose path they now refuse
+ * (FIX-PLAN D-L). Nobody can read it by that path, so it can't go through
+ * save. Bundle admins, in the web app only. The change is a removal, so only
+ * a bundle admin can undo it (F6), and undoing it brings the name back.
+ */
+export async function deleteStuck(deps: WikiDeps, principal: Principal, bundle: BundleId, path: string, acting: Acting): Promise<Saved> {
+  const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, bundle, "administer");
+  if (acting.trigger !== "web") throw new Refused("read_only", `A file whose name has hidden characters is deleted by ${W.aOne} admin, in the web app.`, [path]);
+  if (!isStuck(path)) throw new Refused("bad_format", "This name has no hidden characters. Delete the page, or remove the source, the usual way.", [path]);
+  return deps.coordination
+    .withBundleLock(bundle, async () => {
+      const file = await deps.storage.read(ctx, bundle, path);
+      if (!file) throw new Refused("not_found", `There is no file ${shownPath(path)} in this ${W.one}.`, [path]);
+      const what = isRaw(path) ? "source" : "page";
+      return writeChange(deps, ctx, bundle, [{ path, delete: true, baseRevision: file.revision }], {
+        summary: `remove: ${shownPath(path)}`,
+        kind: "remove",
+        sourceId: null,
+        acting,
+        detail: `${what} deleted: its name had hidden characters`,
+      });
+    })
+    .catch(refusalFrom);
 }
 
 /**
@@ -480,23 +517,59 @@ function summary(b: BundleInfo, role: BundleRole): BundleSummary {
   return { id: b.id, name: b.name, description: text.description, audience: text.audience, owner: b.owner, personal: b.personal, role };
 }
 
-async function ensurePersonal(deps: WikiDeps, ctx: CallContext, all: BundleInfo[]): Promise<BundleInfo[]> {
-  const mine = (list: BundleInfo[]) => list.find((b) => b.personal && b.owner === ctx.principal.id);
-  const existing = mine(all);
-  if (existing && (await deps.permissions.roleFor(ctx, existing.id))) return all;
+/** How long after it was made an empty personal bundle with no role is taken for a crash after create, and repaired. */
+export const PERSONAL_REPAIR_MS = 10 * 60 * 1000;
+
+/**
+ * The person's personal bundle, made on first use (spec 3). A personal bundle
+ * is theirs while they hold a role on it. Removal from the install takes every
+ * role, and nothing else can take the owner's, so one with their email as
+ * owner and no role belongs to someone who left: never handed to whoever
+ * holds that email now (D-C, security review ID2, AZ3). They get a new, empty
+ * one. An install admin can still give them the old one, on the record.
+ * Only a bundle made in the last few minutes that holds nothing is repaired
+ * instead (a crash after create), and the repair is written to the audit log
+ * first. Empty matters: someone removed and invited again within minutes
+ * would otherwise get the notes back.
+ */
+async function ensurePersonal(deps: WikiDeps & { audit?: Audit }, ctx: CallContext, all: BundleInfo[]): Promise<BundleInfo[]> {
+  const owned = (list: BundleInfo[]) => list.filter((b) => b.personal && b.owner === ctx.principal.id);
+  const held = async (list: BundleInfo[]) => {
+    for (const b of owned(list)) if (await deps.permissions.roleFor(ctx, b.id)) return true;
+    return false;
+  };
+  if (await held(all)) return all;
   return deps.coordination.withBundleLock(`personal:${ctx.principal.id}`, async () => {
-    const now = await deps.storage.listBundles(ctx);
-    const bundle =
-      mine(now) ??
-      (await deps.storage.createBundle(ctx, {
-        name: `Personal (${ctx.principal.email})`,
-        description: PERSONAL.description,
-        audience: PERSONAL.audience,
-        personal: true,
-      }));
-    // Also repairs a personal bundle whose role was never set (a crash after create).
+    const listed = await deps.storage.listBundles(ctx);
+    if (await held(listed)) return listed;
+    const at = now(deps);
+    let fresh: BundleInfo | undefined;
+    for (const b of owned(listed)) {
+      if (at.getTime() - Date.parse(b.createdAt) >= PERSONAL_REPAIR_MS) continue;
+      // Storage not answering: neither repair nor make another; next call tries again.
+      const pages = await deps.storage.list(ctx, b.id).catch(() => null);
+      if (pages === null) return listed;
+      if (pages.length === 0) fresh = b;
+    }
+    if (fresh) {
+      if (deps.audit) {
+        await deps.audit
+          .record(ctx, { action: "bundle_role", subject: ctx.principal.email, scope: fresh.id, bundleName: fresh.name, personal: true, role: "admin", time: at.toISOString(), failedOf: null })
+          .catch(() => {
+            throw new Refused("unavailable", "The audit log isn't answering. Try again in a minute.");
+          });
+      }
+      await deps.permissions.setRole(ctx, fresh.id, ctx.principal.email, "admin");
+      return listed;
+    }
+    const bundle = await deps.storage.createBundle(ctx, {
+      name: `Personal (${ctx.principal.email})`,
+      description: PERSONAL.description,
+      audience: PERSONAL.audience,
+      personal: true,
+    });
     await deps.permissions.setRole(ctx, bundle.id, ctx.principal.email, "admin");
-    return now.some((b) => b.id === bundle.id) ? now : [...now, bundle];
+    return [...listed, bundle];
   });
 }
 
@@ -517,6 +590,8 @@ export function validate(input: SaveInput, limits: ChangeLimits = SAVE_LIMITS): 
   const problems: string[] = [];
   if (!input.summary?.trim()) problems.push("A save needs a summary: one line saying what changed.");
   if (input.summary && input.summary.length > 1000) problems.push("The summary is over 1000 characters.");
+  const hidden = input.summary ? hiddenText(input.summary) : null;
+  if (hidden) problems.push(`The summary ${hidden}`);
   if (input.sourceId != null && !SOURCE_ID.test(input.sourceId)) {
     problems.push("source_id must be meeting:<event id>:<instance start>, rec:<recorder>:<recording id> or doc:<file id or hash>.");
   }

@@ -729,3 +729,35 @@ The user guide's live check (docs/guide/VERIFICATION.md) found these. Shahed sai
 - **Namespace (ST12):** the installer and CLI already name the Artifacts namespace after the Worker. `wrangler.jsonc` now says the two must match, and a test checks both configs. **Needs your call:** an install id in each bundle record (the plan's second half) needs a rule for bundles that existing installs already have, so it isn't done.
 - **CI (ST14):** `permissions: contents: read`, actions pinned to commits (v4.4.0), and checkout keeps no credentials.
 - **Preview URLs:** off in `wrangler.jsonc`, as the installer already set them.
+
+## 2026-12-07 · Security fixes, phase 2 (docs/security/FIX-PLAN.md)
+
+### D87. Phase 2 security fixes, and where they differ from the plan (2026-12-07)
+- **A personal bundle belongs to whoever holds a role on it (F5; ID2, AZ3; D-C "re-own and start empty"), not to its owner email.** The plan said to re-own the old bundle. That can't be done here: a bundle's record lives in its Artifacts repo description, and the binding can create, read, list and delete repos but not change a description. So ownership is the role instead. Removal from the install takes every role, and nothing else can take the owner's role on their own personal bundle, so a personal bundle whose owner has no role belongs to someone who left. It is never handed to whoever is invited with that email later: they get a new, empty one. Admin → Bundles marks the old one "Personal · left", and an install admin can still give it to someone, on the record.
+  - **Crash repair:** a personal bundle made in the last 10 minutes that holds nothing and has no role is taken for a crash between creating it and giving the role, and is repaired, with an audit entry written first. "Holds nothing" matters: someone removed and invited again within 10 minutes would otherwise get their notes back. If storage doesn't answer, nothing is repaired or made; the next call tries again.
+  - **Restore:** a personal bundle is restored only for a current member, and the audit entry names them.
+- **Undoing a source removal takes what removing it took (F6; AZ2):** a bundle admin, in the web app. A change counts as a removal by its kind (D85), or, for older changes, if it deleted a file in `raw/`. The AI is told to ask an admin to undo it in the web app. The web app hides Undo on a removal from anyone who can't remove sources.
+- **Nothing the AI reads is hidden from people (F7; AI-M1, AZ7):**
+  - **Refused in pages and summaries,** with a plain reason so the AI rewrites: tag characters, bidi controls and zero-width characters, and a YAML block (`>` or `|`) on `title`, `description` or `type`. **Differs from the plan:** their fair uses are allowed, because refusing them would refuse ordinary writing: flag emoji (🏴 + up to 7 tag letters + cancel tag), the zero-width joiner inside emoji (👩‍💻), the zero-width non-joiner between letters (Persian, Indic scripts), and a byte order mark at the start of a file. Sources in `raw/` are kept as they arrived and aren't checked.
+  - **A person in the web app** can't see these characters, so they couldn't take them out of an older page. What a person types (edit, new page, their summary) is saved without them instead of being refused. Only the AI's write path refuses.
+  - **Paths:** NFC only; no format characters, line or paragraph separators, or spaces other than a plain space. `read` and the "cited by" check use the same shape check (the generated pages can be read). Restoring a download whose paths fail it is refused.
+  - **Web view:** only the generated pages' own note is dropped. Any other whole-line HTML comment shows as a "Hidden note in this page" block (comments in code blocks stay code). "All properties" opens and lists the frontmatter lines 10x Wiki doesn't read, as written, including lines with a trailing comment. Link definitions with a title are listed under the page as "Link notes".
+- **`mailto:` links (F16; AI-L1):** the plan's simpler option. A `mailto:` link with a query or fragment shows as text, and the leaving step refuses one.
+- **Remote images (F17; AI-L2):** a page may not show an image whose target has a scheme or host (inline, reference-style or `<img>`). Links are unchanged. Not done: the review's optional check for long or base64-looking link queries.
+- **Restore starts a new log (F18; AI-L3).** The log holds one line, "restore from a download of <date>". The zip's log, whatever it holds, is kept as `raw/restored-log-<date>.md`, left out of the restore's page and source counts.
+- **What would change it:** a storage backend that can change a bundle's record would let F5 re-own instead; nothing else here depends on Artifacts.
+
+### D88. Answers to the phase 2 questions, and older content the checks refuse (2026-12-07)
+Your answers to FIX-PLAN D-J to D-M: you accepted each recommendation.
+- **D-J, confirmed:** a personal bundle belongs to whoever holds a role on it, as D87 describes, not re-owned.
+- **D-K, confirmed:** the fair uses of hidden characters in D87 stay allowed. The web app takes the characters out of what a person types. The AI is refused, so it rewrites.
+- **D-L, built:** older content that the new checks refuse:
+  - **A file whose path the checks refuse** (`isStuck`: under `memory/` or `raw/`, not generated, failing the path shape check). Nobody can open it, so a bundle admin can delete it in the web app.
+    - Opening it shows why it won't open, with its name written visibly (`shownPath`: `memory/pric⟨U+200B⟩ing.md`). A bundle admin also gets Delete, then a confirm step.
+    - Core's `deleteStuck` takes only a bundle admin, only from the web app, and only a path that is stuck. It bypasses save, which would refuse the path.
+    - The change is a removal (kind `remove`), so only a bundle admin can undo it (F6), and undoing it brings the name back.
+    - Admin → Health has a "File names" check that lists any such file across the install, with a link to the first.
+  - **A download from before whose files fail the checks:** restoring it is still refused, and the message lists the files (up to 20). No change.
+  - **Hidden characters in a source in `raw/`:** the file keeps them, because it's evidence. The web's source view writes them as `⟨U+200B⟩`, keeping the fair uses (`showHidden`), and a note above the text says so.
+- **D-M, left:** links whose query looks like smuggled data are not refused. In the web app, a link is followed only through the leaving step, which shows the whole address. Revisit with F3's connection scope.
+- **What would change it:** a storage backend that checked paths itself would need `deleteStuck`'s path let through.

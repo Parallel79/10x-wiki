@@ -14,7 +14,7 @@
  * panel (:target), as the phone drawer does on the left.
  */
 import type { BundleActions, BundleSummary, ChangeRecord } from "@10x-wiki/core";
-import { changeChips, isMembers, when } from "./forms";
+import { changeChips, undoable, when } from "./forms";
 import { bundleHref, html, trusted, type Html, W } from "./html";
 import { SHELL_ICON } from "./shell";
 import { about, ICON, ROLE } from "./views";
@@ -74,7 +74,7 @@ export interface RightPanel {
 function change(b: BundleSummary, c: ChangeRecord, can: BundleActions | null, now: Date, undo: boolean): Html {
   const undone = c.revertedBy !== null;
   const undoLink =
-    undo && can?.write && !undone && !isMembers(c)
+    undo && undoable(c, can) && !undone
       ? html`<a class="btn ghost small undo" href="${bundleHref(b.id)}/undo/${encodeURIComponent(c.id)}" aria-label="Undo: ${c.meta.summary}" title="Undo">${ICON.undo}</a>`
       : "";
   return html`<li${undone ? trusted(' class="undone"') : ""}><span class="what">${c.meta.summary}</span><span class="meta">${changeChips(c)}${c.meta.actor.split("@")[0]} · <time datetime="${c.meta.time}">${when(c.meta.time, now)}</time>${undone ? " · Undone" : ""}</span>${undoLink}</li>`;

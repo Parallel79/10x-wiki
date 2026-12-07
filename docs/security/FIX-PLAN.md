@@ -11,7 +11,11 @@
 
 37 findings reduce to **27 fixes**, because several reviews found the same problem. A fix takes the highest severity any review gave it. Findings are referred to as review code plus number, for example ID1 or ST6.
 
-**Status, 7 December 2026:** phase 1 is built on branch `shahed-p79/security-fixes-phase1`, not yet committed or deployed. F1, F2, F13, F14, F15, F19, F20, F23 and F27 are done; F22 is partly done. The build passes and so do all 897 tests. Phase 1 also raised two new questions (D-H and D-I below). The decisions are recorded as D85 and D86 in `docs/DECISIONS.md`. Phases 2 to 5 are not started.
+**Status, 7 December 2026:**
+- **Phase 1** is committed on `shahed-p79/security-fixes-phase1` (`f390ff1`), not deployed. F1, F2, F13, F14, F15, F19, F20, F23 and F27 are done; F22 is partly done. It raised two questions, D-H and D-I below. Decisions: D85 and D86.
+- **Phase 2** is built on `shahed-p79/security-fixes-phase2`, on top of phase 1, not yet committed or deployed. F5, F6, F7, F16, F17 and F18 are done. F5 differs from the plan: Artifacts can't change a bundle's record, so ownership follows the role instead of being re-owned. You accepted the recommendations for D-J to D-M, and D-L's follow-ups are built. Decisions: D87 and D88.
+- The build passes, and so do all 953 tests (24 skipped). Phases 3 to 5 are not started.
+- **Waiting on you from phases 1 and 2:** review and deploy of both phases; decisions D-H and D-I (phase 1); the F14 live check. They're listed together at the start of section 2.
 
 **Items marked "Decision" need your answer before work starts.** Everything else can go ahead once you approve the plan. As each decision is approved, it goes into `docs/DECISIONS.md` as usual.
 
@@ -25,9 +29,9 @@
 | F2 | Change kind recorded by core; trailers can't be forged | High | AI-H2, AZ1, ST6 | M | No | 1 | Done |
 | F3 | Per-connection scope for AI apps | High | AI-H1, AZ4, AZ5 | L | **Yes** | 3 | Not started |
 | F4 | Consent phishing: connected-apps page, allowed redirect hosts, honest consent text | High | ID1 | M | **Yes** | 3 | Not started |
-| F5 | Personal bundle not handed to a returning or recycled email | Medium | ID2, AZ3, AI-L3 (owner part) | S | **Yes** | 2 | Not started |
-| F6 | Only a bundle admin, on the web, can undo a source removal | Medium | AZ2 | S | No | 2 | Not started |
-| F7 | No text hidden from people but visible to AI | Medium | AI-M1, AZ7 | M | No | 2 | Not started |
+| F5 | Personal bundle not handed to a returning or recycled email | Medium | ID2, AZ3, AI-L3 (owner part) | S | **Yes** | 2 | Done (by role, not re-owned: D87) |
+| F6 | Only a bundle admin, on the web, can undo a source removal | Medium | AZ2 | S | No | 2 | Done |
+| F7 | No text hidden from people but visible to AI | Medium | AI-M1, AZ7 | M | No | 2 | Done |
 | F8 | Rate limits and write quotas | Medium | ST3, ST4, ID9 | M | **Yes** (numbers) | 4 | Not started |
 | F9 | `memory/log.md` stops growing without bound | Medium | ST7 | M | **Yes** | 4 | Not started |
 | F10 | Shared computer: next person isn't signed in as the last | Medium | ID3 | S, plus a live test | **Yes** | 5 | Not started |
@@ -36,9 +40,9 @@
 | F13 | Refresh callback fails closed | Low | ID6 | S | No | 1 | Done |
 | F14 | Clone tokens: shorter, and checked for cross-repo reads | Low | ID7, AZ "couldn't verify" | S | No | 1 | Done; live check to do |
 | F15 | Install scope can't be used as a bundle id | Low | AZ6 | S | No | 1 | Done |
-| F16 | `mailto:` leave step shows every recipient | Low | AI-L1 | S | No | 2 | Not started |
-| F17 | Remote images refused in pages | Low | AI-L2 | S | No | 2 | Not started |
-| F18 | Restore starts a new log | Low | AI-L3 | S | No | 2 | Not started |
+| F16 | `mailto:` leave step shows every recipient | Low | AI-L1 | S | No | 2 | Done (the simpler option) |
+| F17 | Remote images refused in pages | Low | AI-L2 | S | No | 2 | Done |
+| F18 | Restore starts a new log | Low | AI-L3 | S | No | 2 | Done |
 | F19 | `/mcp` request body limit | Low | ST8 | S | No | 1 | Done (already enforced by the MCP SDK) |
 | F20 | Change index rebuild walks the full history | Low | ST10 | S | No | 1 | Done (moved into phase 1) |
 | F21 | Search index catches up; deleted text leaves search | Low | ST11 | M | No | 4 | Not started |
@@ -61,7 +65,20 @@ The lows are worth taking because they're small, or because a medium fix already
 
 ## 2. Decisions for you
 
-Each decision has a recommendation. Phases 1 and 2 can start on everything except F5 while you consider these.
+Each decision has a recommendation. D-C and D-J to D-M are answered. D-A, D-B and D-D to D-G block phases 3 to 5.
+
+**Raised by the work so far (phases 1 and 2).** D-H and D-I are still open; neither blocks phase 3. On 7 December you accepted the recommendations for D-J to D-M (D88). Each is described in full below.
+
+| Decision | From | The question | My recommendation |
+|---|---|---|---|
+| D-H (open) | Phase 1, F19 | MCP saves are capped at 4 MiB, but the docs promise 20 MB | Lower the documented limits for AI apps |
+| D-I (open) | Phase 1, F22 | An install id in each bundle record, and a rule for existing bundles | Each install claims existing bundles once, audited |
+| D-J (answered: confirmed) | Phase 2, F5 | Confirm ownership by role instead of re-owning | Confirm |
+| D-K (answered: confirmed) | Phase 2, F7 | Confirm the allowed uses of hidden characters, and that the web app drops them instead of refusing | Confirm |
+| D-L (answered: built) | Phase 2, F7 | Older content the new checks would refuse: stuck pages, older downloads, hidden characters in sources | Let an admin delete a stuck page, keep refusing those restores, mark hidden characters in sources |
+| D-M (answered: left) | Phase 2, F17 | Refuse links whose query looks like smuggled data? | Not now; revisit with F3 |
+
+Two checks also wait on the test account: **F14** (does a clone token for one bundle read another?) and the time a hostile page takes on a deployed Worker (section 5).
 
 ### D-A. How much may a connected AI app do? (F3)
 
@@ -102,6 +119,8 @@ Each decision has a recommendation. Phases 1 and 2 can start on everything excep
 - Restore refuses `personal: true` unless the owner is a current member.
 
 **Your call:** confirm that a rehire starting with an empty personal bundle is what you want. The alternative is a "Give back" button for install admins, which is audited.
+
+**Answered 7 December 2026: re-own and start empty.** Built with the same outcome but without re-owning, which Artifacts can't do (D87): the old bundle shows as "Personal · left" and its owner's email gets a new one.
 
 ### D-D. Rate-limit numbers (F8)
 
@@ -167,15 +186,73 @@ These are outward-facing, so each one needs your yes:
 
 **My recommendation:** (1) and (5) now, since they're cheap and honest. (2) and (3) together with the next installer change. (4) before the second customer.
 
+### D-J. Personal bundles are owned by role, not re-owned (new, from F5)
+
+**What phase 2 found.** D-C said to re-own a leaver's bundle as `former:<email>:<date>`. That can't be done: a bundle's record is its Artifacts repo description, and Cloudflare's binding can create, read, list and delete repos, but not change a description.
+
+**What was built instead** (D87):
+- A personal bundle belongs to whoever has a role on it. Removal takes every role, and nothing else can take the owner's, so a personal bundle with no role belongs to someone who left.
+- Its email's next holder gets a new, empty one. Admin → Bundles shows the old one as "Personal · left". An install admin can give it to someone, and that's in the audit log.
+- One exception: a bundle made in the last 10 minutes that holds nothing is taken for a crash during setup, and is handed back, with an audit entry first.
+
+**Your call:** confirm this. The outcome is the one you chose. The difference is that the old bundle keeps the leaver's email as its owner in its record, and the "left" label is worked out from the roles, not stored.
+
+**Answered 7 December: confirmed** (D88).
+
+### D-K. Which hidden characters are allowed, and who is refused (new, from F7)
+
+**What phase 2 changed from the plan** (D87):
+1. **Allowed uses.** Refusing every hidden character would refuse ordinary writing. These are allowed:
+   - flag emoji, which spell the region in tag characters (at most 7);
+   - the zero-width joiner inside emoji, such as 👩‍💻;
+   - the zero-width non-joiner between letters, which Persian and several Indic scripts need;
+   - a byte order mark at the very start of a file.
+2. **People aren't refused.** Someone typing in the web app can't see these characters, so they couldn't remove them from an older page. Their edits, new pages and summaries are saved without the characters. AI apps are still refused, so they rewrite.
+
+**Your call:** confirm both. The alternative to (2) is to refuse people too, and show where the character is. That's more honest but needs an editor change.
+
+**Answered 7 December: both confirmed** (D88).
+
+### D-L. Older content the new checks would refuse (new, from F7)
+
+The new checks run on writes, reads of a path, and restores. Content written before them can fall foul of them in three ways:
+
+| Case | What happens now | Recommendation |
+|---|---|---|
+| A page whose **path** has invisible characters or another Unicode spelling | It shows in the index, but nobody can open, edit or delete it, through the web app or an AI app. | Let a bundle admin delete such a page in the web app, with the usual confirm step. Admin → Health lists any. |
+| A **download** from before, whose pages contain hidden characters or whose paths fail the check | The restore is refused, and the message lists the files. | Keep refusing. Restoring this way is rare, and the list says what to fix. |
+| **Sources** in `raw/` with hidden characters | Kept as they arrived, on purpose: they're evidence. But an AI reads them, and the web shows them as plain text, so the characters stay invisible there. | Mark hidden characters visibly in the web's source view, for example as `⟨U+200B⟩`. The file itself is unchanged. |
+
+I haven't checked the pilot for any of these. The first case needs a path someone crafted on purpose, so it's unlikely there.
+
+**Your call:** the three recommendations, or leave as built.
+
+**Answered 7 December: the three recommendations. Built** (D88):
+- **Stuck files.** Opening one says why it won't open and writes its name visibly, for example `memory/pric⟨U+200B⟩ing.md`.
+  - A bundle admin gets Delete, then a confirm step. Core's `deleteStuck` takes only a bundle admin, only from the web app, and only a path the checks refuse.
+  - The change is a removal, so only a bundle admin can undo it, and undoing it brings the name back.
+  - Admin → Health has a new "File names" check that lists any such file across the install.
+- **Older downloads.** No change: the restore is refused and the message lists the files.
+- **Sources.** The source view writes hidden characters as `⟨U+200B⟩`, keeping their fair uses, with a note above the text. The file is unchanged.
+- **Tests:** `pages.test.ts`, `wiki.test.ts` (who may delete, on both adapter sets), `health.test.ts` and `web-edit.test.ts` (the view, the confirm step, the delete and the marked source).
+
+### D-M. Links that may carry data out (new, from F17)
+
+F17 refuses images from the web, because other Markdown readers load them by themselves. The review also suggested refusing links whose query is long or looks like base64. **Not built:** a link only leaks when someone follows it, and in the web app that goes through the leaving step, which shows the whole address. Where it would matter is an AI client that fetches links on its own. That's better handled by F3's connection scope than by guessing what's suspicious.
+
+**Your call:** leave it (recommended), or refuse queries over about 200 characters now.
+
+**Answered 7 December: left.** Revisit with F3 (D88).
+
 ---
 
 ## 3. Phases
 
 The order follows risk and dependencies. Each phase ends with its tests passing and a live check on the test install. Following your preference, each phase is offered as a commit plus a deploy for your review, and nothing is deployed without asking.
 
-### Phase 1: quick fixes with no decisions — built, awaiting review
+### Phase 1: quick fixes with no decisions — committed, awaiting review
 
-Built on `shahed-p79/security-fixes-phase1` and not committed yet. Each fix below keeps its original plan, then a **Done** note saying what was built and where it differs from the plan. Details are in D85 and D86.
+Committed on `shahed-p79/security-fixes-phase1` (`f390ff1`), not deployed. Each fix below keeps its original plan, then a **Done** note saying what was built and where it differs from the plan. Details are in D85 and D86.
 
 **F1. Linear-time parsing** (High; ST1, ST2)
 - **Problem:** one valid 256 KB page costs about 200 s of CPU in `plainText`. The save dies after its commit lands, holds the bundle lock for 60 s, and can break search for that bundle for good. Padded frontmatter costs seconds on every view.
@@ -250,18 +327,22 @@ Built on `shahed-p79/security-fixes-phase1` and not committed yet. Each fix belo
 
 **F20** (planned for phase 4) was done here, together with F2: see phase 4.
 
-### Phase 2: content and authorisation fixes (about 3 days, after D-C)
+### Phase 2: content and authorisation fixes — built, awaiting review
+
+Built on `shahed-p79/security-fixes-phase2` and not committed yet. D-C was answered "re-own and start empty". Each fix keeps its original plan, then a **Done** note. Details are in D87, and the answers to D-J to D-M in D88.
 
 **F5. Personal bundles** (Medium; ID2, AZ3). Implement D-C.
 - `removeFromInstall` re-owns the bundle (`members.ts:258-268`).
 - `ensurePersonal` (`wiki.ts:477-495`) never grants a role on an existing bundle. It only repairs a bundle created in the last few minutes, and that repair goes through `audited()`.
 - `restoreBundle` refuses a personal owner who isn't a member, and names the owner in the audit entry (`export.ts:307-323, 421`).
 - **Test:** the remove, re-invite and list sequence from AZ3. The new holder gets a new empty bundle, and nothing is granted without an audit entry.
+- **Done, differently from the plan.** Re-owning isn't possible: a bundle's record is its Artifacts repo description, and the binding can't change one. So a personal bundle belongs to whoever holds a role on it. Removal takes every role, and nothing else can take the owner's, so one with no role belongs to someone who left. `ensurePersonal` never hands it to the next holder of the email: they get a new, empty one. It repairs only a bundle made in the last 10 minutes that holds nothing, and writes the audit entry first. Admin → Bundles marks the old one "Personal · left"; an install admin can still give it to someone, on the record. Restore refuses a personal bundle whose owner isn't a member, and the audit entry names the owner. Tests: `admin.test.ts` (leave, re-invite, list, audit; the repair window) and `export.test.ts`.
 
 **F6. Undo of a source removal** (Medium; AZ2). In `core.undo` (`wiki.ts:239-247`):
 - if the target change's `kind` (F2) is `remove`, require `administer`;
 - refuse when `trigger` is `ai`, with "Ask a bundle admin to undo this in the web app";
 - test: a contributor's undo is refused, and a bundle admin's on the web works.
+- **Done.** A change counts as a removal by its kind, or, for changes from before D85, if it deleted a file in `raw/`. The web app hides Undo on a removal from anyone who can't remove sources (history and the right panel). Tests in `wiki.test.ts` and `web-edit.test.ts`.
 
 **F7. Nothing hidden from people** (Medium; AI-M1, AZ7)
 - **Refused by `pageProblems`, with a plain reason so the AI rewrites:**
@@ -277,12 +358,21 @@ Built on `shahed-p79/security-fixes-phase1` and not committed yet. Each fix belo
   - "All properties" lists frontmatter lines the reader didn't parse.
   - Link reference definitions with a title show as "Link notes".
 - **Test:** the AI-M1 probes all show or refuse. A page with existing hidden comments still opens, with the note visible.
+- **Done, with two differences from the plan.**
+  - **Fair uses are allowed:** flag emoji (tag letters after 🏴), the zero-width joiner inside emoji, the zero-width non-joiner between letters (Persian needs it), and a byte order mark at the start. Refusing those would refuse ordinary writing.
+  - **The web app drops, doesn't refuse:** a person can't see these characters, so they couldn't take them out of an older page. What a person types is saved without them; the AI's write path refuses.
+  - Also: a restore whose paths fail the new path check is refused. Comments in code blocks stay code. Lines with a trailing comment are listed in "All properties" too, which opens when there are any.
+  - Tests: `pages.test.ts` (every probe, the fair uses, timing on hostile input), `markdown.test.ts`, `wiki.test.ts` and `web-pages.test.ts` (an older page with a comment, unread frontmatter lines and a link title opens and shows all three).
+  - **Follow-up (D-L, D88):** a bundle admin can delete a file whose path the checks refuse, and Health lists any. The source view shows hidden characters as `⟨U+200B⟩`.
 
 **F16. `mailto:` links** (Low; AI-L1). In `views.ts:440`, list `to`, `cc` and `bcc` and the start of the subject and body. Simpler alternative: render `mailto:` links with any query as text. I'd choose the simpler one.
+- **Done** (the simpler one). The leaving step also refuses a `mailto:` with a query or fragment.
 
 **F17. Remote images** (Low; AI-L2). `pageProblems` refuses images whose target isn't a relative path in the bundle. The web never shows them anyway.
+- **Done** for inline, reference-style and `<img>` images. The optional check on long link queries isn't done.
 
 **F18. Restore log** (Low; AI-L3). Start a new `memory/log.md` with one "restored from a download of <date>" line, and keep the old log as `raw/restored-log-<date>.md` (`export.ts:390, 461-462`).
+- **Done.** The kept log is left out of the restore's page and source counts.
 
 ### Phase 3: connections and sessions (about 6–8 days, after D-A and D-B)
 
@@ -350,8 +440,8 @@ Also:
 ## 4. Order and effort
 
 ```
-Phase 1 (no decisions) ── built; F20 landed with F2
-Phase 2 ── needs D-C for F5
+Phase 1 (no decisions) ── committed; F20 landed with F2; D-H, D-I open
+Phase 2 ── built (D-C, D-J to D-M answered; D-L built)
 Phase 3 ── needs D-A, D-B; F12 first, then F3 and F4
 Phase 4 ── needs D-D, D-E
 Phase 5 ── needs D-F, D-G
@@ -359,15 +449,15 @@ Phase 5 ── needs D-F, D-G
 
 | Phase | Fixes | Effort | Blocked on |
 |---|---|---|---|
-| 1 | F1, F2, F13, F14, F15, F19, F20, F22, F23, F27 | built | your review; D-H; D-I for the rest of F22 |
-| 2 | F5, F6, F7, F16, F17, F18 | ~3 days | D-C (F5 only) |
+| 1 | F1, F2, F13, F14, F15, F19, F20, F22, F23, F27 | committed (`f390ff1`) | your review and deploy; D-H; D-I for the rest of F22; F14 live check |
+| 2 | F5, F6, F7, F16, F17, F18 | built | your review and deploy |
 | 3 | F12, F3, F4 | 6–8 days | D-A, D-B |
 | 4 | F8, F9, F21 (F20 done) | ~4 days | D-D, D-E |
 | 5 | F10, F11, F24 | 1–3 days each | D-F, D-G, live test |
 
-Total: about 4 weeks of focused work.
+Total: about 4 weeks of focused work, of which phases 1 and 2 are built.
 
-**Before the pilot,** phases 1 and 2 at least, plus F4's connected-apps page and consent text. Those close every High except F3, and they give people a way to end a bad connection. F3 is the largest piece, and the right place to do it is together with S9.
+**Before the pilot,** phases 1 and 2 at least (both built, neither deployed yet), plus F4's connected-apps page and consent text. Those close every High except F3, and they give people a way to end a bad connection. F3 is the largest piece, and the right place to do it is together with S9.
 
 ## 5. Checks that run before any fix
 

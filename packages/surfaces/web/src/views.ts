@@ -6,7 +6,7 @@
  * theme; UI-SPEC 4), the editor and the copy-link button where needed.
  * Reading works without any of them.
  */
-import type { BundleActions, BundleSummary, ChangeRecord, FrontmatterValue, SearchHit, Terms } from "@10x-wiki/core";
+import { isRaw, showHidden, shownPath, type BundleActions, type BundleSummary, type ChangeRecord, type FrontmatterValue, type SearchHit, type Terms } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
 import { SHELL_ICON, VIEWER_TIP } from "./shell";
 
@@ -253,6 +253,8 @@ export interface PageDetails {
   readonly title: string;
   readonly description: string | null;
   readonly data: Readonly<Record<string, FrontmatterValue>> | null;
+  /** Lines of the frontmatter 10x Wiki doesn't read, as written (security review AI-M1). */
+  readonly unread?: readonly string[];
 }
 
 const text = (v: FrontmatterValue | undefined): v is string => typeof v === "string" && v.trim() !== "";
@@ -308,20 +310,22 @@ function friendlyRows(bundle: string, d: Readonly<Record<string, FrontmatterValu
  * the heading and the lede; the pencil goes there. Everything else is
  * locked: core keeps it exactly as filed.
  */
-function propsBlock(bundle: string, d: Readonly<Record<string, FrontmatterValue>>, titles: ReadonlyMap<string, string>, editHref: string | null): Html {
+function propsBlock(bundle: string, d: Readonly<Record<string, FrontmatterValue>>, titles: ReadonlyMap<string, string>, editHref: string | null, unread: readonly string[] = []): Html {
   const keys = Object.keys(d);
-  if (!keys.length) return html``;
+  if (!keys.length && !unread.length) return html``;
   const pencil = (k: string) =>
     editHref ? html`<a class="why edit" href="${editHref}" data-action="edit" data-field="${k}" aria-label="Edit the ${k}" title="Edit">${ICON.edit}</a>` : html`<span></span>`;
   const all = keys.map((k) => {
     const editable = k === "title" || k === "description";
     return html`<dt>${LABEL[k] ? LABEL[k] : html`<span class="key">${k}</span>`}</dt><dd>${value(d[k]!)}</dd>${editable ? pencil(k) : lock}`;
   });
+  // Comments and lines we don't read are in the file an AI reads: never hidden here.
+  if (unread.length) all.push(html`<dt>Other lines</dt><dd><pre class="unread">${unread.join("\n")}</pre></dd>${lock}`);
   const shown = friendlyRows(bundle, d, titles);
   const n = keys.length;
   return html`<details class="props" id="props" open><summary>${trusted('<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>')}Properties <span class="count">${n} ${n === 1 ? "field" : "fields"}</span></summary>
 <div class="props-body">${shown.length ? html`<dl class="prop-rows">${shown}</dl>` : ""}
-<details class="all-props"><summary>All properties (${n})</summary><dl class="prop-rows">${all}</dl></details></div></details>`;
+<details class="all-props"${unread.length ? html` open` : ""}><summary>All properties (${n})${unread.length ? `, and ${unread.length} other ${unread.length === 1 ? "line" : "lines"}` : ""}</summary><dl class="prop-rows">${all}</dl></details></div></details>`;
 }
 
 /**
@@ -348,7 +352,7 @@ export function pageView(b: BundleSummary, path: string, page: PageDetails, body
   const chip = b.role === "viewer" ? html`<span class="chip role" title="${VIEWER_TIP}">${ROLE.viewer}</span>` : "";
   const read = html`<div class="title-row"><div class="title-wrap"><h1>${page.title}</h1>${chip}</div>${actions}</div>
 ${page.description ? html`<p class="lede">${page.description}</p>` : ""}`;
-  const props = page.data ? propsBlock(b.id, page.data, titles, editHref) : "";
+  const props = page.data ? propsBlock(b.id, page.data, titles, editHref, page.unread) : "";
   const crumbsHtml = crumbs([W.Many, "/"], [b.name, bundleHref(b.id)], page.title);
   if (!edit) {
     return html`<main class="main" id="page">
@@ -385,12 +389,15 @@ const moreButton = html`<a class="btn small ghost more-btn" href="#right" data-a
 export function sourceView(b: BundleSummary, path: string, content: string, _can: BundleActions, confirm?: Html): Html {
   // Remove source is in the right panel, for bundle admins (UI-SPEC 2.5).
   const remove = confirm ? "" : html`<div class="page-actions">${moreButton}</div>`;
+  // Hidden characters made visible; the file is unchanged (FIX-PLAN D-L).
+  const shown = showHidden(content);
   return html`<main class="main">
 ${crumbs([W.Many, "/"], [b.name, bundleHref(b.id)], "Source")}
 <div class="title-row"><h1 class="source-name">${path.split("/").pop() ?? path}</h1>${remove}</div>
 ${confirm ?? ""}
 <div class="source-banner">${ICON.lock}<span><strong>Source, read-only.</strong> Kept exactly as it was filed, in raw/. Pages cite it; nobody edits it.</span></div>
-<div class="source-text">${content}</div>
+${shown === content ? "" : html`<p class="hidden-chars">${ICON.alert}<span><strong>This source holds characters people can't see.</strong> They're shown here as ⟨U+…⟩. The file keeps them, and an AI reading it reads them.</span></p>`}
+<div class="source-text">${shown}</div>
 <p class="small page-path">${path}</p>
 </main>`;
 }
@@ -496,6 +503,19 @@ export const noAccess = () =>
 export const noPage = (b: BundleSummary, path: string) =>
   message({ icon: "file", title: `There's no page ${path} in ${b.name}`, lines: [`It may have been renamed or deleted. The ${W.one}'s index lists every page.`], actions: [{ label: "Open the index", href: bundleHref(b.id), ghost: true }] });
 
+/** A file saved before the path checks, which can't be opened (FIX-PLAN D-L). Bundle admins get the way to delete it. */
+export const stuckView = (b: BundleSummary, path: string, can: BundleActions) =>
+  message({
+    icon: "alert",
+    warn: true,
+    title: "This file's name has hidden characters",
+    lines: [
+      html`<p>Its name is <code>${shownPath(path)}</code>. It was saved before 10x Wiki checked names. A name like this can pass for another ${isRaw(path) ? "source" : "page"}'s, so it can't be opened.</p>`,
+      can.removeSource ? `You're ${W.aOne} admin here, so you can delete it. It stays in the history.` : `${W.AOne} admin of ${b.name} can delete it.`,
+    ],
+    actions: [...(can.removeSource ? [{ label: "Delete it", href: `${bundleHref(b.id)}/delete/${path.split("/").map(encodeURIComponent).join("/")}` }] : []), { label: "Open the index", href: bundleHref(b.id), ghost: true }],
+  });
+
 export const notFound = () => message({ icon: "file", title: "There's nothing here", lines: [`Check the address, or start from your ${W.many}.`], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
 
 export const unavailable = (retry: string) =>
@@ -504,7 +524,7 @@ export const unavailable = (retry: string) =>
 export const broken = () =>
   message({ icon: "alert", warn: true, title: "Something went wrong", lines: ["Nothing was changed. Try again, and if it keeps happening tell your install's admin."], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
 
-export const badLink = () => message({ icon: "alert", warn: true, title: "This link can't be opened", lines: ["Only web and email links can be followed from a page."], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
+export const badLink = () => message({ icon: "alert", warn: true, title: "This link can't be opened", lines: ["Only web links, and email links that add no cc, bcc or text, can be followed from a page."], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
 
 export const signIn = (start: string) =>
   message({

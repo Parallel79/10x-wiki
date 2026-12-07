@@ -13,7 +13,6 @@
  */
 import { INSTALL, normaliseEmail, type BundleExport, type BundleId, type BundleInfo, type BundleRole, type CallContext, type NewAuditEntry, type PageEdit, type Principal } from "@10x-wiki/interfaces";
 import { Refused, refusalFrom } from "./errors";
-import { NOTE as GENERATED_NOTE } from "./generated";
 import { audited, requireInstallAdmin, requireManagesMembers, type MembersDeps } from "./members";
 import { INDEX, isPage, isRaw, LOG, MAX_PAGE_BYTES, MAX_RAW_BYTES, pageProblems, pathProblem } from "./pages";
 import { recordMembership, validate, writeChange, type Acting, type ChangeLimits } from "./wiki";
@@ -344,9 +343,9 @@ function freeName(name: string, taken: readonly BundleInfo[], today: Date): stri
  * Restores one bundle from a download into a new bundle (S7 decision 3).
  * Install admins only. Nothing that exists is changed. Pages and sources
  * arrive as one change through the write path, with the same checks as a
- * save (larger limits). The index is rebuilt; the old log is kept and gets a
- * "restore" line. Roles come back for people who are members here; the rest
- * are listed. Like any install admin, the restorer gets no role on it unless
+ * save (larger limits). The index is rebuilt. The log starts again with one
+ * "restore" line; the zip's log is kept as raw/restored-log-<date>.md. Roles
+ * come back for people who are members here; the rest are listed. Like any install admin, the restorer gets no role on it unless
  * the zip gave them one (D31).
  *
  * Without `choice`, a zip holding several bundles asks which one.
@@ -384,17 +383,28 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
   if (total > RESTORE_LIMITS.bytes) problems.push(`The ${W.one} is ${Math.ceil(total / (1024 * 1024))} MB unpacked; a restore takes at most ${RESTORE_LIMITS.bytes / (1024 * 1024)} MB.`);
   if (problems.length) throw refuse(`Nothing was restored. This zip has files that can't be restored:\n- ${problems.slice(0, 20).join("\n- ")}${problems.length > 20 ? `\n- and ${problems.length - 20} more` : ""}`);
 
-  // 3. Unpack and check them as a save would.
-  let previousLog: string | null = null;
+  // 3. Unpack and check them as a save would. The zip's log is kept as a
+  // source, not as the log: its lines would read as if 10x Wiki wrote them
+  // here (security review AI-L3). The new log starts with the restore.
+  const restoredOn = now(deps);
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(manifest.exportedAt ?? "")?.[0] ?? null;
+  let oldLog: string | null = null;
+  let keptLog: string | null = null;
   const changes: { path: string; content: string; baseRevision: null }[] = [];
   for (const f of mine) {
     if (f.rel === INDEX) continue;
     const content = await readText(archive, f.path);
-    if (f.rel === LOG) previousLog = parseIndexLike(content);
+    if (f.rel === LOG) oldLog = content;
     else changes.push({ path: f.rel, content, baseRevision: null });
   }
-  const restoredOn = now(deps);
-  const from = manifest.exportedAt ? ` of ${manifest.exportedAt.slice(0, 10)}` : "";
+  if (oldLog !== null) {
+    const base = `raw/restored-log-${day ?? restoredOn.toISOString().slice(0, 10)}`;
+    let path = `${base}.md`;
+    for (let n = 2; changes.some((c) => c.path === path); n++) path = `${base}-${n}.md`;
+    changes.push({ path, content: oldLog, baseRevision: null });
+    keptLog = path;
+  }
+  const from = day ? ` of ${day}` : "";
   const summary = `restore: from a download${from}`;
   let edits: PageEdit[] = [];
   try {
@@ -409,6 +419,12 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
 
   // 4. Who can have their role back: members of this install.
   const installMembers = new Set((await deps.permissions.listMembers(ctx, INSTALL).catch(refusalFrom)).map((m) => m.email));
+  // A personal bundle comes back only to a current member: one owned by an
+  // email nobody holds would go to whoever is invited with it next (review AZ3).
+  const owner = picked.personal ? normaliseEmail(picked.owner) : null;
+  if (picked.personal && (!owner || !installMembers.has(owner))) {
+    throw refuse(`Nothing was restored. This is the personal ${W.one} of ${picked.owner || "someone the zip doesn't name"}, who isn't a member of this 10x Wiki now. Invite them first, or restore a shared ${W.one}.`);
+  }
   const roles: { email: string; role: BundleRole }[] = [];
   const skipped: { email: string; role: string }[] = [];
   for (const m of picked.members) {
@@ -420,16 +436,16 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
   // 5. A new bundle, then its content as one change, then roles.
   const taken = await deps.storage.listBundles(ctx).catch(refusalFrom);
   const name = freeName(picked.name, taken, restoredOn);
-  const bundle = await audited(deps, ctx, { action: "restored", subject: null, scope: INSTALL, bundleName: name, personal: picked.personal, role: null }, () =>
-    deps.storage.createBundle(ctx, { name, description: picked.description, audience: picked.audience, personal: picked.personal, ...(picked.owner ? { owner: picked.owner } : {}) }),
+  const bundle = await audited(deps, ctx, { action: "restored", subject: owner, scope: INSTALL, bundleName: name, personal: picked.personal, role: null }, () =>
+    deps.storage.createBundle(ctx, { name, description: picked.description, audience: picked.audience, personal: picked.personal, ...(owner ? { owner } : picked.owner ? { owner: picked.owner } : {}) }),
   );
   let contentWritten = true;
   if (edits.length) {
     const pages = edits.filter((e) => isPage(e.path)).length;
-    const sources = edits.filter((e) => isRaw(e.path)).length;
+    const sources = edits.filter((e) => isRaw(e.path) && e.path !== keptLog).length;
     contentWritten = await deps.coordination
       .withBundleLock(bundle.id, () =>
-        writeChange(deps, ctx, bundle.id, edits, { summary, kind: "restore", sourceId: null, acting, previousLog, detail: `${pages} page${pages === 1 ? "" : "s"}, ${sources} source${sources === 1 ? "" : "s"}`, replaceSearch: true }),
+        writeChange(deps, ctx, bundle.id, edits, { summary, kind: "restore", sourceId: null, acting, previousLog: null, detail: `${pages} page${pages === 1 ? "" : "s"}, ${sources} source${sources === 1 ? "" : "s"}`, replaceSearch: true }),
       )
       .then(
         () => true,
@@ -453,16 +469,11 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
     bundle,
     renamedFrom: name === picked.name ? null : picked.name,
     pages: edits.filter((e) => isPage(e.path)).length,
-    sources: edits.filter((e) => isRaw(e.path)).length,
+    sources: edits.filter((e) => isRaw(e.path) && e.path !== keptLog).length,
     roles: given,
     skipped: contentWritten ? skipped : [...roles, ...skipped],
     contentWritten,
   };
-}
-
-/** The old log is kept only if it is one we generated (it carries our note); otherwise a new one starts. */
-function parseIndexLike(log: string): string | null {
-  return log.includes(GENERATED_NOTE) ? log : null;
 }
 
 const BUNDLE_ROLES: readonly string[] = ["viewer", "contributor", "admin"];

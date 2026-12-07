@@ -14,6 +14,7 @@ import { refusalFrom } from "./errors";
 import { lastDownload, REMIND_AFTER_DAYS, type ExportDeps } from "./export";
 import { requireInstallAdmin } from "./members";
 import { W } from "./marks";
+import { isStuck, shownPath } from "./pages";
 
 export type HealthStatus = "ok" | "warn" | "fail" | "skipped";
 
@@ -70,6 +71,7 @@ export async function health(deps: ExportDeps, principal: Principal, input: Heal
     { id: "registry", title: "Member list", run: () => registry(deps, ctx) },
     { id: "storage", title: "Storage test save", run: () => storage(deps, ctx) },
     { id: "download", title: "Last download", run: () => download(deps, principal, now) },
+    { id: "names", title: "File names", run: () => names(deps, ctx) },
     {
       id: "version",
       title: "Version",
@@ -123,6 +125,22 @@ async function download(deps: ExportDeps, principal: Principal, now: Date): Prom
   const when = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
   if (days >= REMIND_AFTER_DAYS) return { status: "warn", detail: `The last download was ${when}, by ${last.by}.`, fix: "Download everything now. Once a week is a good habit.", fixLink: link };
   return { status: "ok", detail: `The last download was ${when}, by ${last.by}.` };
+}
+
+/** Files saved before the path checks whose path they now refuse: nobody can open them (FIX-PLAN D-L). */
+async function names(deps: ExportDeps, ctx: CallContext): Promise<CheckResult> {
+  const bundles = await deps.storage.listBundles(ctx);
+  const found = (await Promise.all(bundles.map(async (b) => (await deps.storage.list(ctx, b.id)).filter((f) => isStuck(f.path)).map((f) => ({ bundle: b, path: f.path }))))).flat();
+  if (!found.length) return { status: "ok", detail: "Every page and source has a name people can read." };
+  const shown = found.slice(0, 10).map((f) => `${f.bundle.name}: ${shownPath(f.path)}`);
+  const more = found.length > 10 ? `, and ${found.length - 10} more` : "";
+  const first = found[0]!;
+  return {
+    status: "warn",
+    detail: `${found.length === 1 ? "1 file was" : `${found.length} files were`} saved before 10x Wiki checked names, and ${found.length === 1 ? "its name has" : "their names have"} hidden characters, so nobody can open ${found.length === 1 ? "it" : "them"}: ${shown.join("; ")}${more}.`,
+    fix: `${W.AOne} admin of each ${W.one} can delete them: open the file from the ${W.one}'s page list, then Delete.`,
+    fixLink: { label: "Open the first", href: `/b/${encodeURIComponent(first.bundle.id)}/${first.path.split("/").map(encodeURIComponent).join("/")}` },
+  };
 }
 
 export function version(current: string, latest: string | null, updateLink: string | null): CheckResult {

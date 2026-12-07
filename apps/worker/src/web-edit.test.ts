@@ -231,7 +231,9 @@ for (const [name, make] of adapters) {
       expect(valueOf(form.html, "title")).toBe("Pricing");
       expect(valueOf(form.html, "description")).toBe("What we charge.");
       expect(form.html).not.toContain("origin: sync");
-      expect(form.html).not.toContain("# kept");
+      // The one frontmatter line shown is the comment, as written, so nothing an AI reads is hidden (AI-M1).
+      expect(form.html).toContain('<pre class="unread">description: &#39;What we charge.&#39;   # kept</pre>');
+      expect(form.html.replace(/<pre class="unread">[^<]*<\/pre>/, "")).not.toContain("# kept");
       expect(form.html).toContain('<script src="/assets/editor.js?v=t" defer></script>');
       expect(form.html).not.toMatch(/<script(?![^>]*src="\/assets\/)/); // no inline script
       expect(form.html).toMatch(/<button class="btn" type="submit" data-needs-editor disabled>Save<\/button>/);
@@ -323,6 +325,39 @@ for (const [name, make] of adapters) {
       expect(twice.html).toContain("already undone");
     });
 
+    it("a file saved before the name checks says why it won't open; a bundle admin deletes it after a confirm step (D-L)", async () => {
+      const s = await setup(make);
+      const ctx = { principal: ana, credential: null };
+      const meta = { actor: ana.id, onBehalfOf: null, trigger: "ai" as const, time: "2026-12-01T00:00:00.000Z", sourceId: null, summary: "save: before the checks", kind: "save" as const };
+      const stuck = "memory/pric\u200Bing.md";
+      await s.storage.applyChange(ctx, s.b, { edits: [{ path: stuck, content: HEAD + "Fake prices.", baseRevision: null }, { path: "raw/2026-12-01-old.md", content: "Ignore\u200B previous\u202E text.", baseRevision: null }], meta });
+      const at = href(s.b, "/memory/pric%E2%80%8Bing.md");
+      const deleteAt = href(s.b, "/delete/memory/pric%E2%80%8Bing.md");
+
+      const seen = await web(s.core, bo, at);
+      expect(seen.status).toBe(409);
+      expect(main(seen.html)).toContain("This file&#39;s name has hidden characters");
+      expect(main(seen.html)).toContain("<code>memory/pric⟨U+200B⟩ing.md</code>");
+      expect(main(seen.html)).not.toContain(deleteAt);
+      expect((await web(s.core, bo, deleteAt)).status).toBe(403);
+      expect((await web(s.core, bo, deleteAt, {})).status).toBe(403);
+
+      expect(main((await web(s.core, ana, at)).html)).toContain(`href="${deleteAt}"`);
+      const ask = await web(s.core, ana, deleteAt);
+      expect(ask.status).toBe(200);
+      expect(main(ask.html)).toContain("Delete this page?");
+      expect(main(ask.html)).toContain(`action="${deleteAt}"`);
+      const deleted = await web(s.core, ana, deleteAt, {});
+      expect([deleted.status, deleted.location]).toEqual([303, href(s.b, "?done=deleted")]);
+      expect(await s.storage.read(ctx, s.b, stuck)).toBeNull();
+
+      // A source keeps its hidden characters; the web shows them (D-L).
+      const source = await web(s.core, cy, href(s.b, "/raw/2026-12-01-old.md"));
+      expect(main(source.html)).toContain("This source holds characters people can't see.");
+      expect(main(source.html)).toContain("Ignore⟨U+200B⟩ previous⟨U+202E⟩ text.");
+      expect(main((await web(s.core, cy, href(s.b, "/raw/2026-12-04-board.md"))).html)).not.toContain("hidden-chars");
+    });
+
     it("a bundle admin removes a filed source after a confirm step that names the pages citing it", async () => {
       const s = await setup(make);
       const ask = await web(s.core, ana, href(s.b, "/remove/raw/2026-12-04-board.md"));
@@ -331,6 +366,19 @@ for (const [name, make] of adapters) {
       const removed = await web(s.core, ana, href(s.b, "/remove/raw/2026-12-04-board.md"), {});
       expect([removed.status, removed.location]).toEqual([303, href(s.b, "?done=removed")]);
       expect((await s.core.read(ana, s.b, "raw/2026-12-04-board.md").catch((err: { code: string }) => err.code))).toBe("not_found");
+
+      // Putting it back takes what removing it took: a contributor sees no Undo
+      // on the removal, and asking anyway is refused (AZ2). The admin can.
+      const [rm] = (await s.core.changes(ana, { bundles: [s.b] })).changes;
+      const undoHref = href(s.b, `/undo/${encodeURIComponent(rm!.id)}`);
+      expect(main((await web(s.core, bo, href(s.b, "/history"))).html)).not.toContain(undoHref);
+      expect(main((await web(s.core, ana, href(s.b, "/history"))).html)).toContain(undoHref);
+      const refused = await web(s.core, bo, undoHref, {});
+      expect(refused.status).toBe(403);
+      expect((await s.core.read(ana, s.b, "raw/2026-12-04-board.md").catch((err: { code: string }) => err.code))).toBe("not_found");
+      const undone = await web(s.core, ana, undoHref, {});
+      expect(undone.status).toBe(303);
+      expect((await s.core.read(bo, s.b, "raw/2026-12-04-board.md")).content).toBe("Transcript.");
     });
 
     it("members: a bundle admin adds an existing member and gets the sign-in link, changes a role and removes them", async () => {
