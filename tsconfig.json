@@ -42,6 +42,9 @@
     },
     {
       "path": "apps/installer"
+    },
+    {
+      "path": "apps/cli"
     }
   ]
 }

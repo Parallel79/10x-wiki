@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ce67b565-c042-4f52-897a-db01126bb649",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-5-scenarios.json",
+  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-5-scenarios.html",
+  "specification": {
+    "sha256": "834571925e545c5b7d8f45fa1eab8ada25eb694bb5a338b72d16ffcff4be32a9",
+    "bytes": 14053
+  },
+  "artifact": {
+    "sha256": "47314df03caf5287f34a63d5da944d7b44615b4c3a648dfd35ad4388b434efc1",
+    "bytes": 979196
+  }
+}

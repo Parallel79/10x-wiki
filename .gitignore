@@ -15,3 +15,7 @@ apps/worker/src/assets.generated.ts
 
 # Packed by scripts/build-release.mjs
 apps/installer/src/release.generated.js
+apps/cli/src/release.generated.js
+
+# Diagram tool scratch (archify)
+.archify/

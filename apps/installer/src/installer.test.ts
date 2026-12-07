@@ -55,6 +55,24 @@ async function open(call: ReturnType<typeof world>["call"], path = "/") {
 const post = (call: ReturnType<typeof world>["call"], path: string, jar: string | null, fields: Record<string, string>, headers: Record<string, string> = { origin: INSTALLER }) =>
   call(path, { method: "POST", body: new URLSearchParams(fields).toString(), headers: { "content-type": "application/x-www-form-urlencoded", ...(jar ? { cookie: jar } : {}), ...headers } });
 
+describe("the agent guide", () => {
+  it("is served as /install.md, exactly as docs/guide/install-with-your-agent.md, and starts with the rules", async () => {
+    const { readFileSync } = await import("node:fs");
+    const guide = readFileSync(new URL("../../../docs/guide/install-with-your-agent.md", import.meta.url), "utf8");
+    const installer = createInstaller({ release, assetVersion: "abc", agentGuide: guide });
+    const res = await installer.fetch(new Request(`${INSTALLER}/install.md`));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    expect(await res.text()).toBe(guide);
+    expect(guide).toContain("Never ask for a secret in the chat.");
+    expect(guide).toContain("Never enter payment details");
+    expect(guide).toContain("US$5 a month");
+    expect(guide).toContain("npx -y 10x-wiki doctor --json");
+    // The entry point bundles that very file.
+    expect(readFileSync(new URL("./index.ts", import.meta.url), "utf8")).toContain('from "../../../docs/guide/install-with-your-agent.md"');
+  });
+});
+
 describe("the installer", () => {
   it("says which release it carries", async () => {
     const res = await world().call("/version.json");

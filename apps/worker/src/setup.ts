@@ -29,6 +29,8 @@ import type { Env } from "./env";
 import { readCookie, sameOrigin, sameToken } from "./web";
 
 export const SETUP_COOKIE = "__Host-setup";
+/** Says on GET /setup whether sign-in is set up ("done" or "needed"). Public: the setup page already shows it. */
+export const SETUP_STATE_HEADER = "x-10x-wiki-setup";
 export const GUIDE_URL = "https://github.com/Parallel79/10x-wiki/blob/main/docs/user-guide/installing.md";
 const MAX_BODY = 8 * 1024;
 
@@ -60,8 +62,10 @@ export async function setupPage(request: Request, env: Env, origin: string, o: S
   const configured = isConfigured(env);
   if (request.method === "GET") {
     const repair = url.searchParams.get("repair") === "1";
-    if (configured && !repair) return page(200, "Sign-in is set up", setupViews.setupAlreadyView(), frame);
-    return form(frame, { repair: configured || repair });
+    const res = configured && !repair ? page(200, "Sign-in is set up", setupViews.setupAlreadyView(), frame) : form(frame, { repair: configured || repair });
+    // For `npx 10x-wiki doctor` (D77): whether sign-in is set up, and nothing else.
+    res.headers.set(SETUP_STATE_HEADER, configured ? "done" : "needed");
+    return res;
   }
   if (request.method !== "POST") return page(405, "Not allowed", views.notFound(), frame, new Headers({ allow: "GET, POST" }));
 

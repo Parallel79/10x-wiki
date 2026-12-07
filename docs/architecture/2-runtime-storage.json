@@ -1,0 +1,559 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "10x Wiki runtime: what runs in the customer's Cloudflare account",
+    "output": "docs/architecture/2-runtime-storage.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Parallel79/10x-wiki.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ca2f3a529207a8ecd4a48332f4b32041d785282"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "Outside the account"
+        },
+        "backend": {
+          "label": "Worker (code)"
+        },
+        "database": {
+          "label": "Stored data"
+        },
+        "security": {
+          "label": "Sign-in and settings"
+        }
+      }
+    },
+    "parentHref": "index.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 6,
+    "cellW": 180,
+    "cellH": 66,
+    "gapX": 22,
+    "gapY": 90
+  },
+  "components": [
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "Claude / ChatGPT",
+      "sublabel": "MCP client · ChatGPT unverified",
+      "explanation": "Claude web connected live (A1, D27; S4 tools D34). Claude on a phone and ChatGPT have not been run live (docs/IDENTITY.md).",
+      "sources": [
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 150,
+          "end_line": 180,
+          "label": "/mcp handler"
+        },
+        {
+          "path": "docs/IDENTITY.md",
+          "line": 100,
+          "end_line": 103,
+          "label": "not run yet"
+        }
+      ],
+      "row": 0,
+      "col": 1,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Person's browser",
+      "sublabel": "web app · session cookie",
+      "sources": [
+        {
+          "path": "apps/worker/src/web.ts",
+          "line": 289,
+          "end_line": 300,
+          "label": "session cookie"
+        },
+        {
+          "path": "apps/worker/src/web.ts",
+          "line": 168,
+          "end_line": 176,
+          "label": "form checks (D52)"
+        }
+      ],
+      "row": 0,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "external",
+      "label": "Admin's computer",
+      "sublabel": "manual export: zip, clone",
+      "explanation": "The only backup today. Download everything streams a zip (pages, raw/, index, log, manifest.json with members and roles, the audit log). A clone link is a one-hour read token for one bundle. Both are install admin only and audited first. Checked against real Artifacts from a local Worker (D61), not yet on a deployed install.",
+      "sources": [
+        {
+          "path": "packages/core/src/export.ts",
+          "line": 98,
+          "end_line": 104,
+          "label": "downloadEverything"
+        },
+        {
+          "path": "packages/core/src/export.ts",
+          "line": 239,
+          "end_line": 246,
+          "label": "cloneLink"
+        }
+      ],
+      "row": 4,
+      "col": 5,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "installer",
+      "type": "external",
+      "label": "Installer Worker",
+      "sublabel": "apps/installer · NOT deployed",
+      "explanation": "Run by Parallel79 once approved (D62). Deploys or updates an install with a token the customer pastes once; keeps no storage, bindings or customer data. Built and tested on a fake API; the timed install and a live update have not run (D69).",
+      "sources": [
+        {
+          "path": "apps/installer/src/installer.ts",
+          "line": 1,
+          "end_line": 12,
+          "label": "keeps nothing"
+        },
+        {
+          "path": "apps/installer/src/installer.ts",
+          "line": 90,
+          "label": "installFresh"
+        }
+      ],
+      "row": 0,
+      "col": 5,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "10x-wiki Worker",
+      "sublabel": "apps/worker · OAuth, /mcp, web",
+      "explanation": "Stateless code. One OAuthProvider per hostname; /mcp built per request with createMcpHandler; web pages server-rendered. Holds no data between requests.",
+      "sources": [
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 90,
+          "end_line": 101,
+          "label": "bindings into adapters"
+        },
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 5,
+          "end_line": 12,
+          "label": "Worker config"
+        }
+      ],
+      "row": 1,
+      "col": 2,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "access",
+      "type": "security",
+      "label": "Cloudflare Access",
+      "sublabel": "Zero Trust · email code (OIDC)",
+      "explanation": "Proves the person's email only. Membership is decided by the member registry, never by Access. Created by /setup in the customer's own Zero Trust organization (D65).",
+      "sources": [
+        {
+          "path": "packages/adapters/cloudflare-access/src/index.ts",
+          "line": 38,
+          "label": "createAccessIdentity"
+        },
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 356,
+          "end_line": 380,
+          "label": "/callback admits members"
+        }
+      ],
+      "row": 1,
+      "col": 0,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "secrets",
+      "type": "security",
+      "label": "Worker secrets",
+      "sublabel": "ACCESS_*, INSTALL_ADMINS",
+      "explanation": "ACCESS_ISSUER, ACCESS_CLIENT_ID, ACCESS_CLIENT_SECRET and INSTALL_ADMINS, written by /setup or the installer. INSTALL_ADMINS seeds the registry once on a never-seeded install and is ignored afterwards (D13). INSTALLER_URL is a plain setting, not a secret.",
+      "sources": [
+        {
+          "path": "apps/worker/src/env.ts",
+          "line": 22,
+          "end_line": 38,
+          "label": "settings"
+        }
+      ],
+      "row": 2,
+      "col": 0,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "kv",
+      "type": "database",
+      "label": "OAUTH_KV",
+      "sublabel": "OAuth grants · not membership",
+      "explanation": "Workers KV for the OAuth library: clients, grants (props encrypted), hashed tokens, the web client id, and the cached newest version. Eventually consistent, so never the source of membership. Losing it signs everyone out; no wiki data is lost.",
+      "sources": [
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 13,
+          "end_line": 15,
+          "label": "OAUTH_KV"
+        },
+        {
+          "path": "apps/worker/src/sessions.ts",
+          "line": 4,
+          "end_line": 13,
+          "label": "hashed user ids"
+        }
+      ],
+      "row": 1,
+      "col": 4,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "registry",
+      "type": "database",
+      "label": "MemberRegistry",
+      "sublabel": "per install · SOURCE OF TRUTH",
+      "explanation": "Source of truth for membership, install roles, bundle roles and the audit log. Strongly consistent; checked on every request and refresh. Not rebuildable from anything else: its only copy outside is manifest.json and audit-log.json in a manual download.",
+      "sources": [
+        {
+          "path": "packages/adapters/member-registry/src/index.ts",
+          "line": 39,
+          "end_line": 65,
+          "label": "tables"
+        },
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 26,
+          "label": "MEMBERS binding"
+        }
+      ],
+      "row": 2,
+      "col": 1,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "lock",
+      "type": "database",
+      "label": "BundleLock",
+      "sublabel": "per bundle · lease, no data",
+      "sources": [
+        {
+          "path": "packages/adapters/durable-objects/src/lock.ts",
+          "line": 23,
+          "end_line": 30,
+          "label": "FIFO lease"
+        },
+        {
+          "path": "packages/adapters/durable-objects/src/lock.ts",
+          "line": 74,
+          "end_line": 88,
+          "label": "withBundleLock"
+        }
+      ],
+      "row": 2,
+      "col": 2,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "changes",
+      "type": "database",
+      "label": "ChangeIndex",
+      "sublabel": "per bundle · REBUILDABLE",
+      "explanation": "SQLite cache of the repo's commits and the source_id lookup. Catches up from the repo head before each use and rebuilds from scratch if it doesn't recognise the history (D32).",
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/change-index.ts",
+          "line": 49,
+          "end_line": 72,
+          "label": "tables"
+        },
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 427,
+          "end_line": 432,
+          "label": "synced()"
+        }
+      ],
+      "row": 2,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "search",
+      "type": "database",
+      "label": "SearchIndex",
+      "sublabel": "per bundle · FTS5 · REBUILDABLE",
+      "explanation": "Full-text index of memory/ pages. Updated after each save; if that fails it is rebuilt from the repo, and an index of an older format is rebuilt at the next search (D43).",
+      "sources": [
+        {
+          "path": "packages/adapters/durable-objects/src/search.ts",
+          "line": 23,
+          "end_line": 30,
+          "label": "FTS5 table"
+        },
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 641,
+          "end_line": 670,
+          "label": "update or rebuild"
+        }
+      ],
+      "row": 2,
+      "col": 4,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "repos",
+      "type": "database",
+      "label": "Artifacts repos",
+      "sublabel": "per bundle · SOURCE OF TRUTH",
+      "explanation": "Source of truth for pages, raw/ sources, memory/index.md, memory/log.md and change history (one commit per change, metadata as trailers). Bundle details live in the repo description. Artifacts is in beta. A repo named doctor holds Health's test save.",
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 1,
+          "end_line": 15,
+          "label": "mapping"
+        },
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 34,
+          "end_line": 35,
+          "label": "ARTIFACTS binding"
+        }
+      ],
+      "row": 2,
+      "col": 5,
+      "size": [
+        176,
+        62
+      ]
+    },
+    {
+      "id": "r2",
+      "type": "database",
+      "label": "R2 nightly zip",
+      "sublabel": "PLANNED · not built (B1)",
+      "explanation": "Spec 10: an automatic nightly zip to R2 in the customer's account, 30 daily copies, with a tested restore, before a second install. No R2 binding or code exists yet.",
+      "sources": [
+        {
+          "path": "docs/SPEC.md",
+          "line": 166,
+          "label": "condition of second install"
+        },
+        {
+          "path": "docs/PLAN.md",
+          "line": 69,
+          "end_line": 70,
+          "label": "gate B1"
+        }
+      ],
+      "row": 3,
+      "col": 4,
+      "size": [
+        176,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Customer's own Cloudflare account · Parallel79 hosts nothing here",
+      "wraps": [
+        "worker",
+        "access",
+        "secrets",
+        "kv",
+        "registry",
+        "lock",
+        "changes",
+        "search",
+        "repos",
+        "r2"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Durable Objects (SQLite)",
+      "wraps": [
+        "registry",
+        "lock",
+        "changes",
+        "search"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Parallel79 · holds no customer data",
+      "wraps": [
+        "installer"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "ai",
+      "to": "worker",
+      "label": "MCP · Bearer token",
+      "variant": "emphasis"
+    },
+    {
+      "from": "browser",
+      "to": "worker",
+      "label": "pages · cookie + form token",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "access",
+      "label": "OIDC sign-in (PKCE)",
+      "variant": "security"
+    },
+    {
+      "from": "worker",
+      "to": "secrets",
+      "label": "reads"
+    },
+    {
+      "from": "worker",
+      "to": "kv",
+      "label": "OAuth grants"
+    },
+    {
+      "from": "worker",
+      "to": "registry",
+      "label": "isMember every request",
+      "variant": "security"
+    },
+    {
+      "from": "worker",
+      "to": "lock",
+      "label": "lease per save"
+    },
+    {
+      "from": "worker",
+      "to": "changes",
+      "label": "catch up, append"
+    },
+    {
+      "from": "worker",
+      "to": "search",
+      "label": "index, query"
+    },
+    {
+      "from": "worker",
+      "to": "repos",
+      "label": "binding reads · git push",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "admin",
+      "label": "zip stream (admin only)"
+    },
+    {
+      "from": "repos",
+      "to": "admin",
+      "label": "git clone, 1 h read token"
+    },
+    {
+      "from": "worker",
+      "to": "r2",
+      "label": "planned",
+      "variant": "dashed"
+    },
+    {
+      "from": "installer",
+      "to": "worker",
+      "label": "deploy / update (unverified live)",
+      "variant": "dashed"
+    },
+    {
+      "from": "worker",
+      "to": "installer",
+      "label": "version.json, 6 h"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Source of truth vs rebuildable",
+      "items": [
+        "Truth: Artifacts repos (content and history) and the MemberRegistry (members, roles, audit log)",
+        "Rebuildable from the repos: ChangeIndex and SearchIndex",
+        "Disposable: OAUTH_KV (losing it signs people out) and BundleLock (a lease)",
+        "The registry has no rebuild source; only a manual download copies it"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Backup today and planned",
+      "items": [
+        "Manual only: install admins download a zip or make a one-hour clone link, recorded in the audit log first",
+        "Checked on real Artifacts from a local Worker (D61), not yet on a deployed install",
+        "R2 nightly zip: PLANNED, no binding or code; required before a second install (B1)"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Who runs what",
+      "items": [
+        "Everything that holds customer data is in the customer's account",
+        "The installer is Parallel79's and keeps nothing; it is not deployed yet (D62)",
+        "Repo tokens stay in the Worker, except the admin's one-hour read token"
+      ]
+    }
+  ]
+}

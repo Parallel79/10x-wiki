@@ -2,7 +2,8 @@
  * The installer (S8, D62). GET / and POST /install: a fresh install with a
  * pasted token. GET and POST /update: bring an install up to this release.
  * GET /version.json: the release it carries, which installs read to know
- * when an update exists.
+ * when an update exists. GET /install.md: the guide for AI agents that
+ * install with `npx 10x-wiki` (D79).
  *
  * It keeps nothing: no storage, no bindings. A token is used for the one
  * request it came with: never stored, logged, put in a URL or shown back.
@@ -36,6 +37,8 @@ export interface InstallerOptions {
   readonly fetch?: typeof fetch;
   readonly now?: () => number;
   readonly log?: (e: { event: string; code: string }) => void;
+  /** docs/guide/install-with-your-agent.md, served as /install.md for AI agents (D79). */
+  readonly agentGuide?: string;
 }
 
 const links = (kind: "install"): setupViews.SetupLinks => ({
@@ -55,6 +58,9 @@ export function createInstaller(o: InstallerOptions) {
       const path = url.pathname.replace(/\/+$/, "") || "/";
       if (path === "/version.json" && request.method === "GET") {
         return new Response(JSON.stringify({ version: o.release.version }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
+      }
+      if (path === "/install.md" && request.method === "GET" && o.agentGuide) {
+        return new Response(o.agentGuide, { headers: { "content-type": "text/markdown; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
       }
       if (path === "/" && request.method === "GET") return start(null);
       if (path === "/update" && request.method === "GET") return update(url.searchParams.get("site") ?? "", null);

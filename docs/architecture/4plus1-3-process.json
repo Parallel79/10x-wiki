@@ -1,0 +1,313 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "4+1 Process view: concurrent saves to one bundle",
+    "output": "docs/architecture/4plus1-3-process.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Parallel79/10x-wiki.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ca2f3a529207a8ecd4a48332f4b32041d785282"
+    },
+    "parentHref": "index.html"
+  },
+  "participants": [
+    {
+      "id": "a",
+      "type": "backend",
+      "label": "Save A (AI)",
+      "sublabel": "Worker isolate",
+      "explanation": "A Worker invocation running core.save for an MCP call. Worker invocations are stateless and run in parallel; all ordering comes from the lock and the push.",
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 149,
+          "end_line": 165,
+          "label": "save under lock"
+        },
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 351,
+          "end_line": 412,
+          "label": "push loop"
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "type": "frontend",
+      "label": "Save B (web)",
+      "sublabel": "Worker isolate",
+      "explanation": "Another Worker invocation running core.editPage for the web app. On stale the web app answers 409, keeps the person's text and shows the version saved meanwhile (gate A9).",
+      "sources": [
+        {
+          "path": "packages/surfaces/web/src/bundle-actions.ts",
+          "line": 105,
+          "end_line": 121,
+          "label": "stale → 409, text kept"
+        }
+      ]
+    },
+    {
+      "id": "lock",
+      "type": "database",
+      "label": "BundleLock",
+      "sublabel": "1 DO per bundle",
+      "explanation": "Durable Object holding a FIFO queue and one lease. The save runs in the Worker, not inside the object, because the object's input gate is not held across an outbound fetch (D30).",
+      "sources": [
+        {
+          "path": "packages/adapters/durable-objects/src/lock.ts",
+          "line": 27,
+          "end_line": 66,
+          "label": "queue, lease, expiry"
+        },
+        {
+          "path": "packages/adapters/durable-objects/src/lock.ts",
+          "line": 74,
+          "end_line": 88,
+          "label": "wait 10 s, lease 60 s"
+        }
+      ]
+    },
+    {
+      "id": "repo",
+      "type": "database",
+      "label": "Artifacts repo",
+      "sublabel": "git receive-pack",
+      "explanation": "The branch moves only if it still points at the head the push names (compare-and-swap). This is the last guard when a lease has lapsed.",
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/git.ts",
+          "line": 192,
+          "end_line": 230,
+          "label": "push"
+        },
+        {
+          "path": "scripts/artifacts-live-check.ts",
+          "line": 1,
+          "end_line": 20,
+          "label": "live checks (D35)"
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "type": "database",
+      "label": "ChangeIndex",
+      "sublabel": "1 DO per bundle",
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 416,
+          "end_line": 422,
+          "label": "append, best effort"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 184,
+      "to": 716,
+      "label": "Normal case: the lock orders the two saves"
+    },
+    {
+      "from": 744,
+      "to": 1012,
+      "label": "Lease runs out while A is still saving"
+    },
+    {
+      "from": 1040,
+      "to": 1194,
+      "label": "Push cut off midway (checked live, D35)"
+    }
+  ],
+  "messages": [
+    {
+      "from": "a",
+      "to": "lock",
+      "y": 210,
+      "label": "acquire(wait 10 s, lease 60 s)",
+      "variant": "default"
+    },
+    {
+      "from": "lock",
+      "to": "a",
+      "y": 244,
+      "label": "lease token",
+      "variant": "return"
+    },
+    {
+      "from": "b",
+      "to": "lock",
+      "y": 278,
+      "label": "acquire(wait 10 s, lease 60 s)",
+      "variant": "default",
+      "note": "queued behind A (FIFO)"
+    },
+    {
+      "from": "a",
+      "to": "repo",
+      "y": 340,
+      "label": "read head; base revisions match",
+      "variant": "default"
+    },
+    {
+      "from": "a",
+      "to": "repo",
+      "y": 374,
+      "label": "push: old head → new commit",
+      "variant": "emphasis",
+      "note": "compare-and-swap"
+    },
+    {
+      "from": "repo",
+      "to": "a",
+      "y": 436,
+      "label": "ok: branch moved",
+      "variant": "return"
+    },
+    {
+      "from": "a",
+      "to": "changes",
+      "y": 470,
+      "label": "append change record",
+      "variant": "dashed"
+    },
+    {
+      "from": "a",
+      "to": "lock",
+      "y": 504,
+      "label": "release",
+      "variant": "default"
+    },
+    {
+      "from": "lock",
+      "to": "b",
+      "y": 538,
+      "label": "lease token (next in queue)",
+      "variant": "return",
+      "note": "or none after 10 s: locked"
+    },
+    {
+      "from": "b",
+      "to": "repo",
+      "y": 600,
+      "label": "read head; same page's base moved",
+      "variant": "default"
+    },
+    {
+      "from": "repo",
+      "to": "b",
+      "y": 634,
+      "label": "REFUSED: stale, nothing pushed",
+      "variant": "return",
+      "note": "web: 409, text kept (A9)"
+    },
+    {
+      "from": "b",
+      "to": "lock",
+      "y": 696,
+      "label": "release",
+      "variant": "default"
+    },
+    {
+      "from": "lock",
+      "to": "b",
+      "y": 770,
+      "label": "A's lease expired (60 s): lease to B",
+      "variant": "return"
+    },
+    {
+      "from": "b",
+      "to": "repo",
+      "y": 804,
+      "label": "push from head H",
+      "variant": "emphasis"
+    },
+    {
+      "from": "repo",
+      "to": "b",
+      "y": 838,
+      "label": "ok",
+      "variant": "return"
+    },
+    {
+      "from": "a",
+      "to": "repo",
+      "y": 872,
+      "label": "push from head H (now old)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "repo",
+      "to": "a",
+      "y": 906,
+      "label": "ng: stale ref",
+      "variant": "return"
+    },
+    {
+      "from": "a",
+      "to": "repo",
+      "y": 940,
+      "label": "re-read head: it moved",
+      "variant": "default",
+      "note": "rebuild on new head, ≤3 tries; same page: stale"
+    },
+    {
+      "from": "a",
+      "to": "repo",
+      "y": 1066,
+      "label": "push; connection cut",
+      "variant": "emphasis"
+    },
+    {
+      "from": "a",
+      "to": "repo",
+      "y": 1100,
+      "label": "re-read head",
+      "variant": "default"
+    },
+    {
+      "from": "repo",
+      "to": "a",
+      "y": 1134,
+      "label": "unchanged: nothing applied",
+      "variant": "return",
+      "note": "refused unavailable; no partial state"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Processes",
+      "items": [
+        "Worker invocations: stateless, any number in parallel, at the edge",
+        "One MemberRegistry object per install: serialises membership checks and changes",
+        "Per bundle: one BundleLock, one ChangeIndex, one SearchIndex object",
+        "The search index update and lock release run inside the lease, after the push"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Two guards, in order",
+      "items": [
+        "The lease orders saves to a bundle, but it can lapse",
+        "The push's compare-and-swap refuses any commit built on an old head",
+        "A page changed by both sides is refused as stale and never merged"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Live or tested",
+      "items": [
+        "Racing pushes and cut-off uploads: checked live on Artifacts by script, 5 of 5 each (D35)",
+        "Lock queueing, lease expiry and the web 409: tests only (workerd, local simulator)",
+        "Two saves through the deployed Worker at once: not run live"
+      ]
+    }
+  ]
+}

@@ -11,6 +11,9 @@
   // The same stylesheet, fonts and icons as the app.
   "assets": { "directory": "../worker/public" },
   "build": { "command": "node ../../scripts/build-release.mjs" },
+  // The agent guide (docs/guide/install-with-your-agent.md) is bundled as
+  // text and served at /install.md (D79).
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
   // Event codes only; no invocation logs (they would record URLs).
   "observability": { "enabled": true, "logs": { "invocation_logs": false } }
 }

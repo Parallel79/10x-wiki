@@ -5,7 +5,9 @@
 // observability, the assets' _headers). Writes
 // apps/installer/src/release.generated.js, which is not committed.
 //
-//   node scripts/build-release.mjs
+//   node scripts/build-release.mjs [--out <path>]
+//
+// --out writes the same release somewhere else too (the CLI, apps/cli).
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -69,7 +71,10 @@ try {
     ...(headers ? { assetConfig: { _headers: headers } } : {}),
     ...(config.observability ? { observability: config.observability } : {}),
   };
-  writeFileSync(join(root, "apps/installer/src/release.generated.js"), `// Written by scripts/build-release.mjs. Not committed.\nexport const PACKED = ${JSON.stringify(release)};\n`);
+  const text = `// Written by scripts/build-release.mjs. Not committed.\nexport const PACKED = ${JSON.stringify(release)};\n`;
+  const at = process.argv.indexOf("--out");
+  const targets = [join(root, "apps/installer/src/release.generated.js"), ...(at > 0 && process.argv[at + 1] ? [join(root, process.argv[at + 1])] : [])];
+  for (const target of targets) writeFileSync(target, text);
   const kb = Math.round(JSON.stringify(release).length / 1024);
   console.log(`Packed 10x Wiki ${version}: ${modules.length} module(s), ${assets.length} asset(s), ${kb} KB.`);
 } finally {
