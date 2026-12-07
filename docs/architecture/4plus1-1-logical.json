@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "diagram_type": "class",
+  "meta": {
+    "title": "4+1 Logical view: what 10x Wiki knows and the contracts around it",
+    "output": "docs/architecture/4plus1-1-logical.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Parallel79/10x-wiki.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ca2f3a529207a8ecd4a48332f4b32041d785282"
+    }
+  },
+  "layout": { "mode": "grid" },
+  "types": [
+    {
+      "id": "principal", "label": "Principal", "kind": "record", "sublabel": "who is calling (rule 11.1)", "row": 0, "col": 0,
+      "attributes": [
+        { "name": "type", "type": "\"person\"" },
+        { "name": "id", "type": "string (opaque)" },
+        { "name": "email", "type": "string" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/identity.ts", "line": 10, "end_line": 16 }]
+    },
+    {
+      "id": "core", "label": "Core", "kind": "class", "sublabel": "decides; adapters only store (D25)", "row": 0, "col": 1,
+      "methods": [
+        { "name": "listBundles", "parameters": "principal", "returns": "BundleSummary[]" },
+        { "name": "search", "parameters": "principal, text, bundles?", "returns": "SearchHit[]" },
+        { "name": "read", "parameters": "principal, bundle, path", "returns": "Page" },
+        { "name": "save", "parameters": "principal, SaveInput, Acting", "returns": "Saved" },
+        { "name": "undo", "parameters": "principal, bundle, change, Acting", "returns": "Saved" },
+        { "name": "editPage", "parameters": "principal, input, Acting", "returns": "Saved" },
+        { "name": "invite / setBundleRole", "parameters": "principal, …", "returns": "MembershipResult" },
+        { "name": "downloadEverything", "parameters": "principal", "returns": "Download" }
+      ],
+      "sources": [
+        { "path": "packages/core/src/index.ts", "line": 48, "end_line": 101, "label": "Core API" },
+        { "path": "packages/core/src/wiki.ts", "line": 149, "end_line": 165, "label": "save" }
+      ]
+    },
+    {
+      "id": "roles", "label": "BundleRole", "kind": "enum", "sublabel": "ROLE_ACTIONS (actions.ts)", "row": 0, "col": 2,
+      "attributes": [
+        { "name": "viewer: read" },
+        { "name": "contributor: read, write" },
+        { "name": "admin: read, write, administer" }
+      ],
+      "sources": [
+        { "path": "packages/interfaces/src/permissions.ts", "line": 19, "end_line": 22 },
+        { "path": "packages/core/src/actions.ts", "line": 19, "end_line": 23 }
+      ]
+    },
+    {
+      "id": "identity", "label": "Identity", "kind": "interface", "sublabel": "Cloudflare Access today", "row": 1, "col": 0,
+      "methods": [
+        { "name": "signInUrl / completeSignIn", "returns": "Principal" },
+        { "name": "principal", "parameters": "session", "returns": "Principal | null" },
+        { "name": "revoke", "parameters": "principal", "returns": "void" },
+        { "name": "storageCredential", "parameters": "principal", "returns": "credential | null" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/identity.ts", "line": 69, "end_line": 101 }]
+    },
+    {
+      "id": "permissions", "label": "Permissions", "kind": "interface", "sublabel": "member registry today", "row": 1, "col": 1,
+      "methods": [
+        { "name": "isMember", "parameters": "ctx", "returns": "boolean" },
+        { "name": "roleFor", "parameters": "ctx, scope", "returns": "Role | null" },
+        { "name": "setRole", "parameters": "ctx, scope, email, role", "returns": "Member" },
+        { "name": "removeMember", "parameters": "ctx, scope, member", "returns": "void" },
+        { "name": "listMembers", "parameters": "ctx, scope", "returns": "Member[]" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/permissions.ts", "line": 36, "end_line": 78 }]
+    },
+    {
+      "id": "storage", "label": "Storage", "kind": "interface", "sublabel": "Artifacts today; Drive planned", "row": 1, "col": 2,
+      "methods": [
+        { "name": "listBundles / createBundle", "parameters": "ctx", "returns": "BundleInfo" },
+        { "name": "read / list", "parameters": "ctx, bundle, path", "returns": "Page" },
+        { "name": "applyChange", "parameters": "ctx, bundle, ChangeSet", "returns": "AppliedChange" },
+        { "name": "listChanges / getChange", "parameters": "ctx, bundle, …", "returns": "ChangeRecord" },
+        { "name": "revertChange", "parameters": "ctx, bundle, id, meta, RevertOptions", "returns": "AppliedChange" },
+        { "name": "export / cloneAccess / selfTest", "parameters": "ctx, …" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/storage.ts", "line": 183, "end_line": 234 }]
+    },
+    {
+      "id": "coordination", "label": "Coordination", "kind": "interface", "sublabel": "bundle lock", "row": 2, "col": 0,
+      "methods": [{ "name": "withBundleLock", "parameters": "bundle, fn, options?", "returns": "T" }],
+      "sources": [{ "path": "packages/interfaces/src/coordination.ts", "line": 12, "end_line": 19 }]
+    },
+    {
+      "id": "audit", "label": "Audit", "kind": "interface", "sublabel": "install audit log (D50)", "row": 2, "col": 1,
+      "methods": [
+        { "name": "record", "parameters": "ctx, entry", "returns": "AuditEntry" },
+        { "name": "list", "parameters": "ctx, query", "returns": "AuditPage" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/audit.ts", "line": 82, "end_line": 87 }]
+    },
+    {
+      "id": "search", "label": "Search", "kind": "interface", "sublabel": "memory/ pages only (D33)", "row": 2, "col": 2,
+      "methods": [
+        { "name": "index", "parameters": "IndexUpdate", "returns": "void" },
+        { "name": "query", "parameters": "ctx, text, bundles, limit", "returns": "SearchHit[]" },
+        { "name": "format", "parameters": "bundle", "returns": "number | null" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/search.ts", "line": 39, "end_line": 51 }]
+    },
+    {
+      "id": "member", "label": "Member", "kind": "record", "sublabel": "per scope: install or bundle", "row": 3, "col": 0,
+      "attributes": [
+        { "name": "id", "type": "MemberId (opaque)" },
+        { "name": "email", "type": "string" },
+        { "name": "role", "type": "InstallRole | BundleRole" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/permissions.ts", "line": 19, "end_line": 29 }]
+    },
+    {
+      "id": "auditentry", "label": "AuditEntry", "kind": "record", "sublabel": "append-only, never edited", "row": 3, "col": 1,
+      "attributes": [
+        { "name": "action", "type": "invited … downloaded, restored" },
+        { "name": "subject", "type": "string | null" },
+        { "name": "scope", "type": "BundleId | install" },
+        { "name": "failedOf", "type": "AuditId | null" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/audit.ts", "line": 19, "end_line": 66 }]
+    },
+    {
+      "id": "bundle", "label": "Bundle (BundleInfo)", "kind": "record", "sublabel": "one git repo on Artifacts", "row": 3, "col": 2,
+      "attributes": [
+        { "name": "id", "type": "\"<backend>:<opaque>\"" },
+        { "name": "name, description, audience", "type": "string" },
+        { "name": "owner", "type": "string" },
+        { "name": "personal", "type": "boolean" }
+      ],
+      "sources": [
+        { "path": "packages/interfaces/src/storage.ts", "line": 23, "end_line": 35 },
+        { "path": "packages/interfaces/src/common.ts", "line": 8, "end_line": 9, "label": "id carries backend" }
+      ]
+    },
+    {
+      "id": "changeset", "label": "ChangeSet", "kind": "record", "sublabel": "all or nothing (rule 1)", "row": 4, "col": 0,
+      "attributes": [
+        { "name": "edits", "type": "PageEdit[]" },
+        { "name": "meta", "type": "ChangeMeta" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/storage.ts", "line": 92, "end_line": 95 }]
+    },
+    {
+      "id": "changerecord", "label": "ChangeRecord", "kind": "record", "sublabel": "one commit per change", "row": 4, "col": 1,
+      "attributes": [
+        { "name": "id", "type": "ChangeId (commit hash)" },
+        { "name": "meta", "type": "ChangeMeta" },
+        { "name": "paths", "type": "string[]" },
+        { "name": "revertOf / revertedBy", "type": "ChangeId | null" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/storage.ts", "line": 103, "end_line": 118 }]
+    },
+    {
+      "id": "page", "label": "Page", "kind": "record", "sublabel": "memory/*.md page or raw/ source", "row": 4, "col": 2,
+      "attributes": [
+        { "name": "path", "type": "memory/… | raw/…" },
+        { "name": "content", "type": "string (OKF markdown)" },
+        { "name": "revision", "type": "Revision (blob id)" }
+      ],
+      "sources": [
+        { "path": "packages/interfaces/src/storage.ts", "line": 49, "end_line": 53 },
+        { "path": "packages/core/src/pages.ts", "line": 12, "end_line": 22, "label": "index, log, raw/" }
+      ]
+    },
+    {
+      "id": "pageedit", "label": "PageEdit", "kind": "record", "sublabel": "PageWrite | PageDelete", "row": 5, "col": 0,
+      "attributes": [
+        { "name": "path", "type": "string" },
+        { "name": "content | delete", "type": "string | true" },
+        { "name": "baseRevision", "type": "Revision | null (new)" }
+      ],
+      "sources": [{ "path": "packages/interfaces/src/storage.ts", "line": 61, "end_line": 74 }]
+    },
+    {
+      "id": "changemeta", "label": "ChangeMeta", "kind": "record", "sublabel": "git trailers 10x-* (D32)", "row": 5, "col": 1,
+      "attributes": [
+        { "name": "actor", "type": "principal id" },
+        { "name": "onBehalfOf", "type": "string | null" },
+        { "name": "trigger", "type": "ai | web | scheduled" },
+        { "name": "time, summary", "type": "string" },
+        { "name": "sourceId", "type": "meeting: | rec: | doc: | null" }
+      ],
+      "sources": [
+        { "path": "packages/interfaces/src/storage.ts", "line": 76, "end_line": 90 },
+        { "path": "packages/core/src/wiki.ts", "line": 79, "label": "SOURCE_ID format" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "from": "core", "to": "principal", "kind": "dependency", "label": "every call" },
+    { "from": "core", "to": "roles", "kind": "dependency", "label": "authorise()" },
+    { "from": "core", "to": "identity", "kind": "dependency" },
+    { "from": "core", "to": "permissions", "kind": "dependency" },
+    { "from": "core", "to": "storage", "kind": "dependency" },
+    { "from": "core", "to": "coordination", "kind": "dependency" },
+    { "from": "core", "to": "audit", "kind": "dependency" },
+    { "from": "core", "to": "search", "kind": "dependency" },
+    { "from": "permissions", "to": "member", "kind": "dependency", "label": "lists" },
+    { "from": "audit", "to": "auditentry", "kind": "dependency", "label": "appends" },
+    { "from": "storage", "to": "bundle", "kind": "dependency", "label": "holds" },
+    { "from": "bundle", "to": "page", "kind": "composition", "label": "files" },
+    { "from": "bundle", "to": "changerecord", "kind": "composition", "label": "history" },
+    { "from": "changeset", "to": "pageedit", "kind": "composition" },
+    { "from": "changeset", "to": "changemeta", "kind": "composition" },
+    { "from": "changerecord", "to": "changemeta", "kind": "association" }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Key abstractions",
+      "items": [
+        "A bundle is a set of pages (memory/), sources (raw/) and a generated index and log, plus its change history",
+        "A change is all or nothing and carries actor, on_behalf_of, trigger, time, source_id and summary",
+        "Ids and revisions are opaque strings; core only compares them (rule 2)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Roles",
+      "items": [
+        "Install scope: member or admin. Bundle scope: viewer, contributor or admin",
+        "Content needs a bundle role; install admin alone gives none (D31)",
+        "One role table (actions.ts) drives both core's checks and the web app's buttons"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not shown, or not built",
+      "items": [
+        "Drive versions of Storage, Permissions, Identity and Search: planned, no code",
+        "Trigger \"scheduled\" exists in the type, but no surface sends it yet (S9 not built)",
+        "onBehalfOf exists in ChangeMeta, but no surface sets it yet"
+      ]
+    }
+  ]
+}

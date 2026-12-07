@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10x Wiki Architecture</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1c1d21; --muted: #5d606b;
+    --line: #e2e2de; --accent: #0f7b6c; --chip: #eef3f1;
+    --planned: #8a5a00; --planned-bg: #fdf3dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0f17; --card: #121826; --ink: #e8eaf0; --muted: #9aa1b2;
+      --line: #232b3d; --accent: #3ccfb4; --chip: #16302c;
+      --planned: #f0c060; --planned-bg: #2e2510;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0f17; --card: #121826; --ink: #e8eaf0; --muted: #9aa1b2;
+    --line: #232b3d; --accent: #3ccfb4; --chip: #16302c;
+    --planned: #f0c060; --planned-bg: #2e2510;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 32px; max-width: 70ch; }
+  h2 { font-size: 18px; margin: 36px 0 4px; }
+  .section-note { color: var(--muted); margin: 0 0 14px; max-width: 75ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+  a.card {
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; color: inherit; text-decoration: none;
+    transition: border-color .15s, transform .15s;
+  }
+  a.card:hover, a.card:focus-visible { border-color: var(--accent); transform: translateY(-1px); outline: none; }
+  .card-top { display: flex; align-items: baseline; gap: 8px; }
+  .num { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); }
+  .title { font-weight: 600; }
+  .desc { color: var(--muted); font-size: 14px; margin: 0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .chip {
+    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--chip); color: var(--ink); border-radius: 6px; padding: 1px 7px;
+  }
+  .chip.file { background: transparent; color: var(--muted); padding-left: 0; }
+  ul.notes { margin: 8px 0 0; padding-left: 20px; color: var(--muted); max-width: 80ch; }
+  ul.notes li { margin: 4px 0; }
+  .tag { font-size: 12px; font-weight: 600; color: var(--planned); background: var(--planned-bg); border-radius: 5px; padding: 0 6px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 14px; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>10x Wiki architecture</h1>
+  <p class="lede">
+    Diagrams of how 10x Wiki stores knowledge and makes it reachable, drawn from the code at commit
+    <code>1ca2f3a</code> on <code>build/s7-s8</code>. Where the docs and the code disagree, the diagrams follow the code.
+    Anything not built, or not yet tested live, is marked <span class="tag">planned</span> or
+    <span class="tag">unverified</span> inside the diagram.
+  </p>
+
+  <h2>Storage and access</h2>
+  <p class="section-note">Four diagrams on where knowledge lives, who can reach it, and what happens on a read, a save and an undo.</p>
+  <div class="grid">
+    <a class="card" href="1-layers.html">
+      <div class="card-top"><span class="num">1</span><span class="title">Layers</span></div>
+      <p class="desc">Surfaces, core, interfaces and adapters, and what each may import. Shows where each role (viewer, contributor, admin) is enforced, that an install admin has no bundle content access (D31), and the Drive adapter as planned.</p>
+      <div class="meta"><span class="chip">architecture</span><span class="chip file">1-layers.html</span></div>
+    </a>
+    <a class="card" href="2-runtime-storage.html">
+      <div class="card-top"><span class="num">2</span><span class="title">Runtime and storage</span></div>
+      <p class="desc">What runs in the customer's Cloudflare account: the Worker, Access, KV, the Durable Objects and the Artifacts git repos. Includes manual export and where the nightly R2 backup would sit (planned).</p>
+      <div class="meta"><span class="chip">architecture</span><span class="chip file">2-runtime-storage.html</span></div>
+    </a>
+    <a class="card" href="3-ai-read-write.html">
+      <div class="card-top"><span class="num">3</span><span class="title">AI reads and writes</span></div>
+      <p class="desc">An AI app signs in, then calls list_bundles, search, read and save over MCP. The save path: authorise, validate, lock, check for a duplicate source, push to git, then update the change and search indexes.</p>
+      <div class="meta"><span class="chip">sequence</span><span class="chip file">3-ai-read-write.html</span></div>
+    </a>
+    <a class="card" href="4-web-edit-undo.html">
+      <div class="card-top"><span class="num">4</span><span class="title">Web edit, then undo</span></div>
+      <p class="desc">A person edits a page in the web app, saves it, then undoes the change. Shows how undo builds a new change from the old one (D28) rather than rewriting history.</p>
+      <div class="meta"><span class="chip">sequence</span><span class="chip file">4-web-edit-undo.html</span></div>
+    </a>
+  </div>
+
+  <h2>4+1 view model</h2>
+  <p class="section-note">The same system seen five ways: what it knows, how the code is organised, what runs at the same time, where it is deployed, and the scenarios that tie them together.</p>
+  <div class="grid">
+    <a class="card" href="4plus1-1-logical.html">
+      <div class="card-top"><span class="num">4+1 · L</span><span class="title">Logical view</span></div>
+      <p class="desc">The main concepts and contracts: Core, the person or AI acting, bundle roles, the six interfaces, members and audit entries, bundles, changes, pages and edits.</p>
+      <div class="meta"><span class="chip">class</span><span class="chip file">4plus1-1-logical.html</span></div>
+    </a>
+    <a class="card" href="4plus1-2-development.html">
+      <div class="card-top"><span class="num">4+1 · D</span><span class="title">Development view</span></div>
+      <p class="desc">Packages, apps, scripts and CI as a tree, with each layer's import rule on its node. Notes the cloudflare-api adapter that sits behind no interface, and the planned drive package.</p>
+      <div class="meta"><span class="chip">tree</span><span class="chip file">4plus1-2-development.html</span></div>
+    </a>
+    <a class="card" href="4plus1-3-process.html">
+      <div class="card-top"><span class="num">4+1 · P</span><span class="title">Process view</span></div>
+      <p class="desc">Two saves to one bundle at the same time, one from an AI and one from the web. Covers who gets the lock first, an expired lock caught by the compare-and-swap check, and a push cut off partway.</p>
+      <div class="meta"><span class="chip">sequence</span><span class="chip file">4plus1-3-process.html</span></div>
+    </a>
+    <a class="card" href="4plus1-4-physical.html">
+      <div class="card-top"><span class="num">4+1 · Ph</span><span class="title">Physical view</span></div>
+      <p class="desc">Where each piece is deployed. Everything runs in the customer's own Cloudflare account; Parallel79 hosts nothing in a running install. The installer is not deployed, and R2 backup is planned.</p>
+      <div class="meta"><span class="chip">architecture</span><span class="chip file">4plus1-4-physical.html</span></div>
+    </a>
+    <a class="card" href="4plus1-5-scenarios.html">
+      <div class="card-top"><span class="num">4+1 · +1</span><span class="title">Scenarios</span></div>
+      <p class="desc">Five actors and fourteen use cases, coloured by how far each is proven: run live, tests only, or planned. Three scenarios open the detailed sequence diagrams above.</p>
+      <div class="meta"><span class="chip">architecture</span><span class="chip file">4plus1-5-scenarios.html</span></div>
+    </a>
+  </div>
+
+  <h2>Not yet verified</h2>
+  <ul class="notes">
+    <li>Installer: built and tested against a fake API, not deployed. A timed install and a live update need a token.</li>
+    <li>R2 nightly backup and the Drive adapter: no code yet.</li>
+    <li>ChatGPT and phone access, and live revocation: not tried.</li>
+    <li>Web edit and undo: not yet checked on a live install.</li>
+    <li>MCP refusal of stale and duplicate saves: tests only. The conformance suite runs only in the simulator.</li>
+  </ul>
+
+  <footer>
+    Built with Archify. Each diagram's source is the <code>.json</code> file beside its <code>.html</code>.
+    Diagrams 1–4, process, physical and scenarios have a Back control to this page; for logical and development, use the browser's back button.
+  </footer>
+</main>
+</body>
+</html>

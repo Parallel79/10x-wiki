@@ -1,0 +1,25 @@
+{
+  "name": "@10x-wiki/surface-web-editor",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "markdown-it": "15.0.3",
+    "prosemirror-commands": "1.7.2",
+    "prosemirror-history": "1.5.2",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-markdown": "1.14.0",
+    "prosemirror-model": "1.25.13",
+    "prosemirror-schema-list": "1.6.1",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-transform": "1.12.7",
+    "prosemirror-view": "1.43.1"
+  },
+  "devDependencies": {
+    "@10x-wiki/core": "0.0.0"
+  }
+}

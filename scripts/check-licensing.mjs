@@ -71,7 +71,10 @@ for (const path of walk(root)) {
   if (rel.startsWith(`LICENSES${sep}`)) continue;
   if (SKIP_WORDING.has(path)) continue;
   if (!/\.(?:ts|tsx|js|mjs|cjs|md|html|css|svg|json|jsonc|yml)$/.test(path)) continue;
-  const text = readFileSync(path, "utf8");
+  // Archify's own NOTICE, embedded in the generated architecture pages, names a
+  // CC-BY-NC-SA Vue logo. That is not our licence wording. It is not in the Worker.
+  let text = readFileSync(path, "utf8");
+  if (path.endsWith(".html")) text = text.replace(/<script type="application\/json" id="archify-software-notices">[\s\S]*?<\/script>/g, "");
   for (const pattern of WORDING) {
     if (pattern.test(text)) fail(`${rel} contains restrictive wording /${pattern.source}/`);
   }

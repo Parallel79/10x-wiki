@@ -1,5 +1,5 @@
 {
-  "name": "10x-wiki",
+  "name": "10x-wiki-workspace",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -18,15 +18,16 @@
   "scripts": {
     "check:layers": "node scripts/check-layers.mjs",
     "prepare:build": "node scripts/write-build-info.mjs && node scripts/sync-brand-assets.mjs",
-    "typecheck": "tsc -b",
-    "build": "npm run prepare:build && npm run check:layers && npm run typecheck",
-    "pretest": "npm run prepare:build",
-    "test": "vitest run",
+    "typecheck": "npm run build:assets && tsc -b",
+    "build": "npm run prepare:build && npm run check:layers && npm run build:assets && npm run typecheck",
+    "test": "npm run prepare:build && npm run build:assets && vitest run",
     "check:licensing": "node scripts/check-licensing.mjs && node scripts/check-bundle-licences.mjs --check",
     "dev": "npm run dev -w @10x-wiki/worker",
-    "deploy": "npm run build && npm run deploy -w @10x-wiki/worker"
+    "deploy": "npm run build && npm run deploy -w @10x-wiki/worker",
+    "build:assets": "node scripts/build-assets.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "typescript": "7.0.2",
     "vitest": "4.1.12"
   }

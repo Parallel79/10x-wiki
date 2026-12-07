@@ -1,7 +1,7 @@
 # Static assets only (Workers static assets apply _headers to assets, not to
 # Worker responses). Stylesheet, fonts and icons: no page content, so they
-# may be cached. The stylesheet URL carries the version (?v=), so a deploy
-# is picked up at once.
+# may be cached. Their URLs carry a hash of their contents (?v=, made by
+# scripts/build-assets.mjs), so a deploy that changes them is picked up at once.
 /assets/*
   X-Content-Type-Options: nosniff
   Cache-Control: public, max-age=86400

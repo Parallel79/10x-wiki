@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "beebf6e8-db6a-468f-bbd8-f4a3f5bd1730",
+  "status": "current",
+  "command": "deliver",
+  "type": "class",
+  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-1-logical.json",
+  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-1-logical.html",
+  "specification": {
+    "sha256": "a1c4c6e309f2105dc42c6ed269e7c37927ef4312f9b599272f651b1d58280b16",
+    "bytes": 12478
+  },
+  "artifact": {
+    "sha256": "ebc875d92cf689999e01a13ae0e3b8e0e2a49b85a0dfcdc3e49cccf5438b0e31",
+    "bytes": 994409
+  }
+}

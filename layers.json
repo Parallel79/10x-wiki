@@ -38,6 +38,18 @@
       "packageAllow": {
         "packages/surfaces/web": [
           "markdown-it"
+        ],
+        "packages/surfaces/web-editor": [
+          "markdown-it",
+          "prosemirror-commands",
+          "prosemirror-history",
+          "prosemirror-keymap",
+          "prosemirror-markdown",
+          "prosemirror-model",
+          "prosemirror-schema-list",
+          "prosemirror-state",
+          "prosemirror-transform",
+          "prosemirror-view"
         ]
       }
     },

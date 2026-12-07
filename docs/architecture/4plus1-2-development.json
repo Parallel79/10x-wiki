@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "4+1 Development view: packages, layers and what each may import",
+    "output": "docs/architecture/4plus1-2-development.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Parallel79/10x-wiki.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ca2f3a529207a8ecd4a48332f4b32041d785282"
+    }
+  },
+  "layout": { "direction": "right" },
+  "nodes": [
+    { "id": "repo", "label": "10x-wiki", "sublabel": "npm workspaces, exact pins (D1)",
+      "sources": [{ "path": "package.json", "line": 16, "end_line": 24, "label": "build runs check:layers first" }] },
+
+    { "id": "packages", "label": "packages/", "parent": "repo", "sublabel": "layered; rules in layers.json",
+      "sources": [{ "path": "layers.json", "line": 1, "end_line": 72 }] },
+    { "id": "interfaces", "label": "interfaces", "parent": "packages", "sublabel": "Interfaces layer · imports nothing",
+      "sources": [{ "path": "packages/interfaces" }] },
+    { "id": "core", "label": "core", "parent": "packages", "sublabel": "Core layer · @10x-wiki/interfaces only",
+      "sources": [{ "path": "layers.json", "line": 14, "end_line": 21 }, { "path": "packages/core" }] },
+    { "id": "surfaces", "label": "surfaces/", "parent": "packages", "sublabel": "Surfaces layer · core + MCP SDK + zod (D4)",
+      "sources": [{ "path": "layers.json", "line": 22, "end_line": 49 }] },
+    { "id": "mcp", "label": "mcp", "parent": "surfaces", "sublabel": "9 MCP tools",
+      "sources": [{ "path": "packages/surfaces/mcp" }] },
+    { "id": "web", "label": "web", "parent": "surfaces", "sublabel": "+ markdown-it (D38)",
+      "sources": [{ "path": "packages/surfaces/web" }] },
+    { "id": "editor", "label": "web-editor", "parent": "surfaces", "sublabel": "+ ProseMirror (D46) · browser bundle",
+      "sources": [{ "path": "packages/surfaces/web-editor" }] },
+    { "id": "adapters", "label": "adapters/", "parent": "packages", "sublabel": "Adapters layer · interfaces + vendor SDKs",
+      "sources": [{ "path": "layers.json", "line": 50, "end_line": 58 }] },
+    { "id": "a_artifacts", "label": "artifacts", "parent": "adapters", "sublabel": "Storage · ChangeIndex DO",
+      "sources": [{ "path": "packages/adapters/artifacts" }] },
+    { "id": "a_registry", "label": "member-registry", "parent": "adapters", "sublabel": "Permissions + Audit · DO",
+      "sources": [{ "path": "packages/adapters/member-registry" }] },
+    { "id": "a_do", "label": "durable-objects", "parent": "adapters", "sublabel": "Coordination + Search · DOs",
+      "sources": [{ "path": "packages/adapters/durable-objects" }] },
+    { "id": "a_access", "label": "cloudflare-access", "parent": "adapters", "sublabel": "Identity",
+      "sources": [{ "path": "packages/adapters/cloudflare-access" }] },
+    { "id": "a_cfapi", "label": "cloudflare-api", "parent": "adapters", "sublabel": "setup, Health, installer · no interface",
+      "sources": [{ "path": "packages/adapters/cloudflare-api" }] },
+    { "id": "a_memory", "label": "memory", "parent": "adapters", "sublabel": "all five interfaces · tests only",
+      "sources": [{ "path": "packages/adapters/memory" }] },
+    { "id": "a_drive", "label": "drive (PLANNED)", "parent": "adapters", "sublabel": "no folder yet · docs/DRIVE-FIT.md",
+      "sources": [{ "path": "docs/DRIVE-FIT.md", "line": 1, "end_line": 20 }] },
+    { "id": "conformance", "label": "conformance", "parent": "packages", "sublabel": "own layer · interfaces + vitest, tests only",
+      "sources": [{ "path": "packages/conformance" }] },
+
+    { "id": "apps", "label": "apps/", "parent": "repo", "sublabel": "hosts · not checked by layers.json",
+      "sources": [{ "path": "layers.json", "line": 69, "end_line": 71 }] },
+    { "id": "worker", "label": "worker", "parent": "apps", "sublabel": "one install: wires adapters into core",
+      "sources": [{ "path": "apps/worker/src/index.ts", "line": 1, "end_line": 36 }] },
+    { "id": "installer", "label": "installer", "parent": "apps", "sublabel": "deploys installs · NOT deployed itself",
+      "sources": [{ "path": "apps/installer/src/installer.ts", "line": 1, "end_line": 11 }] },
+
+    { "id": "scripts", "label": "scripts/", "parent": "repo", "sublabel": "build and checks",
+      "sources": [{ "path": "scripts" }] },
+    { "id": "s_layers", "label": "check-layers.mjs", "parent": "scripts", "sublabel": "fails the build on a forbidden import",
+      "sources": [{ "path": "scripts/check-layers.mjs", "line": 71, "end_line": 77 }] },
+    { "id": "s_assets", "label": "build-assets.mjs", "parent": "scripts", "sublabel": "editor.js, copy.js, hashed (D55)",
+      "sources": [{ "path": "scripts/build-assets.mjs", "line": 1, "end_line": 39 }] },
+    { "id": "s_release", "label": "build-release.mjs", "parent": "scripts", "sublabel": "packs a release for the installer",
+      "sources": [{ "path": "scripts/build-release.mjs", "line": 1, "end_line": 20 }] },
+    { "id": "s_live", "label": "artifacts-live-check.ts", "parent": "scripts", "sublabel": "D35 checks on real Artifacts",
+      "sources": [{ "path": "scripts/artifacts-live-check.ts", "line": 1, "end_line": 20 }] },
+
+    { "id": "ci", "label": ".github/workflows/ci.yml", "parent": "repo", "sublabel": "npm ci → build → test",
+      "sources": [{ "path": ".github/workflows/ci.yml", "line": 14, "end_line": 17 }] }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Import rules (checked before every build)",
+      "items": [
+        "interfaces: nothing. core: @10x-wiki/interfaces only, so no vendor SDK, protocol library, node:* or cloudflare:*",
+        "surfaces: core + @modelcontextprotocol/server + zod; web adds markdown-it, web-editor adds ProseMirror",
+        "adapters: interfaces + any vendor SDK. conformance and vitest: in *.test.ts files only",
+        "apps/* is the composition root and is not checked"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned",
+      "items": [
+        "packages/adapters/drive does not exist; the shared adapter tests are what it must pass",
+        "Scheduled meeting filing (S9) has no package or route yet"
+      ]
+    }
+  ]
+}

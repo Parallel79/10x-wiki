@@ -5,13 +5,17 @@
  * web-session.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
+import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { createCore, PERSONAL, Refused, type Core, type Principal } from "@10x-wiki/core";
 import { licenceNotice } from "@10x-wiki/brand";
 import { CSP, csp, handleWeb, isWebPath } from "@10x-wiki/surface-web";
 import type { Identity } from "@10x-wiki/interfaces";
 
+/** Any <script> but one of our own files from /assets, empty, by address (spec 7.1, UI-SPEC 4). */
+const NOT_OUR_SCRIPT = /<script(?! src="\/assets\/[a-z]+\.js\?v=[\w.-]*"(?: defer)?><\/script>)/i;
+
 const ORIGIN = "https://wiki.test";
+const CSRF = "f".repeat(43);
 const person = (name: string): Principal => ({ type: "person", id: `${name}@example.com`, email: `${name}@example.com` });
 const ana = person("ana"); // contributor in Leadership, admin of Board
 const bo = person("bo"); // viewer in Leadership
@@ -53,7 +57,7 @@ const HOSTILE = [
 async function install() {
   const storage = new MemoryStorage();
   const permissions = new MemoryPermissions();
-  const core = createCore({ version: "t", identity, permissions, storage, search: new MemorySearch(), coordination: new MemoryCoordination() });
+  const core = createCore({ version: "t", identity, permissions, storage, search: new MemorySearch(), coordination: new MemoryCoordination(), audit: new MemoryAudit() });
   const ctx = { principal: ana, credential: null };
   const leadership = (await storage.createBundle(ctx, { name: "Leadership", description: "Decisions and board preparation.", audience: "Leadership team" })).id;
   const board = (await storage.createBundle(ctx, { name: "Board", description: "Board only", audience: "Board" })).id;
@@ -84,7 +88,7 @@ async function install() {
 }
 
 async function get(core: Core, who: Principal, path: string) {
-  const res = await handleWeb(new Request(new URL(path, ORIGIN)), { core, principal: who, version: "t", mcpUrl: `${ORIGIN}/mcp`, notice: licenceNotice("t", "abc123") });
+  const res = await handleWeb(new Request(new URL(path, ORIGIN)), { core, principal: who, csrf: CSRF, version: "t", mcpUrl: `${ORIGIN}/mcp`, licence: licenceNotice("t", "abc123") });
   return { status: res.status, headers: res.headers, html: await res.text() };
 }
 
@@ -159,7 +163,7 @@ describe("page view", () => {
     expect(html).toContain('<p class="lede">About pricing 2027.</p>');
     expect(html).toContain('<dt>Sources</dt><dd><ul><li><a href="' + b(s.leadership) + '/raw/2026-12-02-call.md">raw/2026-12-02-call.md</a><span class="src-kind">source, read-only</span></li>');
     expect(html).toContain(`<a href="${b(s.leadership)}/memory/discounts.md">Discounts</a><span class="src-kind">page</span>`);
-    expect(html).toContain("<li>Conversation on 4 December 2026</li>");
+    expect(html).toContain("<li>Written on 4 December 2026, in a conversation or the web app</li>");
     expect(html).toContain("<dt>Also called</dt><dd>Price list, 2027 prices</dd>");
     expect(html).toContain("<dt>Kind</dt><dd>Decision</dd>");
     expect(html).toContain("<dt>Filed</dt><dd>2 December 2026, from a source (/sync)</dd>");
@@ -179,7 +183,8 @@ describe("page view", () => {
     expect(source.status).toBe(200);
     expect(source.html).toContain("<strong>Source, read-only.</strong>");
     expect(source.html).toContain('<div class="source-text">Board call, 2 December 2026\n&#60;script&#62;alert(&#39;raw&#39;)&#60;/script&#62;');
-    expect(source.html).not.toContain("<script");
+    expect(source.html).not.toMatch(NOT_OUR_SCRIPT); // only the shell's own file (UI-SPEC 4)
+    expect(source.html).not.toContain("editor.js");
     expect(source.html).not.toMatch(/<form[^>]*method="post"(?! action="\/sign-out")/); // nothing to edit it with
   });
 
@@ -196,7 +201,8 @@ describe("spec 7.1 on a hostile page", () => {
   it("renders no raw HTML, no script, no remote image, no javascript: or data: link", async () => {
     const s = await install();
     const { html } = await get(s.core, bo, `${b(s.leadership)}/memory/pricing.md`);
-    const article = html.slice(html.indexOf("<article>"), html.indexOf("</article>"));
+    // The page's own text, as rendered (the buttons above it are ours).
+    const article = html.slice(html.indexOf('<div class="prose">'), html.indexOf("</article>"));
     expect(article).not.toMatch(/<(script|img|iframe|object|embed|svg|style|link|meta|base|form|input)\b/i);
     for (const [tag] of article.matchAll(/<[a-z][^>]*>/gi)) expect(tag).not.toMatch(/\son[a-z]+=|style=|src=|javascript:|data:/i);
     expect(article).not.toContain("evil.example/pixel.png");
@@ -212,7 +218,7 @@ describe("spec 7.1 on a hostile page", () => {
     const link = /<a class="ext" href="([^"]+)" rel="noopener noreferrer">analyst report<\/a>/.exec(html)![1]!.replace(/&#38;/g, "&");
     const leave = await get(s.core, bo, link);
     expect(leave.status).toBe(200);
-    expect(leave.html).toContain("<h1>You are leaving this bundle</h1>");
+    expect(leave.html).toContain("<h1>You are leaving this memory bank</h1>");
     expect(leave.html).toContain("This link on <strong>Pricing 2027</strong> goes to a website outside your 10x Wiki:");
     expect(leave.html).toContain('<div class="url">https://<b>analyst.example</b>/report?x=1</div>');
     expect(leave.html).toContain('<a class="btn" href="https://analyst.example/report?x=1" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer">Continue to analyst.example</a>');
@@ -250,7 +256,8 @@ describe("spec 7.1 on a hostile page", () => {
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(res.headers.get("x-frame-options")).toBe("DENY");
       expect(res.headers.get("referrer-policy")).toBe("no-referrer");
-      expect(res.html).not.toMatch(/<script|style="|<style/i);
+      expect(res.html).not.toMatch(NOT_OUR_SCRIPT); // the shell's own file from /assets, and nothing inline (UI-SPEC 4)
+      expect(res.html).not.toMatch(/style="|<style/i);
     }
     expect(CSP).toContain("script-src 'self'");
     expect(CSP).toContain("connect-src 'self'");
@@ -268,7 +275,7 @@ describe("spec 7.1 on a hostile page", () => {
 
   it("only GET: anything else is refused", async () => {
     const s = await install();
-    const res = await handleWeb(new Request(`${ORIGIN}/`, { method: "POST" }), { core: s.core, principal: ana, version: "t", mcpUrl: "", notice: licenceNotice("t", "abc123") });
+    const res = await handleWeb(new Request(`${ORIGIN}/`, { method: "POST" }), { core: s.core, principal: ana, csrf: CSRF, version: "t", mcpUrl: "", licence: licenceNotice("t", "abc123") });
     expect(res.status).toBe(405);
   });
 
@@ -276,7 +283,7 @@ describe("spec 7.1 on a hostile page", () => {
     const s = await install();
     const logged: unknown[] = [];
     const broken = { ...s.core, read: async () => { throw new Error("The acquisition target is Zebra Ltd."); } } as Core;
-    const res = await handleWeb(new Request(`${ORIGIN}${b(s.board)}/memory/secret.md?q=zebra`), { core: broken, principal: ana, version: "t", mcpUrl: "", notice: licenceNotice("t", "abc123"), log: (e) => logged.push(e) });
+    const res = await handleWeb(new Request(`${ORIGIN}${b(s.board)}/memory/secret.md?q=zebra`), { core: broken, principal: ana, csrf: CSRF, version: "t", mcpUrl: "", licence: licenceNotice("t", "abc123"), log: (e) => logged.push(e) });
     expect(res.status).toBe(500);
     expect(await res.text()).not.toContain("Zebra");
     expect(logged).toEqual([{ event: "web_error", code: "Error" }]);
@@ -334,7 +341,7 @@ describe("gate A4 in the web app: each person gets only what their role allows",
       expect(a.status, real).toBe(403);
       expect(z.status, fake).toBe(403);
       expect(a.html, real).toBe(z.html);
-      expect(a.html).toContain("You don&#39;t have access to that bundle, or it doesn&#39;t exist");
+      expect(a.html).toContain("You don&#39;t have access to that memory bank, or it doesn&#39;t exist");
       expect(a.html).not.toMatch(/Leadership|Pricing|seat pricing/);
     }
     expect((await get(s.core, cy, "/")).html).not.toContain("Leadership");

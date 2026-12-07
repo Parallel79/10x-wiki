@@ -1,0 +1,88 @@
+# 10x Wiki user guide
+
+> 10x Wiki is a shared company memory, written by people and their AI apps, that runs in the company's own Cloudflare account. People see "memory banks" (an install may choose another word); the AI tools say "bundle". Storage (Cloudflare Artifacts) is in beta, and nothing is backed up automatically. Agents: read for-agents.md first.
+
+## For agents
+- [How to guide a person](for-agents.md): ask their role and AI app first, one step at a time, no secrets in chat, never say data is backed up.
+- [Every page in one file](llms-full.txt): the whole guide, for loading at once.
+- [Install 10x Wiki with your agent](install-with-your-agent.md): how a coding agent with a terminal installs 10x Wiki with `npx 10x-wiki` (served by the installer as /install.md).
+
+## Start here
+- [Home](index.md): what 10x Wiki is, and where to find each task.
+- [What it costs](start-here/what-it-costs.md): what Cloudflare charges, and who counts as a user.
+- [Before you begin](start-here/before-you-begin.md): what an install admin needs before installing.
+- [Concepts](concepts.md): what an install, memory bank, page, source, role, change, history and undo are.
+
+## Install and run (install admins)
+- [Install 10x Wiki](install/install-10x-wiki.md): how a 10x Wiki gets installed today (the installer is not available yet).
+- [Set up sign-in](install/set-up-sign-in.md): how to finish setup on /setup with a Cloudflare token.
+- [Invite your first members](install/invite-your-first-members.md): what to do right after setup.
+- [Check health](install/check-health.md): how to see if sign-in, storage and downloads are working.
+- [Repair sign-in](install/repair-sign-in.md): how to fix sign-in when health says it's broken.
+- [Update 10x Wiki](install/update-10x-wiki.md): how to move to a newer version (not one click; not yet verified).
+- [Name your memory banks](install/name-your-memory-banks.md): how to change what people call memory banks.
+
+## Connect an AI app
+- [Connect Claude](connect/claude.md): how to add 10x Wiki to Claude (web checked; desktop and phone not yet).
+- [Connect ChatGPT](connect/chatgpt.md): how to add 10x Wiki to ChatGPT (not yet verified).
+- [Connect another AI app](connect/other-mcp-clients.md): the address, sign-in and tools any MCP app needs.
+- [Reconnect your AI](connect/reconnect.md): what to do when the connection ends or tools are missing.
+
+## Use the web app
+- [Sign in and out](web/sign-in-and-out.md): how to sign in with an emailed code, and sign out on a shared computer.
+- [Find your way around](web/find-your-way-around.md): what the left panel, page and right panel show.
+- [Browse](web/browse.md): how to open memory banks, folders and pages.
+- [Search](web/search.md): how to find a page by words.
+- [Read a page](web/read-a-page.md): what a page shows, including its properties and sources.
+- [Edit a page](web/edit-a-page.md): how to change a page's text and save it, and what to do if someone else changed it.
+- [Create a page or folder](web/create-a-page-or-folder.md): how to add a new page.
+- [Delete a page](web/delete-a-page.md): how to delete a page, and how to bring it back.
+- [See history](web/see-history.md): who changed what, and when.
+- [Undo a change](web/undo-a-change.md): how to reverse a change from the web.
+- [Remove a source](web/remove-a-source.md): how a memory bank admin removes a raw file (removal isn't erasure).
+- [Use it on your phone](web/use-it-on-your-phone.md): how the web app works on a small screen.
+- [Keyboard shortcuts](web/keyboard-shortcuts.md): every shortcut.
+
+## Work through your AI
+- [What to ask your AI](ai/what-to-ask.md): which prompts do which tasks, and what the AI can't do.
+- [Check the connection](ai/check-the-connection.md): how to confirm the AI is connected and as whom.
+- [Find your memory banks](ai/find-your-memory-banks.md): how to list your memory banks and roles.
+- [Ask a question](ai/ask-a-question.md): how to get an answer that cites pages.
+- [Save from a conversation](ai/save-from-a-conversation.md): how to file what was decided.
+- [Add a source](ai/add-a-source.md): how to file notes, a transcript or a document.
+- [See what changed](ai/see-what-changed.md): how to list recent changes.
+- [Undo with your AI](ai/undo-with-your-ai.md): how to reverse a change by asking.
+- [File a meeting](meetings/file-a-meeting.md): how to file a meeting's notes (by asking; scheduled filing is not built).
+
+## People and memory banks
+- [Create a memory bank](members/create-a-memory-bank.md): how an install admin makes one.
+- [Invite someone](members/invite-someone.md): how an install admin adds a person to 10x Wiki.
+- [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md): how to give a member a role.
+- [Change a role](members/change-a-role.md): how to change someone's role.
+- [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md): how to take away a role.
+- [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md): how to remove a person entirely, and what happens to their work.
+- [Personal memory banks](members/personal-memory-banks.md): who can see a personal memory bank.
+- [Read the audit log](members/read-the-audit-log.md): what each audit line means.
+
+## Copies of your data
+- [Download everything](export/download-everything.md): how an install admin makes the only copy outside Cloudflare.
+- [Clone a memory bank](export/clone-a-memory-bank.md): how to copy one memory bank with its history using git.
+- [Restore a memory bank](export/restore-a-memory-bank.md): how to make a memory bank from a download (not yet verified live).
+
+## Troubleshooting (by exact message)
+- [Troubleshooting home](troubleshooting/index.md): which page has your message.
+- [Signing in](troubleshooting/signing-in.md): "isn't a member", "Sign-in is not set up yet", "Sign-in didn't work".
+- [Connecting your AI](troubleshooting/connecting-your-ai.md): consent page warnings, "Refused (not_signed_in)".
+- [Reading and access](troubleshooting/reading-and-access.md): "You don't have access…", "There's no page…", read-only.
+- [Saving and editing](troubleshooting/saving-and-editing.md): "Not saved…", stale saves, page format rules, duplicate sources.
+- [Undo](troubleshooting/undo.md): "Can't undo: later changes…", "already undone".
+- [Members and memory banks](troubleshooting/members-and-memory-banks.md): invite, role, last-admin and settings messages.
+- [Download and restore](troubleshooting/download-and-restore.md): download, clone link and restore zip messages.
+- [Setup, install and health](troubleshooting/setup-install-and-health.md): token, Zero Trust, plan, and every Health check message.
+
+## Reference
+- [Security and privacy](security-and-privacy.md): where data lives, who can see what, what is recorded, removal isn't erasure.
+- [Limits](limits.md): page sizes, save sizes, result counts, session lengths.
+- [Questions people ask](faq.md): backups, admin access, bundle vs memory bank, which AI apps work.
+- [Glossary](glossary.md): one-line definitions.
+- [Coming later](coming-later.md): what is planned and not built.

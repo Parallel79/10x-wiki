@@ -16,6 +16,8 @@ export interface StorageCapabilities {
   readonly externalEdits: boolean;
   /** createBundle works for this install. Drive may forbid creating shared drives. */
   readonly createsBundles: boolean;
+  /** cloneAccess works: a short-lived, read-only way for git to fetch a bundle's whole history (S7). */
+  readonly clones: boolean;
 }
 
 export interface BundleInfo {
@@ -37,6 +39,11 @@ export interface NewBundle {
   readonly description: string;
   readonly audience: string;
   readonly personal?: boolean;
+  /**
+   * Principal id of the owner. Default: the caller. Set when a bundle is
+   * restored from a download (S7), so a personal bundle keeps its owner.
+   */
+  readonly owner?: string;
 }
 
 export interface Page {
@@ -148,12 +155,29 @@ export interface RevertOptions {
   readonly alsoApply?: (restored: readonly RestoredPage[]) => readonly PageEdit[] | Promise<readonly PageEdit[]>;
 }
 
+/**
+ * One bundle as it stands at one change, for "Download everything" (spec
+ * 10, rule 8). Files are read one at a time, so a large bundle is never
+ * held in memory whole. History is not included: the clone link gives it.
+ */
 export interface BundleExport {
   readonly bundle: BundleInfo;
-  /** Every current page, sorted by path. */
-  readonly pages: readonly Page[];
-  /** As much history as the backend can give. Fidelity is not promised (rule 8). */
-  readonly changes: readonly ChangeRecord[];
+  /** The change this snapshot is at; null for a bundle nothing was ever saved to. */
+  readonly at: ChangeId | null;
+  /** How many files files() will give. */
+  readonly count: number;
+  /** Every file at that change, pages and raw/ alike, sorted by path. Later changes don't show. */
+  files(): AsyncIterable<Page>;
+}
+
+/** A short-lived, read-only credential for git to fetch one bundle with its history (S7). */
+export interface CloneAccess {
+  /** The git remote address. Holds no credential. */
+  readonly remote: string;
+  /** Sent by git as a Bearer header, never in an address. */
+  readonly token: string;
+  /** ISO 8601. */
+  readonly expiresAt: string;
 }
 
 export interface Storage {
@@ -192,6 +216,19 @@ export interface Storage {
    */
   revertChange(ctx: StorageContext, bundle: BundleId, change: ChangeId, meta: ChangeMeta, options?: RevertOptions): Promise<AppliedChange>;
 
-  /** Everything needed to rebuild the bundle elsewhere (spec 10, rule 8). */
+  /** The bundle's current files, read from one snapshot (spec 10, rule 8). */
   export(ctx: StorageContext, bundle: BundleId): Promise<BundleExport>;
+
+  /**
+   * A read-only credential for git that ends after `seconds` (S7). Throws
+   * unsupported when capabilities.clones is false. Not stored anywhere.
+   */
+  cloneAccess(ctx: StorageContext, bundle: BundleId, seconds: number): Promise<CloneAccess>;
+
+  /**
+   * The doctor's storage check (S8): save a small file somewhere that is not
+   * a bundle, and read it back. Throws AdapterError unavailable if storage
+   * can't save. Never adds, changes or lists a bundle.
+   */
+  selfTest(ctx: StorageContext): Promise<void>;
 }

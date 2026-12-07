@@ -1,0 +1,536 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "AI reads and writes: sign in, list_bundles, search, read, save",
+    "output": "docs/architecture/3-ai-read-write.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Parallel79/10x-wiki.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ca2f3a529207a8ecd4a48332f4b32041d785282"
+    },
+    "parentHref": "index.html"
+  },
+  "participants": [
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "AI app",
+      "sublabel": "ChatGPT unverified",
+      "sources": [
+        {
+          "path": "docs/IDENTITY.md",
+          "line": 100,
+          "end_line": 103,
+          "label": "not run yet"
+        }
+      ],
+      "explanation": "Claude web connected live (D27, D34). Claude on a phone and ChatGPT have not been run live."
+    },
+    {
+      "id": "access",
+      "type": "security",
+      "label": "CF Access",
+      "sublabel": "email code",
+      "sources": [
+        {
+          "path": "packages/adapters/cloudflare-access/src/index.ts",
+          "line": 38,
+          "label": "createAccessIdentity"
+        }
+      ],
+      "explanation": "Cloudflare Access for SaaS in the customer's Zero Trust organization. Proves the email with a one-time code; membership is decided by the registry."
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Worker host",
+      "sublabel": "worker.ts",
+      "sources": [
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 356,
+          "end_line": 404,
+          "label": "/callback"
+        },
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 127,
+          "end_line": 139,
+          "label": "refresh re-check"
+        },
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 150,
+          "end_line": 180,
+          "label": "/mcp authenticate"
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "Core",
+      "sublabel": "mcp + core/wiki.ts",
+      "sources": [
+        {
+          "path": "packages/surfaces/mcp/src/index.ts",
+          "line": 135,
+          "end_line": 179,
+          "label": "save tool"
+        },
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 149,
+          "end_line": 165,
+          "label": "save"
+        },
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 186,
+          "end_line": 230,
+          "label": "writeChange"
+        }
+      ],
+      "explanation": "The MCP surface (packages/surfaces/mcp) turns each tool call into one core function with trigger ai; core decides, adapters store."
+    },
+    {
+      "id": "registry",
+      "type": "security",
+      "label": "Registry",
+      "sublabel": "member-registry",
+      "sources": [
+        {
+          "path": "packages/core/src/session.ts",
+          "line": 20,
+          "end_line": 62,
+          "label": "admit, authenticate"
+        },
+        {
+          "path": "packages/core/src/authorise.ts",
+          "line": 34,
+          "end_line": 43,
+          "label": "authorise"
+        },
+        {
+          "path": "packages/adapters/member-registry/src/index.ts",
+          "line": 220,
+          "end_line": 249
+        }
+      ]
+    },
+    {
+      "id": "lock",
+      "type": "database",
+      "label": "BundleLock",
+      "sublabel": "lock.ts",
+      "sources": [
+        {
+          "path": "packages/adapters/durable-objects/src/lock.ts",
+          "line": 74,
+          "end_line": 88
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "type": "database",
+      "label": "ChangeIndex",
+      "sublabel": "change-index.ts",
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 559,
+          "end_line": 565,
+          "label": "refuseDuplicate"
+        },
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 416,
+          "end_line": 421,
+          "label": "append, best effort"
+        }
+      ]
+    },
+    {
+      "id": "repos",
+      "type": "database",
+      "label": "Artifacts",
+      "sublabel": "repo · storage.ts",
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 144,
+          "end_line": 152,
+          "label": "applyChange"
+        },
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 351,
+          "end_line": 412,
+          "label": "push, CAS, retry"
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "type": "database",
+      "label": "SearchIndex",
+      "sublabel": "FTS5 · search.ts",
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 641,
+          "end_line": 660,
+          "label": "updateSearch"
+        },
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 107,
+          "end_line": 112,
+          "label": "search"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 184,
+      "to": 600,
+      "label": "Connect and sign in (live on Claude web, D27)"
+    },
+    {
+      "from": 628,
+      "to": 992,
+      "label": "Every tool call: membership re-checked (D14)"
+    },
+    {
+      "from": 1020,
+      "to": 1452,
+      "label": "search and read (viewer or higher)"
+    },
+    {
+      "from": 1480,
+      "to": 2212,
+      "label": "save: spec 6 write path (live from Claude, D34)"
+    }
+  ],
+  "messages": [
+    {
+      "from": "ai",
+      "to": "worker",
+      "y": 210,
+      "label": "POST /mcp, no token",
+      "variant": "default"
+    },
+    {
+      "from": "worker",
+      "to": "ai",
+      "y": 244,
+      "label": "401 + resource metadata",
+      "variant": "return"
+    },
+    {
+      "from": "ai",
+      "to": "worker",
+      "y": 278,
+      "label": "register, then /authorize",
+      "variant": "default",
+      "note": "CIMD or dynamic registration; consent page"
+    },
+    {
+      "from": "worker",
+      "to": "access",
+      "y": 364,
+      "label": "send person to sign in (PKCE)",
+      "variant": "security"
+    },
+    {
+      "from": "access",
+      "to": "worker",
+      "y": 398,
+      "label": "/callback with code",
+      "variant": "return",
+      "note": "email proven; Access decides nothing else"
+    },
+    {
+      "from": "worker",
+      "to": "registry",
+      "y": 484,
+      "label": "admit: isMember(email)?",
+      "variant": "security"
+    },
+    {
+      "from": "worker",
+      "to": "ai",
+      "y": 518,
+      "label": "REFUSED: not a member (access_denied)",
+      "variant": "return"
+    },
+    {
+      "from": "worker",
+      "to": "ai",
+      "y": 552,
+      "label": "tokens; grant kept in OAUTH_KV",
+      "variant": "return",
+      "note": "access 1 h, grant 30 days"
+    },
+    {
+      "from": "ai",
+      "to": "worker",
+      "y": 654,
+      "label": "list_bundles (Bearer)",
+      "variant": "emphasis",
+      "note": "web-app tokens refused here"
+    },
+    {
+      "from": "worker",
+      "to": "registry",
+      "y": 728,
+      "label": "authenticate: isMember",
+      "variant": "security",
+      "note": "not a member: all grants revoked"
+    },
+    {
+      "from": "worker",
+      "to": "core",
+      "y": 802,
+      "label": "core.listBundles(principal)",
+      "variant": "default"
+    },
+    {
+      "from": "core",
+      "to": "repos",
+      "y": 836,
+      "label": "listBundles: repo list",
+      "variant": "default",
+      "note": "first call creates personal bundle"
+    },
+    {
+      "from": "core",
+      "to": "registry",
+      "y": 910,
+      "label": "roleFor each bundle",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "ai",
+      "y": 944,
+      "label": "bundles with my_role",
+      "variant": "return",
+      "note": "no role, not listed (D31)"
+    },
+    {
+      "from": "ai",
+      "to": "core",
+      "y": 1046,
+      "label": "search(query, bundles?)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "core",
+      "to": "registry",
+      "y": 1080,
+      "label": "authorise read per bundle",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "search",
+      "y": 1114,
+      "label": "query FTS5 in readable bundles",
+      "variant": "default",
+      "note": "old index rebuilt first (D43)"
+    },
+    {
+      "from": "core",
+      "to": "ai",
+      "y": 1188,
+      "label": "bundle, path, title, snippet",
+      "variant": "return"
+    },
+    {
+      "from": "ai",
+      "to": "core",
+      "y": 1222,
+      "label": "read(bundle, path)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "core",
+      "to": "registry",
+      "y": 1256,
+      "label": "authorise read",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "ai",
+      "y": 1290,
+      "label": "REFUSED: no_access",
+      "variant": "return",
+      "note": "same words if bundle absent"
+    },
+    {
+      "from": "core",
+      "to": "repos",
+      "y": 1364,
+      "label": "read blob through binding",
+      "variant": "default"
+    },
+    {
+      "from": "repos",
+      "to": "core",
+      "y": 1398,
+      "label": "content + revision (blob id)",
+      "variant": "return"
+    },
+    {
+      "from": "core",
+      "to": "ai",
+      "y": 1432,
+      "label": "content, revision",
+      "variant": "return"
+    },
+    {
+      "from": "ai",
+      "to": "core",
+      "y": 1506,
+      "label": "save(changes, base_revision, source_id, summary)",
+      "variant": "emphasis",
+      "note": "validate first: bad_format"
+    },
+    {
+      "from": "core",
+      "to": "registry",
+      "y": 1568,
+      "label": "authorise write: contributor+",
+      "variant": "security"
+    },
+    {
+      "from": "core",
+      "to": "ai",
+      "y": 1602,
+      "label": "REFUSED: no_access or read_only",
+      "variant": "return"
+    },
+    {
+      "from": "core",
+      "to": "lock",
+      "y": 1636,
+      "label": "acquire lease (60 s, wait 10 s)",
+      "variant": "default",
+      "note": "busy 10 s: locked"
+    },
+    {
+      "from": "core",
+      "to": "changes",
+      "y": 1698,
+      "label": "source_id filed and not undone?",
+      "variant": "default",
+      "note": "caught up from repo first"
+    },
+    {
+      "from": "core",
+      "to": "ai",
+      "y": 1760,
+      "label": "REFUSED: duplicate_source",
+      "variant": "return"
+    },
+    {
+      "from": "core",
+      "to": "repos",
+      "y": 1794,
+      "label": "read index.md, log.md, cited sources",
+      "variant": "default",
+      "note": "core patches index, adds log line"
+    },
+    {
+      "from": "core",
+      "to": "repos",
+      "y": 1868,
+      "label": "applyChange: one commit, git push",
+      "variant": "emphasis",
+      "note": "compare-and-swap on head; moved: retry ×3"
+    },
+    {
+      "from": "repos",
+      "to": "core",
+      "y": 1954,
+      "label": "landed, or a base revision moved",
+      "variant": "return"
+    },
+    {
+      "from": "core",
+      "to": "ai",
+      "y": 1988,
+      "label": "REFUSED: stale (nothing saved)",
+      "variant": "return"
+    },
+    {
+      "from": "core",
+      "to": "changes",
+      "y": 2022,
+      "label": "append change record",
+      "variant": "dashed",
+      "note": "best effort; repaired on next use"
+    },
+    {
+      "from": "core",
+      "to": "search",
+      "y": 2096,
+      "label": "index(change)",
+      "variant": "default",
+      "note": "fails: rebuild from repo"
+    },
+    {
+      "from": "core",
+      "to": "lock",
+      "y": 2158,
+      "label": "release",
+      "variant": "default"
+    },
+    {
+      "from": "core",
+      "to": "ai",
+      "y": 2192,
+      "label": "change_id + new revisions",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Roles at each step",
+      "items": [
+        "Sign-in and every request: install membership only (isMember)",
+        "list_bundles, search, read: any bundle role (viewer, contributor, admin)",
+        "save and undo: contributor or admin. Install admin alone gets nothing here (D31)",
+        "No MCP tool manages members or removes sources"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Refusal paths",
+      "items": [
+        "not a member: sign-in denied; later, all grants revoked",
+        "no_access: no role on the bundle, same words if it doesn't exist",
+        "duplicate_source: checked inside the lock, against the change index",
+        "stale: base revision moved, or the branch kept moving after 3 tries; nothing is left behind"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Live or unverified",
+      "items": [
+        "Live from Claude web: sign-in (D27) and list_bundles, save, read, search, changes, undo (D34)",
+        "ChatGPT and Claude on a phone: not run live",
+        "Racing pushes and killed uploads: checked live on Artifacts by script (D35); stale and duplicate refusals through MCP: tests only"
+      ]
+    }
+  ]
+}

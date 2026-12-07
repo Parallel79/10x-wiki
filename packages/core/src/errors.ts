@@ -1,4 +1,5 @@
 import { isAdapterError } from "@10x-wiki/interfaces";
+import { W } from "./marks";
 
 export type RefusalCode =
   | "not_signed_in"
@@ -42,7 +43,7 @@ export function refusalFrom(error: unknown): never {
     case "already_undone":
       throw new Refused("already_undone", "That change was already undone.");
     case "locked":
-      throw new Refused("locked", "Someone else is saving to this bundle right now. Try again in a moment.");
+      throw new Refused("locked", `Someone else is saving to this ${W.one} right now. Try again in a moment.`);
     case "not_found":
       throw new Refused("not_found", "Not found.");
     case "invalid":

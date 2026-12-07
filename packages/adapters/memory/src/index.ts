@@ -7,3 +7,5 @@ export { MemoryStorage, type MemoryStorageOptions } from "./storage";
 export { MemoryPermissions } from "./permissions";
 export { MemorySearch } from "./search";
 export { MemoryCoordination } from "./coordination";
+export { MemoryAudit } from "./audit";
+export { MemorySettings } from "./settings";

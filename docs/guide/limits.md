@@ -1,0 +1,55 @@
+# Limits
+
+The numbers 10x Wiki enforces. When you hit one, you get a message that names it.
+
+<a id="pages-and-sources"></a>
+## Pages and sources
+| Limit | Value |
+|---|---|
+| One page | 256 KB |
+| One source | 5 MB |
+| Pages and sources in one save | 100 |
+| One save, in total | 20 MB |
+| A page's description | 200 characters (the **New page** field takes up to 300, but a save over 200 is refused) |
+| A path | 1 to 300 characters |
+
+<a id="lists"></a>
+## Lists and results
+| Limit | Value |
+|---|---|
+| Search results | 50 |
+| History shown | the latest 100 changes |
+| Audit log | 50 lines per page, with **Older** to see more |
+| Items per folder in the left panel | 300 |
+
+<a id="download-and-restore"></a>
+## Download and restore
+| Limit | Value |
+|---|---|
+| A zip you restore | 32 MB, and at most 5000 files |
+| A clone link | works for 1 hour |
+
+<a id="time"></a>
+## Time
+| Limit | Value |
+|---|---|
+| Web session | 30 days |
+| AI connection | 30 days |
+| AI access token (renewed by the app on its own) | 1 hour |
+| A sign-in attempt | 10 minutes, in the same browser |
+| Cloudflare remembers a sign-in | up to 24 hours, even after Sign out |
+
+All times in the app are shown in UTC.
+
+<a id="names"></a>
+## Names
+| Limit | Value |
+|---|---|
+| What memory banks are called | 2 to 30 characters: letters, digits, spaces and hyphens, starting with a letter or digit |
+| A memory bank's name | unique in the install |
+| A worker name (installer) | lowercase letters, numbers and dashes; not starting or ending with a dash |
+
+<a id="people"></a>
+## People
+- At least one install admin. At least one admin on each memory bank.
+- Cloudflare Zero Trust's Free plan limits how many people can sign in. It's widely given as 50 users. **Not yet verified.** See [What it costs](start-here/what-it-costs.md).

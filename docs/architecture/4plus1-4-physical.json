@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "4+1 Physical view: where each piece is deployed",
+    "output": "docs/architecture/4plus1-4-physical.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Parallel79/10x-wiki.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ca2f3a529207a8ecd4a48332f4b32041d785282"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "Outside the account"
+        },
+        "backend": {
+          "label": "Code (Worker)"
+        },
+        "cloud": {
+          "label": "Platform-served files"
+        },
+        "database": {
+          "label": "Cloudflare storage service"
+        },
+        "security": {
+          "label": "Sign-in and settings"
+        }
+      }
+    },
+    "parentHref": "index.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 6,
+    "cellW": 180,
+    "cellH": 66,
+    "gapX": 22,
+    "gapY": 92
+  },
+  "components": [
+    {
+      "id": "dev",
+      "type": "external",
+      "label": "Developer machine",
+      "sublabel": "npm run deploy → wrangler",
+      "row": 0,
+      "col": 0,
+      "size": [
+        176,
+        62
+      ],
+      "explanation": "npm run deploy runs the build (layer check, assets, type check) and then wrangler deploy into the account you are logged in to. No account id is in the repo (D8). CI only builds and tests; it never deploys.",
+      "sources": [
+        {
+          "path": "package.json",
+          "line": 19,
+          "end_line": 22,
+          "label": "build, deploy"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 14,
+          "end_line": 17,
+          "label": "CI: build + test only"
+        }
+      ]
+    },
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Browser or phone",
+      "sublabel": "person using the web app",
+      "row": 0,
+      "col": 1,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/worker/src/web.ts",
+          "line": 289,
+          "end_line": 300,
+          "label": "session cookie"
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "AI app",
+      "sublabel": "Claude live · ChatGPT unverified",
+      "row": 0,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "docs/IDENTITY.md",
+          "line": 100,
+          "end_line": 103,
+          "label": "not run yet"
+        }
+      ]
+    },
+    {
+      "id": "installer",
+      "type": "external",
+      "label": "Installer Worker",
+      "sublabel": "Parallel79 · NOT deployed",
+      "row": 0,
+      "col": 5,
+      "size": [
+        176,
+        62
+      ],
+      "explanation": "Carries one packed release (scripts/build-release.mjs) and deploys or updates an install with a token pasted once. Holds no storage or customer data. Where it runs still needs approval (D62).",
+      "sources": [
+        {
+          "path": "apps/installer/src/installer.ts",
+          "line": 1,
+          "end_line": 11
+        },
+        {
+          "path": "scripts/build-release.mjs",
+          "line": 1,
+          "end_line": 20,
+          "label": "packed release"
+        }
+      ]
+    },
+    {
+      "id": "assets",
+      "type": "cloud",
+      "label": "Static assets",
+      "sublabel": "CSS, fonts, editor.js",
+      "row": 1,
+      "col": 1,
+      "size": [
+        176,
+        62
+      ],
+      "explanation": "apps/worker/public, served by Cloudflare without running the Worker. Holds no bundle content.",
+      "sources": [
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 36,
+          "end_line": 41
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Worker \"10x-wiki\"",
+      "sublabel": "workers.dev · OAuth, /mcp, web",
+      "row": 1,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ],
+      "explanation": "One Worker script per install. Runs on each request; keeps no state between requests.",
+      "sources": [
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 6,
+          "end_line": 12,
+          "label": "name, entry, workers_dev"
+        },
+        {
+          "path": "apps/worker/src/index.ts",
+          "line": 13,
+          "end_line": 36,
+          "label": "entry, DO exports"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "type": "security",
+      "label": "Cloudflare Access",
+      "sublabel": "Zero Trust team · SaaS OIDC app",
+      "row": 1,
+      "col": 5,
+      "size": [
+        176,
+        62
+      ],
+      "explanation": "In the customer's own Zero Trust organization (Free plan). /setup creates the one-time PIN login method, the policy and the SaaS OIDC app (D65).",
+      "sources": [
+        {
+          "path": "apps/worker/src/setup.ts",
+          "line": 1,
+          "end_line": 30
+        },
+        {
+          "path": "packages/adapters/cloudflare-access/src/index.ts",
+          "line": 38
+        }
+      ]
+    },
+    {
+      "id": "secrets",
+      "type": "security",
+      "label": "Worker secrets",
+      "sublabel": "ACCESS_*, INSTALL_ADMINS",
+      "row": 2,
+      "col": 0,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/worker/src/env.ts",
+          "line": 22,
+          "end_line": 38
+        }
+      ]
+    },
+    {
+      "id": "kv",
+      "type": "database",
+      "label": "Workers KV",
+      "sublabel": "OAUTH_KV · eventually consistent",
+      "row": 2,
+      "col": 1,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 13,
+          "end_line": 15
+        }
+      ]
+    },
+    {
+      "id": "registry",
+      "type": "database",
+      "label": "MemberRegistry DO",
+      "sublabel": "1 per install · SQLite",
+      "row": 2,
+      "col": 2,
+      "size": [
+        176,
+        62
+      ],
+      "explanation": "One strongly consistent Durable Object for the whole install. Every request makes one call to it, a few to tens of milliseconds depending on distance (D19).",
+      "sources": [
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 18,
+          "end_line": 26
+        },
+        {
+          "path": "packages/adapters/member-registry/src/index.ts",
+          "line": 212,
+          "end_line": 214,
+          "label": "one object: idFromName"
+        }
+      ]
+    },
+    {
+      "id": "bundledos",
+      "type": "database",
+      "label": "Per-bundle DOs",
+      "sublabel": "BundleLock, ChangeIndex, SearchIndex",
+      "row": 2,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 27,
+          "end_line": 31
+        },
+        {
+          "path": "packages/adapters/durable-objects/src/lock.ts",
+          "line": 78,
+          "label": "idFromName(bundle)"
+        }
+      ]
+    },
+    {
+      "id": "artifacts",
+      "type": "database",
+      "label": "Artifacts namespace",
+      "sublabel": "beta · 1 git repo per bundle",
+      "row": 2,
+      "col": 4,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/worker/wrangler.jsonc",
+          "line": 34,
+          "end_line": 35
+        },
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 1,
+          "end_line": 15
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "type": "database",
+      "label": "R2 bucket",
+      "sublabel": "PLANNED · nightly zip (B1)",
+      "row": 2,
+      "col": 5,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "docs/SPEC.md",
+          "line": 166
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "external",
+      "label": "Admin's git client",
+      "sublabel": "clone with 1 h read token",
+      "row": 3,
+      "col": 4,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 235,
+          "end_line": 245,
+          "label": "cloneAccess"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Customer's own Cloudflare account (Workers Paid + Zero Trust Free)",
+      "wraps": [
+        "assets",
+        "worker",
+        "access",
+        "secrets",
+        "kv",
+        "registry",
+        "bundledos",
+        "artifacts",
+        "r2"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Parallel79",
+      "wraps": [
+        "installer"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "dev",
+      "to": "worker",
+      "label": "wrangler deploy"
+    },
+    {
+      "from": "installer",
+      "to": "worker",
+      "label": "API deploy (unverified live)",
+      "variant": "dashed"
+    },
+    {
+      "from": "ai",
+      "to": "worker",
+      "label": "HTTPS /mcp",
+      "variant": "emphasis"
+    },
+    {
+      "from": "browser",
+      "to": "worker",
+      "label": "HTTPS pages",
+      "variant": "emphasis"
+    },
+    {
+      "from": "browser",
+      "to": "assets",
+      "label": "/assets/*"
+    },
+    {
+      "from": "browser",
+      "to": "access",
+      "label": "email code",
+      "variant": "security"
+    },
+    {
+      "from": "worker",
+      "to": "access",
+      "label": "OIDC token",
+      "variant": "security"
+    },
+    {
+      "from": "worker",
+      "to": "secrets"
+    },
+    {
+      "from": "worker",
+      "to": "kv",
+      "label": "KV binding"
+    },
+    {
+      "from": "worker",
+      "to": "registry",
+      "label": "DO RPC",
+      "variant": "security"
+    },
+    {
+      "from": "worker",
+      "to": "bundledos",
+      "label": "DO RPC"
+    },
+    {
+      "from": "worker",
+      "to": "artifacts",
+      "label": "binding + git push",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "r2",
+      "label": "planned",
+      "variant": "dashed"
+    },
+    {
+      "from": "admin",
+      "to": "artifacts",
+      "label": "git clone"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Deployment units",
+      "items": [
+        "One Worker script with static assets, one KV namespace, four Durable Object classes and one Artifacts namespace per install",
+        "All of it is created in the customer's account; Parallel79 hosts no part of a running install",
+        "Install settings are Worker secrets written by /setup or the installer, never in the repo"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned or unverified",
+      "items": [
+        "Installer: built and tested on a fake API, not deployed; a timed install and a live update need your token (D69)",
+        "R2 nightly backup: no binding or code yet",
+        "Today's live install was deployed with wrangler from a developer machine"
+      ]
+    }
+  ]
+}

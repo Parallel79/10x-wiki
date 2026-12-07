@@ -7,3 +7,5 @@ export * from "./permissions";
 export * from "./storage";
 export * from "./search";
 export * from "./coordination";
+export * from "./audit";
+export * from "./settings";

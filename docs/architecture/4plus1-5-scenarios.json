@@ -1,0 +1,629 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "4+1 Scenarios: who does what, and how far each is proven",
+    "output": "docs/architecture/4plus1-5-scenarios.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Parallel79/10x-wiki.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "1ca2f3a529207a8ecd4a48332f4b32041d785282"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "Actor"
+        },
+        "frontend": {
+          "label": "Built, run live"
+        },
+        "backend": {
+          "label": "Built, tests only (unverified live)"
+        },
+        "cloud": {
+          "label": "Planned, not built"
+        }
+      }
+    },
+    "parentHref": "index.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 5,
+    "cellW": 180,
+    "cellH": 66,
+    "gapX": 40,
+    "gapY": 56
+  },
+  "components": [
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "AI app",
+      "sublabel": "acts as the person, trigger ai",
+      "row": 1,
+      "col": 0,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/surfaces/mcp/src/index.ts",
+          "line": 40,
+          "end_line": 43
+        }
+      ]
+    },
+    {
+      "id": "person",
+      "type": "external",
+      "label": "Member (person)",
+      "sublabel": "web app, trigger web",
+      "row": 3,
+      "col": 0,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/surfaces/web/src/bundle-actions.ts",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "id": "badmin",
+      "type": "external",
+      "label": "Bundle admin",
+      "sublabel": "admin role on a bundle",
+      "row": 0,
+      "col": 4,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/actions.ts",
+          "line": 31,
+          "end_line": 33,
+          "label": "managesMembers"
+        }
+      ]
+    },
+    {
+      "id": "iadmin",
+      "type": "external",
+      "label": "Install admin",
+      "sublabel": "no content by default (D31)",
+      "row": 3,
+      "col": 4,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/members.ts",
+          "line": 56,
+          "end_line": 62,
+          "label": "requireInstallAdmin"
+        }
+      ]
+    },
+    {
+      "id": "customer",
+      "type": "external",
+      "label": "Customer installing",
+      "sublabel": "owns the Cloudflare account",
+      "row": 5,
+      "col": 4,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/installer/src/installer.ts",
+          "line": 1,
+          "end_line": 11
+        }
+      ]
+    },
+    {
+      "id": "signin",
+      "type": "frontend",
+      "label": "Sign in",
+      "sublabel": "member only · core.admit",
+      "row": 0,
+      "col": 1,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/worker/src/worker.ts",
+          "line": 356,
+          "end_line": 404,
+          "label": "/callback"
+        },
+        {
+          "path": "packages/core/src/session.ts",
+          "line": 20,
+          "end_line": 28,
+          "label": "admit"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "3-ai-read-write.html",
+          "label": "Sequence: AI reads and writes",
+          "diagram_type": "sequence"
+        }
+      ],
+      "explanation": "Live from Claude web (D27). ChatGPT, Claude on a phone and live revocation: not run."
+    },
+    {
+      "id": "findread",
+      "type": "frontend",
+      "label": "Find and read",
+      "sublabel": "list_bundles, search, read · viewer+",
+      "row": 1,
+      "col": 1,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 86,
+          "end_line": 112
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "3-ai-read-write.html",
+          "label": "Sequence: AI reads and writes",
+          "diagram_type": "sequence"
+        }
+      ],
+      "explanation": "Live from Claude (D34)."
+    },
+    {
+      "id": "file",
+      "type": "frontend",
+      "label": "File a source or save",
+      "sublabel": "save + source_id · contributor+",
+      "row": 2,
+      "col": 1,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 149,
+          "end_line": 165,
+          "label": "save"
+        },
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 559,
+          "end_line": 565,
+          "label": "duplicate source"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "3-ai-read-write.html",
+          "label": "Sequence: AI reads and writes",
+          "diagram_type": "sequence"
+        }
+      ],
+      "explanation": "Live from Claude (D34). Stale and duplicate refusals: tests only."
+    },
+    {
+      "id": "scheduled",
+      "type": "cloud",
+      "label": "Scheduled meeting filing",
+      "sublabel": "PLANNED (S9) · not built",
+      "row": 3,
+      "col": 1,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "docs/PLAN.md",
+          "line": 63,
+          "end_line": 64
+        },
+        {
+          "path": "docs/SPEC.md",
+          "line": 94,
+          "end_line": 103
+        }
+      ],
+      "explanation": "Separate connector address per automation profile with a bundle allow-list. No code yet; the Trigger type already has 'scheduled'."
+    },
+    {
+      "id": "edit",
+      "type": "backend",
+      "label": "Edit a page on the web",
+      "sublabel": "editPage · contributor+ · A9",
+      "row": 0,
+      "col": 2,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 374,
+          "end_line": 390
+        },
+        {
+          "path": "packages/surfaces/web/src/bundle-actions.ts",
+          "line": 105,
+          "end_line": 121
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "4-web-edit-undo.html",
+          "label": "Sequence: web edit, then undo",
+          "diagram_type": "sequence"
+        }
+      ],
+      "explanation": "Built and deployed in S6; waiting for live review."
+    },
+    {
+      "id": "undo",
+      "type": "frontend",
+      "label": "Undo a change",
+      "sublabel": "undo · contributor+ · D28",
+      "row": 1,
+      "col": 2,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 238,
+          "end_line": 284
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "3-ai-read-write.html",
+          "label": "Sequence: AI reads and writes",
+          "diagram_type": "sequence"
+        },
+        {
+          "href": "4-web-edit-undo.html",
+          "label": "Sequence: web edit, then undo",
+          "diagram_type": "sequence"
+        }
+      ],
+      "explanation": "Undo from Claude ran live (D34). Undo from the web app is built, not yet reviewed live."
+    },
+    {
+      "id": "race",
+      "type": "backend",
+      "label": "AI and person save at once",
+      "sublabel": "stale refused, text kept",
+      "row": 2,
+      "col": 2,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/adapters/artifacts/src/storage.ts",
+          "line": 351,
+          "end_line": 412
+        },
+        {
+          "path": "apps/worker/src/artifacts.test.ts",
+          "line": 88,
+          "end_line": 113
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "4plus1-3-process.html",
+          "label": "Process view: concurrent saves",
+          "diagram_type": "sequence"
+        }
+      ],
+      "explanation": "Racing pushes checked live by script (D35); through the deployed Worker, not run."
+    },
+    {
+      "id": "drive",
+      "type": "cloud",
+      "label": "Bundle on Google Drive",
+      "sublabel": "PLANNED · Drive adapter",
+      "row": 3,
+      "col": 2,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "docs/PLAN.md",
+          "line": 72,
+          "end_line": 74
+        },
+        {
+          "path": "docs/DRIVE-FIT.md",
+          "line": 1,
+          "end_line": 20
+        }
+      ]
+    },
+    {
+      "id": "removesrc",
+      "type": "backend",
+      "label": "Remove a filed source",
+      "sublabel": "bundle admin · web only (D36)",
+      "row": 0,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/wiki.ts",
+          "line": 315,
+          "end_line": 341
+        }
+      ]
+    },
+    {
+      "id": "bmembers",
+      "type": "backend",
+      "label": "Manage bundle members",
+      "sublabel": "bundle or install admin",
+      "row": 1,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/members.ts",
+          "line": 137,
+          "end_line": 193
+        }
+      ]
+    },
+    {
+      "id": "iadminuc",
+      "type": "backend",
+      "label": "Invite, roles, audit",
+      "sublabel": "+ create bundle · install admin",
+      "row": 2,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/members.ts",
+          "line": 195,
+          "end_line": 332
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "type": "backend",
+      "label": "Download, clone, restore",
+      "sublabel": "install admin · audited first",
+      "row": 3,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/export.ts",
+          "line": 98,
+          "end_line": 104,
+          "label": "download"
+        },
+        {
+          "path": "packages/core/src/export.ts",
+          "line": 239,
+          "end_line": 246,
+          "label": "clone link"
+        },
+        {
+          "path": "packages/core/src/export.ts",
+          "line": 350,
+          "end_line": 360,
+          "label": "restore"
+        }
+      ],
+      "explanation": "Checked on real Artifacts from a local Worker (D61), not on a deployed install."
+    },
+    {
+      "id": "health",
+      "type": "backend",
+      "label": "Health, setup, update",
+      "sublabel": "install admin · /setup by token",
+      "row": 4,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/core/src/health.ts",
+          "line": 64,
+          "end_line": 166
+        },
+        {
+          "path": "apps/worker/src/setup.ts",
+          "line": 1,
+          "end_line": 12
+        }
+      ],
+      "explanation": "Health ran against real Access and Artifacts from local code (D69). A live update has not run."
+    },
+    {
+      "id": "install",
+      "type": "backend",
+      "label": "Install 10x Wiki",
+      "sublabel": "installer · NOT deployed",
+      "row": 5,
+      "col": 3,
+      "size": [
+        176,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/installer/src/installer.ts",
+          "line": 1,
+          "end_line": 11
+        },
+        {
+          "path": "apps/installer/src/installer.ts",
+          "line": 90
+        }
+      ],
+      "explanation": "Timed install under 20 minutes (gate A6) not yet run; needs a token you approve."
+    }
+  ],
+  "connections": [
+    {
+      "from": "ai",
+      "to": "signin"
+    },
+    {
+      "from": "ai",
+      "to": "findread"
+    },
+    {
+      "from": "ai",
+      "to": "file"
+    },
+    {
+      "from": "ai",
+      "to": "undo"
+    },
+    {
+      "from": "ai",
+      "to": "race"
+    },
+    {
+      "from": "ai",
+      "to": "scheduled",
+      "variant": "dashed"
+    },
+    {
+      "from": "person",
+      "to": "signin"
+    },
+    {
+      "from": "person",
+      "to": "findread"
+    },
+    {
+      "from": "person",
+      "to": "edit"
+    },
+    {
+      "from": "person",
+      "to": "undo"
+    },
+    {
+      "from": "person",
+      "to": "race"
+    },
+    {
+      "from": "person",
+      "to": "drive",
+      "variant": "dashed"
+    },
+    {
+      "from": "badmin",
+      "to": "removesrc"
+    },
+    {
+      "from": "badmin",
+      "to": "bmembers"
+    },
+    {
+      "from": "iadmin",
+      "to": "bmembers"
+    },
+    {
+      "from": "iadmin",
+      "to": "iadminuc"
+    },
+    {
+      "from": "iadmin",
+      "to": "export"
+    },
+    {
+      "from": "iadmin",
+      "to": "health"
+    },
+    {
+      "from": "customer",
+      "to": "install"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "How the scenarios tie the views together",
+      "items": [
+        "Logical view: the types each scenario reads and writes (Bundle, Page, Change, Member)",
+        "Development view: every scenario enters through a surface and is decided in core",
+        "Process view: the concurrent-save scenario, lock then compare-and-swap",
+        "Physical view: all of them run in the customer's Cloudflare account"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Roles",
+      "items": [
+        "Members sign in; content needs a bundle role: viewer reads, contributor saves and undoes",
+        "Bundle admins remove sources and manage a shared bundle's members",
+        "Install admins manage people, bundles, export and Health, with no content access (D31)",
+        "Member admin and source removal are web only; MCP has no tool for them"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Open the details",
+      "items": [
+        "Click a use case with a corner mark to open its sequence",
+        "Planned scenarios (dashed) have no code"
+      ]
+    }
+  ]
+}

@@ -27,7 +27,7 @@ function setup(members: string[], credential: StorageCredential | null = null) {
   };
   // Session tests touch no bundle; storage, search and the lock are never called.
   const unused = {} as never;
-  return { core: createCore({ version: "t", identity, permissions, storage: unused, search: unused, coordination: unused }), revoke, isMember };
+  return { core: createCore({ version: "t", identity, permissions, storage: unused, search: unused, coordination: unused, audit: unused }), revoke, isMember };
 }
 
 const refusal = (code: string) => expect.objectContaining({ name: "Refused", code });

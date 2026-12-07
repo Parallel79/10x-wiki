@@ -8,13 +8,13 @@
  * An agent acting for a person gets the overlap of the two (rule 11.2).
  */
 import type { BundleId, BundleRole, CallContext, Principal, Role } from "@10x-wiki/interfaces";
+import { ROLE_RANK as RANK, roleAllows, type BundleAction } from "./actions";
 import { Refused } from "./errors";
 import { callContext, type SessionDeps } from "./session";
+import { W } from "./marks";
 
-export type Action = "read" | "write" | "administer";
-
-const RANK: Record<BundleRole, number> = { viewer: 1, contributor: 2, admin: 3 };
-const NEEDS: Record<Action, number> = { read: 1, write: 2, administer: 3 };
+/** The actions and the roles that allow them are one table, in actions.ts. */
+export type Action = BundleAction;
 
 export interface Authorised {
   readonly ctx: CallContext;
@@ -36,9 +36,9 @@ export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf
   const ctx = await callContext(deps, caller);
   const role = await bundleRole(deps, ctx, bundle, onBehalfOf);
   // Same words whether the bundle exists or not: a refusal must not reveal it.
-  if (!role) throw new Refused("no_access", "You don't have access to that bundle, or it doesn't exist.");
-  if (RANK[role] < NEEDS[action]) {
-    throw new Refused("read_only", action === "write" ? "You can read this bundle but not change it. Ask its admin to make you a contributor." : "Only the bundle's admins can do that.");
+  if (!role) throw new Refused("no_access", `You don't have access to that ${W.one}, or it doesn't exist.`);
+  if (!roleAllows(role, action)) {
+    throw new Refused("read_only", action === "write" ? `You can read this ${W.one} but not change it. Ask its admin to make you a contributor.` : `Only the ${W.one}'s admins can do that.`);
   }
   return { ctx, role };
 }

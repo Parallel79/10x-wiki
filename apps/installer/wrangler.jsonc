@@ -1,0 +1,19 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // The installer (S8, D62): deploys 10x Wiki into someone's Cloudflare
+  // account with a token they paste, sets up sign-in, and later updates it.
+  // It carries one release, packed by scripts/build-release.mjs (run first).
+  // No bindings and no storage: it keeps nothing, tokens included.
+  "name": "10x-wiki-installer",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  // The same stylesheet, fonts and icons as the app.
+  "assets": { "directory": "../worker/public" },
+  "build": { "command": "node ../../scripts/build-release.mjs" },
+  // The agent guide (docs/guide/install-with-your-agent.md) is bundled as
+  // text and served at /install.md (D81).
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  // Event codes only; no invocation logs (they would record URLs).
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

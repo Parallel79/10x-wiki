@@ -23,9 +23,11 @@ import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfac
 import { createCore, Refused, type Core } from "@10x-wiki/core";
 import { brand, licenceNotice, sourceUrl } from "@10x-wiki/brand";
 import { createMcpServer } from "@10x-wiki/surface-mcp";
-import { handleWeb, isWebPath, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
+import { makeOps } from "./ops";
+import { setupPage } from "./setup";
+import { acceptsPost, acceptsUpload, handleWeb, isWebPath, MAX_UPLOAD_BYTES, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
-import { registryPermissions } from "@10x-wiki/adapter-member-registry";
+import { registryAudit, registrySettings, registryPermissions } from "@10x-wiki/adapter-member-registry";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
 import { consentPage, page, refusalPage } from "./pages";
@@ -33,8 +35,11 @@ import { endAllSessions, sessionUserId } from "./sessions";
 import {
   clearCookie,
   finishWebSignIn,
+  formToken,
   isWebProps,
   readCookie,
+  readForm,
+  readUpload,
   safeNext,
   sameOrigin,
   SESSION_COOKIE,
@@ -51,6 +56,9 @@ const CALLBACK_ROUTE = "/callback";
 
 export class NotConfigured extends Error {}
 
+/** What web pages put in their stylesheet and script addresses. */
+const webVersion = (options: HostOptions) => options.assetVersion ?? options.version;
+
 export interface HostOptions {
   version: string;
   /** `git rev-parse HEAD^{tree}` for this build. The source offer is computed from it. */
@@ -59,6 +67,10 @@ export interface HostOptions {
   identity(env: Env, endSessions: (principal: Principal) => Promise<number>): Identity;
   /** Seconds. Default one hour. */
   accessTokenTTL?: number;
+  /** A hash of the stylesheet and scripts, for their addresses (?v=). Defaults to version. */
+  assetVersion?: string;
+  /** Outgoing requests made for setup and Admin → Health (S8). Tests pass a fake Cloudflare. */
+  fetch?: typeof fetch;
 }
 
 /** AGPL §13 source offer for this build. SOURCE_URL points a modified build at its own tree. */
@@ -66,8 +78,8 @@ function offer(env: Env, options: HostOptions): views.LicenceNotice {
   return licenceNotice(options.version, options.tree, env.SOURCE_URL);
 }
 
-function pageFrame(env: Env, options: HostOptions, extra: Partial<views.Frame> = {}): views.Frame {
-  return { version: options.version, notice: offer(env, options), ...extra };
+function pageFrame(env: Env, options: HostOptions, extra: Partial<views.Frame> = {}): views.Frame & { licence: views.LicenceNotice } {
+  return { version: webVersion(options), ...extra, licence: offer(env, options) };
 }
 
 /** `/source` redirects at the source. `/.well-known/10xwiki-source` returns it as JSON. */
@@ -101,7 +113,7 @@ export function createWorker(options: HostOptions): ExportedHandler<Env> {
   };
 }
 
-function services(env: Env, options: HostOptions): { core: Core; identity: Identity } {
+export function services(env: Env, options: HostOptions): { core: Core; identity: Identity } {
   const identity = options.identity(env, (principal) => endAllSessions(env.OAUTH_PROVIDER, principal));
   const core = createCore({
     version: options.version,
@@ -110,6 +122,8 @@ function services(env: Env, options: HostOptions): { core: Core; identity: Ident
     storage: new ArtifactsStorage({ artifacts: env.ARTIFACTS, changes: env.CHANGES }),
     search: durableSearch(env.SEARCH),
     coordination: durableCoordination(env.LOCKS),
+    audit: registryAudit(env.MEMBERS),
+    settings: registrySettings(env.MEMBERS),
   });
   return { core, identity };
 }
@@ -203,6 +217,7 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
   const signedOutFrame = pageFrame(env, options);
   try {
     if (pathname === "/about" && request.method === "GET") return webPage(200, "About", views.aboutView(), signedOutFrame);
+    if (pathname === "/setup") return await setupPage(request, env, origin, { assetVersion: webVersion(options), ...(options.fetch ? { fetch: options.fetch } : {}), log: (e) => console.warn(JSON.stringify(e)) });
     if (pathname === "/authorize" && request.method === "GET") return await showConsent(request, env, origin, options);
     if (pathname === "/authorize" && request.method === "POST") return await afterConsent(request, env, origin, options);
     if (pathname === CALLBACK_ROUTE && request.method === "GET") return await callback(request, env, origin, options);
@@ -221,17 +236,18 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
       // D44: then out of the identity provider too, so the next sign-in asks for the code again.
       return redirect(providerSignOut(env, options, `${origin}/signed-out`) ?? "/signed-out", new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
     }
-    if (pathname === "/signed-out" && request.method === "GET") return webPage(200, "Signed out", views.signedOut("/sign-in", signedOutFrame.notice), signedOutFrame);
+    // UI-SPEC 5: the signed-out page has shell.js forget the panel state kept in this browser.
+    if (pathname === "/signed-out" && request.method === "GET") return webPage(200, "Signed out", views.signedOut("/sign-in", signedOutFrame.licence), { ...signedOutFrame, clearState: true });
     if (isWebPath(pathname)) return await webApp(request, env, origin, options, token);
     return webPage(404, "Not found", views.notFound(), signedOutFrame);
   } catch (error) {
     if (error instanceof AuthorizationError && error.redirectTo) return Response.redirect(error.redirectTo, 302);
     if (error instanceof AuthorizationError) {
-      return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`, undefined, undefined, signedOutFrame.notice);
+      return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`, undefined, undefined, signedOutFrame.licence);
     }
-    if (error instanceof CimdFetchError) return refusalPage("This app could not be verified", "Try again later.", undefined, undefined, signedOutFrame.notice);
+    if (error instanceof CimdFetchError) return refusalPage("This app could not be verified", "Try again later.", undefined, undefined, signedOutFrame.licence);
     if (error instanceof NotConfigured) {
-      if (pathname.startsWith("/authorize") || pathname === CALLBACK_ROUTE) return page(503, "Not set up yet", `<h1>Sign-in is not set up yet</h1><p>${error.message}</p>`, undefined, undefined, signedOutFrame.notice);
+      if (pathname.startsWith("/authorize") || pathname === CALLBACK_ROUTE) return page(503, "Not set up yet", `<h1>Sign-in is not set up yet</h1><p>${error.message}</p>`, undefined, undefined, signedOutFrame.licence);
       return webPage(503, "Not set up yet", views.signInUnavailable(), signedOutFrame);
     }
     throw error;
@@ -271,7 +287,7 @@ async function signInPage(request: Request, env: Env, options: HostOptions, toke
   if (await webSession(request, env, token)) return redirect(next);
   const start = next === "/" ? "/sign-in/start" : `/sign-in/start?next=${encodeURIComponent(next)}`;
   const frame = pageFrame(env, options);
-  return webPage(200, "Sign in", views.signIn(start, frame.notice), frame);
+  return webPage(200, "Sign in", views.signIn(start, frame.licence), frame);
 }
 
 /**
@@ -289,6 +305,27 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
   };
   const session = await webSession(request, env, token);
   if (!session) return toSignIn();
+  const csrf = formToken(session.props);
+  if (!csrf) {
+    // A web session from before forms had tokens (S6): end it and sign in again, once.
+    await signOut(request, env, token);
+    return toSignIn();
+  }
+  let form: URLSearchParams | undefined;
+  let upload: Uint8Array | null = null;
+  if (request.method === "POST" && acceptsPost(url.pathname)) {
+    const read = acceptsUpload(url.pathname) ? await readUpload(request, origin, csrf, MAX_UPLOAD_BYTES, "zip") : await readForm(request, origin, csrf);
+    if ("refused" in read) {
+      console.warn(JSON.stringify({ event: "web_form_refused", code: read.refused }));
+      if (read.refused === "size" && acceptsUpload(url.pathname)) {
+        const mb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
+        return webPage(413, "Zip too large", views.message({ icon: "alert", warn: true, title: `That zip is larger than ${mb} MB`, lines: ["Nothing was restored. A restore takes a zip of up to " + mb + " MB. Make a zip of just the one folder you want, under bundles/, and manifest.json, and restore that."], actions: [{ label: "Back to Restore", href: "/admin/restore", ghost: true }] }), pageFrame(env, options, { email: String(session.props.email ?? "") }));
+      }
+      return webPage(read.refused === "size" ? 413 : 403, "Form not sent", views.formExpired(), pageFrame(env, options, { email: String(session.props.email ?? "") }));
+    }
+    form = read.form;
+    if ("file" in read) upload = read.file as Uint8Array | null;
+  }
   const { core } = services(env, options);
   const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
   const notMember = (email: string) =>
@@ -298,11 +335,15 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
     const res = await handleWeb(request, {
       core,
       principal,
-      version: options.version,
+      csrf,
+      ...(form ? { form } : {}),
+      ...(upload ? { upload } : {}),
+      version: webVersion(options),
       mcpUrl: `${origin}${MCP_ROUTE}`,
-      notice: offer(env, options),
+      licence: offer(env, options),
       ...(signOutTo ? { signOutOrigin: new URL(signOutTo).origin } : {}),
       log: (e) => console.warn(JSON.stringify(e)),
+      ops: makeOps(env, origin, { release: options.version, ...(options.fetch ? { fetch: options.fetch } : {}) }),
     });
     if (session.setCookie) res.headers.append("set-cookie", session.setCookie);
     return res;
@@ -375,12 +416,12 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
     if (error instanceof IdentityError) {
       console.warn(JSON.stringify({ event: "sign_in_failed", failure: error.failure }));
       if (web) return webPage(403, "Sign-in didn't work", views.signInFailed(error.message, "/sign-in"), frame, headers);
-      return refusalPage("Sign-in failed", error.message, deny(error.message), headers, frame.notice);
+      return refusalPage("Sign-in failed", error.message, deny(error.message), headers, frame.licence);
     }
     if (error instanceof Refused) {
       console.warn(JSON.stringify({ event: "sign_in_refused", code: error.code }));
-      if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, anotherEmail(env, options, origin), frame.notice), frame, headers);
-      return refusalPage("Not a member", error.message, deny(`Not a member of this ${brand.productName}.`), headers, frame.notice);
+      if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, anotherEmail(env, options, origin), frame.licence), frame, headers);
+      return refusalPage("Not a member", error.message, deny(`Not a member of this ${brand.productName}.`), headers, frame.licence);
     }
     throw error;
   }
@@ -391,6 +432,10 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
     metadata: { provider: identity.provider },
     scope: original.scope,
     props: web ? webProps(principal) : principal, // encrypted at rest; returned as ctx.props on each request
+    // The web app is one client for everyone, so the library's default (one grant
+    // per person and client) would sign someone out on their laptop when they sign
+    // in on their phone (D60). Sign-out and removal still end every session.
+    ...(web ? { revokeExistingGrants: false } : {}),
   });
   headers.set("Location", redirectTo);
   return new Response(null, { status: 302, headers });

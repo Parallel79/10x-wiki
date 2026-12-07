@@ -1,8 +1,8 @@
 import { env, reset, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { permissionsConformance } from "@10x-wiki/conformance";
+import { auditConformance, permissionsConformance, settingsConformance } from "@10x-wiki/conformance";
 import { INSTALL } from "@10x-wiki/interfaces";
-import { MemberRegistry, memberRegistry, registryPermissions } from "@10x-wiki/adapter-member-registry";
+import { MemberRegistry, memberRegistry, registryAudit, registryPermissions, registrySettings } from "@10x-wiki/adapter-member-registry";
 import type { Env } from "./env";
 
 const ns = () => (env as Env).MEMBERS;
@@ -12,6 +12,18 @@ const ns = () => (env as Env).MEMBERS;
 permissionsConformance("member registry (Durable Object)", async () => {
   await reset();
   return { permissions: registryPermissions(ns(), "") };
+});
+
+// The audit log lives in the same object (S6 decision 9).
+auditConformance("member registry (Durable Object)", async () => {
+  await reset();
+  return { audit: registryAudit(ns()) };
+});
+
+// Install settings live there too (D75).
+settingsConformance("member registry (Durable Object)", async () => {
+  await reset();
+  return { settings: registrySettings(ns()) };
 });
 
 describe("member registry upgrade from S2", () => {

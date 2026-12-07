@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3ea2d9cd-a451-4af0-8046-a11eb505b04f",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-4-physical.json",
+  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-4-physical.html",
+  "specification": {
+    "sha256": "a1db0e0641a70b4552b8aa4ae4764964f37853fea3a5b89ebcb7262a901151f4",
+    "bytes": 11125
+  },
+  "artifact": {
+    "sha256": "90f6533801756568b2f55df66f44adc726a4631c04543279cd720e88a2c74892",
+    "bytes": 972837
+  }
+}

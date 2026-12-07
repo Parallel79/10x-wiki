@@ -21,6 +21,10 @@ import { DurableObject } from "cloudflare:workers";
 import {
   AdapterError,
   INSTALL,
+  type Audit,
+  type AuditEntry,
+  type AuditPage,
+  type NewAuditEntry,
   normaliseEmail,
   roleFits,
   type CallContext,
@@ -28,6 +32,7 @@ import {
   type Permissions,
   type Role,
   type Scope,
+  type Settings,
 } from "@10x-wiki/interfaces";
 
 type Result<T> = { ok: true; value: T } | { ok: false; code: "invalid"; message: string };
@@ -52,6 +57,15 @@ export class MemberRegistry extends DurableObject<unknown> {
         role TEXT NOT NULL,
         PRIMARY KEY (bundle, email)
       );
+      -- Install settings people choose, such as what bundles are called (D75).
+      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      -- The install's audit log (S6). Append-only: rows are never updated or deleted.
+      CREATE TABLE IF NOT EXISTS audit (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        id TEXT NOT NULL UNIQUE,
+        actor TEXT NOT NULL,
+        entry TEXT NOT NULL
+      );
     `);
     // S2 created members without id and install_role. Add them in place; S2's
     // only members came from INSTALL_ADMINS, so they become admins.
@@ -73,6 +87,16 @@ export class MemberRegistry extends DurableObject<unknown> {
     if (!who) return false;
     this.seedOnce(who, bootstrapAdmins);
     return this.row(who) !== null;
+  }
+
+  allSettings(): Record<string, string> {
+    const rows = this.ctx.storage.sql.exec<{ key: string; value: string }>("SELECT key, value FROM settings").toArray();
+    return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  }
+
+  setSetting(key: string, value: string | null): void {
+    if (value === null) this.ctx.storage.sql.exec("DELETE FROM settings WHERE key = ?", key);
+    else this.ctx.storage.sql.exec("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", key, value);
   }
 
   roleFor(email: string, scope: Scope): Role | null {
@@ -126,6 +150,35 @@ export class MemberRegistry extends DurableObject<unknown> {
             )
             .toArray();
     return rows.map((r) => ({ id: r.id, email: r.email, role: r.role as Role }));
+  }
+
+  /** Appends one audit entry. */
+  recordAudit(actor: string, entry: NewAuditEntry): AuditEntry {
+    const id = newId();
+    this.ctx.storage.sql.exec("INSERT INTO audit (id, actor, entry) VALUES (?, ?, ?)", id, actor, JSON.stringify(entry));
+    return { ...entry, id, actor };
+  }
+
+  /** Audit entries newest first; `before` is the seq to continue below, as a string. `actions` filters (S7). */
+  listAudit(limit: number, before: string | null, actions: string[] | null = null): AuditPage {
+    const n = Math.min(Math.max(Math.floor(limit) || 50, 1), 200);
+    const below = before !== null && /^\d+$/.test(before) ? Number(before) : Number.MAX_SAFE_INTEGER;
+    const only = actions?.length ? actions.filter((a) => /^[a-z_]{1,40}$/.test(a)) : null;
+    const rows = (
+      only
+        ? this.ctx.storage.sql.exec<{ seq: number; id: string; actor: string; entry: string }>(
+            `SELECT seq, id, actor, entry FROM audit WHERE seq < ? AND json_extract(entry, '$.action') IN (${only.map(() => "?").join(", ")}) ORDER BY seq DESC LIMIT ?`,
+            below,
+            ...only,
+            n + 1,
+          )
+        : this.ctx.storage.sql.exec<{ seq: number; id: string; actor: string; entry: string }>("SELECT seq, id, actor, entry FROM audit WHERE seq < ? ORDER BY seq DESC LIMIT ?", below, n + 1)
+    ).toArray();
+    const page = rows.slice(0, n);
+    return {
+      entries: page.map((r) => ({ ...(JSON.parse(r.entry) as NewAuditEntry), id: r.id, actor: r.actor })),
+      cursor: rows.length > n ? String(page[page.length - 1]!.seq) : null,
+    };
   }
 
   /** Read-only view for tests and the doctor check. */
@@ -201,6 +254,47 @@ export function registryPermissions(namespace: DurableObjectNamespace<MemberRegi
         return members.map((m) => ({ ...m }));
       } finally {
         release(members);
+      }
+    },
+  };
+}
+
+/** Install settings (D75), kept in the same object as membership: one strongly consistent place. */
+export function registrySettings(namespace: DurableObjectNamespace<MemberRegistry>): Settings {
+  const registry = () => memberRegistry(namespace);
+  return {
+    all: async (_ctx: CallContext) => {
+      const values = (await registry().allSettings()) as Record<string, string>;
+      try {
+        return { ...values };
+      } finally {
+        release(values);
+      }
+    },
+    set: async (_ctx: CallContext, key: string, value: string | null) => {
+      await registry().setSetting(key, value);
+    },
+  };
+}
+
+/** The install's audit log, kept in the same object as membership (S6 decision 9). */
+export function registryAudit(namespace: DurableObjectNamespace<MemberRegistry>): Audit {
+  const registry = () => memberRegistry(namespace);
+  return {
+    record: async (ctx: CallContext, entry: NewAuditEntry) => {
+      const stored = (await registry().recordAudit(ctx.principal.email, entry)) as AuditEntry;
+      try {
+        return { ...stored };
+      } finally {
+        release(stored);
+      }
+    },
+    list: async (_ctx: CallContext, query = {}) => {
+      const page = (await registry().listAudit(query.limit ?? 50, query.cursor ?? null, query.actions ? [...query.actions] : null)) as AuditPage;
+      try {
+        return { entries: page.entries.map((e) => ({ ...e })), cursor: page.cursor };
+      } finally {
+        release(page);
       }
     },
   };

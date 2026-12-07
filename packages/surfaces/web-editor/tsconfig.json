@@ -1,0 +1,8 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  // dom: this package's editor runs in the browser (bundled to /assets/editor.js).
+  // source.ts uses no DOM, so its tests run in Node.
+  "compilerOptions": { "rootDir": "src", "outDir": "dist", "lib": ["es2023", "dom", "dom.iterable"] },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}
