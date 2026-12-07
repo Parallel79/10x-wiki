@@ -253,9 +253,9 @@ html.shelled body { overflow: hidden; }
 .tree .row.unsaved .name::after { content: " •"; color: var(--warn); font-weight: 700; }
 
 /* New page and New folder in the panel (UI-SPEC 2.2) */
-.panel-actions { display: flex; gap: 6px; }
-.panel-actions[hidden], .new-folder[hidden] { display: none; }
-.panel-actions .btn { flex: 1; justify-content: center; }
+.panel-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.panel-actions[hidden], .panel-actions .btn[hidden], .new-folder[hidden] { display: none; }
+.panel-actions .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
 .new-folder { display: grid; gap: 6px; font-size: .82rem; }
 .new-folder label { color: var(--muted); font-weight: 600; }
 .new-folder-row { display: flex; gap: 6px; }

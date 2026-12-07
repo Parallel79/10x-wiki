@@ -1235,13 +1235,17 @@
       const bundleLi = bundle ? Array.from(tree!.querySelectorAll<HTMLElement>('[data-kind="bundle"]')).find((b) => b.dataset.bundle === bundle) : undefined;
       if (!sel || !bundleLi?.hasAttribute("data-write")) {
         target = null;
-        box!.hidden = true;
+        newPage!.hidden = true;
+        newFolder!.hidden = true;
+        box!.hidden = !document.getElementById("new-bundle"); // New bundle stays for install admins
         folderForm!.hidden = true;
         return;
       }
       const folder = sel.dataset.kind === "page" ? folderOfPath(sel.dataset.path ?? "") : (sel.dataset.folder ?? "");
       target = { bundle, folder, name: (bundleLi.querySelector(".name")?.textContent ?? "").trim() };
       box!.hidden = false;
+      newPage!.hidden = false;
+      newFolder!.hidden = false;
       newPage!.href = `/b/${encodeURIComponent(bundle)}/new${folder ? `?folder=${encodeURIComponent(folder)}` : ""}`;
       newPage!.title = `New page in ${target.name}${folder ? ` / ${folder}` : ""}`;
       if (where) where.textContent = `${target.name}${folder ? ` / ${folder}` : ""}`;

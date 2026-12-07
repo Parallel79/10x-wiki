@@ -107,6 +107,21 @@ describe("the left panel (UI-SPEC 2.2)", () => {
     expect(forSam).not.toContain("Board");
   });
 
+  it("offers New bundle to install admins only, as a plain link to the existing form", async () => {
+    const s = await install();
+    const forSam = panel((await get(s.core, sam, "/")).html);
+    expect(forSam).toContain('<div class="panel-actions" id="panel-actions">');
+    expect(forSam).toMatch(/<a class="btn ghost small" id="new-bundle" href="\/admin\/bundles\/new"[^>]*>/);
+    // Bundle admins and everyone else: no New bundle, and the row stays hidden until the script finds a bundle they can write in.
+    for (const who of [ana, bo, cy, dan]) {
+      const nav = panel((await get(s.core, who, b(s.leadership))).html);
+      expect(nav).not.toContain('id="new-bundle"');
+      expect(nav).toContain('<div class="panel-actions" id="panel-actions" hidden>');
+    }
+    // The form itself still refuses anyone but an install admin.
+    expect((await get(s.core, ana, "/admin/bundles/new")).status).toBe(403);
+  });
+
   it("builds folders from page paths, and opens the way to the current page", async () => {
     const s = await install();
     const res = await get(s.core, bo, b(s.leadership, "/memory/projects/atlas/plan.md"));

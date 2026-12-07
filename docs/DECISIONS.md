@@ -636,3 +636,8 @@ Built from `docs/UI-SPEC.md` and the approved mock in `mocks/ui/`. Stage 1 only:
 - **New page / New folder in the left panel,** for writers of the selected bundle. New page goes to `/b/<bundle>/new?folder=<folder>`, which pre-fills the file name; the slug keeps the folder as you type the title. New folder checks the name (lowercase words and dashes) and opens the new page form in it, with a placeholder in the tree ("empty: add a page to keep it"), because a folder exists only once it holds a page.
 - **Known gap:** after an in-place save, the right panel's History updates on the next page load, not at once.
 - **Tests:** new `apps/worker/src/web-save.test.ts` (the form only for writers, edit mode at the edit address, pencils and locks, each JSON state, A4, the non-JSON route still 303) and `packages/surfaces/web/src/right.test.ts` (log lines); `web-shell.test.ts` gains the right panel tests.
+
+### D74. New bundle in the left panel, for install admins (2026-12-06) — UI-SPEC change, approved by Shahed
+- UI-SPEC kept creating a bundle in Admin → Bundles only. At Shahed's request, install admins now also get **New bundle** at the top of the left panel, beside New Page and New Folder. It is a plain link to the existing `/admin/bundles/new` form, so it works without the script, and nothing in core changed: `createBundle` still refuses anyone who isn't an install admin.
+- Shown from `isInstallAdmin` (core's own check). Bundle admins and members don't see it. The row wraps when the panel is too narrow for all three buttons.
+- Test: `web-shell.test.ts` checks that only the install admin gets the link, and that the form still answers 403 to a bundle admin.

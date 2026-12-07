@@ -28,6 +28,7 @@ export const SHELL_ICON = {
   more: svg("icon", '<circle cx="5" cy="12" r="1.3"></circle><circle cx="12" cy="12" r="1.3"></circle><circle cx="19" cy="12" r="1.3"></circle>'),
   help: svg("icon", '<circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"></path><path d="M12 17h.01"></path>'),
   filePlus: svg("icon", '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M12 11v6M9 14h6"></path>'),
+  bundlePlus: svg("icon", '<path d="m12 3 9 4.5-9 4.5-9-4.5z"></path><path d="m3 12 9 4.5 3-1.5"></path><path d="M19 15v6M16 18h6"></path>'),
   folderPlus: svg("icon", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M12 10v6M9 13h6"></path>'),
   x: svg("icon", '<path d="M6 6l12 12M18 6 6 18"></path>'),
   warn: svg("icon fix", '<path d="M12 4 2.5 20h19z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path>'),
@@ -140,6 +141,8 @@ export interface PanelInput {
   readonly index?: Index;
   /** Whether core's role table lets the person write in a bundle: New page and New folder act only there. */
   readonly canWrite?: (b: BundleSummary) => boolean;
+  /** Install admins get New bundle, a plain link to the existing form (works without the script). */
+  readonly canCreateBundle?: boolean;
 }
 
 /** The whole left panel: drawer head, search, the tree, and the resize edge. */
@@ -161,7 +164,7 @@ export function leftPanel(p: PanelInput): Html {
 <div class="left-head">
 <div class="drawer-top"><b><span>10x</span> Wiki</b><a class="icon-btn" href="#" data-action="close-drawer" aria-label="Close the panel">${SHELL_ICON.x}</a></div>
 <form class="panel-search" role="search" method="get" action="/search" id="tree-search">${SHELL_ICON.search}<input type="search" name="q" id="tree-filter" placeholder="Search…" aria-label="Filter pages by title. Enter searches ${scope ? "this bundle" : "everything"}." autocomplete="off" maxlength="200">${scope ? html`<input type="hidden" name="b" value="${scope}">` : ""}<span class="kbd" aria-hidden="true">/</span></form>
-<div class="panel-actions js-only" id="panel-actions" hidden><a class="btn ghost small" id="new-page" href="#">${SHELL_ICON.filePlus}<span class="sr-only">New </span>Page</a><button class="btn ghost small" type="button" id="new-folder" aria-expanded="false" aria-controls="new-folder-form">${SHELL_ICON.folderPlus}<span class="sr-only">New </span>Folder</button></div>
+<div class="panel-actions" id="panel-actions"${p.canCreateBundle ? "" : trusted(" hidden")}><a class="btn ghost small js-only" id="new-page" href="#" hidden>${SHELL_ICON.filePlus}<span class="sr-only">New </span>Page</a><button class="btn ghost small js-only" type="button" id="new-folder" aria-expanded="false" aria-controls="new-folder-form" hidden>${SHELL_ICON.folderPlus}<span class="sr-only">New </span>Folder</button>${p.canCreateBundle ? html`<a class="btn ghost small" id="new-bundle" href="/admin/bundles/new" title="Create a bundle">${SHELL_ICON.bundlePlus}<span class="sr-only">New </span>Bundle</a>` : ""}</div>
 <form class="new-folder js-only" id="new-folder-form" hidden novalidate><label for="new-folder-name">New folder in <span id="new-folder-where"></span></label><div class="new-folder-row"><input type="text" id="new-folder-name" maxlength="80" autocomplete="off" spellcheck="false" placeholder="for example: customers" aria-describedby="new-folder-hint"><button class="btn small" type="submit">Add</button><button class="btn ghost small" type="button" data-action="cancel-folder">Cancel</button></div><p class="hint" id="new-folder-hint">Lower-case letters, digits and hyphens. Nothing is saved until you save its first page.</p></form>
 </div>
 <p class="filter-note" id="filter-note" hidden></p>

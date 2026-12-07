@@ -14,7 +14,7 @@
  * carries the strict headers in respond.ts; the only script is our own,
  * from /assets.
  */
-import { bundleActions as roleTable, INDEX, LOG, isPage, isRaw, Refused, titleOf, type BundleId, type BundleSummary, type Core, type InstallRole } from "@10x-wiki/core";
+import { bundleActions as roleTable, INDEX, LOG, isInstallAdmin, isPage, isRaw, Refused, titleOf, type BundleId, type BundleSummary, type Core, type InstallRole } from "@10x-wiki/core";
 import * as admin from "./admin";
 import { reminderBanner } from "./export-views";
 import { updateBanner } from "./health-views";
@@ -155,7 +155,7 @@ async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>, inst
     let index: Index | undefined;
     if (at) index = await indexFor(app, at.bundle).catch(() => undefined); // the page reports a refusal; the tree loads it later
     const canWrite = (b: BundleSummary) => roleTable(b.role, installRole, b.personal).write;
-    return leftPanel({ bundles, me: app.principal.id, at, canWrite, ...(index !== undefined ? { index } : {}) });
+    return leftPanel({ bundles, me: app.principal.id, at, canWrite, canCreateBundle: isInstallAdmin(installRole), ...(index !== undefined ? { index } : {}) });
   } catch (error) {
     // The page decides what a refusal means (a non-member's bundle page is a 403, their home page ends the session).
     if (!(error instanceof Refused)) app.log?.({ event: "web_panel_failed", code: error instanceof Error ? error.name : "unknown" });
