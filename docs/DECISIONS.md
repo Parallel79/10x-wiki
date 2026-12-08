@@ -823,16 +823,16 @@ Source: `outputs/10x-brain/2026-12-08-10x-wiki-obsidian-sync-plugin-spec.md` in 
 ### D90. Any note is a page: no required frontmatter (Q1; 2026-12-08)
 Your answer to Q1. Every write path (MCP `save`, the web app, sync, restore) accepts plain Obsidian notes. A save checks the path, the size and the encoding only. Frontmatter, when a note has it, is kept byte for byte, because pages are stored as sent and never rewritten.
 - **Encoding:** a page or a raw/ file may not hold a NUL or a lone surrogate (`encodingProblem`). Either would come back different from what was sent. CRLF, a BOM and any Unicode are kept.
-- **Security checks kept (open for you):** three content checks from the security fixes still apply to every page, with or without frontmatter:
+- **Security checks kept (your answer, 8 December):** three content checks from the security fixes still apply to every page, with or without frontmatter:
   - no zero-width or other hidden characters (F7);
   - no images from web addresses (F17);
   - when there is frontmatter, no line over the cap (ST2), and `title`, `description` and `type` must be one line, not a YAML `>` or `|` block (F7).
-  An Obsidian note that breaks one of these is refused as `bad_format`, with the note's path. They protect people reading the web app, not the format, so they stay until you say otherwise.
+  An Obsidian note that breaks one of these is refused as `bad_format`, with the note's path. They protect people reading the web app, not the format. You chose to keep them for every page, Obsidian notes included.
 - **Checks dropped:** required frontmatter keys (`type`, `title`, `description`, `sources`, `origin`, `generated`, `updated`), the `origin`/`sources` rules, and the check that every cited raw/ or memory/ source exists (`checkSources`). A restore no longer refuses a page whose sources are missing from the zip, so restore matches save.
 - **Index and search:** a page with no description is listed in `memory/index.md` as "No description." (was "This page needs fixing."). Both phrases parse back as no description, so indexes from before still read. Title falls back to the first `#` heading, then the file name, as before. Search already worked without frontmatter.
 - **get_guide("conventions"):** "Every page … opens with" became "Pages you write open with". A new paragraph says the server checks only path, size and characters, that pages from Obsidian may lack frontmatter or use tags, aliases, `[[wiki links]]` and callouts, and that the AI keeps them as they are and adds no frontmatter unless asked.
 - **Not changed (listed for you):** the web app's page editor still edits only pages with frontmatter. It refuses others with "This page has no details block…" (`editPage` in core, `bundle-actions.ts`). SPEC section 7 ("Preserve frontmatter and links exactly") still holds.
-- **What would change it:** you want the three security checks to apply only to pages the AI writes, or a plain-note editor in the web app.
+- **What would change it:** Obsidian users hit these refusals often enough that the checks should apply only to pages the AI writes; or a plain-note editor in the web app (still open).
 
 ### D91. The sync API: a thin surface over core (S-1, S-3, S-5, S-6, S-7; 2026-12-08)
 A new surface, `packages/surfaces/sync` (`@10x-wiki/surface-sync`). It depends on core and zod only, like the MCP surface. Core gains `syncVaults`, `syncChanges`, `syncRead` and `syncSave` (`packages/core/src/sync.ts`). They use the same `authorise` and the same `save` path as MCP and the web app, so roles, connection reach, the bundle lock, base revisions, index and log regeneration and search all apply unchanged.
@@ -860,9 +860,9 @@ A new surface, `packages/surfaces/sync` (`@10x-wiki/surface-sync`). It depends o
 
 ### D92. Device sign-in: our OAuth server, a private redirect, a sync-only token (S-2, S-4; 2026-12-08)
 The plugin signs in like an AI app, through `/authorize`, with PKCE, `resource=<origin>/mcp` and scope `wiki`. Its redirect URI is exactly `obsidian://10x-wiki-auth`. The OAuth provider now allows private-use URI schemes (`allowPrivateUseRedirectUris`).
-- **No allow-list entry needed (open for you):** that one redirect URI skips the allowed-app-hosts check (D89). The code can only reach Obsidian on the person's own computer. The consent page names "10x Wiki Sync in Obsidian", not a host.
+- **No allow-list entry needed (your answer, 8 December):** that one redirect URI skips the allowed-app-hosts check (D89). The code can only reach Obsidian on the person's own computer. The consent page names "10x Wiki Sync in Obsidian", not a host.
   - The risk is a malicious local Obsidian plugin that registers the same handler and catches the code. A registered client could also start this flow by any name.
-  - If you want devices behind the allow-list, say so and it becomes a setting.
+  - You chose to keep devices outside the allow-list. A device token can reach only the sync API, never `/mcp`.
 - **The token:** grant props carry `via: "device"` and the device label. The label is the client's registered name, cleaned up to at most 80 characters and prefixed "Obsidian: " when it doesn't say Obsidian.
   - The sync API takes only device tokens. `/mcp` refuses them, and the sync API refuses AI-app and web tokens (D39's split, extended).
   - Membership, the session key and reach are checked on every request through `core.authenticate`, as for MCP. A removed member's device stops at once, and Sign out everywhere ends it.
