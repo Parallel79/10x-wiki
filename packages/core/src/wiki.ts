@@ -25,7 +25,7 @@ import { authorise, bundleRole } from "./authorise";
 import { fileNameFor, newPageContent, setFrontmatterValue, splitPage } from "./edit";
 import { Refused, refusalFrom } from "./errors";
 import { appendLog, parseIndex, renderIndex, type IndexEntry } from "./generated";
-import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, hiddenText, isStuck, pageProblems, pathProblem, readPathProblem, SEARCH_FORMAT, searchText, shownPath, titleOf, utf8Length, withoutHidden } from "./pages";
+import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, citedSources, encodingProblem, hiddenText, isStuck, pageProblems, pathProblem, readPathProblem, SEARCH_FORMAT, searchText, shownPath, titleOf, utf8Length, withoutHidden } from "./pages";
 import { callContext, type SessionDeps } from "./session";
 import { W } from "./marks";
 
@@ -42,7 +42,32 @@ export interface Acting {
   readonly trigger: Trigger;
   /** The person an agent acts for, if any. */
   readonly onBehalfOf?: Principal | null;
+  /** For trigger "obsidian": the device's label, kept on the change (plugin spec S-5). Cleaned by core. */
+  readonly device?: string | null;
 }
+
+/** Longest device label kept on a change. */
+export const MAX_DEVICE_LABEL = 80;
+
+/**
+ * A device's label as core keeps it: what the device called itself (an
+ * OAuth client name, unverified), on one line, without characters people
+ * can't see, at most MAX_DEVICE_LABEL characters. Null if nothing is left.
+ */
+export function deviceLabel(name: unknown): string | null {
+  if (typeof name !== "string") return null;
+  let label = withoutHidden(name.normalize("NFC")).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ").replace(/\s+/g, " ").trim();
+  if (encodingProblem(label)) return null;
+  if ([...label].length > MAX_DEVICE_LABEL) label = `${[...label].slice(0, MAX_DEVICE_LABEL - 1).join("").trimEnd()}…`;
+  return label || null;
+}
+
+/** The change metadata's device field, for a change made through the sync API. */
+const deviceOf = (acting: Acting): { device?: string } => {
+  if (acting.trigger !== "obsidian") return {};
+  const label = deviceLabel(acting.device);
+  return label ? { device: label } : {};
+};
 
 export interface BundleSummary {
   readonly id: BundleId;
@@ -176,7 +201,6 @@ export async function save(deps: WikiDeps, principal: Principal, input: SaveInpu
       if (sourceId) await refuseDuplicate(deps, ctx, input.bundle, sourceId);
       const source = edits.find((e) => isRaw(e.path))?.path;
       edits = await dropFiledCopies(deps, ctx, input.bundle, edits);
-      await checkSources(deps, ctx, input.bundle, edits);
       return writeChange(deps, ctx, input.bundle, edits, { summary: input.summary, sourceId, acting, ...(source ? { source } : {}) });
     })
     .catch(refusalFrom);
@@ -227,7 +251,7 @@ export async function writeChange(deps: WikiDeps, ctx: CallContext, bundle: Bund
     ...(o.source ? { source: o.source } : {}),
     ...(o.detail ? { detail: o.detail } : {}),
   });
-  const meta: ChangeMeta = { actor: principal.id, onBehalfOf: o.acting.onBehalfOf?.id ?? null, trigger: o.acting.trigger, time, sourceId: o.sourceId, summary: o.summary.trim(), kind };
+  const meta: ChangeMeta = { actor: principal.id, onBehalfOf: o.acting.onBehalfOf?.id ?? null, trigger: o.acting.trigger, time, sourceId: o.sourceId, summary: o.summary.trim(), kind, ...deviceOf(o.acting) };
 
   // 4. One change, all or nothing.
   const applied = await deps.storage.applyChange(ctx, bundle, {
@@ -281,7 +305,7 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
         ctx,
         bundle,
         changeId,
-        { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `undo: ${original}`, kind: "undo" },
+        { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `undo: ${original}`, kind: "undo", ...deviceOf(acting) },
         {
           skip,
           alsoApply: (restored) => {
@@ -327,7 +351,7 @@ async function pagesCiting(deps: WikiDeps, ctx: CallContext, bundle: BundleId, p
   for (const ref of await deps.storage.list(ctx, bundle, "memory/")) {
     if (!isPage(ref.path)) continue;
     const page = await deps.storage.read(ctx, bundle, ref.path);
-    if (page && pageProblems(ref.path, page.content).sources.includes(path)) out.push(ref.path);
+    if (page && citedSources(page.content).includes(path)) out.push(ref.path);
   }
   return out;
 }
@@ -640,6 +664,10 @@ export function validate(input: SaveInput, limits: ChangeLimits = SAVE_LIMITS): 
     total += size;
     if (size > (isRaw(c.path) ? MAX_RAW_BYTES : MAX_PAGE_BYTES)) problems.push(`${c.path}: too large (${Math.ceil(size / 1024)} KB).`);
     if (isPage(c.path)) problems.push(...pageProblems(c.path, c.content).problems);
+    else {
+      const encoding = encodingProblem(c.content);
+      if (encoding) problems.push(`${c.path}: ${encoding}`);
+    }
     edits.push({ path: c.path, content: c.content, baseRevision: base });
   }
   if (total > limits.bytes) problems.push(`The save is too large in total (${Math.ceil(total / (1024 * 1024))} MB).`);
@@ -655,23 +683,6 @@ async function refuseDuplicate(deps: WikiDeps, ctx: CallContext, bundle: BundleI
   if (live) {
     throw new Refused("duplicate_source", `This source is already filed in this ${W.one}, by change ${live.id} on ${live.meta.time.slice(0, 10)} ("${live.meta.summary}"). Undo that change first to file it again.`);
   }
-}
-
-/** Every raw/ or memory/ source a page cites must exist after the change. */
-async function checkSources(deps: WikiDeps, ctx: CallContext, bundle: BundleId, edits: PageEdit[]): Promise<void> {
-  const written = new Set(edits.filter((e) => !("delete" in e)).map((e) => e.path));
-  const deleted = new Set(edits.filter((e) => "delete" in e).map((e) => e.path));
-  const cited = new Map<string, string[]>();
-  for (const e of edits) {
-    if ("delete" in e || !isPage(e.path)) continue;
-    for (const s of pageProblems(e.path, e.content).sources) cited.set(s, [...(cited.get(s) ?? []), e.path]);
-  }
-  const missing: string[] = [];
-  for (const [source, by] of cited) {
-    if (written.has(source)) continue;
-    if (deleted.has(source) || !(await deps.storage.read(ctx, bundle, source))) missing.push(`${by.join(", ")}: source ${source} does not exist.`);
-  }
-  if (missing.length) throw new Refused("bad_format", `Nothing was saved. Fix these and save again:\n- ${missing.join("\n- ")}`, [...cited.keys()]);
 }
 
 /**

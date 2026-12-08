@@ -93,6 +93,29 @@ These have their own write-ups. They're listed here so nothing is forgotten.
 - [ ] **4.3** *(test account)* **Agent-led install (`npx 10x-wiki`):** follow `docs/tests/agent-install.md`, on the separate account only.
 - [ ] **4.4** **Decisions still open:** D-H (the 4 MiB limit on `/mcp`) and D-I (an install id in each bundle record), in `docs/security/FIX-PLAN.md` section 2.
 
+## 5. Obsidian sync, stage O0 (D90 to D94) *(after it's deployed)*
+
+Not deployed yet. Do these once it is. Device sign-in can only be checked live once the plugin exists (stage O1).
+
+### Plain notes (D90)
+- [ ] **5.1** Ask Claude to save a page with no frontmatter, just a heading and two lines, to your personal memory bank. It saves. In the web app, `index.md` lists it with "No description.", and the page shows no warning.
+- [ ] **5.2** Ask Claude to save a page whose frontmatter has `tags:` and `aliases:` and nothing else. Read it back through Claude: the frontmatter is exactly as written.
+- [ ] **5.3** Ask Claude for `get_guide("conventions")`. It says the server checks only path, size and characters, and that Obsidian notes keep their frontmatter and links as they are.
+- [ ] **5.4** Open a page with no frontmatter and press **Edit**. It still says "This page has no details block…". This is expected for now (D90, listed for you).
+
+### Obsidian syntax in the web app (D94)
+- [ ] **5.5** Save a page holding `[[Another page]]`, `[[Another page|an alias]]`, `[[Nowhere]]`, `![[diagram.png]]` and a `> [!warning] Careful` callout. In the web app:
+  - the first two are links that open the other page;
+  - `Nowhere` is plain, dimmed text;
+  - the embed is a grey "Embedded file not shown" note;
+  - the callout is a box with the title "Careful".
+  Check it in both light and dark themes, and at phone width.
+
+### Device sign-in (D92, D93) *(with the plugin, stage O1)*
+- [ ] **5.6** Sign in from the plugin. The consent page says "10x Wiki Sync in Obsidian", not a web address, and the browser hands back to Obsidian.
+- [ ] **5.7** Account menu → **Connected apps** lists the device under **Obsidian**, by its name. **Disconnect** stops it syncing.
+- [ ] **5.8** A change made in Obsidian shows in History with an **Obsidian** chip and the device's name.
+
 ---
 
 ## Notes

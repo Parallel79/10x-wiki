@@ -8,6 +8,10 @@
  *   "you are leaving this bundle" step; anything else (javascript:, data:,
  *   links that climb out of the bundle) becomes plain text.
  * - Images are never loaded. A placeholder says what was there.
+ * - Obsidian's own syntax (D94, plugin spec S-9): [[wikilinks]] and
+ *   [[page|alias]] become links to pages in the bundle, > [!note] callouts
+ *   become boxes, and ![[embeds]] become a labelled placeholder: nothing is
+ *   loaded or pulled in.
  * - Nothing the AI reads is hidden from people (security review AI-M1): an
  *   HTML comment shows as a "Hidden note in this page" block (only the
  *   generated pages' own note is dropped), and link definitions with a
@@ -17,7 +21,7 @@
  *   can't let markup through.
  */
 import MarkdownIt from "markdown-it";
-import type { RendererRule, Token } from "markdown-it";
+import type { RendererRule, StateCore, StateInline, Token } from "markdown-it";
 import { GENERATED_NOTE } from "@10x-wiki/core";
 import { bundleHref, escape } from "./html";
 
@@ -27,6 +31,12 @@ export interface RenderContext {
   readonly path: string;
   /** Dropped from the top of the text when the page opens with it as its first heading. */
   readonly title?: string;
+  /**
+   * The bundle's pages, for finding where a [[wikilink]] goes as Obsidian
+   * does (by file name anywhere). Without it, a link goes to the path it
+   * names, beside the page.
+   */
+  readonly pages?: ReadonlySet<string>;
 }
 
 interface State {
@@ -69,6 +79,149 @@ rules.fence = (tokens, idx, options, env, self) => {
   const token = tokens[idx]!;
   if (token.info !== state(env).note) return fence(tokens, idx, options, env, self);
   return `<div class="hidden-note"><p><strong>Hidden note in this page.</strong> It doesn't show in the text, but an AI reading the page reads it.</p><pre>${escape(token.content.replace(/\n$/, ""))}</pre></div>\n`;
+};
+
+// ── Obsidian syntax (D94) ─────────────────────────────────────────────────
+
+interface Wikilink {
+  readonly target: string;
+  readonly heading: string | null;
+  readonly alias: string | null;
+  readonly embed: boolean;
+}
+
+/** Longest [[…]] read: a link is one line of a page, never more. */
+const MAX_WIKILINK = 1000;
+
+/**
+ * [[target#heading|alias]] and ![[embed]], on one line. Linear over a whole
+ * paragraph (security review ST1): the next "]]" and the next line break
+ * are found once and reused while they lie ahead.
+ */
+function wikilink(state: StateInline, silent: boolean): boolean {
+  const src = state.src;
+  const start = state.pos;
+  const embed = src.charCodeAt(start) === 0x21; /* ! */
+  const open = embed ? start + 1 : start;
+  if (src.charCodeAt(open) !== 0x5b || src.charCodeAt(open + 1) !== 0x5b) return false;
+  const from = open + 2;
+  // Valid while calls move forward; a link label's scan can step back, which starts it again.
+  const cache = ((state as unknown as { wikilinkScan?: { src: string; from: number; close: number; nl: number } }).wikilinkScan ??= { src, from, close: -2, nl: -2 });
+  if (cache.src !== src || from < cache.from) Object.assign(cache, { src, close: -2, nl: -2 });
+  cache.from = from;
+  if (cache.close !== -1 && cache.close < from) cache.close = src.indexOf("]]", from);
+  if (cache.nl !== -1 && cache.nl < from) cache.nl = src.indexOf("\n", from);
+  const close = cache.close;
+  if (close < 0 || close > state.posMax - 2 || (cache.nl >= 0 && cache.nl < close) || close - from > MAX_WIKILINK) return false;
+  const inner = src.slice(from, close);
+  if (inner.trim() === "" || inner.includes("[")) return false;
+  if (!silent) {
+    const bar = inner.indexOf("|");
+    const ref = bar < 0 ? inner : inner.slice(0, bar);
+    const hash = ref.indexOf("#");
+    const token = state.push("wikilink", "", 0);
+    token.meta = {
+      target: (hash < 0 ? ref : ref.slice(0, hash)).trim(),
+      heading: hash < 0 ? null : ref.slice(hash + 1).trim() || null,
+      alias: bar < 0 ? null : inner.slice(bar + 1).trim() || null,
+      embed,
+    } satisfies Wikilink;
+  }
+  state.pos = close + 2;
+  return true;
+}
+md.inline.ruler.before("link", "wikilink", wikilink);
+
+/** A page's name as Obsidian matches it: the file name without .md, in lower case. */
+const nameOf = (path: string) => path.split("/").pop()!.replace(/\.md$/i, "").normalize("NFC").toLowerCase();
+
+/**
+ * The page a [[target]] names, or null: a path from the top of memory/ if
+ * that page exists, else a page with that file name (in this page's folder
+ * first, then the shortest path), as Obsidian finds it. Without the page
+ * list, the path beside this page, or from the top if it names a folder.
+ */
+export function wikilinkPath(target: string, ctx: RenderContext): string | null {
+  const t = target.normalize("NFC").replace(/^\/+/, "");
+  if (t === "" || /[\\\u0000-\u001f\u007f]/.test(t) || t.split("/").some((seg) => seg === ".." || seg === ".")) return null;
+  const file = /\.md$/i.test(t) ? t : `${t}.md`;
+  const folder = ctx.path.split("/").slice(0, -1).join("/");
+  if (!ctx.pages) return t.includes("/") || !folder.startsWith("memory") ? `memory/${file}` : `${folder}/${file}`;
+  if (ctx.pages.has(`memory/${file}`)) return `memory/${file}`;
+  if (t.includes("/")) {
+    const tail = `/${file}`.toLowerCase();
+    return [...ctx.pages].filter((p) => p.toLowerCase().endsWith(tail)).sort((a, b) => a.length - b.length || (a < b ? -1 : 1))[0] ?? null;
+  }
+  const name = nameOf(file);
+  const same = [...ctx.pages].filter((p) => nameOf(p) === name);
+  return same.find((p) => p.split("/").slice(0, -1).join("/") === folder) ?? same.sort((a, b) => a.split("/").length - b.split("/").length || a.length - b.length || (a < b ? -1 : 1))[0] ?? null;
+}
+
+/** A target with an extension that isn't .md: an attachment, which never syncs and is never loaded. */
+const isAttachment = (target: string) => /\.[A-Za-z0-9]{1,8}$/.test(target) && !/\.md$/i.test(target);
+
+rules.wikilink = (tokens, idx, _options, env) => {
+  const ctx = state(env).ctx;
+  const w = tokens[idx]!.meta as unknown as Wikilink;
+  const label = w.alias ?? (w.target ? `${w.target}${w.heading ? ` › ${w.heading}` : ""}` : (w.heading ?? ""));
+  if (!w.target) return escape(label); // [[#heading]]: a place in this page
+  if (isAttachment(w.target)) {
+    return w.embed ? `<span class="embed">Embedded file not shown: “${escape(w.target)}”. Attachments aren't synced or shown here.</span>` : escape(label);
+  }
+  const path = wikilinkPath(w.target, ctx);
+  const link = path ? `<a href="${escape(bundleHref(ctx.bundle, path))}">${escape(label)}</a>` : `<span class="wikilink-missing">${escape(label)}</span>`;
+  return w.embed ? `<span class="embed">Embedded note not shown here: ${link}.</span>` : link;
+};
+
+/** Callout kinds we draw; any other shows as a note. Obsidian's aliases map to these. */
+const CALLOUTS: Record<string, string> = {
+  note: "note", abstract: "info", summary: "info", tldr: "info", info: "info", todo: "info",
+  tip: "tip", hint: "tip", important: "tip", success: "success", check: "success", done: "success",
+  question: "question", help: "question", faq: "question", warning: "warning", caution: "warning", attention: "warning",
+  failure: "danger", fail: "danger", missing: "danger", danger: "danger", error: "danger", bug: "danger",
+  example: "note", quote: "quote", cite: "quote",
+};
+const CALLOUT = /^\[!([A-Za-z][\w-]{0,40})\][+-]?(?:[ \t]+([^\n]*))?(?:\n|$)/;
+
+/**
+ * A blockquote whose first line is [!kind] Title is a callout (Obsidian).
+ * Runs before inline parsing: the marker line becomes the box's title, the
+ * rest stays the quote's text.
+ */
+function callouts(s: StateCore): void {
+  const tokens = s.tokens;
+  for (let i = 0; i < tokens.length; i++) {
+    const open = tokens[i]!;
+    if (open.type !== "blockquote_open" || tokens[i + 1]?.type !== "paragraph_open" || tokens[i + 2]?.type !== "inline") continue;
+    const inline = tokens[i + 2]!;
+    const m = CALLOUT.exec(inline.content);
+    if (!m) continue;
+    const kind = m[1]!.toLowerCase();
+    open.meta = { callout: CALLOUTS[kind] ?? "note", title: (m[2] ?? "").trim() || kind.charAt(0).toUpperCase() + kind.slice(1) };
+    for (let j = i + 1, depth = 0; j < tokens.length; j++) {
+      const t = tokens[j]!;
+      if (t.type === "blockquote_open") depth++;
+      else if (t.type === "blockquote_close" && depth-- === 0) {
+        t.meta = { callout: true };
+        break;
+      }
+    }
+    inline.content = inline.content.slice(m[0].length);
+    if (inline.content.trim() === "") tokens.splice(i + 1, 3); // the marker was the paragraph's only line
+  }
+}
+md.core.ruler.before("inline", "callouts", callouts);
+
+const quoteOpen = rules.blockquote_open;
+rules.blockquote_open = (tokens, idx, options, env, self) => {
+  const c = tokens[idx]!.meta as { callout?: string; title?: string } | null;
+  if (!c?.callout) return quoteOpen ? quoteOpen(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
+  return `<div class="callout callout-${c.callout}"><p class="callout-title">${escape(c.title ?? "")}</p>\n`;
+};
+const quoteClose = rules.blockquote_close;
+rules.blockquote_close = (tokens, idx, options, env, self) => {
+  if ((tokens[idx]!.meta as { callout?: boolean } | null)?.callout) return "</div>\n";
+  return quoteClose ? quoteClose(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
 };
 
 rules.table_open = () => '<div class="table-wrap"><table>\n';
@@ -212,15 +365,16 @@ function dropTitle(tokens: Token[], title?: string): void {
 
 type Check = (value: string) => boolean;
 const align: Check = (v) => /^al-(left|center|right)$/.test(v);
+const CALLOUT_CLASS = /^callout callout-(note|info|tip|success|question|warning|danger|quote)$/;
 const ALLOWED: Record<string, Record<string, Check>> = {
-  p: {}, br: {}, hr: {}, h2: {}, h3: {}, h4: {}, h5: {}, h6: {},
+  p: { class: (v) => v === "callout-title" }, br: {}, hr: {}, h2: {}, h3: {}, h4: {}, h5: {}, h6: {},
   ul: {}, ol: { start: (v) => /^\d{1,9}$/.test(v) }, li: {},
   blockquote: {}, pre: {}, code: { class: (v) => /^language-[\w+#.-]{1,40}$/.test(v) },
   em: {}, strong: {}, s: {}, del: {},
   a: { href: (v) => /^(\/b\/[^/]|\/leave\?|#)/.test(v), class: (v) => v === "ext", rel: (v) => v === "noopener noreferrer" },
   table: {}, thead: {}, tbody: {}, tr: {}, th: { class: align }, td: { class: align },
-  div: { class: (v) => v === "table-wrap" || v === "hidden-note" || v === "link-notes" },
-  span: { class: (v) => v === "blocked-img" },
+  div: { class: (v) => v === "table-wrap" || v === "hidden-note" || v === "link-notes" || CALLOUT_CLASS.test(v) },
+  span: { class: (v) => v === "blocked-img" || v === "embed" || v === "wikilink-missing" },
 };
 /** Tags that mean nothing without their class: dropped when it is missing. */
 const NEEDS_CLASS = new Set(["div", "span"]);

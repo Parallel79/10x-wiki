@@ -32,6 +32,9 @@
       "path": "packages/surfaces/web"
     },
     {
+      "path": "packages/surfaces/sync"
+    },
+    {
       "path": "packages/surfaces/web-editor"
     },
     {

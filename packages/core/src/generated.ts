@@ -25,6 +25,13 @@ function unplain(text: string): string {
   return text.replace(/\\([\\`*_[\]<>])/g, "$1");
 }
 
+/**
+ * The index line of a page with no description: a plain note (D90). Indexes
+ * written before D90 said "This page needs fixing."; both read back as none.
+ */
+export const NO_DESCRIPTION = "No description.";
+const NONE = new Set([NO_DESCRIPTION, "This page needs fixing."]);
+
 const short = (path: string) => path.slice("memory/".length);
 const href = (path: string) => short(path).split("/").map(encodeURIComponent).join("/");
 
@@ -36,8 +43,7 @@ export function parseIndex(content: string): Map<string, IndexEntry> | null {
     const m = /^- \[((?:\\.|[^\]\\])*)\]\(([^)]*)\): (.*)$/.exec(line);
     if (!m) continue;
     const path = `memory/${m[2]!.split("/").map(decodeURIComponent).join("/")}`;
-    const fixme = m[3] === "This page needs fixing.";
-    entries.set(path, { title: unplain(m[1]!), description: fixme ? null : unplain(m[3]!) });
+    entries.set(path, { title: unplain(m[1]!), description: NONE.has(m[3]!) ? null : unplain(m[3]!) });
   }
   return entries;
 }
@@ -46,7 +52,7 @@ export function renderIndex(bundleName: string, entries: ReadonlyMap<string, Ind
   const lines = [`# ${plain(bundleName)}: index`, NOTE];
   for (const path of [...entries.keys()].filter(isPage).sort()) {
     const e = entries.get(path)!;
-    lines.push(`- [${plain(e.title)}](${href(path)}): ${e.description ? plain(e.description) : "This page needs fixing."}`);
+    lines.push(`- [${plain(e.title)}](${href(path)}): ${e.description ? plain(e.description) : NO_DESCRIPTION}`);
   }
   return `${lines.join("\n")}\n`;
 }

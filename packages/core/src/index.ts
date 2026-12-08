@@ -12,6 +12,7 @@ import * as wiki from "./wiki";
 import * as exporting from "./export";
 import * as doctor from "./health";
 import * as connecting from "./connections";
+import * as syncing from "./sync";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
@@ -23,7 +24,7 @@ export { TOPICS, type Topic } from "./guides";
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
 export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT } from "./pages";
 export { appendLog, parseIndex, renderIndex, NOTE as GENERATED_NOTE, type IndexEntry, type LogEntry } from "./generated";
-export { PERSONAL, SOURCE_ID, changeKind, type SourceRemoved, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved, type EditPageInput, type CreatePageInput } from "./wiki";
+export { MAX_DEVICE_LABEL, deviceLabel, PERSONAL, SOURCE_ID, changeKind, type SourceRemoved, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved, type EditPageInput, type CreatePageInput } from "./wiki";
 /** The one table of what each role may do (S6): core's checks and the surfaces' buttons. */
 export { bundleActions, isInstallAdmin, managesMembers, ROLE_ACTIONS, type BundleAction, type BundleActions } from "./actions";
 export { splitPage, setFrontmatterValue, newPageContent, fileNameFor, type PageParts } from "./edit";
@@ -31,6 +32,8 @@ export type { BundleMembers, BundleOverview, InstallMember, InviteInput, Members
 export { AUDIT_FILE, BUNDLES, CLONE_SECONDS, EXPORT_FORMAT, MANIFEST, README, REMIND_AFTER_DAYS, RESTORE_LIMITS, folderFor, type ArchiveEntry, type CloneLink, type Download, type DownloadReminder, type LastDownload, type RestoreArchive, type RestoreChoice, type RestoreOutcome, type Restored } from "./export";
 export { compareVersions, type CheckResult, type HealthInput, type HealthItem, type HealthReport, type HealthStatus, type HostCheck, type UpdateNotice } from "./health";
 export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
+export { notePathProblem, SYNC_LIMITS, type SyncChange, type SyncFeed, type SyncNote, type SyncNoteState, type SyncReadResult, type SyncSaved, type SyncSaveInput, type SyncVault } from "./sync";
+export { NO_DESCRIPTION } from "./generated";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
 export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
@@ -126,6 +129,16 @@ export interface Core {
   /** Ends every session the person holds, at once (a new session key, F12); an install admin may do it for a member. */
   signOutEverywhere(principal: Principal, member?: MemberId | null): Promise<number>;
 
+  // ── The Obsidian plugin's sync API (plugin spec S-1, D91). Note paths are relative to memory/. ──
+  /** Vaults the person can sync with, and their role. */
+  syncVaults(principal: Principal): Promise<syncing.SyncVault[]>;
+  /** Notes changed since a cursor (or every note, with none), with their revision now. */
+  syncChanges(principal: Principal, bundle: BundleId, since: string | null): Promise<syncing.SyncFeed>;
+  /** Several notes, exactly as stored. */
+  syncRead(principal: Principal, bundle: BundleId, paths: readonly string[]): Promise<syncing.SyncReadResult>;
+  /** Notes saved as one change through save; a rename is one change (S-7). acting.trigger is "obsidian". */
+  syncSave(principal: Principal, input: syncing.SyncSaveInput, acting: Acting): Promise<syncing.SyncSaved>;
+
   terms(principal: Principal): Promise<Terms>;
   /** Install admins: choose the words, or null for the default. Recorded in the audit log first. */
   setTerms(principal: Principal, input: { one: string; many: string } | null): Promise<Terms>;
@@ -185,6 +198,10 @@ export function createCore(deps: CoreDeps): Core {
     connections: (principal, member) => connecting.connections(deps, principal, member ?? null),
     disconnect: (principal, session, member) => connecting.disconnect(deps, principal, session, member ?? null),
     signOutEverywhere: (principal, member) => connecting.signOutEverywhere(deps, principal, member ?? null),
+    syncVaults: (principal) => syncing.vaults(deps, principal),
+    syncChanges: (principal, bundle, since) => syncing.changes(deps, principal, bundle, since),
+    syncRead: (principal, bundle, paths) => syncing.read(deps, principal, bundle, paths),
+    syncSave: (principal, input, acting) => syncing.saveNotes(deps, principal, input, acting),
     terms,
     setTerms: async (principal, input) => {
       const chosen = await members.setTerms(deps, principal, input);

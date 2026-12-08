@@ -25,7 +25,8 @@
     "MemberRegistry": { "type": "durable-object", "storage": "sqlite" },
     "ChangeIndex": { "type": "durable-object", "storage": "sqlite" },
     "BundleLock": { "type": "durable-object", "storage": "sqlite" },
-    "SearchIndex": { "type": "durable-object", "storage": "sqlite" }
+    "SearchIndex": { "type": "durable-object", "storage": "sqlite" },
+    "DeviceLimit": { "type": "durable-object", "storage": "sqlite" }
   },
   "durable_objects": {
     "bindings": [
@@ -34,7 +35,9 @@
       // history), the bundle lock, and our search index.
       { "name": "CHANGES", "class_name": "ChangeIndex" },
       { "name": "LOCKS", "class_name": "BundleLock" },
-      { "name": "SEARCH", "class_name": "SearchIndex" }
+      { "name": "SEARCH", "class_name": "SearchIndex" },
+      // One object per Obsidian device: its sync API rate limit (D93).
+      { "name": "DEVICE_LIMITS", "class_name": "DeviceLimit" }
     ]
   },
   // One repo per bundle. Writes are git pushes from the Worker (D29).

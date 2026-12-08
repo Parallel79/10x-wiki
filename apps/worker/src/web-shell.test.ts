@@ -11,7 +11,7 @@
  * - pages carry only our own script files, and no style attribute;
  * - a viewer's pages don't load the editor.
  *
- * Its markup alone (sorting, paging, the "needs fixing" mark) is tested in
+ * Its markup alone (sorting, paging, escaping) is tested in
  * packages/surfaces/web/src/shell.test.ts.
  */
 import { describe, expect, it } from "vitest";

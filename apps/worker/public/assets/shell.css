@@ -31,6 +31,7 @@
 :where(:root[data-theme="dark"]) mark { background: #4a3c12; }
 :where(:root[data-theme="dark"]) .chip.ai { background: #1f2442; color: #aeb8f2; }
 :where(:root[data-theme="dark"]) .chip.scheduled { background: #2a2142; color: #c9a9f0; }
+:where(:root[data-theme="dark"]) .chip.obsidian { background: #261f3d; color: #c3b2f0; }
 :where(:root[data-theme="dark"]) .setup-step.attention::before { background: var(--bg); }
 :where(:root[data-theme="dark"]) .blocked-img::before { opacity: .8; filter: invert(1); }
 .theme-toggle .ic-sun { display: none; }

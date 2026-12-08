@@ -10,6 +10,7 @@
  *   10x-Source-Id: meeting:evt1:2026-12-04T09:00:00Z
  *   10x-Summary: "Pricing from the board call"
  *   10x-Kind: save
+ *   10x-Device: "Obsidian on Ana's MacBook"     (trigger obsidian only)
  *
  * A value that is not safe as a plain line (newlines, quotes, edge spaces)
  * is written as a JSON string. Plain values never start with a quote.
@@ -19,7 +20,7 @@
  * and a summary "10x-Reverts: <id>" once marked another change undone
  * (security review AI-H2). A commit from before D85 has no 10x-Kind.
  */
-import { CHANGE_KINDS, type ChangeKind, type ChangeMeta, type Trigger } from "@10x-wiki/interfaces";
+import { CHANGE_KINDS, TRIGGERS, type ChangeKind, type ChangeMeta, type Trigger } from "@10x-wiki/interfaces";
 
 const KEYS = {
   actor: "10x-Actor",
@@ -30,6 +31,7 @@ const KEYS = {
   summary: "10x-Summary",
   reverts: "10x-Reverts",
   kind: "10x-Kind",
+  device: "10x-Device",
 } as const;
 
 const TRAILER = /^(10x-[A-Za-z-]+): (.*)$/;
@@ -49,6 +51,7 @@ export function formatMessage(meta: ChangeMeta, revertOf: string | null): string
     [KEYS.summary, meta.summary],
     [KEYS.reverts, revertOf],
     [KEYS.kind, meta.kind ?? null],
+    [KEYS.device, meta.device ?? null],
   ];
   const lines = trailers.filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${encode(v!)}`);
   return `${subject}\n\n${lines.join("\n")}\n`;
@@ -77,8 +80,9 @@ export function parseMessage(message: string): ParsedMessage | null {
   const actor = values.get(KEYS.actor);
   const trigger = values.get(KEYS.trigger);
   const time = values.get(KEYS.time);
-  if (actor === undefined || time === undefined || !(trigger === "ai" || trigger === "web" || trigger === "scheduled")) return null;
+  if (actor === undefined || time === undefined || trigger === undefined || !(TRIGGERS as readonly string[]).includes(trigger)) return null;
   const kind = values.get(KEYS.kind);
+  const device = values.get(KEYS.device);
   return {
     meta: {
       actor,
@@ -88,6 +92,7 @@ export function parseMessage(message: string): ParsedMessage | null {
       sourceId: values.get(KEYS.sourceId) ?? null,
       summary: values.get(KEYS.summary) ?? "",
       ...(kind !== undefined && (CHANGE_KINDS as readonly string[]).includes(kind) ? { kind: kind as ChangeKind } : {}),
+      ...(device !== undefined ? { device } : {}),
     },
     revertOf: values.get(KEYS.reverts) ?? null,
   };

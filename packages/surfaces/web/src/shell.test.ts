@@ -18,9 +18,10 @@ describe("one level of the tree", () => {
     expect(levelOf(index({ "memory/a/y.md": "Y", "memory/a/deep/z.md": "Z" }), "a")).toEqual({ folders: ["deep"], pages: [{ path: "memory/a/y.md", title: "Y", description: "About Y." }] });
   });
 
-  it("marks a page the index says needs fixing, and escapes every title and path", () => {
-    const html = levelItems("b1", index({ "memory/broken.md": null, 'memory/<x>"&.md': '<img src=x onerror="alert(1)">' }), "", null).value;
-    expect(html).toContain('<span class="sr-only">(needs fixing)</span>');
+  it("shows a page with no description (a plain note, D90) like any other, and escapes every title and path", () => {
+    const html = levelItems("b1", index({ "memory/plain.md": null, 'memory/<x>"&.md': '<img src=x onerror="alert(1)">' }), "", null).value;
+    expect(html).not.toContain("needs fixing");
+    expect(html).toContain('data-path="memory/plain.md"');
     expect(html).not.toContain("<img");
     expect(html).toContain("&#60;img src=x onerror=&#34;alert(1)&#34;&#62;");
     expect(html).toContain('data-path="memory/&#60;x&#62;&#34;&#38;.md"');

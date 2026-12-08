@@ -205,6 +205,13 @@ export function storageConformance(name: string, makeHarness: () => Promise<Stor
         expect(c1.changeId).not.toBe(c2.changeId);
       });
 
+      it("keeps an Obsidian change's trigger and device label (plugin spec S-5)", async () => {
+        const m = meta("Synced 2 notes", { trigger: "obsidian", device: "Obsidian on Ana's \"MacBook\" ✨", kind: "save" });
+        const c = await s.applyChange(ctx, bundle, { edits: [write("a.md", "a")], meta: m });
+        expect((await s.listChanges(ctx, bundle)).changes).toEqual([{ id: c.changeId, bundle, meta: m, paths: ["a.md"], revertOf: null, revertedBy: null }]);
+        expect((await s.getChange(ctx, bundle, c.changeId))?.meta).toEqual(m);
+      });
+
       it("filters by time and by source id", async () => {
         const m1 = meta("1", { sourceId: "doc:abc" });
         await s.applyChange(ctx, bundle, { edits: [write("a.md", "a")], meta: m1 });

@@ -34,6 +34,9 @@
       "path": "../../packages/surfaces/web"
     },
     {
+      "path": "../../packages/surfaces/sync"
+    },
+    {
       "path": "../../packages/adapters/cloudflare-access"
     },
     {

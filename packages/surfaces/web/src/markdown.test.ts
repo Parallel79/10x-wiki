@@ -4,7 +4,7 @@
  * Page content is hostile here on purpose.
  */
 import { describe, expect, it } from "vitest";
-import { renderMarkdown, resolvePath, sanitize } from "./markdown";
+import { renderMarkdown, resolvePath, sanitize, wikilinkPath } from "./markdown";
 
 const ctx = { bundle: "artifacts:b-1", path: "memory/sales/pricing.md" };
 const render = (md: string, title?: string) => renderMarkdown(md, { ...ctx, ...(title ? { title } : {}) });
@@ -209,6 +209,92 @@ describe("nothing the AI reads is hidden from people (AI-M1)", () => {
       const start = performance.now();
       render(body);
       expect(performance.now() - start).toBeLessThan(2000);
+    }
+  });
+});
+
+describe("Obsidian syntax (D94)", () => {
+  const pages = new Set(["memory/sales/pricing.md", "memory/sales/discounts.md", "memory/Plan.md", "memory/archive/Plan.md", "memory/people/Ana Lopez.md", "memory/Équipe/Réunion.md", "memory/a/b/discounts.md"]);
+  const withPages = (src: string) => renderMarkdown(src, { ...ctx, pages });
+  const href = (path: string) => `/b/artifacts%3Ab-1/${path.split("/").map(encodeURIComponent).join("/")}`;
+
+  it("links [[wikilinks]] by file name, as Obsidian finds them: this folder first, then the shortest path", () => {
+    expect(wikilinkPath("discounts", { ...ctx, pages })).toBe("memory/sales/discounts.md");
+    expect(wikilinkPath("Plan", { ...ctx, pages })).toBe("memory/Plan.md");
+    expect(wikilinkPath("plan", { ...ctx, pages })).toBe("memory/Plan.md");
+    expect(wikilinkPath("archive/Plan", { ...ctx, pages })).toBe("memory/archive/Plan.md");
+    expect(wikilinkPath("Ana Lopez.md", { ...ctx, pages })).toBe("memory/people/Ana Lopez.md");
+    expect(wikilinkPath("Re\u0301union", { ...ctx, pages })).toBe("memory/Équipe/Réunion.md");
+    expect(wikilinkPath("Nowhere", { ...ctx, pages })).toBeNull();
+    for (const bad of ["../raw/x", "a/./b", "a\\b", "x\u0000y"]) expect(wikilinkPath(bad, { ...ctx, pages }), bad).toBeNull();
+    // Without the page list: beside this page, or from the top of memory/ when it names a folder.
+    expect(wikilinkPath("discounts", ctx)).toBe("memory/sales/discounts.md");
+    expect(wikilinkPath("people/Ana Lopez", ctx)).toBe("memory/people/Ana Lopez.md");
+  });
+
+  it("renders [[page]], [[page|alias]] and [[page#heading]] as links in the app, escaped", () => {
+    const out = withPages("See [[Plan]], [[Ana Lopez|Ana]], [[discounts#Volume tiers]] and [[#Local]].");
+    expect(out).toContain(`<a href="${href("memory/Plan.md")}">Plan</a>`);
+    expect(out).toContain(`<a href="${href("memory/people/Ana Lopez.md")}">Ana</a>`);
+    expect(out).toContain(`<a href="${href("memory/sales/discounts.md")}">discounts › Volume tiers</a>`);
+    expect(out).toContain("and Local.");
+    expectSafe(withPages('[[Plan|<img src=x onerror=alert(1)>]] [[<script>|"x"]]'));
+    expect(withPages("[[Plan|<b>bold</b>]]")).toContain(">&#60;b&#62;bold&#60;/b&#62;</a>");
+  });
+
+  it("shows a link to a page that isn't there as plain text, marked missing", () => {
+    expect(withPages("[[Nowhere|Somewhere]]")).toContain('<span class="wikilink-missing">Somewhere</span>');
+  });
+
+  it("shows ![[embeds]] as a labelled placeholder, never loading them", () => {
+    const img = withPages("![[diagram.png]]");
+    expect(img).toContain('<span class="embed">Embedded file not shown: “diagram.png”.');
+    const note = withPages("![[Plan#Goals]]");
+    expect(note).toContain(`<span class="embed">Embedded note not shown here: <a href="${href("memory/Plan.md")}">Plan › Goals</a>.</span>`);
+    // A link to an attachment, not embedded, is its name.
+    expect(withPages("[[report.pdf]]")).toContain("<p>report.pdf</p>");
+    expectSafe(withPages('![[https://evil.example/x.png]] ![[javascript:alert(1)]] ![[" onerror="x.svg]]'));
+  });
+
+  it("leaves what isn't a wikilink alone: code, line breaks, nested brackets", () => {
+    expect(withPages("`[[Plan]]`")).toContain("<code>[[Plan]]</code>");
+    expect(withPages("[[Plan\nmore]]")).not.toContain("<a");
+    expect(withPages("[[a [b] c]]")).not.toContain("<a");
+    expect(withPages("[[ ]]")).toContain("[[ ]]");
+    // An ordinary link around a wikilink still renders as the ordinary link.
+    expect(withPages("[see](discounts.md) [[Plan]]")).toContain(`<a href="${href("memory/sales/discounts.md")}">see</a>`);
+  });
+
+  it("renders callouts as boxes of a known kind, with their title, and the rest as the box's text", () => {
+    const out = render("> [!warning] Mind the cap\n> Discounts stop at 20%.\n\n> [!faq]- \n> Folded.\n\n> [!made-up]\n> Still a note.\n\n> Plain quote.");
+    expect(out).toContain('<div class="callout callout-warning"><p class="callout-title">Mind the cap</p>');
+    expect(out).toContain("<p>Discounts stop at 20%.</p>");
+    expect(out).toContain('<div class="callout callout-question"><p class="callout-title">Faq</p>');
+    expect(out).toContain('<div class="callout callout-note"><p class="callout-title">Made-up</p>');
+    expect(out).toContain("<blockquote>\n<p>Plain quote.</p>\n</blockquote>");
+    expect(out.match(/<div class="callout/g)).toHaveLength(3);
+    expect(out.match(/<\/div>/g)!.length).toBeGreaterThanOrEqual(3);
+    expectSafe(render('> [!note] <img src=x onerror=alert(1)>\n> <script>alert(1)</script>'));
+    expect(render("> [!note] <b>x</b>")).toContain('<p class="callout-title">&#60;b&#62;x&#60;/b&#62;</p>');
+  });
+
+  it("keeps a nested quote inside a callout, and the callout closes where its quote does", () => {
+    const out = render("> [!tip] Outer\n> text\n> > inner\n\nafter");
+    expect(out).toMatch(/<div class="callout callout-tip">[\s\S]*<blockquote>[\s\S]*inner[\s\S]*<\/blockquote>[\s\S]*<\/div>\n<p>after<\/p>/);
+  });
+
+  it("the sanitiser keeps only the callout and embed classes we write", () => {
+    expect(sanitize('<div class="callout callout-tip"><p class="callout-title">t</p></div>')).toBe('<div class="callout callout-tip"><p class="callout-title">t</p></div>');
+    expect(sanitize('<span class="embed">x</span><span class="wikilink-missing">y</span>')).toBe('<span class="embed">x</span><span class="wikilink-missing">y</span>');
+    expect(sanitize('<div class="callout evil">x</div>')).not.toContain("evil");
+    expect(sanitize('<p class="other">x</p>')).not.toContain("other");
+  });
+
+  it("runs in linear time on hostile wikilinks and callouts", () => {
+    for (const body of ["[[".repeat(100_000), "[[a".repeat(60_000) + "]]", "![[".repeat(60_000), "[[a|".repeat(50_000), "[[x]]".repeat(40_000), "[x](".repeat(30_000) + "[[y]]", "> [!note]\n".repeat(30_000), "]]".repeat(100_000)]) {
+      const start = performance.now();
+      withPages(body);
+      expect(performance.now() - start, body.slice(0, 12)).toBeLessThan(2000);
     }
   });
 });

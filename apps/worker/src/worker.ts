@@ -8,6 +8,9 @@
  *   and only then completes the authorization.
  * - Every /mcp request and every refresh re-checks membership through core,
  *   against the member registry (a Durable Object), never KV.
+ * - /api/sync is the Obsidian plugin's sync API (plugin spec S-1, D91). It
+ *   takes only a device's token (one signed in through obsidian://10x-wiki-auth),
+ *   checked here as the web app checks its own, then through core like /mcp.
  * - Everything else is the web app (S5): /sign-in signs a person in through
  *   the same server (see web.ts), and the pages come from the web surface.
  */
@@ -20,18 +23,19 @@ import {
 } from "@cloudflare/workers-oauth-provider";
 import { createMcpHandler } from "agents/mcp/server";
 import { IdentityError, type Identity, type Principal, type Reach } from "@10x-wiki/interfaces";
-import { createCore, Refused, type Core, type StartedSession } from "@10x-wiki/core";
+import { createCore, deviceLabel, Refused, type Core, type StartedSession } from "@10x-wiki/core";
 import { brand, licenceNotice, sourceUrl } from "@10x-wiki/brand";
 import { createMcpServer } from "@10x-wiki/surface-mcp";
+import { handleSync, isSyncPath, refusal as syncRefusal } from "@10x-wiki/surface-sync";
 import { makeOps } from "./ops";
 import { setupPage } from "./setup";
 import { acceptsPost, acceptsUpload, handleWeb, isWebPath, MAX_UPLOAD_BYTES, page as webPage, securityHeaders, views } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
 import { registryAudit, registrySettings, registryPermissions } from "@10x-wiki/adapter-member-registry";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
-import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
+import { durableCoordination, durableRateLimit, durableSearch, type RateLimits } from "@10x-wiki/adapter-durable-objects";
 import { consentPage, hostNotAllowedPage, page, reachPage, refusalPage } from "./pages";
-import { endAllSessions, endSession, hostOf, listSessions, sessionOwner, type GrantMetadata } from "./sessions";
+import { DEVICE_HOST, DEVICE_REDIRECT, endAllSessions, endSession, hostOf, listSessions, sessionOwner, type GrantMetadata } from "./sessions";
 import {
   clearCookie,
   finishWebSignIn,
@@ -61,6 +65,28 @@ export const MAX_MCP_BODY = 4 * 1024 * 1024;
 const CALLBACK_ROUTE = "/callback";
 /** After sign-in, an AI app's connection: what it may reach (F3). */
 const REACH_ROUTE = "/authorize/reach";
+
+/**
+ * Each Obsidian device's sync API limits (plugin spec S-8, D93). Normal use is
+ * a poll a minute while Obsidian is in front, plus batched uploads; a first
+ * pairing of a few thousand notes takes a few hundred requests.
+ */
+export const DEVICE_RATE: RateLimits = { burst: 120, perSecond: 2, perDay: 5000 };
+
+/** A device's session (D92): its record carries via "device" and its label. */
+export const isDeviceProps = (props: unknown): props is Record<string, unknown> & { via: "device"; device: string } =>
+  (props as { via?: unknown } | null)?.via === "device" && typeof (props as { device?: unknown }).device === "string";
+
+/** Whether an authorization request is the Obsidian plugin's: its access goes to the plugin's own address (D92). */
+const isDeviceRequest = (r: { redirectUri: string }) => r.redirectUri === DEVICE_REDIRECT;
+
+/** The label a device's grant and changes carry: what the plugin registered as its name, cleaned by core, naming Obsidian. */
+async function labelFor(env: Env, clientId: string): Promise<string> {
+  const name = (await env.OAUTH_PROVIDER.lookupClient(clientId).catch(() => null))?.clientName;
+  const label = deviceLabel(name);
+  if (!label) return DEVICE_HOST;
+  return /obsidian/i.test(label) ? label : (deviceLabel(`${DEVICE_HOST}: ${label}`) ?? DEVICE_HOST);
+}
 
 export class NotConfigured extends Error {}
 
@@ -155,6 +181,7 @@ function buildProvider(origin: string, options: HostOptions): OAuthProvider<Env>
     apiHandler: { fetch: (request, env, ctx) => mcp(request, env, ctx, resource, options) },
     defaultHandler: {
       fetch: (request, env, ctx) => {
+        if (isSyncPath(new URL(request.url).pathname)) return syncApi(request, env, resource, options);
         // The web app's code exchange and refresh: our own token endpoint, in-process.
         const token: TokenEndpoint = (body) =>
           provider.fetch(new Request(`${origin}/oauth/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body }), env, ctx);
@@ -165,6 +192,9 @@ function buildProvider(origin: string, options: HostOptions): OAuthProvider<Env>
     tokenEndpoint: "/oauth/token",
     clientRegistrationEndpoint: "/oauth/register", // ChatGPT and older clients
     clientIdMetadataDocumentEnabled: true, // Claude and newer clients
+    // Native apps' own addresses (RFC 8252), such as obsidian://10x-wiki-auth (D92). Only the
+    // Obsidian plugin's is let through by default; any other needs its host on the allowed list.
+    allowPrivateUseRedirectUris: true,
     scopesSupported: [SCOPE, "offline_access"],
     requiredScopes: [SCOPE],
     resourceMetadata: { resource, authorization_servers: [origin] },
@@ -210,8 +240,9 @@ async function mcp(
   let principal: Principal;
   try {
     core = services(env, options).core;
-    // A web app session is for the browser only (D39).
+    // A web app session is for the browser only (D39); a device's is for the sync API (D92).
     if (isWebProps(ctx.props)) throw new Refused("not_signed_in", "This token is the web app's. Connect your AI app to sign in.");
+    if (isDeviceProps(ctx.props)) throw new Refused("not_signed_in", "This token is an Obsidian device's. Connect your AI app to sign in.");
     principal = await core.authenticate(ctx.props);
   } catch (error) {
     if (error instanceof NotConfigured) return new Response("Sign-in is not set up for this install.", { status: 503 });
@@ -238,6 +269,49 @@ async function mcp(
     route: MCP_ROUTE,
   });
   return handler(request, env, ctx);
+}
+
+/**
+ * /api/sync (plugin spec S-1, D91): a device's bearer token, checked the way
+ * the web app checks its own (the library's token record, its audience and
+ * scope), then membership and the session key through core, then the
+ * device's rate limit (S-8). Only a device's token is accepted, so every
+ * change made here is one of its own (S-5). Logs carry event codes only.
+ */
+async function syncApi(request: Request, env: Env, resource: string, options: HostOptions): Promise<Response> {
+  const challenge = (message: string) =>
+    syncRefusal(401, "not_signed_in", message, [], { "www-authenticate": `Bearer realm="10x-wiki-sync", error="invalid_token", scope="${SCOPE}"` });
+  const plugin = `${brand.productName} Sync`;
+  const bearer = /^Bearer[\t ]+([^\s,]+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!bearer) return challenge(`Sign in from ${plugin} in Obsidian.`);
+  const summary = await env.OAUTH_PROVIDER.unwrapToken(bearer).catch(() => null);
+  const props: unknown = summary?.grant.props;
+  const audience = summary?.audience;
+  const forUs = audience === undefined || audience === resource || (Array.isArray(audience) && audience.length === 1 && audience[0] === resource);
+  if (!summary || !forUs || !summary.grant.scope.includes(SCOPE)) return challenge(`This sign-in has ended or isn't for this install. Sign in again from ${plugin}.`);
+  if (!isDeviceProps(props)) return challenge(`The sync API takes an Obsidian device's sign-in only. Sign in from ${plugin}.`);
+  let core: Core;
+  let principal: Principal;
+  try {
+    core = services(env, options).core;
+    principal = await core.authenticate(props);
+  } catch (error) {
+    if (error instanceof NotConfigured) return syncRefusal(503, "unavailable", "Sign-in is not set up for this install.");
+    if (!(error instanceof Refused)) throw error;
+    console.warn(JSON.stringify({ event: "sync_auth_refused", code: error.code }));
+    if (error.code === "not_a_member") return syncRefusal(403, "not_a_member", error.message);
+    return challenge(error.message);
+  }
+  const allowed = await durableRateLimit(env.DEVICE_LIMITS, DEVICE_RATE)(summary.grantId).catch(() => {
+    // Limits guard the operations budget, not access: if they can't be read, let the request through.
+    console.warn(JSON.stringify({ event: "sync_rate_unavailable" }));
+    return { ok: true, retryAfter: 0 };
+  });
+  if (!allowed.ok) {
+    console.warn(JSON.stringify({ event: "sync_rate_limited" }));
+    return syncRefusal(429, "rate_limited", `This device is syncing more than ${brand.productName} allows. Try again in ${allowed.retryAfter} seconds.`, [], { "retry-after": String(allowed.retryAfter) });
+  }
+  return handleSync(request, { core, principal, device: props.device, log: (e) => console.warn(JSON.stringify(e)) });
 }
 
 async function authorizationPages(request: Request, env: Env, origin: string, options: HostOptions, token: TokenEndpoint): Promise<Response> {
@@ -391,8 +465,10 @@ async function showConsent(request: Request, env: Env, origin: string, options: 
   const oauth = env.OAUTH_PROVIDER;
   const parsed = await oauth.parseAuthRequest(request);
   const details = await oauth.describeConsent(parsed);
+  // An Obsidian device's access goes to the plugin's own address on this computer (D92).
+  const device = isDeviceRequest(parsed);
   // Only apps whose access goes to a host an install admin allowed (F4; review ID1).
-  if (!(await services(env, options).core.appHostAllowed(details.redirectHost))) {
+  if (!device && !(await services(env, options).core.appHostAllowed(details.redirectHost))) {
     console.warn(JSON.stringify({ event: "app_host_refused" }));
     return hostNotAllowedPage(details, offer(env, options));
   }
@@ -401,6 +477,7 @@ async function showConsent(request: Request, env: Env, origin: string, options: 
   const { identity } = services(env, options);
   const signInUrl = identity.signInUrl({ redirectUri: `${origin}${CALLBACK_ROUTE}`, state: "-", codeChallenge: "-" });
   const consent = await oauth.beginConsent(parsed);
+  if (device) return consentPage({ ...details, redirectHost: DEVICE_HOST, redirectIsLoopback: false }, consent.handle, consent.headers, signInUrl, offer(env, options), `${brand.productName} Sync in Obsidian`);
   return consentPage(details, consent.handle, consent.headers, signInUrl, offer(env, options));
 }
 
@@ -472,7 +549,7 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
     const words = await core.terms(principal);
     const { state } = await oauth.beginUpstream(original, { data: { step: "reach", principal: { type: principal.type, id: principal.id, email: principal.email } } satisfies ReachData, headers });
     return reachPage({
-      host: hostOf(original.redirectUri),
+      host: isDeviceRequest(original) ? DEVICE_HOST : hostOf(original.redirectUri),
       email: principal.email,
       one: words.one,
       many: words.many,
@@ -521,8 +598,9 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
     return new Response(null, { status: 302, headers });
   }
   const { core, identity } = services(env, options);
+  const device = isDeviceRequest(original);
   // The allowed hosts may have changed while they signed in.
-  if (!(await core.appHostAllowed(hostOf(original.redirectUri)))) return refusalPage("App not allowed", `This app's address is no longer allowed in this ${brand.productName}.`, authorizationErrorRedirect(original, "access_denied", "Not allowed."), headers, offer(env, options));
+  if (!device && !(await core.appHostAllowed(hostOf(original.redirectUri)))) return refusalPage("App not allowed", `This app's address is no longer allowed in this ${brand.productName}.`, authorizationErrorRedirect(original, "access_denied", "Not allowed."), headers, offer(env, options));
   const principal = data.principal;
   let session: StartedSession;
   let reach: Reach;
@@ -537,6 +615,14 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
   } catch (error) {
     if (error instanceof Refused) return refusalPage("Not a member", error.message, authorizationErrorRedirect(original, "access_denied", `Not a member of this ${brand.productName}.`), headers, offer(env, options));
     throw error;
+  }
+  if (device) {
+    // An Obsidian device (D92): its label is kept with the grant, to list it, and in its session, for its changes (S-4, S-5).
+    const label = await labelFor(env, original.clientId);
+    const metadata: GrantMetadata = { provider: identity.provider, kind: "device", reach, label };
+    const { redirectTo } = await oauth.completeAuthorization({ request: original, userId: session.member, metadata, scope: original.scope, props: { ...session.record, via: "device", device: label } });
+    headers.set("Location", redirectTo);
+    return new Response(null, { status: 302, headers });
   }
   const metadata: GrantMetadata = { provider: identity.provider, kind: "app", reach };
   const { redirectTo } = await oauth.completeAuthorization({ request: original, userId: session.member, metadata, scope: original.scope, props: session.record });

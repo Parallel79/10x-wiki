@@ -35,10 +35,17 @@ export async function endAllSessions(oauth: OAuthHelpers, member: string): Promi
 /** What we keep, unencrypted, beside each grant: enough to list it (F4). Never content, never who. */
 export interface GrantMetadata {
   readonly provider: string;
-  readonly kind: "app" | "web";
-  /** An AI app's scope (F3), as bundle ids. */
+  readonly kind: "app" | "web" | "device";
+  /** An AI app's or a device's scope (F3), as bundle ids. */
   readonly reach?: Reach;
+  /** A device's label, as core cleaned it: "Obsidian on Ana's MacBook" (plugin spec S-4). */
+  readonly label?: string;
 }
+
+/** Where an Obsidian device's access goes (plugin spec 6): the plugin's own obsidian:// address. */
+export const DEVICE_REDIRECT = "obsidian://10x-wiki-auth";
+/** What the web app and the consent page call a device's destination. */
+export const DEVICE_HOST = "Obsidian";
 
 /** Every grant kept under this member id, as sessions to show (F4). */
 export async function listSessions(oauth: OAuthHelpers, member: string): Promise<SessionInfo[]> {
@@ -48,17 +55,17 @@ export async function listSessions(oauth: OAuthHelpers, member: string): Promise
   do {
     const page = await oauth.listUserGrants(member, cursor ? { cursor } : {});
     for (const g of page.items) {
-      if (!names.has(g.clientId)) names.set(g.clientId, (await oauth.lookupClient(g.clientId).catch(() => null))?.clientName ?? "An app");
+      if (!names.has(g.clientId) && (g.metadata as Partial<GrantMetadata> | undefined)?.kind !== "device") names.set(g.clientId, (await oauth.lookupClient(g.clientId).catch(() => null))?.clientName ?? "An app");
       const meta = (g.metadata ?? {}) as Partial<GrantMetadata>;
-      const kind = meta.kind === "web" ? "web" : "app";
+      const kind = meta.kind === "web" ? "web" : meta.kind === "device" ? "device" : "app";
       out.push({
         id: g.id,
         kind,
-        app: kind === "web" ? `${brand.productName} web app` : names.get(g.clientId)!,
-        host: hostOf(g.redirectUri),
+        app: kind === "web" ? `${brand.productName} web app` : kind === "device" ? (meta.label ?? DEVICE_HOST) : names.get(g.clientId)!,
+        host: kind === "device" ? DEVICE_HOST : hostOf(g.redirectUri),
         created: new Date(g.createdAt * 1000).toISOString(),
         expires: g.expiresAt ? new Date(g.expiresAt * 1000).toISOString() : null,
-        reach: kind === "app" && meta.reach ? meta.reach : null,
+        reach: kind !== "web" && meta.reach ? meta.reach : null,
       });
     }
     cursor = page.cursor;

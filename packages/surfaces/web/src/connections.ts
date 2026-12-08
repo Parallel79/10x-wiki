@@ -31,11 +31,12 @@ export interface ConnectionsView {
 export function connectionsView(v: ConnectionsView, now: Date): Html {
   const action = v.whose ? `/admin/connections?member=${encodeURIComponent(v.whose.member)}` : "/account/connections";
   const apps = v.sessions.filter((s) => s.kind === "app");
+  const devices = v.sessions.filter((s) => s.kind === "device");
   const web = v.sessions.filter((s) => s.kind === "web");
   const row = (s: SessionInfo) => html`<li class="connection">
-<div><strong>${s.host}</strong> <span class="small">calls itself ${s.app}</span>
-<p class="small">Connected ${shortDate(s.created, now)}${s.expires ? html`, ends ${shortDate(s.expires, now)}` : ""}. ${s.kind === "app" ? reachText(s.reach, v.names) : ""}</p></div>
-<form method="post" action="${action}">${csrfField(v.csrf)}<input type="hidden" name="do" value="disconnect"><input type="hidden" name="session" value="${s.id}"><button class="btn small ghost danger-text" type="submit">${s.kind === "app" ? "Disconnect" : "Sign out"}</button></form>
+<div><strong>${s.kind === "device" ? s.app : s.host}</strong> ${s.kind === "device" ? "" : html`<span class="small">calls itself ${s.app}</span>`}
+<p class="small">Connected ${shortDate(s.created, now)}${s.expires ? html`, ends ${shortDate(s.expires, now)}` : ""}. ${s.kind === "web" ? "" : reachText(s.reach, v.names)}</p></div>
+<form method="post" action="${action}">${csrfField(v.csrf)}<input type="hidden" name="do" value="disconnect"><input type="hidden" name="session" value="${s.id}"><button class="btn small ghost danger-text" type="submit">${s.kind === "web" ? "Sign out" : "Disconnect"}</button></form>
 </li>`;
   return html`<main class="main">
 <div class="page-head"><div><h1>${v.whose ? html`Connected apps of ${v.whose.email}` : "Connected apps"}</h1></div></div>
@@ -46,12 +47,17 @@ ${views.banner(v.done)}
 ${apps.length ? html`<ul class="connections">${apps.map(row)}</ul>` : html`<p class="note">No AI app is connected.</p>`}
 </section>
 <section class="panel spaced">
+<h2>Obsidian</h2>
+<p>Each device syncs notes with what you chose when you signed it in, as ${v.whose ? "them" : "you"}. Disconnecting one stops its sync at its next request; its notes stay on the device.</p>
+${devices.length ? html`<ul class="connections">${devices.map(row)}</ul>` : html`<p class="note">No Obsidian device is signed in.</p>`}
+</section>
+<section class="panel spaced">
 <h2>Signed in to the web app</h2>
 ${web.length ? html`<ul class="connections">${web.map(row)}</ul>` : html`<p class="note">Not signed in anywhere.</p>`}
 </section>
 <section class="panel spaced">
 <h2>Sign out everywhere</h2>
-<p>Ends every AI app connection and every web sign-in ${v.whose ? "they hold" : "you hold, this one included"}, at once.</p>
+<p>Ends every AI app connection, Obsidian device and web sign-in ${v.whose ? "they hold" : "you hold, this one included"}, at once.</p>
 <form method="post" action="${action}">${csrfField(v.csrf)}<input type="hidden" name="do" value="everywhere"><button class="btn danger" type="submit">Sign out everywhere</button></form>
 </section>
 </main>`;

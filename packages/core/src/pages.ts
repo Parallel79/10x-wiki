@@ -53,10 +53,8 @@ export function pathProblem(path: string): string | null {
   return "Pages go under memory/ and sources under raw/.";
 }
 
-const ORIGINS = ["sync", "save", "query"];
-const GENERATORS = ["/sync", "/save", "/health-check"];
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const SOURCE = /^(raw\/.+|memory\/.+\.md|session:\d{4}-\d{2}-\d{2})$/;
+/** A frontmatter source naming a file in the bundle: a raw/ path or a memory/ page (the 10x format's `sources`). */
+const SOURCE = /^(raw\/.+|memory\/.+\.md)$/;
 
 const text = (v: Value | undefined): v is string => typeof v === "string" && v.trim() !== "";
 
@@ -186,45 +184,58 @@ export const isStuck = (path: string): boolean => (isRaw(path) || path.startsWit
 const ONE_LINE_KEYS = /^(type|title|description):[ \t]+[>|]/;
 
 /**
- * Problems with a wiki page's frontmatter (the conventions' "checks"), and
- * the sources it cites under raw/ or memory/, for the caller to check exist.
+ * Why a text isn't text we can keep byte for byte, or null: a lone UTF-16
+ * surrogate (it can't be written as UTF-8, so it would come back as U+FFFD)
+ * or a NUL (a binary file, not a note).
  */
-export function pageProblems(path: string, content: string): { problems: string[]; sources: string[] } {
-  const fm = readFrontmatter(content);
-  if (!fm) return { problems: [`${path}: starts with no frontmatter (a block between --- lines).`], sources: [] };
-  if (frontmatterLines(content).some((line) => line.length > MAX_FRONTMATTER_LINE)) {
-    return { problems: [`${path}: a frontmatter line is over ${MAX_FRONTMATTER_LINE} characters. Put long lists one item per line.`], sources: [] };
-  }
-  const d = fm.data;
+export function encodingProblem(text: string): string | null {
+  if (text.includes("\u0000")) return "holds a NUL character: it is a binary file, not a text note.";
+  if (/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(text)) return "isn't valid Unicode text (a lone surrogate): it can't be saved as UTF-8 unchanged.";
+  return null;
+}
+
+/**
+ * Problems with a wiki page's content (D90, Q1 of the Obsidian plugin spec).
+ * Any markdown note is a page: frontmatter is optional and, when present,
+ * kept byte for byte. A save is checked for path, size and encoding only,
+ * plus the security checks that apply to any page: nothing people can't see
+ * in the web app (F7: hidden characters, a YAML block on title, description
+ * or type), no remote images (F17), and a cap on frontmatter lines (ST2).
+ */
+export function pageProblems(path: string, content: string): { problems: string[] } {
   const problems: string[] = [];
+  const encoding = encodingProblem(content);
+  if (encoding) return { problems: [`${path}: ${encoding}`] };
   const hidden = hiddenText(content);
   if (hidden) problems.push(`${path}: ${hidden}`);
-  const block = frontmatterLines(content).find((line) => ONE_LINE_KEYS.test(line));
-  if (block) problems.push(`${path}: "${block.slice(0, block.indexOf(":"))}" must be one line of text, not a YAML block (> or |): the lines below it don't show.`);
-  for (const key of ["type", "title", "description"]) if (!block?.startsWith(`${key}:`) && !text(d[key])) problems.push(`${path}: "${key}" is missing or empty.`);
-  if (text(d.description) && d.description.length > 200) problems.push(`${path}: "description" is over 200 characters.`);
-
-  const sources = Array.isArray(d.sources) ? d.sources : text(d.sources) ? [d.sources] : [];
-  if (sources.length === 0) problems.push(`${path}: "sources" needs at least one entry.`);
-  for (const s of sources) {
-    if (!text(s) || !SOURCE.test(s)) problems.push(`${path}: source "${String(s)}" must be a raw/ path, a memory/ page or session:YYYY-MM-DD.`);
-    else if (GENERATED.includes(s)) problems.push(`${path}: "${s}" is generated and can't be a source.`);
+  const fm = readFrontmatter(content);
+  if (fm) {
+    const lines = frontmatterLines(content);
+    if (lines.some((line) => line.length > MAX_FRONTMATTER_LINE)) {
+      return { problems: [`${path}: a frontmatter line is over ${MAX_FRONTMATTER_LINE} characters. Put long lists one item per line.`] };
+    }
+    const block = lines.find((line) => ONE_LINE_KEYS.test(line));
+    if (block) problems.push(`${path}: "${block.slice(0, block.indexOf(":"))}" must be one line of text, not a YAML block (> or |): the lines below it don't show.`);
   }
-  if (!text(d.origin) || !ORIGINS.includes(d.origin)) problems.push(`${path}: "origin" must be sync, save or query.`);
-  else if (d.origin === "query" && sources.some((s) => !text(s) || !s.startsWith("memory/"))) {
-    problems.push(`${path}: a filed answer (origin: query) may cite only memory/ pages.`);
-  }
-  const g = d.generated;
-  if (!g || typeof g !== "object" || Array.isArray(g) || !text(g.by) || !GENERATORS.includes(g.by) || !text(g.at) || !DATE.test(g.at)) {
-    problems.push(`${path}: "generated" needs by (/sync, /save or /health-check) and at (YYYY-MM-DD).`);
-  }
-  if (d.aliases !== undefined && !(Array.isArray(d.aliases) && d.aliases.every(text))) problems.push(`${path}: "aliases" must be a list of text.`);
-  const images = remoteImages(fm.body);
+  const images = remoteImages(fm ? fm.body : content);
   if (images.length) {
     const first = images[0]!.length > 80 ? `${images[0]!.slice(0, 80)}…` : images[0]!;
     problems.push(`${path}: images must be files in this ${W.one}, not web addresses (${first}${images.length > 1 ? ` and ${images.length - 1} more` : ""}). Link to the page instead: [what it shows](https://…).`);
   }
-  return { problems, sources: sources.filter(text).filter((s) => !s.startsWith("session:")) };
+  return { problems };
+}
+
+/**
+ * The files in the bundle a page names in its frontmatter `sources` (the 10x
+ * format): raw/ paths and memory/ pages. Not checked on save any more (D90);
+ * used to show which pages cite a source before it is removed, and by a restore.
+ */
+export function citedSources(content: string): string[] {
+  const fm = readFrontmatter(content);
+  if (!fm) return [];
+  const d = fm.data.sources;
+  const sources = Array.isArray(d) ? d : text(d) ? [d] : [];
+  return sources.filter(text).filter((s) => SOURCE.test(s) && !GENERATED.includes(s));
 }
 
 /** Title and description for the index and search: frontmatter, else the first heading, else the file name. */
