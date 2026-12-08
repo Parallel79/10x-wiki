@@ -5,6 +5,7 @@
  * authorises every call with the same function the MCP tools use, and every
  * write goes through save. Imports only @10x-wiki/core and zod (D4).
  *
+ *   GET  /api/sync/me              who the device is signed in as (O1)
  *   GET  /api/sync/vaults
  *   GET  /api/sync/{vault}/changes[?since=<cursor>]
  *   POST /api/sync/{vault}/read    { paths: [...] }
@@ -162,6 +163,11 @@ export async function handleSync(request: Request, ctx: SyncContext): Promise<Re
   const { core, principal } = ctx;
   const acting = { trigger: "obsidian", device: ctx.device } as const;
   try {
+    if (rest.length === 1 && rest[0] === "me") {
+      // The plugin's "Signed in as …", and its check that the sign-in still works (D95).
+      if (request.method !== "GET") return notAllowed("GET");
+      return json(200, { email: principal.email, device: ctx.device });
+    }
     if (rest.length === 1 && rest[0] === "vaults") {
       if (request.method !== "GET") return notAllowed("GET");
       const vaults = await core.syncVaults(principal);

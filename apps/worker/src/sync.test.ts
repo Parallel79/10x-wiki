@@ -111,6 +111,12 @@ const NOTES: Record<string, string> = {
 };
 
 describe.each(adapters)("sync API on %s", (_, make) => {
+  it("says who the device is signed in as (GET /me)", async () => {
+    const s = await setup(make);
+    expect(await s.get(ana, "/me")).toEqual({ status: 200, body: { email: "ana@example.com", device: DEVICE } });
+    expect((await s.api(ana, "POST", "/me", {})).status).toBe(405);
+  });
+
   it("lists the vaults the person can sync, with their role, and nothing else (GET /vaults)", async () => {
     const s = await setup(make);
     const { status, body } = await s.get<{ vaults: { id: string; name: string; role: string; personal: boolean; description: string }[] }>(ana, "/vaults");

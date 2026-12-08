@@ -885,3 +885,16 @@ Your answer to Q3. The page view renders:
 Everything goes through the existing sanitiser (spec 7.1), which allows only our own callout and embed classes. The wikilink parser is linear on hostile input (ST1; tested).
 - The bundle's page list is loaded only when a page contains `[[`.
 - Search snippets still show the brackets.
+
+## 2026-12-08 · Obsidian sync, stage O1 (plugin skeleton and sign-in)
+
+### D95. The plugin's sign-in, as built (O1; 2026-12-08)
+The plugin lives in its own repo, `10x-wiki-obsidian` (plugin spec P7), next to this one. Stage O1 has settings, sign-in, the device token and the status bar. Nothing syncs yet.
+- **One server addition:** `GET /api/sync/me` returns `{ email, device }`. Settings shows "Signed in as …" from it. The plugin also calls it to check that the sign-in still works: when Obsidian starts, every five minutes, and on the "Check connection" command.
+- **Sign out:** the plugin revokes its refresh token at the token endpoint (RFC 7009, which the OAuth library already supports). That revokes the whole grant, so the access token stops at once. If the install can't be reached, the device forgets the sign-in anyway and says to disconnect it under Connected apps. No server change was needed.
+- **Token storage:** Obsidian 1.11.4 and later give plugins secret storage (`app.secretStorage`), so the tokens are kept there, not in the vault's `data.json`. The plugin's minimum Obsidian version is 1.11.4. Secret storage has no delete, so an empty secret means signed out.
+- **Registration:** the plugin registers a new OAuth client at each sign-in, named "Obsidian on <device name>". That name is the device's label (D92). A client id copied in with `.obsidian/` from another device would carry that device's name. The cost is one small KV record per sign-in.
+- **The install's endpoints** come from its OAuth metadata (RFC 8414), and each must be on the install's own origin. Addresses are HTTPS only; plain HTTP is allowed only to `localhost`, for development.
+- **The sign-in started in the browser** (PKCE verifier and state) is kept in `data.json` for at most 10 minutes, so it survives Obsidian being reloaded on a phone. It is not a token: the code reaches only this device's `obsidian://` handler, and that handler checks the state.
+- **A removed member** (403 `not_a_member`) or a refused refresh signs the device out on its next request. The status bar then says "sign in again".
+- **What would change it:** Obsidian mobile doesn't hand `obsidian://10x-wiki-auth` back reliably (T1 on a phone). That would mean a device-code flow (D92).

@@ -266,6 +266,24 @@ describe("tokens: a device's works at /api/sync only, and only a device's works 
     expect(await res.text()).toContain("Obsidian device");
   });
 
+  it("the plugin's Sign out revokes its own grant at the token endpoint, and sync stops at once (T1)", async () => {
+    const device = await signInDevice("ana@example.com");
+    expect(await (await sync(device.access_token, "GET", "/me")).json()).toEqual({ email: "ana@example.com", device: "10x Wiki Sync (Obsidian on Ana's MacBook)" });
+    const revoked = await call("/oauth/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token: device.refresh_token, token_type_hint: "refresh_token", client_id: device.clientId }),
+    });
+    expect(revoked.status).toBe(200);
+    expect((await sync(device.access_token, "GET", "/me")).status).toBe(401);
+    const again = await call("/oauth/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: device.refresh_token, client_id: device.clientId }),
+    });
+    expect(again.status).toBe(400);
+  });
+
   it("a refreshed device token still syncs", async () => {
     const device = await signInDevice("ana@example.com");
     const res = await call("/oauth/token", {

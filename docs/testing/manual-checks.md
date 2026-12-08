@@ -111,10 +111,14 @@ Deployed 8 December 2026 (`dfb6be9b`, commit `04c6a8a`). Device sign-in can only
   - the callout is a box with the title "Careful".
   Check it in both light and dark themes, and at phone width.
 
-### Device sign-in (D92, D93) *(with the plugin, stage O1)*
-- [ ] **5.6** Sign in from the plugin. The consent page says "10x Wiki Sync in Obsidian", not a web address, and the browser hands back to Obsidian.
-- [ ] **5.7** Account menu → **Connected apps** lists the device under **Obsidian**, by its name. **Disconnect** stops it syncing.
-- [ ] **5.8** A change made in Obsidian shows in History with an **Obsidian** chip and the device's name.
+### Device sign-in, stage O1 (D92, D95): plugin spec test T1
+Install the plugin by hand (BRAT comes in stage O6): build it in `10x-wiki-obsidian` with `npm run build`, then copy `main.js`, `manifest.json` and `styles.css` into `<a test vault>/.obsidian/plugins/10x-wiki-sync/`. Turn it on under Settings → Community plugins. Use a test vault, not your real one.
+- [ ] **5.6** Settings → 10x Wiki Sync: enter the install's address and press **Sign in**. The browser opens the consent page, which says "10x Wiki Sync in Obsidian", not a web address. Sign in, keep the default reach, and press **Connect**. The browser asks to open Obsidian; allow it. Obsidian shows "Signed in to 10x Wiki as <your email>", and the status bar says **10x Wiki: connected**.
+- [ ] **5.7** Account menu → **Connected apps** lists the device under **Obsidian**, as "Obsidian on Mac" (or the name you gave it).
+- [ ] **5.8** **Disconnect** it there. In Obsidian, run **10x Wiki Sync: Check connection** from the command palette. The status bar turns to **10x Wiki: sign in again**.
+- [ ] **5.9** Sign in again, then press **Sign out** in the plugin's settings. Connected apps no longer lists the device.
+- [ ] **5.10** *(phone)* Do 5.6 on an iPhone or Android phone: copy the plugin folder into a vault on the phone, sign in, and check that the browser hands you back to Obsidian. The phone has no status bar; the plugin's settings show "Signed in as …".
+- [ ] **5.11** *(later, stage O4)* A change made in Obsidian shows in History with an **Obsidian** chip and the device's name.
 
 ---
 
