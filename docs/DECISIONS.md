@@ -898,3 +898,67 @@ The plugin lives in its own repo, `10x-wiki-obsidian` (plugin spec P7), next to 
 - **The sign-in started in the browser** (PKCE verifier and state) is kept in `data.json` for at most 10 minutes, so it survives Obsidian being reloaded on a phone. It is not a token: the code reaches only this device's `obsidian://` handler, and that handler checks the state.
 - **A removed member** (403 `not_a_member`) or a refused refresh signs the device out on its next request. The status bar then says "sign in again".
 - **What would change it:** Obsidian mobile doesn't hand `obsidian://10x-wiki-auth` back reliably (T1 on a phone). That would mean a device-code flow (D92).
+
+## 2026-12-08 · Obsidian sync, stages O2 to O6 (the sync engine and the release)
+
+The plugin repo `10x-wiki-obsidian` has commits 92ed2ba (O2 to O5), 0189c19 (O6) and a follow-up fix. No server change was needed. Plugin spec tests T2 to T11 run against a fake 10x Wiki that keeps the server's rules: 90 tests, including the plugin's `main.ts` run against a mock Obsidian. The live checks are in `docs/testing/manual-checks.md`, section 5.
+
+### D96. Sync state is kept per device, in its own file (O5; 2026-12-08)
+The plugin spec (5) puts the sync state in the plugin's data file. It is kept in `sync-<device key>.json` in the plugin's folder instead.
+- **Why:** `.obsidian/` is often synced between devices by Obsidian Sync, iCloud or git. A state copied from another device would claim that notes are synced which this device never saw. With one file per device, a device ignores every other device's file.
+- **The device key** is random, and kept in Obsidian's secret storage, which stays on the device (D95). The state file records the key, and a file with another key is not read.
+- **`data.json`** keeps each device's pairing by key: install, vault, folder and exclusions. It holds nothing per note.
+- **A `.prev` copy** of the last save is kept. A file cut short by a crash falls back to it. An older state is safe: a note whose bytes match the server's counts as synced, and anything else is a conflict.
+- **If neither file can be read,** the pairing in `data.json` starts a state with no per-note record. The first-pairing rules (spec 7.6) then rebuild it (T11). Nothing is deleted, and notes that differ are kept as conflict copies.
+
+### D97. Local changes are found by comparing, not queued from events (O3; 2026-12-08)
+- **How a pass finds changes:** it compares every file in the paired folder with the state. It checks mtime and size first, then SHA-256 of the exact bytes. The upload queue is that difference, so it survives restarts, crashes, offline edits and edits made while Obsidian was closed.
+- **Vault events only start passes:**
+  - an upload-only pass 5 seconds after a change;
+  - a full pass every 60 seconds while Obsidian is in front, and when it comes back to the front (Q2);
+  - **Sync now**.
+- **Rename events are recorded,** so a rename uploads as one change (T5). A folder rename covers each synced note in it. A move out of the folder is a delete, and a move into it is a new note.
+- **One pass runs at a time.** A network error backs off 5 s, 30 s, 2 min, then every 5 min (spec 7.7). A `retry-after` from the server is respected. An edit doesn't bring a retry forward.
+
+### D98. Conflicts, deletions and the other guards, as built (O4; 2026-12-08)
+- **Conflict copy:** `<name> (conflict YYYY-MM-DD HHmm).md` in local time. A second conflict in the same minute gets a number. The copy is uploaded too, so teammates and the AI see it. The conflict ends when the person deletes the copy.
+- **A note that arrives from 10x Wiki where a file this device never synced already exists** is a conflict, not an overwrite. A note is never overwritten unless this device synced it and it is unchanged since.
+- **Two server notes whose names differ only in capitals:** the second isn't written over the first on a case-insensitive disk. It is logged.
+- **Remote deletions** use `vault.trash(file, false)`. That is Obsidian's `.trash` folder, whatever the person's "deleted files" setting says, so a sync never deletes a file for good (P6).
+- **More than 10 deletions within a minute, on either side,** pause sync and ask (T6).
+  - **Yes** applies them.
+  - **No** keeps the notes: deleted here, they download again; deleted in 10x Wiki, they upload again.
+- **If the paired folder disappears,** sync pauses rather than read that as every note being deleted.
+- **Exclusions are fixed once paired.** To change them, unpair and pair again. Otherwise a newly excluded note would look deleted.
+
+### D99. Uploads, refusals and read-only vaults (O3, O5; 2026-12-08)
+- **Batch size:** a save carries at most 20 notes or 1 MB. The server allows 100 notes and 4 MiB; smaller batches keep each request quick on a phone.
+- **What is skipped before upload, and logged once until the note changes:**
+  - a note over 256 KB;
+  - a note that isn't UTF-8;
+  - a name the server's path rules refuse.
+- **What the server's refusals do:**
+  - `bad_format` for a named note marks that note, and the rest of the batch is sent again;
+  - `413` splits the batch;
+  - `stale` turns the edit into a conflict;
+  - `read_only` switches the pairing to read only.
+- **A viewer** (T8) downloads as usual. Local edits and new notes stay on the device, with one warning each in the log. A local delete comes back on the next pass. The plugin never decides what the person may do; the server does.
+- **The role is checked again** every five minutes. Losing access to the vault stops sync with a message, and the notes stay.
+
+### D100. Packaging and the release (O6; 2026-12-08)
+- **The plugin's notices mirror this repository's:**
+  - LICENSE and `LICENSES/AGPL-3.0-only.txt` (the same hash check);
+  - `REUSE.toml`, NOTICE, CONTRIBUTING, SECURITY and TRADEMARKS;
+  - `CLA.md`, identical to this repository's.
+- **`COMMERCIAL-LICENSE.md` is not copied,** because there is no commercial build of the plugin.
+- **`npm run check` checks the bundle:**
+  - `main.js` is built only from `src/`;
+  - it imports nothing but `obsidian` (so it runs on mobile);
+  - it has no HTML sinks and no `eval`;
+  - it carries its copyright banner.
+  NOTICE therefore lists no third-party packages.
+- **Releases:**
+  - pushing a version tag runs a workflow that tests, checks and builds;
+  - the workflow makes a **draft** GitHub release with `main.js`, `manifest.json` and `styles.css`;
+  - a person publishes the draft, and only then does BRAT see it.
+- **Not done yet:** creating the GitHub repository, pushing, and the first release. Each needs approval. The stage O6 test, installing from BRAT on a clean Obsidian, waits for them.
