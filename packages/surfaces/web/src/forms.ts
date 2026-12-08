@@ -199,7 +199,7 @@ export function stuckConfirm(b: BundleSummary, path: string, csrf: string): Html
     true,
     `Delete this ${isRaw(path) ? "source" : "page"}?`,
     [
-      html`Its name is <code>${shownPath(path)}</code>. It was saved before 10x Wiki checked names, and nobody can open it.`,
+      html`Its name is <code>${shownPath(path)}</code>. It was saved before names were checked, and nobody can open it.`,
       `It stays in the ${W.one}'s history and in any download. Only ${W.aOne} admin can undo this, and undoing it brings the name back.`,
     ],
     html`<form class="actions" method="post" action="${bundleHref(b.id)}/delete/${pathHref(path)}">${csrfField(csrf)}<button class="btn danger" type="submit">Delete</button><a class="btn ghost" href="${bundleHref(b.id)}">Cancel</a></form>`,

@@ -1,4 +1,6 @@
 node_modules/
+# git tree hash for the AGPL source offer. scripts/write-build-info.mjs writes it.
+apps/worker/src/build-info.generated.ts
 .wrangler/
 .dev.vars
 .env

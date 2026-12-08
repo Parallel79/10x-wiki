@@ -385,7 +385,7 @@ describe("Admin → Health in the web app", () => {
     if (url === "https://installer.test/version.json") return Response.json({ version: "0.2.0" });
     return new Response("unexpected", { status: 599 });
   }) as typeof fetch;
-  const worker = createWorker({ version: "0.1.0", identity: (_env, endSessions) => fakeIdentity(endSessions), fetch: outgoing });
+  const worker = createWorker({ version: "0.1.0", tree: "abc123", identity: (_env, endSessions) => fakeIdentity(endSessions), fetch: outgoing });
   const site = { ...configured, INSTALLER_URL: "https://installer.test" } as Env;
   const call = (path: string, init: RequestInit = {}) =>
     worker.fetch!(new Request(new URL(path, ORIGIN), { redirect: "manual", ...init }) as Request<unknown, IncomingRequestCfProperties>, site, createExecutionContext());

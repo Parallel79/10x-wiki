@@ -30,6 +30,12 @@ export interface Env {
    */
   INSTALL_ADMINS?: string;
   /**
+   * AGPL §13. URL of this build's source tree. Unset means the upstream tag
+   * for the version, with the git tree hash. A modified build sets this to
+   * its own source.
+   */
+  SOURCE_URL?: string;
+  /**
    * The installer that deployed this install (S8, D63): its /version.json
    * says which release is newest, and its /update applies it. A plain
    * setting the installer writes, not a secret. Absent on installs deployed

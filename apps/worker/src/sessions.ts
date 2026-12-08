@@ -1,5 +1,6 @@
 import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
 import { INSTALL, type Permissions, type Principal, type Reach, type SessionInfo } from "@10x-wiki/interfaces";
+import { brand } from "@10x-wiki/brand";
 
 /**
  * Our sessions are OAuth grants held by @cloudflare/workers-oauth-provider in
@@ -53,7 +54,7 @@ export async function listSessions(oauth: OAuthHelpers, member: string): Promise
       out.push({
         id: g.id,
         kind,
-        app: kind === "web" ? "10x Wiki web app" : names.get(g.clientId)!,
+        app: kind === "web" ? `${brand.productName} web app` : names.get(g.clientId)!,
         host: hostOf(g.redirectUri),
         created: new Date(g.createdAt * 1000).toISOString(),
         expires: g.expiresAt ? new Date(g.expiresAt * 1000).toISOString() : null,

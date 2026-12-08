@@ -13,6 +13,8 @@ export interface WebApp {
   readonly version: string;
   /** The install's MCP address, shown in the footer. */
   readonly mcpUrl: string;
+  /** Name, copyright and licence links, from the brand package via the host. */
+  readonly licence?: views.LicenceNotice;
   /**
    * The session's form token. Every form that changes something carries
    * it, and the host checks it (and the Origin) before a POST gets here.

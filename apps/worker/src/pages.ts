@@ -1,4 +1,5 @@
 import type { ConsentDescription } from "@cloudflare/workers-oauth-provider";
+import type { LicenceNotice } from "@10x-wiki/surface-web";
 
 /** Everything that came from a client or a person is escaped. */
 export const escape = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -19,10 +20,14 @@ const SECURITY_HEADERS = {
   "referrer-policy": "no-referrer",
 };
 
-function layout(title: string, body: string): string {
+function layout(title: string, body: string, notice?: LicenceNotice): string {
+  const product = notice ? ` · ${escape(notice.editionName)}` : "";
+  const foot = notice
+    ? `<footer class="muted"><p>${escape(notice.editionName)}</p><p>${escape(notice.copyright)}</p><p>Licensed under <a href="${escape(notice.licenseUrl)}">${escape(notice.licenseId)}</a>. <a href="${escape(notice.noticeUrl)}">Third-party notices</a>. <a href="${escape(notice.sourceUrl)}">Source</a>. <a href="${escape(notice.commercialUrl)}">Commercial licence</a>.</p></footer>`
+    : "";
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)} · 10x Wiki</title>
+<title>${escape(title)}${product}</title>
 <style>
   :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
   body { max-width: 32rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
@@ -33,14 +38,16 @@ function layout(title: string, body: string): string {
   button[value=approve] { background: #1a56db; border-color: #1a56db; color: #fff; }
   fieldset { border: 1px solid #8884; border-radius: .4rem; margin: 1rem 0; }
   ul.choices { list-style: none; padding-left: 1.5rem; margin: .25rem 0; }
-</style></head><body>${body}</body></html>`;
+  footer { margin-top: 2.5rem; }
+  footer a { color: inherit; }
+</style></head><body>${body}${foot}</body></html>`;
 }
 
-export function page(status: number, title: string, body: string, headers?: Headers, formTargets?: readonly string[]): Response {
+export function page(status: number, title: string, body: string, headers?: Headers, formTargets?: readonly string[], notice?: LicenceNotice): Response {
   const h = new Headers(headers);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) h.set(k, v);
   if (formTargets?.length) h.set("content-security-policy", csp(formTargets));
-  return new Response(layout(title, body), { status, headers: h });
+  return new Response(layout(title, body, notice), { status, headers: h });
 }
 
 /** A CSP source for where a URL points: its origin, or its scheme for a native app's private-use URI. */
@@ -58,8 +65,9 @@ export function cspSource(url: string): string {
  * register an app called "Claude" (review ID1). Sign-in may not ask for a
  * code: the identity provider remembers a sign-in for a while.
  */
-export function consentPage(details: ConsentDescription, handle: string, headers: Headers, signInUrl: string): Response {
+export function consentPage(details: ConsentDescription, handle: string, headers: Headers, signInUrl: string, notice: LicenceNotice): Response {
   const host = escape(details.redirectHost);
+  const product = escape(notice.productName);
   const origin = details.clientDomain
     ? `It calls itself <strong>${escape(details.clientName)}</strong>, published by <strong>${escape(details.clientDomain)}</strong>.`
     : `It calls itself <strong>${escape(details.clientName)}</strong>. Any app can choose that name, so it proves nothing.`;
@@ -67,7 +75,7 @@ export function consentPage(details: ConsentDescription, handle: string, headers
   return page(
     200,
     `Send access to ${details.redirectHost}`,
-    `<h1>Send access to your 10x Wiki to <strong>${host}</strong>?</h1>
+    `<h1>Send access to your ${product} to <strong>${host}</strong>?</h1>
 <p>${origin}</p>
 ${details.redirectIsLoopback ? '<p class="warn"><strong>This sends access to an app on your computer.</strong> Continue only if you just started connecting from it.</p>' : ""}
 <p>Continue only if you started connecting an AI app just now, and you expected <strong>${host}</strong>. After you sign in, you choose what it can reach.</p>
@@ -77,18 +85,23 @@ ${details.redirectIsLoopback ? '<p class="warn"><strong>This sends access to an 
 </form>`,
     headers,
     [...new Set([cspSource(signInUrl), cspSource(details.redirectUri)])],
+    notice,
   );
 }
 
 /** An app whose access goes to a host the install hasn't allowed (F4). Nothing is sent anywhere. */
-export function hostNotAllowedPage(details: ConsentDescription): Response {
+export function hostNotAllowedPage(details: ConsentDescription, notice: LicenceNotice): Response {
   const host = escape(details.redirectHost);
+  const product = escape(notice.productName);
   return page(
     403,
     "App not allowed",
-    `<h1>This app can't connect to this 10x Wiki</h1>
-<p>It wants to send access to <strong>${host}</strong>, and this 10x Wiki allows only the AI apps its admins chose.</p>
-<p>If you trust it, ask an install admin to allow <strong>${host}</strong> under Admin → Settings. If you didn't start connecting an app just now, close this page: someone may be trying to get access to your 10x Wiki.</p>`,
+    `<h1>This app can't connect to this ${product}</h1>
+<p>It wants to send access to <strong>${host}</strong>, and this ${product} allows only the AI apps its admins chose.</p>
+<p>If you trust it, ask an install admin to allow <strong>${host}</strong> under Admin → Settings. If you didn't start connecting an app just now, close this page: someone may be trying to get access to your ${product}.</p>`,
+    undefined,
+    undefined,
+    notice,
   );
 }
 
@@ -105,7 +118,7 @@ export interface ReachChoice {
  * default; change only the person's personal bundle. It can never do more
  * than the person can. The answer redirects back to the app.
  */
-export function reachPage(o: { host: string; email: string; one: string; many: string; bundles: readonly ReachChoice[]; action: string; redirectUri: string; headers: Headers }): Response {
+export function reachPage(o: { host: string; email: string; one: string; many: string; bundles: readonly ReachChoice[]; action: string; redirectUri: string; headers: Headers; notice: LicenceNotice }): Response {
   const host = escape(o.host);
   const one = escape(o.one);
   const many = escape(o.many);
@@ -134,16 +147,19 @@ export function reachPage(o: { host: string; email: string; one: string; many: s
 </form>`,
     o.headers,
     [cspSource(o.redirectUri)],
+    o.notice,
   );
 }
 
 /** A refusal shown to the person, with a way back to the app that asked. */
-export function refusalPage(title: string, message: string, backTo?: string, headers?: Headers): Response {
+export function refusalPage(title: string, message: string, backTo?: string, headers?: Headers, notice?: LicenceNotice): Response {
   return page(
     403,
     title,
     `<h1>${escape(title)}</h1><p>${escape(message)}</p>
 ${backTo ? `<p><a class="button" href="${escape(backTo)}">Return to the app</a></p>` : ""}`,
     headers,
+    undefined,
+    notice,
   );
 }

@@ -17,6 +17,7 @@ import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfac
 import { escape } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
 import { ASSET_VERSION } from "./assets.generated";
+import { BUILD_TREE } from "./build-info.generated";
 import { createWorker, services, type HostOptions } from "./worker";
 import { VERSION } from "./version";
 
@@ -50,7 +51,7 @@ function devIdentity(endSessions: (p: Principal) => Promise<number>): Identity {
   };
 }
 
-const options: HostOptions = { version: VERSION, assetVersion: ASSET_VERSION, identity: (_env, endSessions) => devIdentity(endSessions) };
+const options: HostOptions = { version: VERSION, tree: BUILD_TREE, assetVersion: ASSET_VERSION, identity: (_env, endSessions) => devIdentity(endSessions) };
 const worker = createWorker(options);
 
 export default {

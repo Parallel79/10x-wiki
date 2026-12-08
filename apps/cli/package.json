@@ -4,7 +4,7 @@
   "description": "Install, check and remove 10x Wiki in your own Cloudflare account.",
   "private": true,
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "bin": { "10x-wiki": "dist/cli.mjs" },
   "files": ["dist/cli.mjs"],
   "engines": { "node": ">=20" },

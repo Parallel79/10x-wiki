@@ -1,6 +1,7 @@
 {
   "name": "@10x-wiki/worker",
   "version": "0.0.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +13,7 @@
   },
   "dependencies": {
     "@10x-wiki/adapter-artifacts": "0.0.0",
+    "@10x-wiki/brand": "0.0.0",
     "@10x-wiki/adapter-cloudflare-access": "0.0.0",
     "@10x-wiki/adapter-cloudflare-api": "0.0.0",
     "@10x-wiki/adapter-durable-objects": "0.0.0",

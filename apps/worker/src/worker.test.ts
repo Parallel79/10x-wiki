@@ -1,5 +1,6 @@
 import { env, createExecutionContext, reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { brand, sourceUrl } from "@10x-wiki/brand";
 import { IdentityError, INSTALL, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { memberRegistry } from "@10x-wiki/adapter-member-registry";
 import type { Env } from "./env";
@@ -32,10 +33,10 @@ function fakeIdentity(endSessions: (p: Principal) => Promise<number>, revokes = 
   };
 }
 
-const normalOptions: HostOptions = { version: "test", identity: (_env, endSessions) => fakeIdentity(endSessions) };
+const normalOptions: HostOptions = { version: "test", tree: "abc123", identity: (_env, endSessions) => fakeIdentity(endSessions) };
 const normalWorker = createWorker(normalOptions);
 /** A worker whose session revocation never reaches KV: grants and tokens stay valid there. */
-const staleKvWorker = createWorker({ version: "test", identity: (_env, endSessions) => fakeIdentity(endSessions, false) });
+const staleKvWorker = createWorker({ version: "test", tree: "abc123", identity: (_env, endSessions) => fakeIdentity(endSessions, false) });
 let worker = normalWorker;
 
 const registry = () => memberRegistry((env as Env).MEMBERS);
@@ -591,6 +592,59 @@ describe("consent page works in a real browser (A1 regression)", () => {
   it("pages without a redirecting form keep form-action 'self' only", async () => {
     const res = await call("/");
     expect(res.headers.get("content-security-policy")).toContain("form-action 'self';");
+  });
+});
+
+describe("AGPL source offer", () => {
+  const upstream = sourceUrl("test", "abc123");
+
+  it("shows the licence block and the source link before sign-in", async () => {
+    const html = await (await call("/sign-in")).text();
+    expect(html).toContain(brand.editionName);
+    expect(html).toContain(brand.copyright);
+    expect(html).toContain(`Licensed under <a href="${upstream.replace(/#.*$/, "")}/LICENSE">AGPL-3.0-only</a>`);
+    expect(html).toContain("Third-party notices");
+    expect(html).toContain(`<a href="${upstream}">Source</a>`);
+    expect(html).toContain("Commercial licence");
+  });
+
+  it("redirects /source and serves /.well-known/10xwiki-source", async () => {
+    const redirect = await call("/source");
+    expect(redirect.status).toBe(302);
+    expect(redirect.headers.get("location")).toBe(upstream);
+    const known = await call("/.well-known/10xwiki-source");
+    expect(await known.json()).toEqual({ name: brand.editionName, version: "test", tree: "abc123", source: upstream });
+  });
+
+  it("SOURCE_URL changes the footer, /source and the well-known file", async () => {
+    const fork = "https://fork.example/src";
+    const html = await (await call("/about", {}, { SOURCE_URL: fork })).text();
+    expect(html).toContain(fork);
+    expect(html).not.toContain("github.com/Parallel79/10x-wiki/tree/");
+    expect((await call("/source", {}, { SOURCE_URL: fork })).headers.get("location")).toBe(fork);
+    expect(await (await call("/.well-known/10xwiki-source", {}, { SOURCE_URL: fork })).json()).toMatchObject({ source: fork, tree: "abc123" });
+  });
+
+  it("MCP initialize carries the source link, and SOURCE_URL changes it", async () => {
+    const { access_token } = await connect("ana@example.com");
+    const init = async (overrides?: Partial<Env>) => {
+      const res = await call(
+        MCP_ROUTE,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${access_token}` },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "0" } } }),
+        },
+        overrides,
+      );
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      const json = JSON.parse(text.trimStart().startsWith("{") ? text : text.split("\n").find((l) => l.startsWith("data:"))!.slice(5)) as { result: { serverInfo: { websiteUrl?: string }; instructions?: string } };
+      return json.result;
+    };
+    expect((await init()).serverInfo.websiteUrl).toBe(upstream);
+    expect((await init()).instructions).toContain(upstream);
+    expect((await init({ SOURCE_URL: "https://fork.example/src" })).serverInfo.websiteUrl).toBe("https://fork.example/src");
   });
 });
 

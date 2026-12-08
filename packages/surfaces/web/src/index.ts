@@ -30,6 +30,7 @@ import { leftPanel, type Index, type TreeAt } from "./shell";
 import * as views from "./views";
 
 export { views };
+export type { LicenceNotice } from "./views";
 export type { WebApp, WebOps } from "./context";
 export { renderMarkdown, sanitize, linkTarget } from "./markdown";
 export { html, escape, type Html } from "./html";
@@ -94,6 +95,7 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
     mcpUrl: app.mcpUrl,
     user,
     terms,
+    ...(app.licence ? { licence: app.licence } : {}),
     ...(app.signOutOrigin ? { signOutOrigin: app.signOutOrigin } : {}),
     ...(app.ops ? { release: app.ops.release } : {}),
   };
@@ -160,7 +162,15 @@ async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>, inst
     let index: Index | undefined;
     if (at) index = await indexFor(app, at.bundle).catch(() => undefined); // the page reports a refusal; the tree loads it later
     const canWrite = (b: BundleSummary) => roleTable(b.role, installRole, b.personal).write;
-    return leftPanel({ bundles, me: app.principal.id, at, canWrite, canCreateBundle: isInstallAdmin(installRole), ...(index !== undefined ? { index } : {}) });
+    return leftPanel({
+      bundles,
+      me: app.principal.id,
+      at,
+      canWrite,
+      canCreateBundle: isInstallAdmin(installRole),
+      ...(index !== undefined ? { index } : {}),
+      ...(app.licence ? { markLead: app.licence.markLead, markRest: app.licence.markRest } : {}),
+    });
   } catch (error) {
     // The page decides what a refusal means (a non-member's bundle page is a 403, their home page ends the session).
     if (!(error instanceof Refused)) app.log?.({ event: "web_panel_failed", code: error instanceof Error ? error.name : "unknown" });
@@ -315,7 +325,7 @@ async function leave(ctx: Ctx): Promise<Response> {
     const read = await app.core.read(app.principal, bundle, path).catch((e: unknown) => (e instanceof Refused && !["not_signed_in", "not_a_member"].includes(e.code) ? null : Promise.reject(e)));
     if (read) from = { title: titleOf(path, read.content).title, href: bundleHref(bundle, path) };
   }
-  return page(200, `You are leaving this ${W.one}`, views.leaveView(to, from), ctx.frame);
+  return page(200, `You are leaving this ${W.one}`, views.leaveView(to, from, app.licence?.productName ?? "10x Wiki"), ctx.frame);
 }
 
 

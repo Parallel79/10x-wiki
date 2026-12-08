@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { createCore, PERSONAL, Refused, type Core, type Principal } from "@10x-wiki/core";
+import { licenceNotice } from "@10x-wiki/brand";
 import { CSP, csp, handleWeb, isWebPath } from "@10x-wiki/surface-web";
 import type { Identity } from "@10x-wiki/interfaces";
 
@@ -101,7 +102,7 @@ async function install() {
 }
 
 async function get(core: Core, who: Principal, path: string) {
-  const res = await handleWeb(new Request(new URL(path, ORIGIN)), { core, principal: who, csrf: CSRF, version: "t", mcpUrl: `${ORIGIN}/mcp` });
+  const res = await handleWeb(new Request(new URL(path, ORIGIN)), { core, principal: who, csrf: CSRF, version: "t", mcpUrl: `${ORIGIN}/mcp`, licence: licenceNotice("t", "abc123") });
   return { status: res.status, headers: res.headers, html: await res.text() };
 }
 
@@ -331,7 +332,7 @@ describe("spec 7.1 on a hostile page", () => {
 
   it("only GET: anything else is refused", async () => {
     const s = await install();
-    const res = await handleWeb(new Request(`${ORIGIN}/`, { method: "POST" }), { core: s.core, principal: ana, csrf: CSRF, version: "t", mcpUrl: "" });
+    const res = await handleWeb(new Request(`${ORIGIN}/`, { method: "POST" }), { core: s.core, principal: ana, csrf: CSRF, version: "t", mcpUrl: "", licence: licenceNotice("t", "abc123") });
     expect(res.status).toBe(405);
   });
 
@@ -339,7 +340,7 @@ describe("spec 7.1 on a hostile page", () => {
     const s = await install();
     const logged: unknown[] = [];
     const broken = { ...s.core, read: async () => { throw new Error("The acquisition target is Zebra Ltd."); } } as Core;
-    const res = await handleWeb(new Request(`${ORIGIN}${b(s.board)}/memory/secret.md?q=zebra`), { core: broken, principal: ana, csrf: CSRF, version: "t", mcpUrl: "", log: (e) => logged.push(e) });
+    const res = await handleWeb(new Request(`${ORIGIN}${b(s.board)}/memory/secret.md?q=zebra`), { core: broken, principal: ana, csrf: CSRF, version: "t", mcpUrl: "", licence: licenceNotice("t", "abc123"), log: (e) => logged.push(e) });
     expect(res.status).toBe(500);
     expect(await res.text()).not.toContain("Zebra");
     expect(logged).toEqual([{ event: "web_error", code: "Error" }]);

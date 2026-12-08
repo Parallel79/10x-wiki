@@ -34,8 +34,17 @@ async function rpc(handler: (r: Request) => Promise<Response>, id: number, metho
 }
 
 describe("MCP tools", () => {
-  const h = createMcpHandler(() => createMcpServer({ version: "test", core, principal }));
+  const sourceUrl = "https://example.com/source";
+  const h = createMcpHandler(() => createMcpServer({ version: "test", title: "10x Wiki Community Edition", productName: "10x Wiki", sourceUrl, core, principal }));
   const handler = (r: Request) => h.fetch(r);
+
+  it("offers the running version's source on initialize", async () => {
+    const own = createMcpHandler(() => createMcpServer({ version: "test", title: "10x Wiki Community Edition", productName: "10x Wiki", sourceUrl, core, principal }));
+    const init = await rpc((r) => own.fetch(r), 1, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "0" } });
+    expect(init.result.serverInfo.websiteUrl).toBe(sourceUrl);
+    expect(init.result.instructions).toContain(sourceUrl);
+    expect(init.result.serverInfo.title).toBe("10x Wiki Community Edition");
+  });
 
   it("lists the spec 8 tools, plus ping and whoami", async () => {
     await rpc(handler, 1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } });

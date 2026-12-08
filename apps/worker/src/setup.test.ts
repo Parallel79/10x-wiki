@@ -46,7 +46,7 @@ const identity = (env: Env): Identity => {
 };
 
 function site(cf: FakeCloudflare, configured = false) {
-  const worker = createWorker({ version: "0.1.0", identity, fetch: ((url: string, init?: RequestInit) => (String(url).startsWith(API_BASE) ? cf.fetch(String(url), init) : Promise.resolve(new Response("no", { status: 599 })))) as typeof fetch });
+  const worker = createWorker({ version: "0.1.0", tree: "abc123", identity, fetch: ((url: string, init?: RequestInit) => (String(url).startsWith(API_BASE) ? cf.fetch(String(url), init) : Promise.resolve(new Response("no", { status: 599 })))) as typeof fetch });
   const vars = configured ? { ...e, ACCESS_ISSUER: "https://acme.cloudflareaccess.com/cdn-cgi/access/sso/oidc/old", ACCESS_CLIENT_ID: "old", ACCESS_CLIENT_SECRET: "old-secret" } : { ...e };
   return (path: string, init: RequestInit = {}) =>
     worker.fetch!(new Request(new URL(path, ORIGIN), { redirect: "manual", ...init }) as Request<unknown, IncomingRequestCfProperties>, vars as Env, createExecutionContext());

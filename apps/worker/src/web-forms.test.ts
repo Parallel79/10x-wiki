@@ -37,7 +37,7 @@ function fakeIdentity(endSessions: (p: Principal) => Promise<number>): Identity 
   };
 }
 
-const worker = createWorker({ version: "test", identity: (_env, endSessions) => fakeIdentity(endSessions) });
+const worker = createWorker({ version: "test", tree: "abc123", identity: (_env, endSessions) => fakeIdentity(endSessions) });
 const call = (path: string, init: RequestInit = {}) =>
   worker.fetch!(new Request(new URL(path, ORIGIN), { redirect: "manual", ...init }) as Request<unknown, IncomingRequestCfProperties>, e, createExecutionContext());
 

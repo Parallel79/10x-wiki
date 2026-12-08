@@ -31,10 +31,11 @@ function fakeIdentity(endSessions: (p: Principal) => Promise<number>): Identity 
   };
 }
 
-const plain = createWorker({ version: "test", identity: (_env, endSessions) => fakeIdentity(endSessions) });
+const plain = createWorker({ version: "test", tree: "abc123", identity: (_env, endSessions) => fakeIdentity(endSessions) });
 /** A provider that keeps its own sign-in session, as Access does (D44). */
 const remembering = createWorker({
   version: "test",
+  tree: "abc123",
   identity: (_env, endSessions) => ({ ...fakeIdentity(endSessions), signOutUrl: (returnTo) => `https://idp.test/logout?returnTo=${encodeURIComponent(returnTo)}` }),
 });
 let worker = plain;
@@ -453,12 +454,16 @@ describe("connected apps (F4; review ID1)", () => {
     expect(html).toContain("Reads: every");
     expect(html).toContain("10x Wiki web app");
     expect(ids(html)).toHaveLength(3);
-    // Newest first: the web sign-in, then the second app.
-    const done = await browser.submit("/account/connections", "/account/connections", { do: "disconnect", session: ids(html)[1]! });
+    // Disconnect one app (they connected in the same second, so either may be listed first).
+    const app = html.slice(html.indexOf("<h2>AI apps</h2>"), html.indexOf("Signed in to the web app"));
+    const done = await browser.submit("/account/connections", "/account/connections", { do: "disconnect", session: ids(app)[0]! });
     expect(done.status).toBe(200);
-    expect(await done.text()).toContain("Disconnected.");
-    expect((await tool(second.access_token, "whoami")).status).toBe(401);
-    expect((await tool(first.access_token, "whoami")).status).toBe(200);
+    const after = await done.text();
+    expect(after).toContain("Disconnected.");
+    expect(ids(after)).toHaveLength(2);
+    const answers = [(await tool(first.access_token, "whoami")).status, (await tool(second.access_token, "whoami")).status];
+    expect(answers.sort()).toEqual([200, 401]);
+    expect((await browser.get("/")).status).toBe(200);
   });
 
   it("nobody ends another person's connection by naming it; an install admin sees and ends them from Admin", async () => {

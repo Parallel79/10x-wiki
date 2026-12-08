@@ -1,0 +1,11 @@
+LicenseRef-10x-Brand
+
+Copyright (c) 2026 1617289 B.C. Ltd.
+
+This directory is the 10x Wiki brand package: the word marks, the edition name, the logo, and the strings that identify the product.
+
+These are trademarks of 1617289 B.C. Ltd. They are not covered by the GNU Affero General Public License, Version 3, which covers the rest of this repository.
+
+The program as shipped may show these marks. A modified version, a fork, or a public hosting offer must replace this package with that modifier's own name and logo, and must follow TRADEMARKS.md. Nominative use is allowed: you may say, truthfully, that your work is a modification of 10x Wiki, or that it is compatible with 10x Wiki, without implying that 1617289 B.C. Ltd. made, sponsored or endorsed it.
+
+This text is a draft for the pilot. Have a lawyer review it before it is treated as a binding policy.

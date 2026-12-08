@@ -10,6 +10,24 @@ import { isRaw, showHidden, shownPath, type BundleActions, type BundleSummary, t
 import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
 import { SHELL_ICON, VIEWER_TIP } from "./shell";
 
+/**
+ * What the footer and the wordmark show. The host fills this from the brand
+ * package. This surface does not import that package: a fork rebrands by
+ * replacing the package, and the host passes the new strings through.
+ */
+export interface LicenceNotice {
+  readonly markLead: string;
+  readonly markRest: string;
+  readonly productName: string;
+  readonly editionName: string;
+  readonly copyright: string;
+  readonly licenseId: string;
+  readonly licenseUrl: string;
+  readonly noticeUrl: string;
+  readonly sourceUrl: string;
+  readonly commercialUrl: string;
+}
+
 // ── Icons (inline SVG: markup, not script or style) ───────────────────────
 
 const svg = (body: string) => trusted(`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`);
@@ -68,9 +86,13 @@ export interface Frame {
   readonly terms?: Terms;
   /** A line above the page for install admins, such as "a newer version is out" (S8). */
   readonly notice?: Html | null;
+  /** Name, copyright and licence links. On every page the host fills this in. */
+  readonly licence?: LicenceNotice;
 }
 
-const brand = html`<a class="brand" href="/"><b><span>10x</span> Wiki</b></a>`;
+function wordmark(notice: LicenceNotice): Html {
+  return html`<a class="brand" href="/"><b><span>${notice.markLead}</span> ${notice.markRest}</b></a>`;
+}
 
 /**
  * The shell's header (UI-SPEC 2): the panel button, the product name (the
@@ -82,8 +104,9 @@ function header(frame: Frame & { email: string }, title: string): Html {
   const panel = frame.nav
     ? html`<a class="icon-btn btn-left" href="#left" id="btn-left" aria-controls="left" aria-label="${W.Many} panel">${SHELL_ICON.menu}</a>`
     : "";
+  const mark = frame.licence ? wordmark(frame.licence) : html`<a class="brand" href="/"><b><span>10x</span> Wiki</b></a>`;
   return html`<header class="top"><div class="top-in">
-${panel}${brand}<span class="top-title">${title}</span><span class="top-spacer"></span>
+${panel}${mark}<span class="top-title">${title}</span><span class="top-spacer"></span>
 ${frame.aside ? html`<a class="icon-btn hide-phone btn-right" href="#right" id="btn-right" aria-controls="right" aria-label="Page and ${W.one} panel" title="Page and ${W.one}">${SHELL_ICON.panelRight}</a>` : ""}<button class="icon-btn hide-phone theme-toggle js-only" type="button" data-theme-toggle aria-label="Switch theme">${SHELL_ICON.moon}${SHELL_ICON.sun}</button>
 <button class="icon-btn hide-phone js-only" type="button" data-action="shortcuts" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">${SHELL_ICON.help}</button>
 ${frame.aside ? html`<a class="icon-btn show-phone btn-right" href="#right" id="btn-right-phone" aria-controls="right" aria-label="Page and ${W.one}">${SHELL_ICON.more}</a>` : ""}<details class="account"><summary aria-label="Account"><span class="avatar" aria-hidden="true">${initial}</span><span class="who">${frame.email}</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><div class="theme-choice js-only"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div><a href="/account/connections">${ICON.link}Connected apps</a>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
@@ -96,6 +119,21 @@ const shortcuts = html`<dialog class="dialog" id="keys" aria-labelledby="keys-h"
 <dl class="keys"><dt><kbd class="kbd">${mod}S</kbd></dt><dd>Save, while editing</dd><dt><kbd class="kbd">e</kbd></dt><dd>Edit this page</dd><dt><kbd class="kbd">Esc</kbd></dt><dd>Done editing; close a panel or this box</dd><dt><kbd class="kbd">/</kbd></dt><dd>Search in the panel</dd><dt><kbd class="kbd">${mod}\\</kbd></dt><dd>Show or hide the ${W.many} panel</dd><dt><kbd class="kbd">${mod}Shift+\\</kbd></dt><dd>Show or hide the page and ${W.one} panel</dd><dt><kbd class="kbd">?</kbd></dt><dd>This list</dd><dt><kbd class="kbd">↑ ↓ ← →</kbd></dt><dd>Move in the tree, open and close folders. Type a letter to jump.</dd></dl>
 <div class="actions"><button class="btn" type="button" data-action="close-dialog">Close</button></div></div></dialog>`;
 
+/** Licence block. AGPL §13: the source link is the running version's source. */
+function footer(frame: Frame): Html {
+  const product = frame.licence?.productName ?? "10x Wiki";
+  const version = frame.release ? html`<span class="version">${product} ${frame.release}</span>` : "";
+  const connect = frame.email !== undefined && frame.mcpUrl ? html`<span>Connect your AI app to <code>${frame.mcpUrl}</code>.</span>` : "";
+  const n = frame.licence;
+  const legal = n
+    ? html`<p>${n.editionName}${frame.release ? html` ${frame.release}` : ""}</p>
+<p>${n.copyright}</p>
+<p>Licensed under <a href="${n.licenseUrl}">${n.licenseId}</a>. <a href="${n.noticeUrl}">Third-party notices</a>. <a href="${n.sourceUrl}">Source</a>. <a href="${n.commercialUrl}">Commercial licence</a>.</p>`
+    : html``;
+  if (!n && !connect && !version) return html``;
+  return html`<footer class="foot">${connect}${version}${legal}</footer>`;
+}
+
 /**
  * A whole HTML document. Signed-in pages get the shell: the header, the
  * left panel and the content pane, which holds the page and the footer
@@ -104,8 +142,8 @@ const shortcuts = html`<dialog class="dialog" id="keys" aria-labelledby="keys-h"
  */
 export function documentHtml(title: string, main: Html, frame: Frame): string {
   const signedIn = frame.email !== undefined;
-  const version = frame.release ? html`<span class="version">10x Wiki ${frame.release}</span>` : "";
-  const foot = signedIn && frame.mcpUrl ? html`<footer class="foot"><span>Connect your AI app to <code>${frame.mcpUrl}</code>.</span>${version}</footer>` : "";
+  const product = frame.licence?.productName ?? "10x Wiki";
+  const foot = footer(frame);
   const notice = frame.notice ? html`<div class="notice-bar">${frame.notice}</div>` : "";
   const body = signedIn
     ? html`<div class="app shelled">
@@ -132,7 +170,7 @@ ${foot}
 </div>`;
   return html`<!doctype html>
 <html lang="en" class="no-js${signedIn ? " shelled" : ""}" data-one="${W.one}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer">
-<title>${title} · 10x Wiki</title>
+<title>${title} · ${product}</title>
 ${frame.user && signedIn ? html`<meta name="wiki-user" content="${frame.user}">
 ` : ""}${frame.clearState ? html`<meta name="wiki-clear" content="1">
 ` : ""}<link rel="stylesheet" href="/assets/app.css?v=${frame.version}">
@@ -253,7 +291,7 @@ export interface PageDetails {
   readonly title: string;
   readonly description: string | null;
   readonly data: Readonly<Record<string, FrontmatterValue>> | null;
-  /** Lines of the frontmatter 10x Wiki doesn't read, as written (security review AI-M1). */
+  /** Lines of the frontmatter the app doesn't read, as written (security review AI-M1). */
   readonly unread?: readonly string[];
 }
 
@@ -443,11 +481,11 @@ export function searchView(q: string, scope: string, bundles: readonly BundleSum
 
 // ── Leaving the bundle ────────────────────────────────────────────────────
 
-export function leaveView(to: URL, from: { title: string; href: string } | null): Html {
+export function leaveView(to: URL, from: { title: string; href: string } | null, productName: string): Html {
   const host = to.protocol === "mailto:" ? to.pathname : to.host;
   const rest = to.protocol === "mailto:" ? "" : to.href.slice(to.href.indexOf(to.host) + to.host.length);
   const prefix = to.protocol === "mailto:" ? "mailto:" : `${to.protocol}//`;
-  const goes = to.protocol === "mailto:" ? "opens an email to someone outside your 10x Wiki:" : "goes to a website outside your 10x Wiki:";
+  const goes = to.protocol === "mailto:" ? `opens an email to someone outside your ${productName}:` : `goes to a website outside your ${productName}:`;
   return html`<main class="center">
 <div class="message">
 <div class="badge-icon warn">${to.protocol === "mailto:" ? ICON.mail : ICON.out}</div>
@@ -466,7 +504,9 @@ ${from ? html`<a class="btn ghost" href="${from.href}">Back to the page</a>` : h
 // ── Messages: refusals, sign-in, errors ───────────────────────────────────
 
 interface MessageOptions {
-  readonly icon?: "lock" | "alert" | "file" | "brand";
+  readonly icon?: "lock" | "alert" | "file";
+  /** Replaces the icon. The sign-in pages pass the wordmark. */
+  readonly badge?: Html;
   readonly warn?: boolean;
   readonly title: string;
   readonly lines: readonly (string | Html)[];
@@ -476,7 +516,7 @@ interface MessageOptions {
 }
 
 export function message(o: MessageOptions): Html {
-  const icon = o.icon === "brand" ? brand : o.icon ? html`<div class="badge-icon${o.warn ? " warn" : ""}">${ICON[o.icon]}</div>` : "";
+  const icon = o.badge ?? (o.icon ? html`<div class="badge-icon${o.warn ? " warn" : ""}">${ICON[o.icon]}</div>` : "");
   const actions = o.actions?.length
     ? html`<div class="actions">${o.actions.map((a) => html`<a class="btn${a.ghost ? " ghost" : ""}${a.block ? " block" : ""}" href="${a.href}">${a.icon ?? ""}${a.label}</a>`)}</div>`
     : "";
@@ -510,7 +550,7 @@ export const stuckView = (b: BundleSummary, path: string, can: BundleActions) =>
     warn: true,
     title: "This file's name has hidden characters",
     lines: [
-      html`<p>Its name is <code>${shownPath(path)}</code>. It was saved before 10x Wiki checked names. A name like this can pass for another ${isRaw(path) ? "source" : "page"}'s, so it can't be opened.</p>`,
+      html`<p>Its name is <code>${shownPath(path)}</code>. It was saved before names were checked. A name like this can pass for another ${isRaw(path) ? "source" : "page"}'s, so it can't be opened.</p>`,
       can.removeSource ? `You're ${W.aOne} admin here, so you can delete it. It stays in the history.` : `${W.AOne} admin of ${b.name} can delete it.`,
     ],
     actions: [...(can.removeSource ? [{ label: "Delete it", href: `${bundleHref(b.id)}/delete/${path.split("/").map(encodeURIComponent).join("/")}` }] : []), { label: "Open the index", href: bundleHref(b.id), ghost: true }],
@@ -526,24 +566,32 @@ export const broken = () =>
 
 export const badLink = () => message({ icon: "alert", warn: true, title: "This link can't be opened", lines: ["Only web links, and email links that add no cc, bcc or text, can be followed from a page."], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
 
-export const signIn = (start: string) =>
+/** About this install: the public build, and where the licence details sit (the footer). */
+export function aboutView(): Html {
+  return html`<main class="main"><div class="page-head"><div>
+<h1>About</h1>
+<p class="lede">This install runs the open source (AGPLv3) public build. A one-time commercial licence is available for anyone who cannot meet the AGPL's terms. The commercial build is not open source.</p>
+</div></div></main>`;
+}
+
+export const signIn = (start: string, notice: LicenceNotice) =>
   message({
     full: true,
-    icon: "brand",
+    badge: wordmark(notice),
     title: "Sign in",
-    lines: ["Use your work email. We'll send you a one-time code to confirm it's you.", html`<p class="small">Only members of this 10x Wiki can sign in. Your company runs it in its own Cloudflare account, and Cloudflare Access sends the code.</p>`],
+    lines: ["Use your work email. We'll send you a one-time code to confirm it's you.", html`<p class="small">Only members of this ${notice.productName} can sign in. Your company runs it in its own Cloudflare account, and Cloudflare Access sends the code.</p>`],
     actions: [{ label: "Continue with email", href: start, block: true, icon: ICON.mail }],
   });
 
-export const signedOut = (signInHref: string) =>
-  message({ full: true, icon: "brand", title: "You're signed out", lines: [`Sign in again to carry on. Everything is as you left it.`], actions: [{ label: "Sign in", href: signInHref, block: true }] });
+export const signedOut = (signInHref: string, notice: LicenceNotice) =>
+  message({ full: true, badge: wordmark(notice), title: "You're signed out", lines: ["Sign in again to carry on. Your bundles are as you left them."], actions: [{ label: "Sign in", href: signInHref, block: true }] });
 
-export const notMember = (email: string, retry: string) =>
+export const notMember = (email: string, retry: string, notice: LicenceNotice) =>
   message({
     full: true,
     icon: "alert",
     warn: true,
-    title: `${email} isn't a member of this 10x Wiki`,
+    title: `${email} isn't a member of this ${notice.productName}`,
     lines: ["Ask an admin to invite you. If you use a different email for work, sign in with that one."],
     actions: [{ label: "Sign in with another email", href: retry }],
   });

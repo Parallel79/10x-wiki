@@ -143,10 +143,15 @@ export interface PanelInput {
   readonly canWrite?: (b: BundleSummary) => boolean;
   /** Install admins get New bundle, a plain link to the existing form (works without the script). */
   readonly canCreateBundle?: boolean;
+  /** The product wordmark. Defaults keep the tests that build a panel without a brand. */
+  readonly markLead?: string;
+  readonly markRest?: string;
 }
 
 /** The whole left panel: drawer head, search, the tree, and the resize edge. */
 export function leftPanel(p: PanelInput): Html {
+  const markLead = p.markLead ?? "10x";
+  const markRest = p.markRest ?? "Wiki";
   const sorted = sortBundles(p.bundles, p.me);
   const scope = p.at && sorted.some((b) => b.id === p.at!.bundle) ? p.at.bundle : null;
   const bundles = sorted.map((b, i) => {
@@ -162,7 +167,7 @@ export function leftPanel(p: PanelInput): Html {
     : html`<p class="empty-level">You're not in any ${W.one} yet.</p>`;
   return html`<nav class="left" id="left" aria-label="${W.Many}">
 <div class="left-head">
-<div class="drawer-top"><b><span>10x</span> Wiki</b><a class="icon-btn" href="#" data-action="close-drawer" aria-label="Close the panel">${SHELL_ICON.x}</a></div>
+<div class="drawer-top"><b><span>${markLead}</span> ${markRest}</b><a class="icon-btn" href="#" data-action="close-drawer" aria-label="Close the panel">${SHELL_ICON.x}</a></div>
 <form class="panel-search" role="search" method="get" action="/search" id="tree-search">${SHELL_ICON.search}<input type="search" name="q" id="tree-filter" placeholder="Search…" aria-label="Filter pages by title. Enter searches ${scope ? `this ${W.one}` : "everything"}." autocomplete="off" maxlength="200">${scope ? html`<input type="hidden" name="b" value="${scope}">` : ""}<span class="kbd" aria-hidden="true">/</span></form>
 <div class="panel-actions" id="panel-actions"${p.canCreateBundle ? "" : trusted(" hidden")}><a class="btn ghost small js-only" id="new-page" href="#" hidden>${SHELL_ICON.filePlus}<span class="sr-only">New </span>Page</a><button class="btn ghost small js-only" type="button" id="new-folder" aria-expanded="false" aria-controls="new-folder-form" hidden>${SHELL_ICON.folderPlus}<span class="sr-only">New </span>Folder</button>${p.canCreateBundle ? html`<a class="btn ghost small" id="new-bundle" href="/admin/bundles/new" title="Create ${W.aOne}">${SHELL_ICON.bundlePlus}<span class="sr-only">New </span>${W.One}</a>` : ""}</div>
 <form class="new-folder js-only" id="new-folder-form" hidden novalidate><label for="new-folder-name">New folder in <span id="new-folder-where"></span></label><div class="new-folder-row"><input type="text" id="new-folder-name" maxlength="80" autocomplete="off" spellcheck="false" placeholder="for example: customers" aria-describedby="new-folder-hint"><button class="btn small" type="submit">Add</button><button class="btn ghost small" type="button" data-action="cancel-folder">Cancel</button></div><p class="hint" id="new-folder-hint">Lower-case letters, digits and hyphens. Nothing is saved until you save its first page.</p></form>
