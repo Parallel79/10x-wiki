@@ -2,7 +2,7 @@
 
 Checks the automated tests can't do for you: they need the live install, a real AI app, or your judgement. Tick each box as you go, and write anything odd under **Notes** at the end. When a check fails, tell Claude which number failed and what you saw.
 
-**Live install:** https://10x-wiki.shahed-9f2.workers.dev, version `c44cb35e` (security fixes, phases 1 to 3, deployed 7 December 2026).
+**Live install:** https://10x-wiki.shahed-9f2.workers.dev, version `dfb6be9b` (Obsidian sync stage O0, deployed 8 December 2026, on top of security fixes phases 1 to 3).
 
 **You'll need:**
 - **Claude on the web,** with the 10x Wiki connector.
@@ -93,9 +93,9 @@ These have their own write-ups. They're listed here so nothing is forgotten.
 - [ ] **4.3** *(test account)* **Agent-led install (`npx 10x-wiki`):** follow `docs/tests/agent-install.md`, on the separate account only.
 - [ ] **4.4** **Decisions still open:** D-H (the 4 MiB limit on `/mcp`) and D-I (an install id in each bundle record), in `docs/security/FIX-PLAN.md` section 2.
 
-## 5. Obsidian sync, stage O0 (D90 to D94) *(after it's deployed)*
+## 5. Obsidian sync, stage O0 (D90 to D94)
 
-Not deployed yet. Do these once it is. Device sign-in can only be checked live once the plugin exists (stage O1).
+Deployed 8 December 2026 (`dfb6be9b`, commit `04c6a8a`). Device sign-in can only be checked live once the plugin exists (stage O1).
 
 ### Plain notes (D90)
 - [ ] **5.1** Ask Claude to save a page with no frontmatter, just a heading and two lines, to your personal memory bank. It saves. In the web app, `index.md` lists it with "No description.", and the page shows no warning.
