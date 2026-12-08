@@ -16,7 +16,7 @@
 - **Phase 2** is committed on `shahed-p79/security-fixes-phase2` (`eb417ac`), on top of phase 1, not deployed. F5, F6, F7, F16, F17 and F18 are done. F5 differs from the plan: Artifacts can't change a bundle's record, so ownership follows the role instead of being re-owned. You accepted the recommendations for D-J to D-M, and D-L's follow-ups are built. Decisions: D87 and D88.
 - **Phase 3** is built on `shahed-p79/security-fixes-phase3`, on top of phase 2, not yet committed or deployed. F12, F3 and F4 are done, with D-A and D-B as recommended. F3 differs from the plan: the scope is chosen just after sign-in, not on the consent page, and it caps the person's own role instead of going through `onBehalfOf`. Everyone signs in once after it is deployed. Decision: D89.
 - The build passes, and so do all 977 tests (26 skipped). Phases 4 and 5 are not started.
-- **Waiting on you from phases 1 to 3:** review and deploy of all three; decisions D-H and D-I (phase 1); the F14 live check. They're listed together at the start of section 2.
+- **Waiting on you from phases 1 to 3:** the live review of all three (deployed 7 December as `c44cb35e`; checklist in `docs/testing/manual-checks.md`); decisions D-H and D-I (phase 1); the F14 live check. They're listed together at the start of section 2.
 
 **Items marked "Decision" need your answer before work starts.** Everything else can go ahead once you approve the plan. As each decision is approved, it goes into `docs/DECISIONS.md` as usual.
 

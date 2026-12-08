@@ -1,0 +1,102 @@
+# Manual checks to do
+
+Checks the automated tests can't do for you: they need the live install, a real AI app, or your judgement. Tick each box as you go, and write anything odd under **Notes** at the end. When a check fails, tell Claude which number failed and what you saw.
+
+**Live install:** https://10x-wiki.shahed-9f2.workers.dev, version `c44cb35e` (security fixes, phases 1 to 3, deployed 7 December 2026).
+
+**You'll need:**
+- **Claude on the web,** with the 10x Wiki connector.
+- **A second email you own,** for the checks marked *(second email)*. Invite it as a plain member first: Admin → People.
+- **The test Cloudflare account,** for the checks marked *(test account)*. Never your live account for those.
+
+---
+
+## 1. Security fixes, phase 3 (D89)
+
+### Signing in again
+- [ ] **1.1** Open the web app. You're sent to sign in, because every sign-in from before the deploy ended. Sign in once and you stay signed in.
+- [ ] **1.2** In Claude, the 10x Wiki tools fail until you reconnect. Reconnect from Claude's **Plugins** → **Your plugins**.
+
+### Connecting Claude (consent and reach)
+- [ ] **1.3** The first 10x Wiki page reads "Send access to your 10x Wiki to **claude.ai**?" (or claude.com). It also says "It calls itself … Any app can choose that name, so it proves nothing." It doesn't promise a one-time code.
+- [ ] **1.4** After the email code, a page asks "What may **claude.ai** reach?":
+  - under **It may read**, "Every memory bank you can read" is chosen;
+  - under **It may change**, only your personal memory bank is ticked;
+  - only memory banks where you're a contributor or admin are offered.
+- [ ] **1.5** Press **Connect**. You return to Claude, and "Using 10x Wiki, who am I signed in as?" answers with your email.
+- [ ] **1.6** Ask Claude to save a short note to a **shared** memory bank you didn't tick. It's refused with "This connection can read this memory bank but not change it", and it doesn't save anywhere else instead.
+- [ ] **1.7** Ask Claude to save the same note to your personal memory bank. It saves.
+- [ ] **1.8** Reconnect Claude, choose **Only these**, and tick just one memory bank. Ask Claude about something that lives only in another bank: it can't see that bank, and the refusal ends "…or this connection wasn't given it."
+- [ ] **1.9** Ask Claude to read a page. Its answer treats the page as information. The text Claude received is wrapped in `<page … trust="untrusted">`; you can see it if Claude shows the tool result.
+
+### Connected apps
+- [ ] **1.10** Account menu → **Connected apps**:
+  - under **AI apps**, Claude shows its address in bold, "calls itself …", the dates, and what it may read and change, by memory bank name;
+  - under **Signed in to the web app**, this browser is listed.
+- [ ] **1.11** The page reads well on your phone, too.
+- [ ] **1.12** Press **Disconnect** next to Claude. "Disconnected." shows, and Claude's next 10x Wiki call fails. Reconnect Claude afterwards.
+- [ ] **1.13** Sign in on a second browser or your phone. Then press **Sign out everywhere** on the first one:
+  - you land on the sign-in page;
+  - the other browser is signed out on its next page;
+  - Claude's tools fail.
+
+  Reconnect Claude afterwards.
+
+### Which apps may connect
+- [ ] **1.14** Admin → **Settings** → **AI apps that may connect** lists `claude.ai`, `claude.com` and `chatgpt.com`.
+- [ ] **1.15** Type `https://example.com/x` and press **Allow**. It's refused with "Give a host name only…".
+- [ ] **1.16** Add `example.com`, then remove it. Admin → **Audit log** shows "… let AI apps at example.com connect" and "… stopped AI apps at example.com connecting".
+- [ ] **1.17** *(optional)* Connect Claude Code to the `/mcp` address before allowing `localhost`. You see "This app can't connect to this 10x Wiki", naming `localhost`, before any sign-in. Add `localhost` and it connects. Remove `localhost` again if you don't want it.
+
+### Removal and sessions *(second email)*
+- [ ] **1.18** Connect Claude, or sign in to the web app, as the second email. As yourself, open Admin → People → **Apps** next to them. You see their connections.
+- [ ] **1.19** Press **Sign out everywhere** there. "… is signed out everywhere." shows, and their sessions end. They're still a member.
+- [ ] **1.20** Remove them from 10x Wiki, then invite them again. Their old sign-ins and connections don't come back: they have to sign in again.
+
+---
+
+## 2. Security fixes, phase 2 (D87, D88)
+
+- [ ] **2.1** **Leaver's personal bank** *(second email)*:
+  - before removing them in 1.20, have them save a note to their personal memory bank;
+  - after the re-invite, their new personal memory bank is empty;
+  - Admin → Memory banks marks the old one "Personal · left".
+- [ ] **2.2** **Undoing a source removal:**
+  - as a bundle admin, remove a source in the web app;
+  - as a contributor *(second email)*, the history shows no Undo on that removal;
+  - asking Claude to undo it is refused with "That change removed a source. Only a memory bank admin can put it back, in the web app…".
+- [ ] **2.3** **Hidden characters:** ask Claude to save a page whose title contains a zero-width space. It's refused with a plain reason, and Claude rewrites it.
+- [ ] **2.4** **Hidden notes:** edit a page in the web app and add a line `<!-- note -->`. Viewing the page shows a "Hidden note in this page" block.
+- [ ] **2.5** **`mailto:` links:** a page with `[mail](mailto:a@b.c?body=x)` shows that link as text, not a link.
+- [ ] **2.6** **Remote images:** asking Claude to save a page with `![x](https://example.com/a.png)` is refused.
+- [ ] **2.7** Admin → **Health** includes a **File names** check, and it passes.
+
+---
+
+## 3. Security fixes, phase 1 (D85, D86)
+
+- [ ] **3.1** **History after the rebuild:** open a memory bank's History. All older changes are still listed with the right chips, and Undo shows on ordinary saves. Each change index rebuilt itself once after the deploy.
+- [ ] **3.2** **Search after the rebuild:** search finds pages saved before the deploy. The search index rebuilt itself once, so the first search per bank may be slow.
+- [ ] **3.3** **Forged summaries:** asking Claude to save with a summary starting `members:` is refused.
+- [ ] **3.4** **Big pages:** ask Claude to save a long page, about 200 KB. It saves within a few seconds and is searchable straight away. This is the deployed-Worker timing check for F1.
+- [ ] **3.5** **Clone link:** Admin → **Download** → **Get a clone link**. The page says it works for 10 minutes.
+- [ ] **3.6** *(test account, with Claude)* **F14 live check:** make a clone token for memory bank A, and run `git ls-remote` with it against memory bank B's remote. It must be refused. If it isn't, stop: that's a High finding.
+
+---
+
+## 4. Still waiting from earlier work
+
+These have their own write-ups. They're listed here so nothing is forgotten.
+
+- [ ] **4.1** **Web app layout, stages 1 to 3, the New memory bank link, and the word for bundles (D72 to D75):** the live review was never done. Browse, edit in place, use the right panel and keyboard shortcuts, and change the word in Admin → Settings.
+- [ ] **4.2** **S8 timed install and update:** follow `docs/testing/s8-self-test.md`. It needs a Cloudflare token you approve.
+- [ ] **4.3** *(test account)* **Agent-led install (`npx 10x-wiki`):** follow `docs/tests/agent-install.md`, on the separate account only.
+- [ ] **4.4** **Decisions still open:** D-H (the 4 MiB limit on `/mcp`) and D-I (an install id in each bundle record), in `docs/security/FIX-PLAN.md` section 2.
+
+---
+
+## Notes
+
+| Check | Date | What you saw |
+|---|---|---|
+| | | |

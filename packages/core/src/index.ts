@@ -101,7 +101,7 @@ export interface Core {
   lastDownload(principal: Principal): Promise<exporting.LastDownload | null>;
   /** For the home page: null unless the last download is over seven days old or there never was one. */
   downloadReminder(principal: Principal): Promise<exporting.DownloadReminder | null>;
-  /** A read-only git credential for one bundle, for an hour. Shown once. */
+  /** A read-only git credential for one bundle, for 10 minutes (F14). Shown once. */
   cloneLink(principal: Principal, bundle: BundleId): Promise<exporting.CloneLink>;
   /** Restores one bundle from a download into a new bundle. */
   restoreBundle(principal: Principal, archive: exporting.RestoreArchive, choice: string | null): Promise<exporting.RestoreOutcome>;

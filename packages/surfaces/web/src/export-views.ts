@@ -51,7 +51,7 @@ ${
   v.clonable
     ? html`<section class="panel-section">
 <h2>Clone ${W.aOne} with its history</h2>
-<p>For someone comfortable with git: a command that copies one ${W.one} with every change ever made to it. It is read-only, works for one hour, and is shown once. Each one is recorded in the audit log.</p>
+<p>For someone comfortable with git: a command that copies one ${W.one} with every change ever made to it. It is read-only, works for 10 minutes, and is shown once. Each one is recorded in the audit log.</p>
 ${
   options.length
     ? html`<form class="inline-form clone" method="post" action="/admin/download">${csrfField(v.csrf)}<input type="hidden" name="do" value="clone"><label>${W.One}<select name="bundle">${options}</select></label><button class="btn ghost" type="submit">${ICON.link}Get a clone link</button></form>`
