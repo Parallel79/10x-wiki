@@ -963,3 +963,28 @@ The plugin spec (5) puts the sync state in the plugin's data file. It is kept in
   - a person publishes the draft, and only then does BRAT see it.
 - **Repository:** approved 2026-12-08. The plugin is public at `Parallel79/10x-wiki-obsidian`, with private vulnerability reporting turned on. Tag `0.1.0` built a draft release whose files match the local build byte for byte. No commercial licence notice, since there is no commercial build of the plugin.
 - **Not done yet:** publishing the draft, which a person does, and the stage O6 test: installing from BRAT on a clean Obsidian (manual check 5.24).
+
+## 2026-12-09 · Obsidian sync, stage O7 (a week on a copy of the Claudia vault)
+
+### D101. Before the week: a preflight, a rehearsal, and attachments counted (O7; 2026-12-09)
+Stage O7 is a week of real use (T9 full, T12). Three things were done first, so the live run tests the server rather than finding problems a script could have found.
+- **Preflight** (`scripts/obsidian-preflight.ts`): runs the server's own save checks on every note in a vault, locally, using core's path rules, size cap and page checks. It picks notes as the plugin does, and prints paths, counts and reasons, never note text. On the Claudia vault (3,519 notes Obsidian shows, 47,989 other files):
+  - all of it: 3,518 would upload, and 739 would be refused. 734 of those have images on the web, 4 are over 256 KB, and 1 ends in `.MD`. Every refused note is code documentation under `data/src` (`node_modules` READMEs and changelogs).
+  - with **Don't sync** `data/src/**`: 1,422 notes (8.6 MB) upload in about 72 saves, and none is refused.
+- **Rehearsal** (`test/rehearse.test.ts` in the plugin repo, run only when `REHEARSE_DIR` is set): the real engine against the fake 10x Wiki, on the real files.
+  - Device A previews, then uploads everything. Device B pairs an empty vault and downloads.
+  - Every note arrived byte for byte. Nothing but notes was sent, and a second pass with nothing changed made one request.
+  - With `data/src/**` excluded, the first pairing made 74 requests (72 saves) and the download made 16.
+  - The fake does not apply the server's page checks; the preflight covers those.
+- **Attachments are counted, not listed** (plugin fix). The state remembered every file that doesn't sync, so each is logged once (7.8). On the whole Claudia vault that is about 48,000 attachments: a 5.9 MB state file, written several times a pass, and a log filled with attachment lines.
+  - Now excluded and refused notes are still listed one by one, but attachments are one count, logged when it changes.
+  - The state file is now 0.68 MB for the whole vault and 0.49 MB without `data/src`. A test with 5,000 attachments keeps it under 5 KB.
+  - The preview lists attachments as before; its lists already stop at 300 entries.
+- **Operations (T12), what to expect.** Cloudflare's pricing pages were checked on 2026-12-09.
+  - Workers Paid includes 10,000 Artifacts operations a month. A push, pull, create or delete is one operation, 100 content reads are one, and 5 token operations are one.
+  - A sync save is one push, plus a write token (0.2), plus a few reads. A check for changes is a few reads.
+  - The first pairing of the Claudia copy is therefore about 90 operations.
+  - After that, the cost is mostly saves. An edit uploads about 5 seconds after typing stops, so a long writing session can make many saves. T12 measures this.
+  - The Artifacts pricing page no longer calls Artifacts a beta. `docs/guide/start-here/what-it-costs.md` still does; that is for the person who owns the guide.
+- **The copy:** the notes only (3,520 Markdown files, 31 MB), with fresh `.obsidian` settings and Obsidian Sync switched off. No `.git`, `.claude` or `.cursor`, and no attachments: they never sync, and the 1.9 GB would not fit the disk comfortably.
+

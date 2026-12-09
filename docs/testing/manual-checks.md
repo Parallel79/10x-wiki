@@ -171,7 +171,18 @@ Use the test vault `~/Documents/Vaults/10x Wiki Sync Test` and a **throwaway** 1
   - the web app has no duplicate notes.
 - [ ] **5.23** *(phone; T1 on a phone, O5)* On an iPhone or Android phone, put the plugin into a vault (copy the plugin folder, or use BRAT once it is released), sign in (5.10), and pair a folder with "Obsidian test". Edit a note on the phone: it is in the web app within a minute. Ask Claude to save a page, then bring Obsidian to the front: it arrives.
 - [x] **5.24** *(stage O6, after the GitHub release)* First publish the draft release at https://github.com/Parallel79/10x-wiki-obsidian/releases. In a new, empty Obsidian vault, install BRAT, add the beta plugin `Parallel79/10x-wiki-obsidian`, turn on 10x Wiki Sync, sign in and pair. It works as in 5.12 to 5.14.
-- [ ] **5.25** *(stage O7, later)* A week of normal use on a copy of the Claudia vault (T9 full, T12). Report the operations count.
+- [ ] **5.25** *(stage O7, T12 start)* Before pairing, note this month's usage so far in the Cloudflare dashboard. Write down:
+  - Artifacts operations, under Billing → Billable usage;
+  - the 10x Wiki Worker's requests and CPU time, under Workers & Pages → the Worker → Metrics;
+  - Durable Objects requests.
+- [ ] **5.26** *(stage O7, T9 full)* In the web app, create a vault only you belong to, for example "Claudia copy". Open the folder `~/Documents/Vaults/Claudia Sync Copy` in Obsidian as a vault, install the plugin with BRAT and sign in. Pair the whole vault with "Claudia copy", with **Don't sync** `data/src/**`, then press **Preview**. Check that:
+  - **To upload** is 1,422 and nothing downloads (D101);
+  - **Start sync** asks again, because there are more than 500 notes;
+  - after **Start sync**, the status bar reaches **synced** within a few minutes, with no notes refused (the log has no "10x Wiki refused it" lines);
+  - in the web app, a note with frontmatter and wikilinks looks as it does in Obsidian, and its links open.
+- [ ] **5.27** *(stage O7, T9 byte check)* Download everything (the admin download), unzip it, and tell Claude where it is. Claude compares every note with the copy, byte for byte.
+- [ ] **5.28** *(stage O7, a week)* Use the copy for a week as you would the real vault: edit in Obsidian, ask Claude to save pages to "Claudia copy", edit in the web app now and then. Note anything odd, such as a conflict copy you didn't expect, a missing note or a slow pass.
+- [ ] **5.29** *(stage O7, T12 end)* After the week, note the same usage numbers as in 5.25. The week's use is the difference, which must fit the included amounts for one person (Artifacts: 10,000 operations a month).
 
 ---
 
