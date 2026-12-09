@@ -170,7 +170,7 @@ Use the test vault `~/Documents/Vaults/10x Wiki Sync Test` and a **throwaway** 1
   - no conflict copies appear;
   - the web app has no duplicate notes.
 - [ ] **5.23** *(phone; T1 on a phone, O5)* On an iPhone or Android phone, put the plugin into a vault (copy the plugin folder, or use BRAT once it is released), sign in (5.10), and pair a folder with "Obsidian test". Edit a note on the phone: it is in the web app within a minute. Ask Claude to save a page, then bring Obsidian to the front: it arrives.
-- [ ] **5.24** *(stage O6, after the GitHub release)* First publish the draft release at https://github.com/Parallel79/10x-wiki-obsidian/releases. In a new, empty Obsidian vault, install BRAT, add the beta plugin `Parallel79/10x-wiki-obsidian`, turn on 10x Wiki Sync, sign in and pair. It works as in 5.12 to 5.14.
+- [x] **5.24** *(stage O6, after the GitHub release)* First publish the draft release at https://github.com/Parallel79/10x-wiki-obsidian/releases. In a new, empty Obsidian vault, install BRAT, add the beta plugin `Parallel79/10x-wiki-obsidian`, turn on 10x Wiki Sync, sign in and pair. It works as in 5.12 to 5.14.
 - [ ] **5.25** *(stage O7, later)* A week of normal use on a copy of the Claudia vault (T9 full, T12). Report the operations count.
 
 ---
@@ -180,4 +180,5 @@ Use the test vault `~/Documents/Vaults/10x Wiki Sync Test` and a **throwaway** 1
 | Check | Date | What you saw |
 |---|---|---|
 | 5.6 to 5.9 | 2026-12-08 | Passed on desktop (Mac). The phone check, 5.10, is still to do. |
+| 5.24 | 2026-12-09 | Passed: 0.1.0 published, installed with BRAT in a new, empty vault, signed in, paired and synced. Stage O6 is done. |
 | | | |
