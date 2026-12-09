@@ -21,10 +21,10 @@ export interface Principal {
   readonly reach?: Reach;
 }
 
-/** One session: an AI app's connection, or a web app sign-in (F4). */
+/** One session: an AI app's connection, a web app sign-in (F4), or an Obsidian device (plugin spec S-4). */
 export interface SessionInfo {
   readonly id: string;
-  readonly kind: "app" | "web";
+  readonly kind: "app" | "web" | "device";
   /** The name the app gave itself: not verified. */
   readonly app: string;
   /** Where its access goes: the redirect address's host. */
@@ -33,7 +33,7 @@ export interface SessionInfo {
   readonly created: string;
   /** ISO 8601, or null if it has no end. */
   readonly expires: string | null;
-  /** What it may reach, for an AI app's connection made since F3; null otherwise. */
+  /** What it may reach, for an AI app's connection made since F3, or a device; null otherwise. */
   readonly reach: Reach | null;
 }
 

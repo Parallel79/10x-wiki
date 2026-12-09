@@ -360,8 +360,7 @@ for (const [name, make] of adapters) {
         ["a file outside memory/ and raw/", one({ "bundles/a/secrets.txt": "x" }), /Pages go under memory\/ and sources under raw\//],
         ["a hidden file", one({ "bundles/a/memory/.env": "x" }), /hidden files/],
         ["an oversized page", one({ "bundles/a/memory/big.md": page("Big", "x".repeat(300 * 1024)) }), /too large/],
-        ["a page breaking the page rules", one({ "bundles/a/memory/bad.md": "no frontmatter here" }), /don't follow the page rules[\s\S]*frontmatter/],
-        ["a page citing a missing source", one({ "bundles/a/memory/p.md": page("P", "x", ["raw/missing.md"]) }), /aren't in the zip/],
+        ["a page breaking the page rules", one({ "bundles/a/memory/bad.md": "hidden zero\u200Bwidth space" }), /don't follow the page rules[\s\S]*zero-width/],
         ["a lying size", { ...one({ "bundles/a/memory/x.md": page("X", "x") }), text: async () => { throw new Error("it unpacks to more than it says. It looks like a zip bomb."); } }, /zip bomb/],
       ];
       for (const [label, a, why] of cases) {

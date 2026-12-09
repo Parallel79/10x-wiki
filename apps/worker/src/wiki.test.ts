@@ -214,20 +214,45 @@ for (const [name, make] of adapters) {
           {
             bundle: s.bundle,
             summary: "save: bad",
-            changes: [create("memory/index.md", "# mine"), create("memory/no-frontmatter.md", "# Hello"), create("notes.md", "x"), create("memory/x.md", page("X", "x").replace("origin: save", "origin: guess"))],
+            changes: [create("memory/index.md", "# mine"), create("memory/fine.md", "# Hello"), create("notes.md", "x"), create("memory/x.md", "zero\u200Bwidth")],
           },
           ai,
         ),
         "bad_format",
       );
       expect(refused.message).toContain("memory/index.md is generated");
-      expect(refused.message).toContain("memory/no-frontmatter.md: starts with no frontmatter");
       expect(refused.message).toContain("notes.md: Pages go under memory/");
-      expect(refused.message).toContain('memory/x.md: "origin" must be sync, save or query');
+      expect(refused.message).toContain("memory/x.md: holds zero-width characters");
+      expect(refused.message).not.toContain("memory/fine.md");
       expect(await snapshot(s)).toEqual([]);
     });
 
-    it("keeps raw/ read-only once filed, and checks that cited sources exist", async () => {
+    it("accepts plain notes on every write, and keeps their bytes and any frontmatter exactly (D90)", async () => {
+      const s = await setup(make);
+      const notes: Record<string, string> = {
+        "memory/plain.md": "Just a thought, no frontmatter.",
+        "memory/Meeting notes/2026-12-08 Kick-off.md": "---\r\ntags: [meeting]\r\naliases:\r\n  - Kick-off\r\n---\r\n# Kick-off\r\nSee [[Plan|the plan]].\r\n",
+        "memory/Équipe/Réunion du lundi.md": "\uFEFF---\ntitle: Réunion\nstatus: draft # not a 10x key\n---\n> [!note]\n> Bonjour 👋\n",
+        "memory/empty.md": "",
+      };
+      const saved = await s.core.save(ana, { bundle: s.bundle, summary: "save: notes", changes: Object.entries(notes).map(([p, c]) => create(p, c)) }, ai);
+      for (const [path, content] of Object.entries(notes)) {
+        const back = await s.core.read(ana, s.bundle, path);
+        expect(back.content, path).toBe(content);
+        expect(back.revision).toBe(saved.revisions[path]);
+      }
+      // The index takes the title from the first heading, else the file name; no description is no problem.
+      const index = (await s.core.read(ana, s.bundle, "memory/index.md")).content;
+      expect(index).toContain("- [plain](plain.md): No description.");
+      expect(index).toContain("- [Kick-off](Meeting%20notes/2026-12-08%20Kick-off.md): No description.");
+      expect(index).toContain("- [Réunion](%C3%89quipe/R%C3%A9union%20du%20lundi.md): No description.");
+      expect(index).not.toContain("needs fixing");
+      // Search finds plain notes by their text.
+      expect((await s.core.search(ana, "thought")).map((h) => h.path)).toEqual(["memory/plain.md"]);
+      expect((await s.core.search(ana, "bonjour")).map((h) => h.path)).toEqual(["memory/Équipe/Réunion du lundi.md"]);
+    });
+
+    it("keeps raw/ read-only once filed, and no longer checks that cited sources exist (D90)", async () => {
       const s = await setup(make);
       const filed = await s.core.save(
         ana,
@@ -243,8 +268,9 @@ for (const [name, make] of adapters) {
         s.core.save(ana, { bundle: s.bundle, summary: "save: drop raw", changes: [{ path: "raw/2026-12-04-board.md", delete: true, baseRevision: filed.revisions["raw/2026-12-04-board.md"]! }] }, ai),
         "bad_format",
       );
-      const missing = await refusedWith(s.core.save(ana, { bundle: s.bundle, summary: "save: x", changes: [create("memory/x.md", page("X", "x", ["raw/nope.md"]))] }, ai), "bad_format");
-      expect(missing.message).toContain("source raw/nope.md does not exist");
+      // A cited source that doesn't exist is no longer refused: frontmatter isn't checked (D90).
+      const cites = await s.core.save(ana, { bundle: s.bundle, summary: "save: x", changes: [create("memory/x.md", page("X", "x", ["raw/nope.md"]))] }, ai);
+      expect(cites.revisions["memory/x.md"]).toBeTruthy();
     });
 
     it("refuses a source already filed; once undone, it can be filed again (spec 6)", async () => {

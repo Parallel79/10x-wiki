@@ -86,7 +86,7 @@ export function editView(f: EditForm, now: Date): Html {
         kind: "warn",
         title: "Not saved. Someone changed this page while you were editing.",
         lines: [
-          `${f.theirs.by.split("@")[0]}${f.theirs.trigger === "ai" ? "'s AI" : ""} saved it at ${when(f.theirs.at, now)}. Your text is below, exactly as you left it. Their version is under it.`,
+          `${f.theirs.by.split("@")[0]}${f.theirs.trigger === "ai" ? "'s AI" : f.theirs.trigger === "obsidian" ? "'s Obsidian" : ""} saved it at ${when(f.theirs.at, now)}. Your text is below, exactly as you left it. Their version is under it.`,
           "Copy anything you want to keep from theirs into yours, then save. Saving replaces their version; it stays in the page's history, and Undo brings it back.",
         ],
       })
@@ -104,7 +104,7 @@ ${keptDetails(f.data)}
 <label class="field"><span class="label">What did you change?</span><input type="text" name="summary" value="${f.summary}" maxlength="200" placeholder="Edited ${f.title}"><span class="hint">Shown in the ${W.one}'s history.</span></label>
 <div class="form-actions"><button class="btn" type="submit" data-needs-editor disabled>${f.theirs ? "Save over their version" : "Save"}</button><a class="btn ghost" href="${page}">${f.theirs ? "Discard my changes" : "Cancel"}</a><span class="small">Saving makes a change anyone with a role can see and undo.</span></div>
 </form>
-${f.theirs ? html`<details class="theirs" open><summary>Their version <small>saved ${when(f.theirs.at, now)} by ${f.theirs.by}${f.theirs.trigger === "ai" ? ", through AI" : ""}</small></summary><div class="prose">${f.theirs.html}</div></details>` : ""}
+${f.theirs ? html`<details class="theirs" open><summary>Their version <small>saved ${when(f.theirs.at, now)} by ${f.theirs.by}${f.theirs.trigger === "ai" ? ", through AI" : f.theirs.trigger === "obsidian" ? ", from Obsidian" : ""}</small></summary><div class="prose">${f.theirs.html}</div></details>` : ""}
 </main>`;
 }
 
@@ -235,7 +235,7 @@ export function removeSourceConfirm(b: BundleSummary, path: string, citedBy: rea
 
 // ── History ───────────────────────────────────────────────────────────────
 
-const TRIGGER = { ai: ["AI", "ai"], web: ["Web", "web"], scheduled: ["Scheduled", "scheduled"] } as const;
+const TRIGGER = { ai: ["AI", "ai"], web: ["Web", "web"], scheduled: ["Scheduled", "scheduled"], obsidian: ["Obsidian", "obsidian"] } as const;
 /** From the kind core recorded, never the summary the caller wrote (D85). */
 export const isMembers = (c: ChangeRecord) => changeKind(c) === "members";
 /** Undo shows where core would allow it: nothing to undo in a membership change; a source removal is a bundle admin's (AZ2). */
@@ -244,7 +244,9 @@ export const undoable = (c: ChangeRecord, can: BundleActions | null): boolean =>
 /** How a change came in, always; and "Members" beside it for a membership change (D85). */
 export function changeChips(c: ChangeRecord): Html {
   const [chip, cls] = TRIGGER[c.meta.trigger] ?? TRIGGER.ai;
-  return html`<span class="chip ${cls}">${chip}</span>${isMembers(c) ? html`<span class="chip members">Members</span>` : ""}`;
+  // An Obsidian change names its device (plugin spec S-5): what the device called itself.
+  const device = c.meta.trigger === "obsidian" && c.meta.device ? html`<span class="chip device">${c.meta.device}</span>` : "";
+  return html`<span class="chip ${cls}">${chip}</span>${device}${isMembers(c) ? html`<span class="chip members">Members</span>` : ""}`;
 }
 const generated = (p: string) => p === "memory/index.md" || p === "memory/log.md";
 

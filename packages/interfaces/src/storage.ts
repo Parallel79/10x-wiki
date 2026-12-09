@@ -73,7 +73,9 @@ export interface PageDelete {
 
 export type PageEdit = PageWrite | PageDelete;
 
-export type Trigger = "ai" | "web" | "scheduled";
+/** How a change came in: an AI app, the web app, a scheduled task, or the Obsidian plugin's sync API (plugin spec S-5). */
+export type Trigger = "ai" | "web" | "scheduled" | "obsidian";
+export const TRIGGERS: readonly Trigger[] = ["ai", "web", "scheduled", "obsidian"];
 
 /**
  * What a change is (spec 6, D85). Set by core only, never read from the
@@ -100,6 +102,11 @@ export interface ChangeMeta {
    * back. Absent on older changes: read those with core's changeKind.
    */
   readonly kind?: ChangeKind;
+  /**
+   * For trigger "obsidian": the device's label, such as "Obsidian on Ana's
+   * MacBook" (plugin spec S-5). Shown, never parsed. Absent otherwise.
+   */
+  readonly device?: string;
 }
 
 export interface ChangeSet {

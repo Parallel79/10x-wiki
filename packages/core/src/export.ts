@@ -14,7 +14,7 @@
 import { INSTALL, normaliseEmail, type BundleExport, type BundleId, type BundleInfo, type BundleRole, type CallContext, type NewAuditEntry, type PageEdit, type Principal } from "@10x-wiki/interfaces";
 import { Refused, refusalFrom } from "./errors";
 import { audited, requireInstallAdmin, requireManagesMembers, type MembersDeps } from "./members";
-import { INDEX, isPage, isRaw, LOG, MAX_PAGE_BYTES, MAX_RAW_BYTES, pageProblems, pathProblem } from "./pages";
+import { INDEX, isPage, isRaw, LOG, MAX_PAGE_BYTES, MAX_RAW_BYTES, pathProblem } from "./pages";
 import { recordMembership, validate, writeChange, type Acting, type ChangeLimits } from "./wiki";
 import { W } from "./marks";
 
@@ -413,9 +413,8 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
     if (error instanceof Refused) throw refuse(error.message.replace(/^Nothing was saved\. Fix these and save again:/, "Nothing was restored. These files don't follow the page rules:"));
     throw error;
   }
-  // The bundle is new, so every source a page cites must be in the zip too.
-  const missing = missingSources(edits);
-  if (missing.length) throw refuse(`Nothing was restored. Pages cite sources that aren't in the zip:\n- ${missing.slice(0, 20).join("\n- ")}`);
+  // Pages may cite sources that aren't in the zip: a save doesn't check that any more (D90),
+  // so a bundle can hold such a page, and its download must restore.
 
   // 4. Who can have their role back: members of this install.
   const installMembers = new Set((await deps.permissions.listMembers(ctx, INSTALL).catch(refusalFrom)).map((m) => m.email));
@@ -477,17 +476,6 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
 }
 
 const BUNDLE_ROLES: readonly string[] = ["viewer", "contributor", "admin"];
-
-/** Sources the pages cite that the change doesn't hold. */
-function missingSources(edits: readonly PageEdit[]): string[] {
-  const written = new Set(edits.map((e) => e.path));
-  const out: string[] = [];
-  for (const e of edits) {
-    if ("delete" in e || !isPage(e.path)) continue;
-    for (const s of pageProblems(e.path, e.content).sources) if (!written.has(s)) out.push(`${e.path}: source ${s} is missing.`);
-  }
-  return out;
-}
 
 async function readText(archive: RestoreArchive, path: string): Promise<string> {
   try {

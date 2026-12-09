@@ -2,7 +2,7 @@
 
 Checks the automated tests can't do for you: they need the live install, a real AI app, or your judgement. Tick each box as you go, and write anything odd under **Notes** at the end. When a check fails, tell Claude which number failed and what you saw.
 
-**Live install:** https://10x-wiki.shahed-9f2.workers.dev, version `c44cb35e` (security fixes, phases 1 to 3, deployed 7 December 2026).
+**Live install:** https://10x-wiki.shahed-9f2.workers.dev, version `a220c40b` (Obsidian sync stage O1, deployed 8 December 2026, on top of stage O0 and security fixes phases 1 to 3). Stages O2 to O6 are plugin-only: the live install needs no new deploy for them.
 
 **You'll need:**
 - **Claude on the web,** with the 10x Wiki connector.
@@ -93,10 +93,91 @@ These have their own write-ups. They're listed here so nothing is forgotten.
 - [ ] **4.3** *(test account)* **Agent-led install (`npx 10x-wiki`):** follow `docs/tests/agent-install.md`, on the separate account only.
 - [ ] **4.4** **Decisions still open:** D-H (the 4 MiB limit on `/mcp`) and D-I (an install id in each bundle record), in `docs/security/FIX-PLAN.md` section 2.
 
+## 5. Obsidian sync, stage O0 (D90 to D94)
+
+Deployed 8 December 2026 (`dfb6be9b`, commit `04c6a8a`). Device sign-in can only be checked live once the plugin exists (stage O1).
+
+### Plain notes (D90)
+- [ ] **5.1** Ask Claude to save a page with no frontmatter, just a heading and two lines, to your personal memory bank. It saves. In the web app, `index.md` lists it with "No description.", and the page shows no warning.
+- [ ] **5.2** Ask Claude to save a page whose frontmatter has `tags:` and `aliases:` and nothing else. Read it back through Claude: the frontmatter is exactly as written.
+- [ ] **5.3** Ask Claude for `get_guide("conventions")`. It says the server checks only path, size and characters, and that Obsidian notes keep their frontmatter and links as they are.
+- [ ] **5.4** Open a page with no frontmatter and press **Edit**. It still says "This page has no details block…". This is expected for now (D90, listed for you).
+
+### Obsidian syntax in the web app (D94)
+- [ ] **5.5** Save a page holding `[[Another page]]`, `[[Another page|an alias]]`, `[[Nowhere]]`, `![[diagram.png]]` and a `> [!warning] Careful` callout. In the web app:
+  - the first two are links that open the other page;
+  - `Nowhere` is plain, dimmed text;
+  - the embed is a grey "Embedded file not shown" note;
+  - the callout is a box with the title "Careful".
+  Check it in both light and dark themes, and at phone width.
+
+### Device sign-in, stage O1 (D92, D95): plugin spec test T1
+Install the plugin by hand (BRAT comes in stage O6): build it in `10x-wiki-obsidian` with `npm run build`, then copy `main.js`, `manifest.json` and `styles.css` into `<a test vault>/.obsidian/plugins/10x-wiki-sync/`. Turn it on under Settings → Community plugins. Use a test vault, not your real one.
+- [x] **5.6** Settings → 10x Wiki Sync: enter the install's address and press **Sign in**. The browser opens the consent page, which says "10x Wiki Sync in Obsidian", not a web address. Sign in, keep the default reach, and press **Connect**. The browser asks to open Obsidian; allow it. Obsidian shows "Signed in to 10x Wiki as <your email>", and the status bar says **10x Wiki: connected**.
+- [x] **5.7** Account menu → **Connected apps** lists the device under **Obsidian**, as "Obsidian on Mac" (or the name you gave it).
+- [x] **5.8** **Disconnect** it there. In Obsidian, run **10x Wiki Sync: Check connection** from the command palette. The status bar turns to **10x Wiki: sign in again**.
+- [x] **5.9** Sign in again, then press **Sign out** in the plugin's settings. Connected apps no longer lists the device.
+- [ ] **5.10** *(phone)* Do 5.6 on an iPhone or Android phone: copy the plugin folder into a vault on the phone, sign in, and check that the browser hands you back to Obsidian. The phone has no status bar; the plugin's settings show "Signed in as …".
+- [ ] **5.11** A change made in Obsidian shows in History with an **Obsidian** chip and the device's name. Check it during 5.14.
+
+### Syncing, stages O2 to O6 (D96 to D100): plugin spec tests T2 to T11
+Use the test vault `~/Documents/Vaults/10x Wiki Sync Test` and a **throwaway** 10x Wiki vault: in the web app, create one called "Obsidian test". Never pair with a vault that holds real notes. The test vault already has the sync build, and a `Wiki` folder with test notes: frontmatter, links, a callout, an accented name, a subfolder, a `Private` folder and an image. If Obsidian was open when the plugin was updated, turn the plugin off and on.
+- [ ] **5.12** *(T9 dry run)* Settings → 10x Wiki Sync → **Pair with a 10x Wiki vault**:
+  - choose "Obsidian test", folder `Wiki`, and **Don't sync** `Private/**`;
+  - press **Preview**.
+
+  The preview shows:
+  - **To upload: 3** (Plan Q1, Réunion d'équipe, Projects/Launch);
+  - **Not synced: 2** (`Private/Diary.md`, excluded by your list, and `diagram.png`, an attachment);
+  - nothing to download.
+
+  The web app's vault is still empty.
+- [ ] **5.13** Press **Start sync**. The status bar says **10x Wiki: synced**. In the web app the three notes are there:
+  - Plan Q1's frontmatter is exactly as in Obsidian;
+  - its links open the other notes;
+  - the callout is a box.
+
+  `Diary` and `diagram.png` are not in the web app.
+- [ ] **5.14** *(T2)* Edit Plan Q1 in Obsidian. Within a minute, ask Claude to read it from "Obsidian test": Claude sees the edit. In History the change has an **Obsidian** chip (5.11).
+- [ ] **5.15** *(T3)* Ask Claude to save a new page to "Obsidian test", with frontmatter and a `[[Plan Q1]]` link. With Obsidian in front, it appears in `Wiki/` within a minute, exactly as Claude wrote it. History shows Claude as the author.
+- [ ] **5.16** *(T4)* Make a conflict:
+  1. Turn off Wi-Fi and edit Plan Q1 in Obsidian.
+  2. Change Plan Q1 differently in 10x Wiki: in the web app, or ask Claude from your phone if the editor refuses the note (5.4).
+  3. Turn Wi-Fi on and run **10x Wiki Sync: Sync now**.
+
+  Then check:
+  - the status bar says **1 conflict**;
+  - Plan Q1 holds 10x Wiki's version;
+  - `Plan Q1 (conflict <date> <time>).md` beside it holds yours, and it is in the web app too;
+  - **Show conflicts** → **Open both** opens the two side by side;
+  - deleting the copy clears the conflict.
+- [ ] **5.17** *(T5)* Rename `Projects/Launch` to `Projects/Launch plan` in Obsidian. History shows **one** change. Undo it in the web app: the old name comes back in the web app, and in Obsidian within a minute.
+- [ ] **5.18** *(T6)* Ask Claude to save 12 short pages in a `Bulk` folder of "Obsidian test", and wait until they are in Obsidian. Then delete the `Bulk` folder in Obsidian:
+  - a dialog asks "Delete these 12 notes in 10x Wiki too?";
+  - **No**: they come back in Obsidian;
+  - delete the folder again, then **Yes**: they are gone from the web app.
+- [ ] **5.19** *(T7)* Turn off Wi-Fi and edit two notes. The status bar says **offline (2 queued)**. Quit Obsidian, reopen it, then turn Wi-Fi on. Within five minutes, or at once with **Sync now**, both edits are in the web app and the status bar says **synced**.
+- [ ] **5.20** *(T8, second email)* Make the second email a **viewer** of "Obsidian test". In Obsidian, **Sign out**, then sign in with the second email and run **Sync now**:
+  - the status bar says **synced (read only)**;
+  - edit a note: the log says the change stays on this device, and History in the web app has no new change;
+  - delete a note: it comes back on the next sync.
+
+  Sign out and sign in with your own email again.
+- [ ] **5.21** *(T10)* After all of the above, `Wiki/diagram.png` and `Wiki/Private/Diary.md` are still in Obsidian and were never in the web app. Nothing under `.obsidian/` was ever uploaded.
+- [ ] **5.22** *(T11)* Quit Obsidian. In `.obsidian/plugins/10x-wiki-sync/`, open both `sync-….json` files and replace what is in them with `x`. Reopen Obsidian:
+  - a notice says it is comparing your notes with 10x Wiki again;
+  - the status bar says **synced**;
+  - no conflict copies appear;
+  - the web app has no duplicate notes.
+- [ ] **5.23** *(phone; T1 on a phone, O5)* On an iPhone or Android phone, put the plugin into a vault (copy the plugin folder, or use BRAT once it is released), sign in (5.10), and pair a folder with "Obsidian test". Edit a note on the phone: it is in the web app within a minute. Ask Claude to save a page, then bring Obsidian to the front: it arrives.
+- [ ] **5.24** *(stage O6, after the GitHub release)* First publish the draft release at https://github.com/Parallel79/10x-wiki-obsidian/releases. In a new, empty Obsidian vault, install BRAT, add the beta plugin `Parallel79/10x-wiki-obsidian`, turn on 10x Wiki Sync, sign in and pair. It works as in 5.12 to 5.14.
+- [ ] **5.25** *(stage O7, later)* A week of normal use on a copy of the Claudia vault (T9 full, T12). Report the operations count.
+
 ---
 
 ## Notes
 
 | Check | Date | What you saw |
 |---|---|---|
+| 5.6 to 5.9 | 2026-12-08 | Passed on desktop (Mac). The phone check, 5.10, is still to do. |
 | | | |

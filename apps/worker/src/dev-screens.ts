@@ -23,7 +23,7 @@ import { VERSION } from "./version";
 
 export { MemberRegistry } from "@10x-wiki/adapter-member-registry";
 export { ChangeIndex } from "@10x-wiki/adapter-artifacts";
-export { BundleLock, SearchIndex } from "@10x-wiki/adapter-durable-objects";
+export { BundleLock, DeviceLimit, SearchIndex } from "@10x-wiki/adapter-durable-objects";
 
 const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const PEOPLE = ["sam", "ana", "bo", "cy", "dan"].map((n) => `${n}@example.com`);

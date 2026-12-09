@@ -32,7 +32,7 @@ A bundle holds what a company knows about one subject. Each person sees only the
 Read memory/index.md first, then read only the pages you need. \`search\` finds pages by words.
 
 ## Page format
-Every page under memory/ (except the two generated ones) opens with:
+Pages you write open with this frontmatter:
 
     ---
     type: reference
@@ -54,6 +54,8 @@ Every page under memory/ (except the two generated ones) opens with:
 - aliases: optional list of text.
 
 Every factual claim must trace to a source. File and folder names are lowercase with hyphens. Link pages with relative markdown links, such as [Prices](pricing.md); no [[wiki links]], no links starting with /.
+
+The server checks only a page's path, size and characters (no hidden characters, no images from web addresses). It doesn't check the frontmatter: following the format above is your job. Some pages come from people's Obsidian notes: no frontmatter, other keys (tags, aliases), [[wiki links]] and > [!note] callouts. When you change one of those, keep its frontmatter and links as they are, and don't add frontmatter unless the person asks.
 
 Pages are at most ${MAX_PAGE_BYTES / 1024} KB; a raw/ source at most ${MAX_RAW_BYTES / (1024 * 1024)} MB. Keep longer originals where they are and file a text copy or summary with a link.
 

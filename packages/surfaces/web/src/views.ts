@@ -258,7 +258,7 @@ export function bundleView(b: BundleSummary, me: string, items: readonly IndexIt
   const pages = items?.length
     ? html`<ul class="index-list">${items.map((i) => {
         const folder = i.path.slice("memory/".length).includes("/") ? `${i.path.slice("memory/".length)} · ` : "";
-        return html`<li><a href="${bundleHref(b.id, i.path)}"><strong>${i.title}</strong><span>${folder}${i.description ?? "This page needs fixing."}</span></a></li>`;
+        return html`<li><a href="${bundleHref(b.id, i.path)}"><strong>${i.title}</strong><span>${folder}${i.description ?? ""}</span></a></li>`;
       })}</ul>`
     : html`<div class="empty"><h2>No pages yet</h2><p>Ask your AI to save something here, for example: “Save what we decided about pricing to ${b.name}.”</p></div>`;
   const changes = recent.length

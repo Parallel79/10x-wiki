@@ -130,6 +130,18 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .prose tr:last-child td { border-bottom: 0; }
 .ext::after { content: " ↗"; font-size: .85em; }
 .blocked-img { display: flex; margin: 1em 0; gap: 10px; align-items: center; padding: 12px 14px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); font-size: .875rem; background: var(--subtle); }
+/* Obsidian callouts, embeds and links to missing pages (D94). */
+.callout { margin: 1em 0; padding: 10px 14px; border-left: 3px solid var(--primary); border-radius: var(--radius); background: var(--wash); }
+.callout > .callout-title { margin: 0 0 4px; font-weight: 600; color: var(--primary); }
+.callout > :last-child { margin-bottom: 0; }
+.callout-warning, .callout-question { border-left-color: var(--warn); background: var(--warn-wash); }
+.callout-warning > .callout-title, .callout-question > .callout-title { color: var(--warn); }
+.callout-danger { border-left-color: var(--danger); background: var(--warn-wash); }
+.callout-danger > .callout-title { color: var(--danger); }
+.callout-quote { border-left-color: var(--border); background: var(--subtle); }
+.callout-quote > .callout-title { color: var(--muted); }
+.embed { display: block; margin: 1em 0; padding: 10px 14px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); font-size: .875rem; background: var(--subtle); }
+.wikilink-missing { color: var(--muted); text-decoration: underline dotted; }
 .hidden-note, .link-notes { margin: 1em 0; padding: 12px 14px; border-radius: var(--radius); background: var(--warn-wash); font-size: .875rem; }
 .hidden-note p, .link-notes p { margin: 0 0 6px; }
 .hidden-note strong, .link-notes strong { color: var(--warn); }
@@ -296,6 +308,8 @@ textarea { resize: vertical; line-height: 1.5; }
 .chip.ai { background: #eef0fb; color: #3b4a9c; }
 .chip.web { background: var(--wash); color: var(--primary); }
 .chip.scheduled { background: #f3eefb; color: #6a3f9c; }
+.chip.obsidian { background: #f1ecfb; color: #5b3fa0; }
+.chip.device { background: var(--secondary); color: var(--muted); font-weight: 500; max-width: 18em; overflow: hidden; text-overflow: ellipsis; }
 .chip.members { background: var(--secondary); color: var(--fg); }
 .chip.warn { background: var(--warn-wash); color: var(--warn); }
 

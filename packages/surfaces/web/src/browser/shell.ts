@@ -861,7 +861,7 @@
     const who = (by = "someone", trigger = "ai") => {
       const name = by.split("@")[0] || "someone";
       const cap = name.charAt(0).toUpperCase() + name.slice(1);
-      return trigger === "ai" ? `${cap}'s AI` : trigger === "scheduled" ? `${cap}'s scheduled task` : cap;
+      return trigger === "ai" ? `${cap}'s AI` : trigger === "scheduled" ? `${cap}'s scheduled task` : trigger === "obsidian" ? `${cap}'s Obsidian` : cap;
     };
 
     function render(next: State): void {

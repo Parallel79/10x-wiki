@@ -1,0 +1,8 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  // dom: the web standard Request, Response and URL, which every runtime we target has.
+  "compilerOptions": { "rootDir": "src", "outDir": "dist", "lib": ["es2023", "dom", "dom.iterable"] },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"],
+  "references": [{ "path": "../../core" }]
+}

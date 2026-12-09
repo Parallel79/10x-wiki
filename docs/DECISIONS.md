@@ -815,3 +815,151 @@ Phase 2's `build-info.json` does not exist yet. Nothing in this phase adds `ee/`
 ### Third-party licences
 `scripts/check-bundle-licences.mjs` reads the wrangler dry-run metafile, not `package.json` alone. Allowed: MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense. An OR passes when one side is allowed. An AND passes only when every side is. MPL-2.0 needs a named row in `docs/LICENCE-EXCEPTIONS.md`. GPL, LGPL, AGPL, SSPL, BUSL, Elastic-2.0, PolyForm and CC-BY-NC cannot be excepted. `@10x-wiki/*` is the product and is not a row. Fonts are static assets and are listed in `NOTICE`, which the scan generates.
 The generated architecture pages embed Archify's own NOTICE, which names a CC-BY-NC-SA Vue logo used as diagram artwork. That text is not a statement about the 10x Wiki licence, and the logo is not in the Worker bundle. The wording check skips that script. It still scans the rest of those pages.
+
+## 2026-12-08 · Obsidian sync, stage O0 (plugin spec S-1 to S-9)
+
+Source: `outputs/10x-brain/2026-12-08-10x-wiki-obsidian-sync-plugin-spec.md` in the Claudia vault, section 12, stage O0. Server changes only; no plugin code.
+
+### D90. Any note is a page: no required frontmatter (Q1; 2026-12-08)
+Your answer to Q1. Every write path (MCP `save`, the web app, sync, restore) accepts plain Obsidian notes. A save checks the path, the size and the encoding only. Frontmatter, when a note has it, is kept byte for byte, because pages are stored as sent and never rewritten.
+- **Encoding:** a page or a raw/ file may not hold a NUL or a lone surrogate (`encodingProblem`). Either would come back different from what was sent. CRLF, a BOM and any Unicode are kept.
+- **Security checks kept (your answer, 8 December):** three content checks from the security fixes still apply to every page, with or without frontmatter:
+  - no zero-width or other hidden characters (F7);
+  - no images from web addresses (F17);
+  - when there is frontmatter, no line over the cap (ST2), and `title`, `description` and `type` must be one line, not a YAML `>` or `|` block (F7).
+  An Obsidian note that breaks one of these is refused as `bad_format`, with the note's path. They protect people reading the web app, not the format. You chose to keep them for every page, Obsidian notes included.
+- **Checks dropped:** required frontmatter keys (`type`, `title`, `description`, `sources`, `origin`, `generated`, `updated`), the `origin`/`sources` rules, and the check that every cited raw/ or memory/ source exists (`checkSources`). A restore no longer refuses a page whose sources are missing from the zip, so restore matches save.
+- **Index and search:** a page with no description is listed in `memory/index.md` as "No description." (was "This page needs fixing."). Both phrases parse back as no description, so indexes from before still read. Title falls back to the first `#` heading, then the file name, as before. Search already worked without frontmatter.
+- **get_guide("conventions"):** "Every page … opens with" became "Pages you write open with". A new paragraph says the server checks only path, size and characters, that pages from Obsidian may lack frontmatter or use tags, aliases, `[[wiki links]]` and callouts, and that the AI keeps them as they are and adds no frontmatter unless asked.
+- **Not changed (listed for you):** the web app's page editor still edits only pages with frontmatter. It refuses others with "This page has no details block…" (`editPage` in core, `bundle-actions.ts`). SPEC section 7 ("Preserve frontmatter and links exactly") still holds.
+- **What would change it:** Obsidian users hit these refusals often enough that the checks should apply only to pages the AI writes; or a plain-note editor in the web app (still open).
+
+### D91. The sync API: a thin surface over core (S-1, S-3, S-5, S-6, S-7; 2026-12-08)
+A new surface, `packages/surfaces/sync` (`@10x-wiki/surface-sync`). It depends on core and zod only, like the MCP surface. Core gains `syncVaults`, `syncChanges`, `syncRead` and `syncSave` (`packages/core/src/sync.ts`). They use the same `authorise` and the same `save` path as MCP and the web app, so roles, connection reach, the bundle lock, base revisions, index and log regeneration and search all apply unchanged.
+- **Routes, under `/api/sync`, JSON only:**
+  - `GET /vaults` returns the bundles the person can read, with their role.
+  - `GET /{vault}/changes?since=` returns a cursor plus notes and their current revisions (null when deleted). Without `since`, or when more than 1,000 changes would be listed, it returns every note with `full: true`.
+  - `POST /{vault}/read {paths}` reads at most 100 notes. It returns `notes`, `missing`, and `later` once about 4 MiB is sent.
+  - `POST /{vault}/save {changes, summary?}` takes at most 100 notes as one all-or-nothing change. It returns `change_id` and the new `revisions` by note path.
+- **Note paths:** paths are relative to `memory/`, so the vault folder holds exactly the bundle's pages. `index.md` and `log.md` at the top are refused and never listed (S-6). Raw sources and attachments don't sync. Notes must end in `.md` and pass core's path rules: NFC, no hidden or leading-dot segments, no control characters, at most 300 characters. **The plugin must NFC-normalise paths** (macOS gives NFD).
+- **Renames (S-7):** a change with `from` is a delete of the old path plus a create of the new one, in the same change, so one undo reverses it. Without `content`, the server copies the old note; if the old note changed since `base_revision`, the rename is refused as stale.
+- **Cursor:** `1.<time>.<tag of the vault>`. It is opaque to the plugin, and a cursor from another vault is refused. The feed looks back 5 minutes before the cursor, so a change that lands during a request is never missed. A note may be listed twice; the plugin compares revisions.
+- **Refusals:** core's codes, as `{error, message, paths}`:
+  - 401 `not_signed_in`
+  - 403 `not_a_member`, `no_access` and `read_only`. `no_access` answers the same for a vault with no role and one that doesn't exist (A4).
+  - 404 `not_found`
+  - 400 `bad_format`, including zod shape errors
+  - 409 `stale`, `locked` (with `retry-after: 2`) and `conflict`
+  - 503 `unavailable` (with `retry-after: 30`)
+  - 405 for a wrong method, 415 for a body that isn't JSON, 413 for a body over 4 MiB, 429 `rate_limited`
+
+  Answers are `no-store`, `nosniff` and have no CORS headers. Paths in refusals are note paths.
+- **Who made a change (S-5):** `Trigger` gains `"obsidian"`. `ChangeMeta` gains an optional `device`, the device's label, kept as the `10x-Device` commit trailer and in the change index. The summary defaults to "Synced from Obsidian: <note names>". History shows an Obsidian chip and the device's name.
+  - Older code (a rollback) reads an `obsidian` trigger as not one of ours.
+- **What would change it:** the plugin needs attachments (a raw/ mapping), or a vault bigger than the full-list fallback handles comfortably.
+
+### D92. Device sign-in: our OAuth server, a private redirect, a sync-only token (S-2, S-4; 2026-12-08)
+The plugin signs in like an AI app, through `/authorize`, with PKCE, `resource=<origin>/mcp` and scope `wiki`. Its redirect URI is exactly `obsidian://10x-wiki-auth`. The OAuth provider now allows private-use URI schemes (`allowPrivateUseRedirectUris`).
+- **No allow-list entry needed (your answer, 8 December):** that one redirect URI skips the allowed-app-hosts check (D89). The code can only reach Obsidian on the person's own computer. The consent page names "10x Wiki Sync in Obsidian", not a host.
+  - The risk is a malicious local Obsidian plugin that registers the same handler and catches the code. A registered client could also start this flow by any name.
+  - You chose to keep devices outside the allow-list. A device token can reach only the sync API, never `/mcp`.
+- **The token:** grant props carry `via: "device"` and the device label. The label is the client's registered name, cleaned up to at most 80 characters and prefixed "Obsidian: " when it doesn't say Obsidian.
+  - The sync API takes only device tokens. `/mcp` refuses them, and the sync API refuses AI-app and web tokens (D39's split, extended).
+  - Membership, the session key and reach are checked on every request through `core.authenticate`, as for MCP. A removed member's device stops at once, and Sign out everywhere ends it.
+- **Connections:** Account → Connected apps lists devices in their own "Obsidian" section, with label, reach and Disconnect. The grant metadata kind is `device`.
+- **What would change it:** Obsidian mobile can't open `obsidian://` callbacks reliably. That would mean a device-code flow (RFC 8628), which the OAuth library doesn't offer.
+
+### D93. Rate limits per device (S-8; 2026-12-08)
+A `DeviceLimit` Durable Object per device grant (`packages/adapters/durable-objects/src/limit.ts`, binding `DEVICE_LIMITS`). It enforces a burst of 120 that refills at 2 per second, and 5,000 requests per UTC day. Past either limit the answer is 429 `rate_limited` with `retry-after`.
+- The bucket lives in memory (eviction refills it, which is harmless). The day's count is kept in storage.
+- If the object can't be reached, the request goes through and `sync_rate_unavailable` is logged. The limits guard the operations budget, not access.
+- The installer deploys bindings from the release's `wrangler.jsonc`, so it needs no change.
+- **What would change it:** live numbers from O1 testing.
+
+### D94. Obsidian syntax in the web app (Q3; 2026-12-08)
+Your answer to Q3. The page view renders:
+- `[[page]]`, `[[page|alias]]` and `[[page#heading]]` as links in the app. A link resolves as Obsidian does: an exact path from the top of memory/, else the same file name, in this page's folder first, then the shortest path. A link to a page that isn't there is plain text, marked missing.
+- `![[embed]]` as a labelled placeholder that is never loaded. A note embed links to the note; an attachment embed says attachments aren't synced or shown.
+- `> [!kind] Title` callouts as boxes. Obsidian's kinds map to eight styles; unknown kinds show as a note.
+
+Everything goes through the existing sanitiser (spec 7.1), which allows only our own callout and embed classes. The wikilink parser is linear on hostile input (ST1; tested).
+- The bundle's page list is loaded only when a page contains `[[`.
+- Search snippets still show the brackets.
+
+## 2026-12-08 · Obsidian sync, stage O1 (plugin skeleton and sign-in)
+
+### D95. The plugin's sign-in, as built (O1; 2026-12-08)
+The plugin lives in its own repo, `10x-wiki-obsidian` (plugin spec P7), next to this one. Stage O1 has settings, sign-in, the device token and the status bar. Nothing syncs yet.
+- **One server addition:** `GET /api/sync/me` returns `{ email, device }`. Settings shows "Signed in as …" from it. The plugin also calls it to check that the sign-in still works: when Obsidian starts, every five minutes, and on the "Check connection" command.
+- **Sign out:** the plugin revokes its refresh token at the token endpoint (RFC 7009, which the OAuth library already supports). That revokes the whole grant, so the access token stops at once. If the install can't be reached, the device forgets the sign-in anyway and says to disconnect it under Connected apps. No server change was needed.
+- **Token storage:** Obsidian 1.11.4 and later give plugins secret storage (`app.secretStorage`), so the tokens are kept there, not in the vault's `data.json`. The plugin's minimum Obsidian version is 1.11.4. Secret storage has no delete, so an empty secret means signed out.
+- **Registration:** the plugin registers a new OAuth client at each sign-in, named "Obsidian on <device name>". That name is the device's label (D92). A client id copied in with `.obsidian/` from another device would carry that device's name. The cost is one small KV record per sign-in.
+- **The install's endpoints** come from its OAuth metadata (RFC 8414), and each must be on the install's own origin. Addresses are HTTPS only; plain HTTP is allowed only to `localhost`, for development.
+- **The sign-in started in the browser** (PKCE verifier and state) is kept in `data.json` for at most 10 minutes, so it survives Obsidian being reloaded on a phone. It is not a token: the code reaches only this device's `obsidian://` handler, and that handler checks the state.
+- **A removed member** (403 `not_a_member`) or a refused refresh signs the device out on its next request. The status bar then says "sign in again".
+- **What would change it:** Obsidian mobile doesn't hand `obsidian://10x-wiki-auth` back reliably (T1 on a phone). That would mean a device-code flow (D92).
+
+## 2026-12-08 · Obsidian sync, stages O2 to O6 (the sync engine and the release)
+
+The plugin repo `10x-wiki-obsidian` has commits 92ed2ba (O2 to O5), 0189c19 (O6) and a follow-up fix. No server change was needed. Plugin spec tests T2 to T11 run against a fake 10x Wiki that keeps the server's rules: 90 tests, including the plugin's `main.ts` run against a mock Obsidian. The live checks are in `docs/testing/manual-checks.md`, section 5.
+
+### D96. Sync state is kept per device, in its own file (O5; 2026-12-08)
+The plugin spec (5) puts the sync state in the plugin's data file. It is kept in `sync-<device key>.json` in the plugin's folder instead.
+- **Why:** `.obsidian/` is often synced between devices by Obsidian Sync, iCloud or git. A state copied from another device would claim that notes are synced which this device never saw. With one file per device, a device ignores every other device's file.
+- **The device key** is random, and kept in Obsidian's secret storage, which stays on the device (D95). The state file records the key, and a file with another key is not read.
+- **`data.json`** keeps each device's pairing by key: install, vault, folder and exclusions. It holds nothing per note.
+- **A `.prev` copy** of the last save is kept. A file cut short by a crash falls back to it. An older state is safe: a note whose bytes match the server's counts as synced, and anything else is a conflict.
+- **If neither file can be read,** the pairing in `data.json` starts a state with no per-note record. The first-pairing rules (spec 7.6) then rebuild it (T11). Nothing is deleted, and notes that differ are kept as conflict copies.
+
+### D97. Local changes are found by comparing, not queued from events (O3; 2026-12-08)
+- **How a pass finds changes:** it compares every file in the paired folder with the state. It checks mtime and size first, then SHA-256 of the exact bytes. The upload queue is that difference, so it survives restarts, crashes, offline edits and edits made while Obsidian was closed.
+- **Vault events only start passes:**
+  - an upload-only pass 5 seconds after a change;
+  - a full pass every 60 seconds while Obsidian is in front, and when it comes back to the front (Q2);
+  - **Sync now**.
+- **Rename events are recorded,** so a rename uploads as one change (T5). A folder rename covers each synced note in it. A move out of the folder is a delete, and a move into it is a new note.
+- **One pass runs at a time.** A network error backs off 5 s, 30 s, 2 min, then every 5 min (spec 7.7). A `retry-after` from the server is respected. An edit doesn't bring a retry forward.
+
+### D98. Conflicts, deletions and the other guards, as built (O4; 2026-12-08)
+- **Conflict copy:** `<name> (conflict YYYY-MM-DD HHmm).md` in local time. A second conflict in the same minute gets a number. The copy is uploaded too, so teammates and the AI see it. The conflict ends when the person deletes the copy.
+- **A note that arrives from 10x Wiki where a file this device never synced already exists** is a conflict, not an overwrite. A note is never overwritten unless this device synced it and it is unchanged since.
+- **Two server notes whose names differ only in capitals:** the second isn't written over the first on a case-insensitive disk. It is logged.
+- **Remote deletions** use `vault.trash(file, false)`. That is Obsidian's `.trash` folder, whatever the person's "deleted files" setting says, so a sync never deletes a file for good (P6).
+- **More than 10 deletions within a minute, on either side,** pause sync and ask (T6).
+  - **Yes** applies them.
+  - **No** keeps the notes: deleted here, they download again; deleted in 10x Wiki, they upload again.
+- **If the paired folder disappears,** sync pauses rather than read that as every note being deleted.
+- **Exclusions are fixed once paired.** To change them, unpair and pair again. Otherwise a newly excluded note would look deleted.
+
+### D99. Uploads, refusals and read-only vaults (O3, O5; 2026-12-08)
+- **Batch size:** a save carries at most 20 notes or 1 MB. The server allows 100 notes and 4 MiB; smaller batches keep each request quick on a phone.
+- **What is skipped before upload, and logged once until the note changes:**
+  - a note over 256 KB;
+  - a note that isn't UTF-8;
+  - a name the server's path rules refuse.
+- **What the server's refusals do:**
+  - `bad_format` for a named note marks that note, and the rest of the batch is sent again;
+  - `413` splits the batch;
+  - `stale` turns the edit into a conflict;
+  - `read_only` switches the pairing to read only.
+- **A viewer** (T8) downloads as usual. Local edits and new notes stay on the device, with one warning each in the log. A local delete comes back on the next pass. The plugin never decides what the person may do; the server does.
+- **The role is checked again** every five minutes. Losing access to the vault stops sync with a message, and the notes stay.
+
+### D100. Packaging and the release (O6; 2026-12-08)
+- **The plugin's notices mirror this repository's:**
+  - LICENSE and `LICENSES/AGPL-3.0-only.txt` (the same hash check);
+  - `REUSE.toml`, NOTICE, CONTRIBUTING, SECURITY and TRADEMARKS;
+  - `CLA.md`, identical to this repository's.
+- **`COMMERCIAL-LICENSE.md` is not copied,** because there is no commercial build of the plugin.
+- **`npm run check` checks the bundle:**
+  - `main.js` is built only from `src/`;
+  - it imports nothing but `obsidian` (so it runs on mobile);
+  - it has no HTML sinks and no `eval`;
+  - it carries its copyright banner.
+  NOTICE therefore lists no third-party packages.
+- **Releases:**
+  - pushing a version tag runs a workflow that tests, checks and builds;
+  - the workflow makes a **draft** GitHub release with `main.js`, `manifest.json` and `styles.css`;
+  - a person publishes the draft, and only then does BRAT see it.
+- **Repository:** approved 2026-12-08. The plugin is public at `Parallel79/10x-wiki-obsidian`, with private vulnerability reporting turned on. Tag `0.1.0` built a draft release whose files match the local build byte for byte. No commercial licence notice, since there is no commercial build of the plugin.
+- **Not done yet:** publishing the draft, which a person does, and the stage O6 test: installing from BRAT on a clean Obsidian (manual check 5.24).

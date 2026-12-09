@@ -65,7 +65,7 @@ export function cspSource(url: string): string {
  * register an app called "Claude" (review ID1). Sign-in may not ask for a
  * code: the identity provider remembers a sign-in for a while.
  */
-export function consentPage(details: ConsentDescription, handle: string, headers: Headers, signInUrl: string, notice: LicenceNotice): Response {
+export function consentPage(details: ConsentDescription, handle: string, headers: Headers, signInUrl: string, notice: LicenceNotice, what = "an AI app"): Response {
   const host = escape(details.redirectHost);
   const product = escape(notice.productName);
   const origin = details.clientDomain
@@ -78,7 +78,7 @@ export function consentPage(details: ConsentDescription, handle: string, headers
     `<h1>Send access to your ${product} to <strong>${host}</strong>?</h1>
 <p>${origin}</p>
 ${details.redirectIsLoopback ? '<p class="warn"><strong>This sends access to an app on your computer.</strong> Continue only if you just started connecting from it.</p>' : ""}
-<p>Continue only if you started connecting an AI app just now, and you expected <strong>${host}</strong>. After you sign in, you choose what it can reach.</p>
+<p>Continue only if you started connecting ${escape(what)} just now, and you expected <strong>${host}</strong>. After you sign in, you choose what it can reach.</p>
 <form method="post">
   <input type="hidden" name="handle" value="${escape(handle)}">${scopes}
   <p><button name="decision" value="approve">Continue</button> <button name="decision" value="deny">Cancel</button></p>

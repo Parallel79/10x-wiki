@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFrontmatter } from "./frontmatter";
 import { appendLog, NOTE, parseIndex, renderIndex } from "./generated";
-import { hiddenText, isStuck, showHidden, shownPath, withoutHidden, MAX_PAGE_BYTES, MAX_SEARCH_INPUT, pageProblems, pathProblem, plainText, readPathProblem, remoteImages, searchText, titleOf, utf8Length } from "./pages";
+import { citedSources, encodingProblem, hiddenText, isStuck, showHidden, shownPath, withoutHidden, MAX_PAGE_BYTES, MAX_SEARCH_INPUT, pageProblems, pathProblem, plainText, readPathProblem, remoteImages, searchText, titleOf, utf8Length } from "./pages";
 import { setFrontmatterValue } from "./edit";
 
 const good = `---
@@ -44,31 +44,45 @@ describe("frontmatter", () => {
   });
 });
 
-describe("page format", () => {
-  it("accepts a good page and lists the sources to check", () => {
-    expect(pageProblems("memory/prices.md", good)).toEqual({ problems: [], sources: ["raw/2026-12-03-pricing-call.md"] });
+/** An Obsidian note: properties the 10x format doesn't use, wikilinks, a callout, CRLF line ends. */
+const obsidianNote = '---\r\ntags: [meeting, "q4"]\r\naliases:\r\n  - Kick-off\r\ncssclasses: wide\r\ncreated: 2026-12-08T09:30\r\n---\r\n# Kick-off\r\nSee [[Plan|the plan]] and ![[diagram.png]].\r\n> [!note] Owner\r\n> Ana\r\n';
+
+describe("page format (D90: any note is a page)", () => {
+  it("accepts a page in the 10x format", () => {
+    expect(pageProblems("memory/prices.md", good)).toEqual({ problems: [] });
   });
 
-  it("names every problem", () => {
-    const { problems } = pageProblems(
-      "memory/x.md",
-      `---\ntitle: X\ndescription: "${"d".repeat(201)}"\nsources: []\norigin: query\ngenerated: { by: "/me", at: "today" }\naliases: nope\n---\n`,
-    );
-    expect(problems).toEqual([
-      'memory/x.md: "type" is missing or empty.',
-      'memory/x.md: "description" is over 200 characters.',
-      'memory/x.md: "sources" needs at least one entry.',
-      'memory/x.md: "generated" needs by (/sync, /save or /health-check) and at (YYYY-MM-DD).',
-      'memory/x.md: "aliases" must be a list of text.',
-    ]);
+  it.each([
+    ["no frontmatter", "Just a thought.\n"],
+    ["an empty note", ""],
+    ["Obsidian properties, wikilinks and a callout", obsidianNote],
+    ["frontmatter missing every 10x key", "---\nstatus: draft\n---\nText"],
+    ["a 10x page with broken 10x fields", `---\ntitle: X\ndescription: "${"d".repeat(201)}"\nsources: []\norigin: query\ngenerated: { by: "/me", at: "today" }\naliases: nope\n---\n`],
+    ["a filed answer citing a generated page", good.replace("origin: sync", "origin: query").replace("session:2026-12-03", "memory/index.md")],
+    ["sources that are web addresses", "---\nsources: [https://example.com/a, raw/nowhere.md]\n---\n"],
+    ["a byte order mark", `\uFEFF${good}`],
+    ["a frontmatter block that never closes", "---\ntitle: open\nno end"],
+  ])("accepts %s", (_, content) => {
+    expect(pageProblems("memory/note.md", content).problems).toEqual([]);
   });
 
-  it("refuses a filed answer citing anything but memory/ pages, and the generated pages as sources", () => {
-    const page = good.replace("origin: sync", "origin: query").replace("session:2026-12-03", "memory/index.md");
-    expect(pageProblems("memory/a.md", page).problems).toEqual([
-      'memory/a.md: "memory/index.md" is generated and can\'t be a source.',
-      "memory/a.md: a filed answer (origin: query) may cite only memory/ pages.",
-    ]);
+  it("refuses text that can't be kept byte for byte: a lone surrogate or a NUL", () => {
+    expect(pageProblems("memory/a.md", "bad \ud800 half").problems).toEqual(["memory/a.md: isn't valid Unicode text (a lone surrogate): it can't be saved as UTF-8 unchanged."]);
+    expect(pageProblems("memory/a.md", "tail \udc00").problems[0]).toContain("lone surrogate");
+    expect(pageProblems("memory/a.md", "bin\u0000ary").problems).toEqual(["memory/a.md: holds a NUL character: it is a binary file, not a text note."]);
+    expect(encodingProblem("emoji 😀 and 中文 are fine")).toBeNull();
+  });
+
+  it("keeps the security checks on any note: hidden characters, a YAML block on title, remote images (F7, F17)", () => {
+    expect(pageProblems("memory/a.md", "plain note with a zero\u200Bwidth space").problems[0]).toContain("zero-width characters");
+    expect(pageProblems("memory/a.md", "---\ntitle: >\n  hidden\n---\n").problems[0]).toContain("YAML block");
+    expect(pageProblems("memory/a.md", "No frontmatter ![x](https://evil.example/p.png)").problems[0]).toContain("not web addresses");
+  });
+
+  it("lists the bundle files a page cites, from its frontmatter only", () => {
+    expect(citedSources(good)).toEqual(["raw/2026-12-03-pricing-call.md"]);
+    expect(citedSources("---\nsources: [memory/a.md, memory/index.md, https://x.test, session:2026-12-01]\n---\n")).toEqual(["memory/a.md"]);
+    expect(citedSources("no frontmatter, sources: raw/x.md")).toEqual([]);
   });
 
   it.each([
@@ -85,6 +99,10 @@ describe("page format", () => {
     ["memory//a.md", expect.stringContaining("no empty")],
     ["memory/.hidden.md", expect.stringContaining("hidden")],
     ["memory\\a.md", "A path may not contain backslashes or control characters."],
+    ["memory/Meeting notes/2026-12-08 Kick-off.md", null],
+    ["memory/Équipe/Réunion du lundi.md", null],
+    ["memory/日本語/メモ.md", null],
+    ["memory/Ideas 💡.md", null],
   ])("path %s", (path, problem) => {
     expect(pathProblem(path)).toEqual(problem);
   });
@@ -129,12 +147,16 @@ describe("generated index", () => {
         "# Leadership: index",
         NOTE,
         "- [Alpha](alpha.md): First.",
-        "- [Ana](people/ana%20silva.md): This page needs fixing.",
+        "- [Ana](people/ana%20silva.md): No description.",
         "- [Zeta \\[draft\\]](zeta.md): Last \\*one\\*.",
         "",
       ].join("\n"),
     );
     expect(parseIndex(text)).toEqual(entries);
+  });
+
+  it("reads an index written before D90, whose pages with no description said they needed fixing", () => {
+    expect(parseIndex(`# L: index\n${NOTE}\n- [Ana](ana.md): This page needs fixing.\n`)).toEqual(new Map([["memory/ana.md", { title: "Ana", description: null }]]));
   });
 
   it("does not trust an index it did not write", () => {

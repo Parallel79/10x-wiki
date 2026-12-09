@@ -118,7 +118,7 @@ export function levelItems(bundle: string, index: Index, folder: string, at: Tre
       const p = item.page;
       const current = here?.current && here.path === p.path;
       items.push(html`<li role="treeitem" aria-level="${level}" aria-setsize="${total}" aria-posinset="${pos}" data-kind="page" data-bundle="${bundle}" data-path="${p.path}"${p.description ? html` title="${p.description}"` : ""}>
-<a class="row ${indent(level)}" href="${bundleHref(bundle, p.path)}"${current ? trusted(' aria-current="page"') : ""}><span class="leaf-dot">${SHELL_ICON.page}</span><span class="name">${p.title}</span>${p.description === null ? html`<span title="Needs fixing: ask your AI to run a health check on this ${W.one}.">${SHELL_ICON.warn}</span><span class="sr-only">(needs fixing)</span>` : ""}</a></li>`);
+<a class="row ${indent(level)}" href="${bundleHref(bundle, p.path)}"${current ? trusted(' aria-current="page"') : ""}><span class="leaf-dot">${SHELL_ICON.page}</span><span class="name">${p.title}</span></a></li>`);
     }
   });
   if (after + LEVEL_SIZE < total) {
