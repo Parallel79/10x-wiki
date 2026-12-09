@@ -2,15 +2,15 @@
  * A bundle's Health tab (docs/HEALTH-CHECK.md 8; stage H3, D105): the
  * health-check report for anyone who can read the bundle (H-D3), grouped by
  * severity, each finding linking to its page; a ready prompt to copy for the
- * person's own AI; and, for the bundle's admins, when pages count as out of
- * date (H-Q2).
+ * person's own AI, and one for a weekly scheduled report (H4, D106); and,
+ * for the bundle's admins, when pages count as out of date (H-Q2).
  *
  * No fix buttons (H-D2): fixing is the AI's job, through save, so every fix
  * shows up in History and can be undone. The report is computed on request
  * and never stored (H-D7). Every finding's text is page content, quoted by
  * core and escaped here like any other text.
  */
-import { DEFAULT_STALE_DAYS, MAX_STALE_DAYS, Refused, type BundleActions, type BundleId, type BundleSummary, type Finding, type HealthCheckReport, type Severity } from "@10x-wiki/core";
+import { DEFAULT_STALE_DAYS, MAX_STALE_DAYS, Refused, fixPrompt, weeklyCheckPrompt, type BundleActions, type BundleId, type BundleSummary, type Finding, type HealthCheckReport, type Severity } from "@10x-wiki/core";
 import { actionsFor, field, readableSummary, titlesOf, type Ctx } from "./context";
 import { bundleHref, html, W, type Html } from "./html";
 import { page, redirect } from "./respond";
@@ -23,8 +23,8 @@ const STATE: Record<Severity, string> = { error: "fail", warning: "warn", info: 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** The ready prompt (HEALTH-CHECK.md 8). The bundle's name, which the AI matches with list_bundles. */
-export const fixPrompt = (name: string) => `Run a health check on ${name} and help me fix what it finds.`;
+/** The ready prompts live in core, which the health-check guide quotes too. */
+export { fixPrompt, weeklyCheckPrompt };
 
 export interface HealthTab {
   readonly bundle: BundleSummary;
@@ -80,6 +80,13 @@ function fixBox(v: HealthTab): Html {
 <div class="copy-row"><label class="sr-only" for="fix-prompt">Prompt for your AI</label><textarea id="fix-prompt" rows="3" readonly>${fixPrompt(b.name)}</textarea><button class="btn small" type="button" data-copy="fix-prompt" hidden>${views.ICON.copy}Copy</button></div></section>`;
 }
 
+/** A weekly report from the person's own AI (HEALTH-CHECK.md 9; H4, D106). It only reports, so viewers can have one too. */
+function weeklyBox(v: HealthTab): Html {
+  return html`<section class="panel health-box" id="weekly" aria-labelledby="weekly-h"><h2 id="weekly-h">Check it every week</h2><p>Your AI app can run this check on a schedule and tell you when something is broken. It only reports: fixing still needs you. In Claude, open Scheduled, choose New task and Weekly, and paste this as the prompt. Each week's report shows there.</p>
+<div class="copy-row"><label class="sr-only" for="weekly-prompt">Prompt for a weekly task</label><textarea id="weekly-prompt" rows="4" readonly>${weeklyCheckPrompt(v.bundle.name)}</textarea><button class="btn small" type="button" data-copy="weekly-prompt" hidden>${views.ICON.copy}Copy</button></div>
+<p class="note">For extra safety, set save and undo to "Always ask" in your AI app's settings for this connector: a scheduled run then waits for you, or finishes without them.</p></section>`;
+}
+
 function staleBox(v: HealthTab): Html {
   const days = v.report.staleDays;
   const said = html`<p>Pages count as out of date after <strong>${plural(days, "day")}</strong> without a change${days === DEFAULT_STALE_DAYS ? " (the default)" : ""}.</p>`;
@@ -103,6 +110,7 @@ ${views.banner(v.done)}
 ${summary(v.report)}
 ${empty ? html`<p class="note">Nothing to report: no broken links, missing sources, duplicate titles or pages out of date.</p>` : groups(b, v.report, v.titles)}
 ${fixBox(v)}
+${weeklyBox(v)}
 ${staleBox(v)}
 <p class="note">The checks run each time this page opens, and nothing is kept. Links to other ${W.many} are never followed.</p>
 </main>`;

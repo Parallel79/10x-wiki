@@ -55,7 +55,7 @@ This list comes from `packages/surfaces/web`, `packages/surfaces/web-editor` and
 - New page `/b/<bundle>/new`: title, description, kind (reference, decision, person, project, meeting, process, note), file name (from the title by default, folders allowed such as `people/ana.md`), and body. A taken file name is refused with your text kept.
 - Delete with a confirm step. History (the latest 100 changes, filterable to one page). Undo with a confirm step and a conflict shown in plain words. Remove a source with a confirm step that lists the pages citing it.
 - Members tab: add an existing member, change roles, remove, and the sign-in link to copy.
-- Health tab `/b/<bundle>/health` (health-check H3, D105): the report for anyone who can read the bundle, grouped by severity, each finding linking to its page; "Fix with your AI" with a prompt to copy; when pages count as out of date, which the bundle's admins can change. No fix buttons.
+- Health tab `/b/<bundle>/health` (health-check H3, D105): the report for anyone who can read the bundle, grouped by severity, each finding linking to its page; "Fix with your AI" with a prompt to copy; "Check it every week", a prompt for a weekly scheduled task in the person's AI that only reports (H4, D106); when pages count as out of date, which the bundle's admins can change. No fix buttons.
 
 **Admin (install admins)**
 - `/admin/people` (invite, install roles, remove), `/admin/bundles` and `/admin/bundles/new`, `/admin/audit` (filters, paging), `/admin/download` (Download everything, last download, clone link), `/admin/restore`, `/admin/health` (the doctor, the deeper check, Repair). The tabs wrap on a phone (D66).

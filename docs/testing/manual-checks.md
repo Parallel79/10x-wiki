@@ -219,6 +219,16 @@ Run these after stage H4, on the same install, with the memory bank from section
 - [ ] **8.3** As an admin of the memory bank, set "Days without a change" to 1 and save. Pages not changed since yesterday now show as out of date. Admin → Audit log has a line saying you changed when pages count as out of date. Set it back with **Go back to 180 days**.
 - [ ] **8.4** As a viewer, open the tab: the report shows, the box says you can't fix, and there is no days form.
 
+## 9. Health-check, stage H4: the weekly report (D106)
+
+Run these after stage H4, on the same install, with the memory bank from section 7 (it has broken links).
+
+- [ ] **9.1** In the Health tab, copy the prompt under "Check it every week". In Claude, open Scheduled, choose New task, set it to Weekly and paste the prompt. Choose **Run now** (or wait for the first run).
+- [ ] **9.2** Open the run under Scheduled. It lists the counts and each error with its page, in a few lines, and says to ask your AI to fix them. It doesn't ask you anything.
+- [ ] **9.3** In the memory bank's History, nothing new appears after the run: the run saved nothing and undid nothing.
+- [ ] **9.4** Fix the broken links (ask your AI, as in 7.2), then run the task again. It says in one line that there are no errors.
+- [ ] **9.5** In Claude's settings for the 10x Wiki connector, set save and undo to "Always ask", and run the task once more. It still reports, and doesn't stop to ask (it never tries to save).
+
 ---
 
 ## Notes
