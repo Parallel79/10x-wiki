@@ -1289,3 +1289,14 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - which logo formats and sizes work.
 
   Manual check 11.6 (optional, because it changes every Access app in the account) answers these.
+
+## 2026-12-09 · Release 0.2.1-pilot (branded sign-in pages)
+
+### D112. Branded sign-in pages ship as 0.2.1-pilot, the release for a week of testing (2026-12-09)
+- **What:** A1, A2 and B (D109 to D111) merge to `main` and ship as `0.2.1-pilot`. It is the release you test for the next week. The tag is `v0.2.1-pilot`, with a GitHub pre-release carrying the installer file and `SHA256SUMS`, as for 0.2.0-pilot (D108).
+- **Version:** a patch, `0.2.1`. It changes the sign-in pages' look and wording, and adds a guide page; no new feature, tool or setting. `VERSION` and the CLI package are `0.2.1`; the tag carries the label (D108).
+- **What changes on the live install:**
+  - The sign-in pages already show A1 and A2: they were deployed as `29eafea3` and `61fd43a9`.
+  - This release deploys only the version number. The footer's source link then names `v0.2.1`, and Admin → Health reports 0.2.1.
+  - Nobody needs to sign in again or reconnect.
+- **Still open:** manual checks section 11 (`docs/testing/manual-checks.md`) on the live install, during the week of testing. Earlier sections' open checks (6.1 to 10.1) carry over.
