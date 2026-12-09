@@ -1,6 +1,6 @@
 {
   "name": "10x-wiki",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Install, check and remove 10x Wiki in your own Cloudflare account.",
   "private": true,
   "type": "module",

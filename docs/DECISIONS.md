@@ -1237,3 +1237,17 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - `apps/worker/src/health-check.test.ts` "HT8 (H5)", on both adapter sets: a source from the vault's root resolves and the page it cites isn't an orphan; a link to a folder of pages isn't broken but one to an empty folder is; a link by `name:` gets the exact message and fix; one by an unknown name doesn't.
   - `notes.test.ts` reads `name`.
 - **Still a person's check:** manual check 10.1.
+
+## 2026-12-09 · Release 0.2.0-pilot (health-check H0 to H5)
+
+### D108. Health-check ships as 0.2.0-pilot, in one deploy (2026-12-09)
+- **What:** stages H0 to H5 (D102 to D107) merged to `main` and deployed to the live install once, as the user asked: no stage went live on its own. The tag is `v0.2.0-pilot`, as the H0 brief named it, with a GitHub pre-release carrying the installer file, as for `v0.1.0-rc.1`.
+- **Version:** `VERSION` (and the CLI package) is `0.2.0`. The tag carries the label, as rc.1 did with 0.1.0: `compareVersions` reads plain numbers only, so "0.2.0-pilot" inside the app would count as version 0. Like rc.1, the footer's source link names `v0.2.0` and the tree; the tree is what identifies the code.
+- **What changes on the live install:**
+  - The MCP server instructions carry the rules (H0). The new `health_check` tool and `get_guide("health-check")` arrive (H1, H2).
+    - No existing tool's output schema changed (D76).
+    - AI apps see the new tool after they reconnect or refresh their tool list.
+  - Each memory bank has a Health tab with the weekly-report prompt (H3, H4), and bundle admins can set the out-of-date threshold.
+  - `SEARCH_FORMAT` 4: each memory bank's search index rebuilds itself once, at its first search or health check after the deploy (D43, D103). The live memory banks the deployer can read are small. The rebuild of a 5,000-page memory bank on live Artifacts is still unmeasured (D103's open risk).
+  - No sign-in changes: nobody has to sign in again.
+- **Still open:** manual checks 6.1 to 10.1 on the live install.
