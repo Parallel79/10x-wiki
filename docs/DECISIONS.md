@@ -1200,3 +1200,40 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - `apps/worker/src/web-health.test.ts`: viewer, contributor and admin each get the weekly prompt with its Copy button, on both adapter sets.
   - Shown at 1280 and 390 px under the screenshot entry (D54): no horizontal scroll, the prompt shown in full, Copy appears, no console errors.
 - **Still a person's check:** manual checks 9.1 to 9.5, a real weekly task in Claude against the deployed install, after the H0 to H4 release.
+
+## 2026-12-09 · Health-check, stage H5 (a copy of the Claudia vault)
+
+### D107. The report on a real vault: three false alarms fixed, four questions open (H5, HT8; 2026-12-09)
+- **The run:** a copy of the Claudia vault (`~/Documents/Vaults/Claudia Sync Copy`, made for O7), loaded the way the Obsidian plugin syncs it.
+  - Every note goes to `memory/<vault path>`. Hidden folders are skipped, and `data/src/**` is excluded, as in O7.
+  - The notes go in through core's own sync save, in batches of 20, with the clock at each batch's newest file date so "out of date" is real.
+  - The report ran on the in-memory adapters, locally; nothing was sent anywhere.
+  - 1,422 notes, none refused. The report took 470 to 570 ms. The runner is scratch, not in the repo: it holds no vault content, but it isn't a product tool.
+- **First report:** 663 errors, 1,735 warnings, 191 for information. The vault's own `trash/` folder (471 notes, four dated backups of the vault) accounts for about half: duplicate titles, and the same broken links again.
+  - Without `trash/`: 170 errors, 869 warnings, 149 for information on 951 notes.
+- **False alarms, fixed in core** (`health-check.ts`, `notes.ts`):
+  1. **Sources written from the vault's root.** A note cites `memory/library/x.md`; synced whole, the vault's `memory/` folder is at `memory/memory/`. Such a source now resolves as `memory/<source>` when it isn't found as written. Without `trash/`, it was 2 findings; 6 with it.
+  2. **A link to a folder of pages** (`[the contacts](../../memory/crm/contacts/)`, `assets/`) was "broken". A link ending in `/` to a folder that holds pages is now fine. A folder with no pages is still broken. 3 findings.
+  3. **Links by a frontmatter `name:`.** Claude's memory files carry `name: contact-dana-ramnarine`, and other notes link `[[contact-dana-ramnarine]]`.
+     - Obsidian doesn't resolve those links, and neither does 10x Wiki, so they stay errors.
+     - But "no page has that name" read as wrong. Where exactly one page has that `name:`, the finding now says so and gives the safe fix, with the old text kept as the link's alias: `[[dana-ramnarine|contact-dana-ramnarine]]`. Where the file name isn't unique, the fix carries a path.
+     - The note gains `name` inside `NOTE_VERSION` 1 and `SEARCH_FORMAT` 4, since neither is released (as in D104).
+     - 137 of the 158 broken wikilinks now have a fix. Applied as one save (61 pages), they all resolve: broken links fell from 165 to 28, with no new ones.
+- **After the fixes, without `trash/`:** 165 errors (137 with a safe fix), 869 warnings, 149 for information. What's left, checked against the vault:
+  - **The 28 other broken links are real:**
+    - 12 `[[TO CONFIRM: …]]` placeholders in a change order;
+    - 9 links to names no page has, such as decisions renamed since;
+    - 4 links to repo files (`LICENSE`, `NOTICE.md`) inside a prompt;
+    - 3 relative links that broke when their notes moved into `archive/`.
+  - **580 orphans are real.** None is linked from any other note, in its body or frontmatter, by any form Obsidian resolves. Most are in `data/` (exports and project folders) and `outputs/`.
+  - **82 duplicate titles are real:** archive copies beside live ones (`data/crm/contacts/x.md` and `memory/crm/contacts/x.md`), and nested vaults' own index pages. Most in the health vault are aliases shared on purpose (question c).
+  - **145 missing fields, 62 long descriptions, 140 out of date, 5 names, 3 large pages:** true by the checks' definitions; see questions b and d.
+- **Open questions for Shahed** (HT8 is his judgement; defaults recommended, nothing changed for them):
+  - a. **`trash/`**: exclude it from the sync, as `data/src/` is. It is four backups of the vault itself. *Recommended: exclude; no code change.*
+  - b. **Claude's memory format keeps sources under `metadata:`** (87 of the 145 missing-field findings say "no sources"). Accept `metadata.sources` and `metadata.type` as the fields? *Recommended: no for now. The 10x format is the top-level keys, and the AI's fix is mechanical.*
+  - c. **Shared aliases.** In the health vault several pages share an alias on purpose ("left knee"). Obsidian doesn't resolve links by alias, but 10x Wiki does, so `[[left knee]]` is ambiguous here. *Recommended: keep it as a warning.*
+  - d. **`type` and `sources` are common Obsidian properties,** so a note with `type: meeting` "uses the page format" and gets missing-field. *Recommended: keep it; look again after the pilot.*
+- **Tests:**
+  - `apps/worker/src/health-check.test.ts` "HT8 (H5)", on both adapter sets: a source from the vault's root resolves and the page it cites isn't an orphan; a link to a folder of pages isn't broken but one to an empty folder is; a link by `name:` gets the exact message and fix; one by an unknown name doesn't.
+  - `notes.test.ts` reads `name`.
+- **Still a person's check:** manual check 10.1.

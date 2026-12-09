@@ -38,8 +38,10 @@ describe("what a note keeps about a page (D103)", () => {
       links: ["discounts.md"],
       dropped: 0,
       replacedBy: null,
+      name: null,
     });
     expect(pageFacts("memory/old.md", '---\ntitle: "Old"\nreplaced_by: memory/new.md\n---\nMoved.', null).replacedBy).toBe("memory/new.md"); // H-Q1
+    expect(pageFacts("memory/dana.md", "---\nname: contact-dana\ndescription: Dana.\n---\nDana.", null).name).toBe("contact-dana"); // H5
   });
 
   it("keeps at most 500 links and counts the rest", () => {

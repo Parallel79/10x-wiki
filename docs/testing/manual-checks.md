@@ -229,6 +229,10 @@ Run these after stage H4, on the same install, with the memory bank from section
 - [ ] **9.4** Fix the broken links (ask your AI, as in 7.2), then run the task again. It says in one line that there are no errors.
 - [ ] **9.5** In Claude's settings for the 10x Wiki connector, set save and undo to "Always ask", and run the task once more. It still reports, and doesn't stop to ask (it never tries to save).
 
+## 10. Health-check, stage H5: a real vault (HT8, D107)
+
+- [ ] **10.1** Read the report on the copy of the Claudia vault (the local report file from H5, or the Health tab once the vault syncs to a test install). It makes sense: list any finding that is wrong, and answer D107's questions a to d.
+
 ---
 
 ## Notes

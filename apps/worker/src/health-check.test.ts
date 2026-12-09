@@ -263,6 +263,31 @@ for (const [name, make] of adapters) {
       expect(r.findings.find((f) => f.code === "broken-link")!.message).toBe(`It is marked as replaced by "[[gone]]", which isn't a page in this memory bank.`);
     });
 
+    it("HT8 (H5): a whole vault synced into memory/: sources from the vault's root, folder links, and links by a frontmatter name", async () => {
+      const s = await install(make);
+      await s.core.save(ana, {
+        bundle: s.bundle,
+        summary: "save: a vault",
+        changes: [
+          // A vault's own memory/ folder, synced whole: its notes are at memory/memory/…
+          { path: "memory/memory/crm/dana.md", content: "---\ntype: person\ntitle: Dana\ndescription: Dana.\nname: contact-dana\nsources:\n  - session:2026-12-01\n---\nDana. Back to [contacts](./)." },
+          { path: "memory/memory/crm/index.md", content: "# Contacts\n\n[[contact-dana]] and [[contact-nobody]]." },
+          { path: "memory/outputs/brief.md", content: `${fm("Brief", "", "  - memory/crm/dana.md")}See [the contacts](../memory/crm/) and [nowhere](../memory/gone/).\n\n[[memory/crm/index]]` },
+        ],
+      }, ai);
+      const r = await s.core.healthCheck(ana, s.bundle);
+      // The source resolves from the vault's root; the link to a folder of pages isn't broken; a folder with no pages is.
+      expect(r.findings.filter((f) => f.code === "missing-source")).toEqual([]);
+      const broken = r.findings.filter((f) => f.code === "broken-link").map((f) => [f.path, f.message, f.fix]);
+      expect(broken).toEqual([
+        ["memory/memory/crm/index.md", 'The link "[[contact-dana]]" goes nowhere: no page has that file name, title or alias. It probably means memory/memory/crm/dana.md, the only page whose frontmatter says name: contact-dana: write "[[dana|contact-dana]]" instead.', { action: "relink", link: "[[contact-dana]]", to: "memory/memory/crm/dana.md", becomes: "[[dana|contact-dana]]" }],
+        ["memory/memory/crm/index.md", 'The link "[[contact-nobody]]" goes nowhere: no page has that name.', null],
+        ["memory/outputs/brief.md", 'The link "../memory/gone/" goes nowhere: there is no such page.', null],
+      ]);
+      // Cited from the vault's root, so not an orphan.
+      expect(r.findings.some((f) => f.code === "orphan-page" && f.path === "memory/memory/crm/dana.md")).toBe(false);
+    });
+
     it("keeps its notes through source removal and undo, and a source put back keeps its first time", async () => {
       const s = await install(make);
       s.at("2026-01-02T09:00:00Z");

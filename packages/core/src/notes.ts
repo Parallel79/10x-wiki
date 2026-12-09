@@ -50,6 +50,11 @@ export interface PageNote {
   readonly dropped: number;
   /** Its frontmatter's replaced_by, as written: a merged duplicate points at the page kept (H-Q1). */
   readonly replacedBy: string | null;
+  /**
+   * Its frontmatter's name, as Claude's memory files write it (`name: contact-dana`). Links that use
+   * it don't resolve in Obsidian or here, but it says which page such a link meant (H5, D107).
+   */
+  readonly name: string | null;
 }
 
 export interface RawNote {
@@ -112,6 +117,7 @@ export function pageFacts(path: string, content: string, changed: string | null)
     links,
     dropped: total - wiki.length - links.length,
     replacedBy: text(data.replaced_by) ? data.replaced_by.trim() : null,
+    name: text(data.name) && data.name.trim().length <= 200 ? data.name.trim() : null,
   };
 }
 

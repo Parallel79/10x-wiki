@@ -228,6 +228,18 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
     for (const c of candidates) for (const p of named.get(key(c)) ?? []) found.add(p);
     return found.size === 1 ? [...found][0]! : null;
   };
+  // Frontmatter names (Claude's memory files): only to say which page a broken link meant (D107).
+  const byName = new Map<string, Set<string>>();
+  for (const [path, p] of pages) if (p.replacedBy === null && p.name) byName.set(key(p.name), (byName.get(key(p.name)) ?? new Set()).add(path));
+  const onlyNamed = (target: string): string | null => {
+    const found = byName.get(key(target));
+    return found?.size === 1 ? [...found][0]! : null;
+  };
+  /** A source as written, or as a path from the vault's root when the whole vault syncs into memory/ (D107). */
+  const sourceAt = (s: string): string | null => (exists.has(s) || raws.has(s) ? s : exists.has(`memory/${s}`) ? `memory/${s}` : null);
+  /** A folder that holds pages: a link to it ("assets/") isn't broken, though it isn't a page either (D107). */
+  const folders = new Set<string>();
+  for (const path of pages.keys()) for (let i = path.indexOf("/"); i !== -1; i = path.indexOf("/", i + 1)) folders.add(path.slice(0, i));
   /** The page a replaced_by names: a [[wikilink]], a memory/ path, or a path relative to the page. */
   const replacedTo = (path: string, v: string): string | null => {
     const l = v.startsWith("[[") ? parseWikilink(v) : null;
@@ -242,16 +254,20 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
 
   for (const [path, p] of pages) {
     // Links: broken ones, outside ones, and who links to what.
-    const broken: { written: string; why: string; fix: RelinkFix | null }[] = [];
+    const broken: { written: string; why: string; fix: RelinkFix | null; by?: string }[] = [];
     for (const written of p.wiki) {
       const l = parseWikilink(written);
       if (!l || !l.target || isAttachment(l.target)) continue; // [[#heading]] is in this page; attachments never sync
       const to = wikilinkPath(l.target, path, exists);
       if (to) link(to, path);
       else {
-        const fixTo = onlyPage(l.target, nameOf(l.target));
+        const titled = onlyPage(l.target, nameOf(l.target));
+        const fixTo = titled ?? onlyNamed(l.target);
         const becomes = fixTo ? wikilinkTo(written, path, fixTo, exists) : null;
-        broken.push({ written, why: "no page has that name", fix: fixTo && becomes ? { action: "relink", link: written, to: fixTo, becomes } : null });
+        const fix: RelinkFix | null = fixTo && becomes ? { action: "relink", link: written, to: fixTo, becomes } : null;
+        // A frontmatter name isn't a page's name to Obsidian: the link is broken, and the name says what it meant.
+        if (fix && !titled) broken.push({ written, why: "no page has that file name, title or alias", fix, by: `the only page whose frontmatter says name: ${l.target.trim()}` });
+        else broken.push({ written, why: "no page has that name", fix });
       }
     }
     for (const href of p.links) {
@@ -276,6 +292,7 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
         continue;
       }
       if (to.startsWith("memory/") && isAttachment(to)) continue;
+      if (/\/$/.test(href.replace(/[?#].*$/, "")) && folders.has(to)) continue; // a folder of pages, linked as such
       if (exists.has(to) || raws.has(to)) link(to, path);
       else {
         const base = to.split("/").pop()!.replace(/\.md$/i, "");
@@ -291,12 +308,15 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
       else add({ code: "broken-link", path, message: `It is marked as replaced by ${quote(p.replacedBy)}, which isn't a page in this ${W.one}.`, fix: null });
     }
     for (const b of broken) {
-      add({ code: "broken-link", path, message: `The link ${quote(b.written)} goes nowhere: ${b.why}.${b.fix ? ` It probably means ${b.fix.to}, the only page with that title or alias: write ${quote(b.fix.becomes)} instead.` : ""}`, fix: b.fix });
+      add({ code: "broken-link", path, message: `The link ${quote(b.written)} goes nowhere: ${b.why}.${b.fix ? ` It probably means ${b.fix.to}, ${b.by ?? "the only page with that title or alias"}: write ${quote(b.fix.becomes)} instead.` : ""}`, fix: b.fix });
     }
 
     // Sources named in frontmatter.
-    const missing = p.sources.filter((s) => !exists.has(s) && !raws.has(s));
-    for (const s of p.sources) if (!missing.includes(s)) link(s, path);
+    const missing = p.sources.filter((s) => sourceAt(s) === null);
+    for (const s of p.sources) {
+      const at = sourceAt(s);
+      if (at) link(at, path);
+    }
     for (const s of missing) add({ code: "missing-source", path, message: `Its sources name ${s}, which isn't in this ${W.one}.`, fix: null });
 
     if (p.frontmatter === "bad") add({ code: "bad-frontmatter", path, message: `Its frontmatter doesn't parse. ${p.why ?? ""}`.trim(), fix: null });
