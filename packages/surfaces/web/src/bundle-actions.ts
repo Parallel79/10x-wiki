@@ -11,6 +11,7 @@
 import { INDEX, isPage, isRaw, isStuck, LOG, readFrontmatter, Refused, splitPage, titleOf, type BundleId, type BundleRole, type BundleSummary } from "@10x-wiki/core";
 import { actionsFor, field, indexOf, readableSummary, summaryOf, titlesOf, type Ctx } from "./context";
 import * as forms from "./forms";
+import * as health from "./bundle-health";
 import { bundleHref, trusted, W } from "./html";
 import { renderMarkdown } from "./markdown";
 import { editablePage, renderPage } from "./page-view";
@@ -18,9 +19,9 @@ import { fragment, page, redirect, securityHeaders } from "./respond";
 import { levelItems, validFolder } from "./shell";
 import * as views from "./views";
 
-export type Action = "edit" | "new" | "delete" | "history" | "undo" | "remove" | "members" | "tree";
-export const ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "history", "undo", "remove", "members", "tree"]);
-export const POST_ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "undo", "remove", "members"]);
+export type Action = "edit" | "new" | "delete" | "history" | "undo" | "remove" | "members" | "tree" | "health";
+export const ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "history", "undo", "remove", "members", "tree", "health"]);
+export const POST_ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "undo", "remove", "members", "health"]);
 
 const WEB = { trigger: "web" } as const;
 /** A page body from the editor, JSON-encoded so its line endings arrive as they were. */
@@ -45,6 +46,9 @@ export async function route(ctx: Ctx, bundle: BundleId, action: Action, path: st
       return members(ctx, bundle);
     case "tree":
       return tree(ctx, bundle, path);
+    case "health":
+      if (path) throw new Refused("not_found", "No such page.");
+      return health.route(ctx, bundle, known);
   }
 }
 

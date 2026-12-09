@@ -1,5 +1,5 @@
 /** In-memory Search: word matching, no stemming. Stands in for our own index. */
-import type { BundleId, IndexUpdate, Search, SearchHit, StorageContext } from "@10x-wiki/interfaces";
+import type { BundleId, FileNote, IndexUpdate, Search, SearchHit, StorageContext } from "@10x-wiki/interfaces";
 
 interface Doc {
   title: string;
@@ -10,17 +10,26 @@ export class MemorySearch implements Search {
   readonly capabilities = { native: false };
   private docs = new Map<BundleId, Map<string, Doc>>();
   private formats = new Map<BundleId, number | null>();
+  private notesBy = new Map<BundleId, Map<string, string>>();
 
   async index(update: IndexUpdate): Promise<void> {
     const docs = update.replace ? new Map<string, Doc>() : new Map(this.docs.get(update.bundle) ?? []);
     for (const path of update.deletes) docs.delete(path);
     for (const u of update.upserts) docs.set(u.path, { title: u.title, content: u.content });
     this.docs.set(update.bundle, docs);
+    const notes = update.replace ? new Map<string, string>() : new Map(this.notesBy.get(update.bundle) ?? []);
+    for (const path of update.deletes) notes.delete(path);
+    for (const n of update.notes ?? []) notes.set(n.path, n.note);
+    this.notesBy.set(update.bundle, notes);
     if (update.replace) this.formats.set(update.bundle, update.format ?? null);
   }
 
   async format(bundle: BundleId): Promise<number | null> {
     return this.formats.get(bundle) ?? null;
+  }
+
+  async notes(_ctx: StorageContext, bundle: BundleId): Promise<FileNote[]> {
+    return [...(this.notesBy.get(bundle) ?? [])].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, note]) => ({ path, note }));
   }
 
   async query(_ctx: StorageContext, text: string, bundles: readonly BundleId[], limit = 20): Promise<SearchHit[]> {

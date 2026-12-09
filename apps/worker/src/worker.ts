@@ -258,11 +258,14 @@ async function mcp(
       },
     });
   }
+  // The install's word for a bundle, for the instructions (D102). A failure gives the default (D75).
+  const terms = await core.terms(principal);
   const handler = createMcpHandler(() => createMcpServer({
     version: options.version,
     title: brand.editionName,
     productName: brand.productName,
     sourceUrl: sourceUrl(options.version, options.tree, env.SOURCE_URL),
+    terms,
     core,
     principal,
   }), {

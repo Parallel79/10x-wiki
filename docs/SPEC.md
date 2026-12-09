@@ -39,7 +39,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export (streamed, D56), cloneAccess (D57), selfTest (the doctor's test save, D66) | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
 | Permissions | isMember(ctx), roleFor(ctx, scope), setRole(ctx, scope, email, role), removeMember(ctx, scope, member), listMembers(ctx, scope) | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
-| Search | index(change), query(ctx, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
+| Search | index(change), query(ctx, text, bundles), notes(ctx, bundle) (health-check's per-file facts, D103) | Our own rebuildable index | Drive full-text, or our index; native search keeps no notes, so core reads storage |
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
 | Audit | record(ctx, entry), list(ctx, query) | Our member registry (append-only, same Durable Object) | Same (D50) |
 
@@ -70,7 +70,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 
 ## 4. Scope
 **In:** sign-in, bundle discovery, guide, search, read, save, changes, undo, web app (section 7), member administration, manual export, installer and doctor check, scheduled meeting filing.
-**Out:** Drive, GitHub and other adapters (interfaces only), approvals, comments, real-time co-editing, semantic search, health-check, server-side agents, our own hosting.
+**Out:** Drive, GitHub and other adapters (interfaces only), approvals, comments, real-time co-editing, semantic search, health-check (added after the MVP: docs/HEALTH-CHECK.md), server-side agents, our own hosting.
 
 ## 5. Platform and identity
 - TypeScript on Cloudflare Workers, Durable Objects, Workers KV and Artifacts. Workers Paid plan.
@@ -144,12 +144,13 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 | Tool | Input | Returns | Refuses |
 |---|---|---|---|
 | `list_bundles` | none | id, name, description, audience, owner, my role | not signed in |
-| `get_guide` | topic: conventions, sync, query, save, meeting | procedure text | unknown topic |
+| `get_guide` | topic: conventions, sync, query, save, meeting, health-check | procedure text | unknown topic |
 | `search` | query, bundles (optional) | bundle, path, title, snippet | no access |
 | `read` | bundle, path | content, revision | no access, not found |
 | `save` | bundle, changes[{path, content or delete, base_revision}], source_id, summary | change_id, new revisions | read-only, stale, bad format, duplicate source, outside allow-list, locked |
 | `changes` | since, bundles (optional) | change records | no access |
 | `undo` | bundle, change_id | new change_id | later edits conflict, read-only |
+| `health_check` | bundle, codes (optional), path_prefix (optional) | counts and findings, most severe first, at most 200 (docs/HEALTH-CHECK.md 7, D103) | no access |
 
 Member administration is in the web app only, so an AI cannot be talked into granting access.
 

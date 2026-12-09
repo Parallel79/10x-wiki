@@ -17,8 +17,16 @@ export interface IndexUpdate {
   readonly changeId: ChangeId | null;
   /** Title and content are extracted by core: content is the page's plain text, no frontmatter. Search never parses markdown. */
   readonly upserts: readonly { readonly path: string; readonly title: string; readonly content: string }[];
+  /** Paths to drop, from the search and from the notes. */
   readonly deletes: readonly string[];
-  /** Drop everything indexed for the bundle first (rebuild from storage). */
+  /**
+   * Notes core keeps per file for health-check (D103), pages and raw/ files
+   * alike: set or replace each path's note. Opaque text written by core;
+   * search never reads it, and a note never makes a file searchable. An
+   * update without notes leaves every note as it was.
+   */
+  readonly notes?: readonly FileNote[];
+  /** Drop everything indexed for the bundle first (rebuild from storage). Notes too. */
   readonly replace?: boolean;
   /**
    * With replace: the version of core's text extraction the rebuild used.
@@ -26,6 +34,11 @@ export interface IndexUpdate {
    * was. A replace without it clears it.
    */
   readonly format?: number;
+}
+
+export interface FileNote {
+  readonly path: string;
+  readonly note: string;
 }
 
 export interface SearchHit {
@@ -46,6 +59,11 @@ export interface Search {
    * search returns null and is never rebuilt.
    */
   format(bundle: BundleId): Promise<number | null>;
+  /**
+   * Every note kept for the bundle, sorted by path (D103). Null when this
+   * search keeps none (native search): core then reads storage instead.
+   */
+  notes(ctx: StorageContext, bundle: BundleId): Promise<FileNote[] | null>;
   /** Pages in `bundles` matching every word of `text`, best first. */
   query(ctx: StorageContext, text: string, bundles: readonly BundleId[], limit?: number): Promise<SearchHit[]>;
 }

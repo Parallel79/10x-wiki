@@ -42,6 +42,8 @@ export interface BundleActions {
   readonly removeSource: boolean;
   /** Add existing members, change roles, remove people. */
   readonly members: boolean;
+  /** Change the bundle's own settings: when its pages count as out of date (H-Q2). */
+  readonly settings: boolean;
 }
 
 export function bundleActions(role: BundleRole | null, installRole: InstallRole | null, personal: boolean): BundleActions {
@@ -50,6 +52,7 @@ export function bundleActions(role: BundleRole | null, installRole: InstallRole 
     write: roleAllows(role, "write"),
     removeSource: roleAllows(role, "administer"),
     members: managesMembers(role, installRole, personal),
+    settings: roleAllows(role, "administer"),
   };
 }
 

@@ -15,11 +15,11 @@ describe("the one table of what each role may do (S6)", () => {
     // A personal bundle's owner is its admin, but can't share it (D37, decision 7).
     ["admin", "member", true, [true, true, true, false]],
   ] as const)("role %s, install %s, personal %s", (role, install, personal, [read, write, removeSource, members]) => {
-    expect(bundleActions(role, install, personal)).toEqual({ read, write, removeSource, members });
+    expect(bundleActions(role, install, personal)).toEqual({ read, write, removeSource, members, settings: removeSource }); // settings: the bundle's admins, as core's setStaleDays checks
   });
 
   it("a non-member can do nothing", () => {
-    expect(bundleActions(null, null, false)).toEqual({ read: false, write: false, removeSource: false, members: false });
+    expect(bundleActions(null, null, false)).toEqual({ read: false, write: false, removeSource: false, members: false, settings: false });
     expect(isInstallAdmin(null)).toBe(false);
   });
 
