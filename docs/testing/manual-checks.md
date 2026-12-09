@@ -210,6 +210,15 @@ Run these after stage H4, on the same install. You need a memory bank you can ch
 - [ ] **7.3** Choose one page as right, and say yes to the link fix. Claude saves once. History shows one change starting "health-check:". The link now opens the right page, the other page has the corrected number, and no page is gone.
 - [ ] **7.4** Undo that change from History, or ask Claude to. The link is broken again and the number is back as it was.
 
+## 8. Health-check, stage H3: the Health tab (D105)
+
+Run these after stage H4, on the same install, with the memory bank from section 7.
+
+- [ ] **8.1** On a computer, open the memory bank and choose **Health**. It shows the counts, then errors, warnings and information in groups. Each finding's title opens its page.
+- [ ] **8.2** On a phone, open the same tab. Nothing runs off the side of the screen, and the prompt under "Fix with your AI" shows in full. **Copy** copies it: paste it into Claude and the health check starts.
+- [ ] **8.3** As an admin of the memory bank, set "Days without a change" to 1 and save. Pages not changed since yesterday now show as out of date. Admin → Audit log has a line saying you changed when pages count as out of date. Set it back with **Go back to 180 days**.
+- [ ] **8.4** As a viewer, open the tab: the report shows, the box says you can't fix, and there is no days form.
+
 ---
 
 ## Notes

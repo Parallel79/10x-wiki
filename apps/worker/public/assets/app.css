@@ -494,3 +494,14 @@ input[type=password] { font: inherit; color: inherit; background: var(--bg); bor
 .connections li:first-child, .hosts li:first-child { border-top: 0; }
 .connections p { margin: 4px 0 0; }
 .hosts li { align-items: center; }
+/* A bundle's Health tab (health-check H3, D105): the doctor's styles, grouped by severity */
+.health-group { margin-top: 24px; }
+.health-group h2 { font-family: var(--sans); font-size: 1.05rem; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.health-group h2 .count { font-weight: 500; color: var(--muted); font-size: .85rem; }
+.health-group .checks { margin-top: 10px; }
+.check h3 .small { font-weight: 400; margin-left: 4px; }
+.panel.health-box { margin-top: 24px; }
+.health-box p + .copy-row, .health-box p + .form { margin-top: 12px; }
+input[type=number] { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; min-height: 44px; width: 100%; max-width: 10rem; }
+.health-box .copy-row { align-items: start; }
+.health-box .copy-row textarea { flex: 1; min-width: 0; resize: none; min-height: 0; font-size: .925rem; field-sizing: content; }

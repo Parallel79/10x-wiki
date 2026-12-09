@@ -39,7 +39,7 @@ This list comes from `packages/surfaces/web`, `packages/surfaces/web-editor` and
 
 **Read side (works without JavaScript, D40)**
 - Home: the bundles you can access, with chips (personal, role) and descriptions. The personal bundle wording follows D37.
-- Bundle view `/b/<bundle>`: name, chips, description, tabs (Pages with a count, History, and Members if you manage them), the page list from the index (title, description, folder prefix), "About this bundle" (audience, your role), recent changes (30 days, 5 items, Full log), New page (contributors), and an empty state that suggests what to ask your AI.
+- Bundle view `/b/<bundle>`: name, chips, description, tabs (Pages with a count, History, Health, and Members if you manage them), the page list from the index (title, description, folder prefix), "About this bundle" (audience, your role), recent changes (30 days, 5 items, Full log), New page (contributors), and an empty state that suggests what to ask your AI.
 - Page view: breadcrumbs, title, description as the lede, details (Sources with raw/ and memory/ links and session dates, Also called, Kind, Filed), the rendered body, the path, and the actions Edit, History (this page) and Delete.
 - Source view (raw/): a read-only banner, the text as filed, and Remove source for bundle admins.
 - `memory/index.md` redirects to the bundle view. `memory/log.md` renders as a read-only page ("Full log").
@@ -55,6 +55,7 @@ This list comes from `packages/surfaces/web`, `packages/surfaces/web-editor` and
 - New page `/b/<bundle>/new`: title, description, kind (reference, decision, person, project, meeting, process, note), file name (from the title by default, folders allowed such as `people/ana.md`), and body. A taken file name is refused with your text kept.
 - Delete with a confirm step. History (the latest 100 changes, filterable to one page). Undo with a confirm step and a conflict shown in plain words. Remove a source with a confirm step that lists the pages citing it.
 - Members tab: add an existing member, change roles, remove, and the sign-in link to copy.
+- Health tab `/b/<bundle>/health` (health-check H3, D105): the report for anyone who can read the bundle, grouped by severity, each finding linking to its page; "Fix with your AI" with a prompt to copy; when pages count as out of date, which the bundle's admins can change. No fix buttons.
 
 **Admin (install admins)**
 - `/admin/people` (invite, install roles, remove), `/admin/bundles` and `/admin/bundles/new`, `/admin/audit` (filters, paging), `/admin/download` (Download everything, last download, clone link), `/admin/restore`, `/admin/health` (the doctor, the deeper check, Repair). The tabs wrap on a phone (D66).

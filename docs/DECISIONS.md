@@ -1130,3 +1130,35 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
     - **Still to do, by a person:** the same test in Claude on the web against the deployed install (manual checks 7.1 to 7.4, after H4).
 - **Not in H2:** the Health tab (H3); scheduled runs (H4); a fix for a link broken by a rename (it needs the rename history; the AI can still fix such a link by judgement, as with `rental.md` above).
 - **What would change it:** an AI app that ignores `becomes` or the three choices however the guide says it. Then the web app's Health tab (H3) would carry the safe fixes itself.
+
+## 2026-12-09 · Health-check, stage H3 (the Health tab)
+
+### D105. The Health tab: the report, a prompt to copy, and the stale threshold (H3; 2026-12-09)
+- **Where:** `/b/<bundle>/health`, a fourth tab after History, for anyone who can read the bundle (H-D3). It's the action word `health`, GET and POST, in `packages/surfaces/web/src/bundle-health.ts`. Someone without a role gets the same 403 as for a bundle that doesn't exist (A4). Install admins without a role get no report: it is content (D31).
+- **What it shows** (HEALTH-CHECK.md section 8):
+  - a summary: errors and warnings, pages and sources checked, how many are for information, and how many people can read the bundle (D104);
+  - findings grouped as Errors, Warnings and For information, each with its count. Each finding is titled with its page's title, which links to the page, next to the path. A duplicate lists the other pages, with links. A finding with a safe fix says "Safe fix. Your AI can make it for you": the message already gives the exact text;
+  - **Fix with your AI:** the prompt "Run a health check on <name> and help me fix what it finds." in a read-only field that wraps on a phone, with the existing Copy button (`copy.js`). Contributors and admins are told their AI shows every change and waits for a yes, and that History and Undo cover it. Viewers are told their AI can explain but not fix, and to ask a contributor or admin;
+  - **Out of date:** the threshold (H-Q2). Bundle admins get a form: whole days from 1 to 3,650, Save, and "Go back to 180 days". Core's `setStaleDays` checks and audits it, as in D103.
+- **No fix buttons** (H-D2). The report is computed when the page opens and never kept (H-D7). The cap is the core's 200; a group with more says how many aren't shown.
+- **Role table:** `BundleActions` gains `settings`: the bundle's admins, the role core's `setStaleDays` requires. The form shows only for them; anyone else's POST is refused by core (403).
+- **Styles:** it reuses Admin → Health's `.health-summary` and `.checks`/`.check` (red, amber, grey states; one column on a phone). New CSS covers the groups, the two boxes and a number input only. `.panel.spaced` is used elsewhere, so the boxes use their own `.health-box` class.
+- **Tests:** `apps/worker/src/web-health.test.ts`, 5 tests on both adapter sets:
+  - every reader has the tab;
+  - the groups are in order, with counts;
+  - findings link to pages;
+  - page text is escaped (a planted `<img onerror>` comes out as text);
+  - there is no fix button;
+  - the prompt and the viewer wording;
+  - an empty bundle says so;
+  - A4;
+  - only bundle admins set the threshold, bad input is refused and kept, and both changes are audited.
+- **Shown at desktop and phone width (the Done when).** Under the local screenshot entry (D54), real Worker and fake sign-in, in headless Chromium:
+  - widths 1280, 1024, 768 and 390 px as a bundle admin, and 1280 and 390 as a viewer;
+  - no horizontal scroll at any width;
+  - the Copy button appears with JavaScript;
+  - no console errors.
+
+  Two things were found from the screenshots and fixed. The safe fix was said twice (the message and a second line). The prompt was cut off at 390 px in a one-line field: it's now a wrapping field sized to its text. The dev seed (`dev-screens.ts`, never deployed) gained a handbook page with two broken links (one with a safe fix) and a page citing a missing source, so the tab has something to show.
+- **Still a person's check:** manual checks 8.1 to 8.4 on the deployed install, after H4.
+- **Not in H3:** a filter by check or folder in the tab (the AI has it, through `codes` and `path_prefix`); the user guide (docs/guide/) for health-check, which comes with the release.
