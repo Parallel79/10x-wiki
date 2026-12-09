@@ -48,6 +48,8 @@ export interface PageNote {
   readonly links: readonly string[];
   /** Links past MAX_NOTE_LINKS, not kept. */
   readonly dropped: number;
+  /** Its frontmatter's replaced_by, as written: a merged duplicate points at the page kept (H-Q1). */
+  readonly replacedBy: string | null;
 }
 
 export interface RawNote {
@@ -109,6 +111,7 @@ export function pageFacts(path: string, content: string, changed: string | null)
     wiki,
     links,
     dropped: total - wiki.length - links.length,
+    replacedBy: text(data.replaced_by) ? data.replaced_by.trim() : null,
   };
 }
 

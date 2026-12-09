@@ -127,10 +127,10 @@ for (const [name, make] of adapters) {
         "stale-page memory/old-policy.md",
         "unfiled-source raw/2026-11-01-unused.md",
       ]);
-      expect(r).toMatchObject({ checkedPages: 13, checkedSources: 3, staleDays: 180, counts: { error: 3, warning: 5, info: 6 }, more: 0, generatedAt: "2026-12-09T09:00:00.000Z" });
+      expect(r).toMatchObject({ checkedPages: 13, checkedSources: 3, staleDays: 180, members: 2, counts: { error: 3, warning: 5, info: 6 }, more: 0, generatedAt: "2026-12-09T09:00:00.000Z" });
       expect(r.findings.map((f) => f.severity)).toEqual([...Array(3).fill("error"), ...Array(5).fill("warning"), ...Array(6).fill("info")]);
       const by = (code: string) => r.findings.find((f) => f.code === code)!;
-      expect(by("broken-link")).toMatchObject({ fix: { action: "relink", link: "[[Price list]]", to: "memory/pricing.md" }, message: expect.stringContaining('"[[Price list]]"') });
+      expect(by("broken-link")).toMatchObject({ fix: { action: "relink", link: "[[Price list]]", to: "memory/pricing.md", becomes: "[[pricing|Price list]]" }, message: expect.stringContaining('write "[[pricing|Price list]]" instead') });
       expect(by("duplicate-title")).toMatchObject({ path: "memory/staff.md", related: ["memory/team.md"] });
       expect(by("missing-field").message).toContain("description");
       expect(by("newer-source").message).toContain("raw/2026-12-01-update.md");
@@ -163,7 +163,7 @@ for (const [name, make] of adapters) {
       const s = await install(make);
       await s.core.save(ana, { bundle: s.bundle, summary: "save: two", changes: [{ path: "memory/a.md", content: `${fm("A", "aliases: [Price list]\n")}[[b]]` }, { path: "memory/b.md", content: `${fm("B")}[[Price list]] [[a]]` }] }, ai);
       const r = await s.core.healthCheck(bo, s.bundle);
-      expect(r.findings).toEqual([expect.objectContaining({ code: "broken-link", path: "memory/b.md", fix: { action: "relink", link: "[[Price list]]", to: "memory/a.md" } })]);
+      expect(r.findings).toEqual([expect.objectContaining({ code: "broken-link", path: "memory/b.md", fix: { action: "relink", link: "[[Price list]]", to: "memory/a.md", becomes: "[[a|Price list]]" } })]);
       const page = await s.core.read(bo, s.bundle, "memory/b.md");
       await expect(
         s.core.save(bo, { bundle: s.bundle, summary: "save: health-check: fix link", changes: [{ path: "memory/b.md", content: page.content.replace("[[Price list]]", "[[a]]"), baseRevision: page.revision }] }, ai),
@@ -189,6 +189,78 @@ for (const [name, make] of adapters) {
       expect(a!.message.replace(encodeURIComponent(s.hidden), "ID")).toBe(b!.message.replace(encodeURIComponent(ghost), "ID"));
       expect(a).toMatchObject({ severity: "info", fix: null });
       expect(a!.message).toContain("Links to another memory bank"); // the install's word, filled in
+    });
+
+    it("HT5: the safe link fixes, applied as the guide says, are one change; the links work afterwards, and undo puts them back", async () => {
+      const s = await install(make);
+      await s.core.save(ana, {
+        bundle: s.bundle,
+        summary: "save: pages",
+        changes: [
+          { path: "memory/pricing.md", content: `${fm("Pricing", "aliases: [Price list, Rates, Prices]\n")}Seats cost £10. Back to [Hub](hub.md).` },
+          { path: "memory/hub.md", content: `${fm("Hub")}See [[Price list]] and [the rates](rates.md#weekends). Also [[sales/q1]] and [Notes](Notes.md).` },
+          { path: "memory/sales/q1.md", content: `${fm("Q1")}Weekend: [[Price list#Weekends|weekend rates]]; the [old page](../prices.md). [[hub]]` },
+          { path: "memory/Notes.md", content: "# Notes\n\nPlain note, see [[Rates]] and [[hub]].\n\n> [!note] Kept\n> As it is.\n" },
+        ],
+      }, ai);
+      const before = await s.core.healthCheck(ana, s.bundle);
+      const fixes = before.findings.filter((f) => f.code === "broken-link").map((f) => ({ path: f.path!, ...f.fix! }));
+      expect(fixes).toEqual([
+        { path: "memory/hub.md", action: "relink", link: "[[Price list]]", to: "memory/pricing.md", becomes: "[[pricing|Price list]]" },
+        { path: "memory/hub.md", action: "relink", link: "rates.md#weekends", to: "memory/pricing.md", becomes: "pricing.md#weekends" },
+        { path: "memory/sales/q1.md", action: "relink", link: "[[Price list#Weekends|weekend rates]]", to: "memory/pricing.md", becomes: "[[pricing#Weekends|weekend rates]]" },
+        { path: "memory/sales/q1.md", action: "relink", link: "../prices.md", to: "memory/pricing.md", becomes: "../pricing.md" },
+        { path: "memory/Notes.md", action: "relink", link: "[[Rates]]", to: "memory/pricing.md", becomes: "[[pricing|Rates]]" },
+      ].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)));
+
+      // As the guide says: that exact text replaces the broken link, nothing else changes; one save.
+      const changes = [];
+      const reads = new Map<string, Awaited<ReturnType<typeof s.core.read>>>();
+      for (const path of new Set(fixes.map((f) => f.path))) reads.set(path, await s.core.read(ana, s.bundle, path));
+      for (const [path, page] of reads) {
+        let content = page.content;
+        for (const f of fixes.filter((x) => x.path === path)) content = f.link.startsWith("[[") ? content.replace(f.link, f.becomes) : content.replace(`](${f.link})`, `](${f.becomes})`);
+        changes.push({ path, content, baseRevision: page.revision });
+      }
+      const fixed = await s.core.save(ana, { bundle: s.bundle, summary: "health-check: mend 5 links", changes }, ai);
+      const after = await s.core.healthCheck(ana, s.bundle);
+      expect(after.findings.filter((f) => f.code === "broken-link")).toEqual([]);
+      expect(after.counts.error).toBe(0);
+      expect((await s.core.read(ana, s.bundle, "memory/Notes.md")).content).toBe("# Notes\n\nPlain note, see [[pricing|Rates]] and [[hub]].\n\n> [!note] Kept\n> As it is.\n");
+      const log = await s.core.changes(ana, { bundles: [s.bundle], since: "2026-01-01" });
+      expect(log.changes.filter((c) => c.meta.summary.startsWith("health-check:")).map((c) => c.paths.filter((p) => !/^memory\/(index|log)\.md$/.test(p)).sort())).toEqual([["memory/Notes.md", "memory/hub.md", "memory/sales/q1.md"]]);
+
+      await s.core.undo(ana, s.bundle, fixed.changeId, web);
+      expect(await s.core.healthCheck(ana, s.bundle)).toEqual(before);
+    });
+
+    it("H-Q1: a merged duplicate marked replaced_by is no longer a duplicate, an orphan or stale; a mark that names no page is broken", async () => {
+      const s = await install(make);
+      s.at("2026-01-05T09:00:00Z");
+      await s.core.save(ana, {
+        bundle: s.bundle,
+        summary: "save: two",
+        changes: [
+          { path: "memory/rentals.md", content: `${fm("Rentals")}Towels £2. [[towels]]` },
+          { path: "memory/towels.md", content: `${fm("Rentals")}Towels cost £2. [[rentals]]` },
+        ],
+      }, ai);
+      s.at("2026-12-09T09:00:00Z");
+      expect(codes(await s.core.healthCheck(ana, s.bundle))).toEqual(["duplicate-title memory/rentals.md", "stale-page memory/rentals.md", "stale-page memory/towels.md"]);
+      const kept = await s.core.read(ana, s.bundle, "memory/rentals.md");
+      await s.core.save(ana, {
+        bundle: s.bundle,
+        summary: "health-check: merge Rentals",
+        changes: [
+          { path: "memory/rentals.md", content: `${fm("Rentals", "aliases: [Towels]\n")}Towels £2.`, baseRevision: kept.revision },
+          { path: "memory/towels.md", content: `${fm("Rentals", "replaced_by: memory/rentals.md\n")}Replaced by [Rentals](rentals.md) on 2026-12-09.\n\nTowels cost £2.`, baseRevision: (await s.core.read(ana, s.bundle, "memory/towels.md")).revision },
+          { path: "memory/hub.md", content: `${fm("Hub")}[[rentals]]` },
+          { path: "memory/old.md", content: `${fm("Old", 'replaced_by: "[[gone]]"\n')}Text.` },
+        ],
+      }, ai);
+      const r = await s.core.healthCheck(ana, s.bundle);
+      expect(codes(r)).toEqual(["broken-link memory/old.md", "orphan-page memory/hub.md"]);
+      expect(r.findings.find((f) => f.code === "broken-link")!.message).toBe(`It is marked as replaced by "[[gone]]", which isn't a page in this memory bank.`);
     });
 
     it("keeps its notes through source removal and undo, and a source put back keeps its first time", async () => {

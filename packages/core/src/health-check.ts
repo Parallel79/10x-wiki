@@ -7,7 +7,7 @@
 import type { Audit, BundleId, CallContext, Principal, Settings } from "@10x-wiki/interfaces";
 import { authorise } from "./authorise";
 import { Refused, refusalFrom } from "./errors";
-import { isAttachment, nameOf, parseWikilink, resolvePath, wikilinkPath } from "./links";
+import { hrefTo, isAttachment, nameOf, parseWikilink, resolvePath, wikilinkPath, wikilinkTo } from "./links";
 import { W } from "./marks";
 import { audited } from "./members";
 import { filesFromStorage, readNote, type PageNote, type RawNote } from "./notes";
@@ -59,6 +59,8 @@ export interface RelinkFix {
   readonly link: string;
   /** The page to point it at. */
   readonly to: string;
+  /** What to write in place of `link`, exactly: "[[pricing|Prices]]" or "../pricing.md". */
+  readonly becomes: string;
 }
 
 export interface Finding {
@@ -82,6 +84,8 @@ export interface HealthCheckReport {
   readonly checkedSources: number;
   readonly generatedAt: string;
   readonly staleDays: number;
+  /** People with a role on the bundle: who can read what it holds (for sensitive pages, HEALTH-CHECK.md 6). */
+  readonly members: number;
   /** Every finding, before the cap. */
   readonly counts: Readonly<Record<Severity, number>>;
   /** Most severe first, at most MAX_FINDINGS. */
@@ -156,7 +160,8 @@ export async function healthCheck(deps: HealthDeps, principal: Principal, bundle
       const f = readNote(n.note);
       if (f) files.set(n.path, f);
     }
-    return report(bundle, files, { staleDays: await staleDays(deps, ctx, bundle), now: now(deps), codes, prefix });
+    const [days, members] = await Promise.all([staleDays(deps, ctx, bundle), deps.permissions.listMembers(ctx, bundle)]);
+    return report(bundle, files, { staleDays: days, members: members.length, now: now(deps), codes, prefix });
   } catch (error) {
     refusalFrom(error);
   }
@@ -179,6 +184,7 @@ function checkPrefix(prefix: string | undefined): string | null {
 
 interface Options {
   readonly staleDays: number;
+  readonly members: number;
   readonly now: Date;
   readonly codes: ReadonlySet<HealthCode> | null;
   readonly prefix: string | null;
@@ -213,6 +219,7 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
     if (k) named.set(k, (named.get(k) ?? new Set()).add(path));
   };
   for (const [path, p] of pages) {
+    if (p.replacedBy !== null) continue; // a merged duplicate: neither a duplicate any more, nor a page to relink to
     name(key(p.title), path);
     for (const a of p.aliases) name(key(a), path);
   }
@@ -220,6 +227,12 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
     const found = new Set<string>();
     for (const c of candidates) for (const p of named.get(key(c)) ?? []) found.add(p);
     return found.size === 1 ? [...found][0]! : null;
+  };
+  /** The page a replaced_by names: a [[wikilink]], a memory/ path, or a path relative to the page. */
+  const replacedTo = (path: string, v: string): string | null => {
+    const l = v.startsWith("[[") ? parseWikilink(v) : null;
+    const to = l ? wikilinkPath(l.target, path, exists) : v.startsWith("memory/") ? v : resolvePath(path, v);
+    return to && to !== path && pages.has(to) ? to : null;
   };
 
   const findings: Finding[] = [];
@@ -237,7 +250,8 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
       if (to) link(to, path);
       else {
         const fixTo = onlyPage(l.target, nameOf(l.target));
-        broken.push({ written, why: "no page has that name", fix: fixTo ? { action: "relink", link: written, to: fixTo } : null });
+        const becomes = fixTo ? wikilinkTo(written, path, fixTo, exists) : null;
+        broken.push({ written, why: "no page has that name", fix: fixTo && becomes ? { action: "relink", link: written, to: fixTo, becomes } : null });
       }
     }
     for (const href of p.links) {
@@ -266,11 +280,18 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
       else {
         const base = to.split("/").pop()!.replace(/\.md$/i, "");
         const fixTo = to.startsWith("memory/") ? onlyPage(base, base.replace(/[-_]+/g, " ")) : null;
-        broken.push({ written: href, why: to.startsWith("raw/") ? "there is no such source" : "there is no such page", fix: fixTo ? { action: "relink", link: href, to: fixTo } : null });
+        const becomes = fixTo ? hrefTo(href, path, fixTo) : null;
+        broken.push({ written: href, why: to.startsWith("raw/") ? "there is no such source" : "there is no such page", fix: fixTo && becomes ? { action: "relink", link: href, to: fixTo, becomes } : null });
       }
     }
+    // A merged duplicate names the page that replaced it (H-Q1): that must exist.
+    if (p.replacedBy !== null) {
+      const kept = replacedTo(path, p.replacedBy);
+      if (kept) link(kept, path);
+      else add({ code: "broken-link", path, message: `It is marked as replaced by ${quote(p.replacedBy)}, which isn't a page in this ${W.one}.`, fix: null });
+    }
     for (const b of broken) {
-      add({ code: "broken-link", path, message: `The link ${quote(b.written)} goes nowhere: ${b.why}.${b.fix ? ` It probably means ${b.fix.to}, the only page with that title or alias.` : ""}`, fix: b.fix });
+      add({ code: "broken-link", path, message: `The link ${quote(b.written)} goes nowhere: ${b.why}.${b.fix ? ` It probably means ${b.fix.to}, the only page with that title or alias: write ${quote(b.fix.becomes)} instead.` : ""}`, fix: b.fix });
     }
 
     // Sources named in frontmatter.
@@ -286,7 +307,7 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
       const bad = path.replace(/^memory\//, "").replace(/\.md$/i, "").split("/").filter((seg) => !NAME_OK.test(seg));
       if (bad.length) add({ code: "naming", path, message: `${bad.map(quote).join(", ")} isn't lowercase with hyphens. Never rename a page without asking: links and Obsidian may use the name.`, fix: null });
     }
-    if (p.changed) {
+    if (p.changed && p.replacedBy === null) {
       const days = Math.floor((o.now.getTime() - Date.parse(p.changed)) / 86_400_000);
       if (days > o.staleDays) add({ code: "stale-page", path, message: `Not changed in ${days} days (since ${p.changed.slice(0, 10)}).`, fix: null });
       const newer = p.sources.filter((s) => {
@@ -298,8 +319,8 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
   }
 
   // Pages nothing links to, and sources nothing cites.
-  for (const path of pages.keys()) {
-    if (![...(linkedTo.get(path) ?? [])].some((from) => from !== path)) add({ code: "orphan-page", path, message: "No other page links to it, or names it as a source.", fix: null });
+  for (const [path, p] of pages) {
+    if (p.replacedBy === null && ![...(linkedTo.get(path) ?? [])].some((from) => from !== path)) add({ code: "orphan-page", path, message: "No other page links to it, or names it as a source.", fix: null });
   }
   for (const path of raws.keys()) {
     if (!linkedTo.has(path)) add({ code: "unfiled-source", path, message: "No page names it as a source or links to it.", fix: null });
@@ -332,6 +353,7 @@ export function report(bundle: BundleId, files: ReadonlyMap<string, PageNote | R
     checkedSources: [...raws.keys()].filter(inScope).length,
     generatedAt: o.now.toISOString(),
     staleDays: o.staleDays,
+    members: o.members,
     counts,
     findings: scoped.slice(0, MAX_FINDINGS),
     more: Math.max(0, scoped.length - MAX_FINDINGS),

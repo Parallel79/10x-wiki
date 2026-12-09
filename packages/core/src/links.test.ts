@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageLinks, parseWikilink, wikilinkPath, withoutCode } from "./links";
+import { hrefTo, pageLinks, parseWikilink, resolvePath, wikilinkPath, wikilinkTo, withoutCode } from "./links";
 import { remoteImages } from "./pages";
 
 describe("pageLinks: the links health-check reads (D103)", () => {
@@ -50,5 +50,22 @@ describe("pageLinks: the links health-check reads (D103)", () => {
     const start = Date.now();
     for (let i = 0; i < 20_000; i++) wikilinkPath(`page-${i % 6000}`, "memory/f1/x.md", pages);
     expect(Date.now() - start).toBeLessThan(1000);
+  });
+
+  it("writes the link that mends a broken one (H2): the shortest name, keeping heading, shown text and #part", () => {
+    const pages = new Set(["memory/pricing.md", "memory/sales/discounts.md", "memory/a/plan.md", "memory/b/plan.md", "memory/Opening hours.md"]);
+    expect(wikilinkTo("[[Class prices]]", "memory/hub.md", "memory/pricing.md", pages)).toBe("[[pricing|Class prices]]");
+    expect(wikilinkTo("[[Old#Weekends|the rates]]", "memory/hub.md", "memory/pricing.md", pages)).toBe("[[pricing#Weekends|the rates]]");
+    expect(wikilinkTo("![[Discount]]", "memory/hub.md", "memory/sales/discounts.md", pages)).toBe("![[discounts|Discount]]");
+    // Two pages called plan: from elsewhere only the path finds the one meant.
+    expect(wikilinkTo("[[Planning]]", "memory/hub.md", "memory/b/plan.md", pages)).toBe("[[b/plan|Planning]]");
+    for (const [w, from, to] of [["[[Old]]", "memory/hub.md", "memory/pricing.md"], ["[[Planning]]", "memory/hub.md", "memory/b/plan.md"]] as const) {
+      expect(wikilinkPath(parseWikilink(wikilinkTo(w, from, to, pages)!)!.target, from, pages)).toBe(to);
+    }
+    expect(wikilinkTo("not a link", "memory/hub.md", "memory/pricing.md", pages)).toBeNull();
+    expect(hrefTo("../prices.md#weekends", "memory/sales/q1.md", "memory/pricing.md")).toBe("../pricing.md#weekends");
+    expect(hrefTo("x.md", "memory/hub.md", "memory/sales/discounts.md")).toBe("sales/discounts.md");
+    expect(hrefTo("hours.md", "memory/sales/q1.md", "memory/Opening hours.md")).toBe("../Opening%20hours.md");
+    expect(resolvePath("memory/sales/q1.md", "../Opening%20hours.md")).toBe("memory/Opening hours.md");
   });
 });

@@ -37,7 +37,9 @@ describe("what a note keeps about a page (D103)", () => {
       wiki: ["[[Plan|the plan]]"],
       links: ["discounts.md"],
       dropped: 0,
+      replacedBy: null,
     });
+    expect(pageFacts("memory/old.md", '---\ntitle: "Old"\nreplaced_by: memory/new.md\n---\nMoved.', null).replacedBy).toBe("memory/new.md"); // H-Q1
   });
 
   it("keeps at most 500 links and counts the rest", () => {

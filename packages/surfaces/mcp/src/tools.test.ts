@@ -24,9 +24,10 @@ const core = {
     checkedSources: 3,
     generatedAt: "2026-12-09T09:00:00.000Z",
     staleDays: 180,
+    members: 4,
     counts: { error: 1, warning: 0, info: 1 },
     findings: [
-      { code: "broken-link", severity: "error", path: "memory/hub.md", message: 'The link "[[Price list]]" goes nowhere: no page has that name.', fix: { action: "relink", link: "[[Price list]]", to: "memory/pricing.md" } },
+      { code: "broken-link", severity: "error", path: "memory/hub.md", message: 'The link "[[Price list]]" goes nowhere: no page has that name.', fix: { action: "relink", link: "[[Price list]]", to: "memory/pricing.md", becomes: "[[pricing|Price list]]" } },
       { code: "no-frontmatter", severity: "info", path: null, message: "1 page is a plain note.", fix: null, count: 1 },
     ],
     more: query?.codes ? 0 : 7,
@@ -132,7 +133,7 @@ describe("health_check (H1, D103)", () => {
     const call = await rpc(handler, 1, "tools/call", { name: "health_check", arguments: { bundle: "artifacts:b-1" } });
     expect(call.result.isError).toBeUndefined();
     const text: string = call.result.content[0].text;
-    expect(text.split("\n")[0]).toBe("Checked 12 pages and 3 sources in artifacts:b-1: 1 error, 0 warnings, 1 for information. Pages count as out of date after 180 days.");
+    expect(text.split("\n")[0]).toBe("Checked 12 pages and 3 sources in artifacts:b-1, which 4 people can read: 1 error, 0 warnings, 1 for information. Pages count as out of date after 180 days.");
     expect(text).toContain('- error broken-link memory/hub.md: The link "[[Price list]]" goes nowhere');
     expect(text).toContain("(7 more not shown: narrow with codes or path_prefix.)");
     expect(text.endsWith(REPORT_NOTE)).toBe(true);
@@ -142,9 +143,10 @@ describe("health_check (H1, D103)", () => {
       checked_sources: 3,
       generated_at: "2026-12-09T09:00:00.000Z",
       stale_days: 180,
+      members: 4,
       counts: { error: 1, warning: 0, info: 1 },
       findings: [
-        { code: "broken-link", severity: "error", path: "memory/hub.md", message: 'The link "[[Price list]]" goes nowhere: no page has that name.', fix: { action: "relink", link: "[[Price list]]", to: "memory/pricing.md" } },
+        { code: "broken-link", severity: "error", path: "memory/hub.md", message: 'The link "[[Price list]]" goes nowhere: no page has that name.', fix: { action: "relink", link: "[[Price list]]", to: "memory/pricing.md", becomes: "[[pricing|Price list]]" } },
         { code: "no-frontmatter", severity: "info", path: null, message: "1 page is a plain note.", fix: null, count: 1 },
       ],
       more: 7,
@@ -163,6 +165,9 @@ describe("health_check (H1, D103)", () => {
     expect(tool.description).toMatch(/Changes nothing\. Show the person a short summary first/);
     expect(tool.description).toMatch(/through save as one change; never delete pages or change raw\//);
     expect(tool.outputSchema).toBeUndefined(); // D76: no schema an app could cache
+    expect(tool.description).toMatch(/The review and fixes: get_guide\('health-check'\)\.$/);
+    const guide = list.result.tools.find((t: { name: string }) => t.name === "get_guide");
+    expect(guide.inputSchema.properties.topic.enum).toContain("health-check"); // H2
   });
 });
 

@@ -144,7 +144,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 | Tool | Input | Returns | Refuses |
 |---|---|---|---|
 | `list_bundles` | none | id, name, description, audience, owner, my role | not signed in |
-| `get_guide` | topic: conventions, sync, query, save, meeting | procedure text | unknown topic |
+| `get_guide` | topic: conventions, sync, query, save, meeting, health-check | procedure text | unknown topic |
 | `search` | query, bundles (optional) | bundle, path, title, snippet | no access |
 | `read` | bundle, path | content, revision | no access, not found |
 | `save` | bundle, changes[{path, content or delete, base_revision}], source_id, summary | change_id, new revisions | read-only, stale, bad format, duplicate source, outside allow-list, locked |

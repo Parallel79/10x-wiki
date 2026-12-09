@@ -126,6 +126,37 @@ export function wikilinkPath(target: string, from: string, pages?: ReadonlySet<s
   return same.find((p) => folderOf(p) === folder) ?? same[0] ?? null;
 }
 
+/**
+ * The [[wikilink]] that points the page at `from` to the page `to`, made
+ * from one as written: it keeps the heading, the shown text (or shows the
+ * old target, so the page reads the same) and an embed's "!". The shortest
+ * name that finds `to` as Obsidian does; null if none does.
+ */
+export function wikilinkTo(written: string, from: string, to: string, pages: ReadonlySet<string>): string | null {
+  const l = parseWikilink(written);
+  if (!l || !/^memory\/.+\.md$/i.test(to)) return null;
+  const rel = to.slice("memory/".length).replace(/\.md$/i, "");
+  const target = [rel.split("/").pop()!, rel].find((t) => !/[[\]|#^]/.test(t) && wikilinkPath(t, from, pages) === to);
+  if (!target) return null;
+  const shown = l.alias ?? (l.target === target ? null : l.target);
+  return `${l.embed ? "!" : ""}[[${target}${l.heading ? `#${l.heading}` : ""}${shown ? `|${shown}` : ""}]]`;
+}
+
+/**
+ * The relative link target that points the page at `from` to the file `to`,
+ * keeping the #part of the one written. Spaces and the few characters that
+ * would end a Markdown link are %-encoded. Null if it wouldn't resolve back.
+ */
+export function hrefTo(written: string, from: string, to: string): string | null {
+  const here = from.split("/").slice(0, -1);
+  const there = to.split("/");
+  let same = 0;
+  while (same < here.length && same < there.length - 1 && here[same] === there[same]) same++;
+  const rel = [...Array<string>(here.length - same).fill(".."), ...there.slice(same)].join("/");
+  const href = rel.replace(/[%\s()<>]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`) + (/#.*$/.exec(written)?.[0] ?? "");
+  return resolvePath(from, href) === to ? href : null;
+}
+
 /** A relative link from `from`, as a path in the bundle, or null if it leaves memory/ and raw/. */
 export function resolvePath(from: string, href: string): string | null {
   const bare = href.replace(/[?#].*$/, "");
