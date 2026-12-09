@@ -244,7 +244,8 @@ On a desktop browser and on a phone. Each page should look like the web app's ow
 - [ ] **11.2** After the email code, "What may **claude.ai** reach?" shows the two choices as boxed groups with teal ticks. On a phone, each choice is easy to tap and nothing runs off the screen.
 - [ ] **11.3** Press **Cancel** on a new connection: Claude says the connection was cancelled.
 - [ ] **11.4** In Obsidian, sign in again from 10x Wiki Sync. The page reads "Connect **Obsidian** to your 10x Wiki?" and "Continue only if you just started connecting 10x Wiki Sync in Obsidian." It doesn't ask whether you expected Obsidian.
-- [ ] **11.5** Cloudflare's own email-code page (the one at *team*.cloudflareaccess.com) hasn't changed. That's expected: it gets a guide section later (plan step B).
+- [ ] **11.5** Cloudflare's own email-code page (the one at *team*.cloudflareaccess.com) hasn't changed. That's expected: 10x Wiki never changes it.
+- [ ] **11.6** *(optional; changes every Access app in the account)* Follow the guide's [Brand the sign-in page](../guide/install/brand-the-sign-in-page.md). Note whether your plan offered **Custom pages** → **Access login page**, what the fields were called, and whether the logo showed. Those answers replace the guide's "Not yet verified" note.
 
 ## Notes
 

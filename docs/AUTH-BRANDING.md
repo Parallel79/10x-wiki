@@ -36,6 +36,6 @@ The only Cloudflare page is the Access email-code screen at `<team>.cloudflareac
 ### A3. Live check
 - Deploy, connect Claude, ChatGPT and Obsidian on desktop and phone. Add the checks to `docs/testing/manual-checks.md`.
 
-### B. Cloudflare's email-code page (guide only)
-- A guide section: where to set the login page's logo, colours, header and footer in Zero Trust, with the logo served from the install. Says plainly that it changes every Access app in the account.
+### B. Cloudflare's email-code page (guide only; done, D111: `docs/guide/install/brand-the-sign-in-page.md`)
+- A guide section: where to set the login page's logo, colours, header and footer in Zero Trust, with the logo from the company's own website (the install's assets are same-origin only, so Cloudflare's page can't show them). Says plainly that it changes every Access app in the account.
 - Before writing it, check the current docs for the plan requirement and the per-app login page (`custom_pages`).

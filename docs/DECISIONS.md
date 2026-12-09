@@ -1274,3 +1274,18 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 - **Reach page:** the lead line ends at "It can never do more than you can." "To change this later, disconnect it under Connected apps and connect again." moved to small print above the buttons.
 - **Docs:** the user guide (Claude, ChatGPT, other MCP clients, reconnecting, troubleshooting), `docs/IDENTITY.md` and manual check 1.3 quote the new heading; `llms-full.txt` regenerated. New manual checks 11.1 to 11.5.
 - **Tests:** `worker.test.ts` checks the heading and "you expected **host**" for claude.ai, claude.com and chatgpt.com; `sync-worker.test.ts` checks the Obsidian heading and check line, and that it doesn't say "you expected".
+
+### D111. Cloudflare's email-code page: a guide page, a logo from the company's own site (B; 2026-12-09)
+- **What:** new guide page `docs/guide/install/brand-the-sign-in-page.md`, linked from the guide's index, `llms.txt` and the end of Set up sign-in. It walks an install admin through Zero Trust → Reusable components → Custom pages → Access login page: organization name, logo address, header, footer and background colour (10x Wiki's teal `#2e7a7f` offered as a match). 10x Wiki's code never writes this: the setup and health code only reads the Zero Trust organization (`GET /access/organizations`), so setup and repair leave it alone.
+- **Why guide only (your answer, 9 December):** Cloudflare sets the look once per Zero Trust organization, "for all of your Access applications". Changing it from the installer would rebrand the customer's other apps.
+- **The logo comes from the company's own website, not from the install.** Cloudflare asks for the logo's URL (`login_design.logo_path`). The install's assets carry `Cross-Origin-Resource-Policy: same-origin` (`apps/worker/public/_headers`), so a browser on `<team>.cloudflareaccess.com` won't show them. And the page is shared by every app in the account, so the company's logo fits better than ours. No exception is added to `_headers`.
+- **Checked against Cloudflare's docs on 9 December 2026:**
+  - The look is organization-wide.
+  - The API fields are `login_design.background_color`, `text_color`, `logo_path`, `header_text` and `footer_text`, on `PUT /accounts/<id>/access/organizations`.
+  - Per-app custom login pages (HTML and Liquid) need a Pay-as-you-go or Enterprise plan; the guide mentions them only as "going further".
+- **Not confirmed, so marked "Not yet verified" in the guide:**
+  - whether the Free Zero Trust plan includes the basic login-page branding;
+  - the dashboard's exact field labels;
+  - which logo formats and sizes work.
+
+  Manual check 11.6 (optional, because it changes every Access app in the account) answers these.
