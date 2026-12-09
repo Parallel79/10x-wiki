@@ -237,6 +237,8 @@ Run these after stage H4, on the same install, with the memory bank from section
 
 ## 11. Branded sign-in pages, A1 and A2 (D109, D110)
 
+Live since 9 December 2026, version `61fd43a9`.
+
 On a desktop browser and on a phone. Each page should look like the web app's own sign-in page: the **10x Wiki** wordmark top left in a white card, serif headings, teal buttons, light even if your system is dark.
 - [ ] **11.1** Connect Claude. The first page reads "Connect **claude.ai** to your 10x Wiki?", with a teal **Continue** and a white **Cancel**. Under it: "Continue only if you just started connecting an AI app, and you expected **claude.ai**." The "It calls itself …" line is small print above the buttons.
 - [ ] **11.2** After the email code, "What may **claude.ai** reach?" shows the two choices as boxed groups with teal ticks. On a phone, each choice is easy to tap and nothing runs off the screen.
