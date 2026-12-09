@@ -11,7 +11,7 @@
  * starts ("price" finds "pricing"), case and accents ignored.
  */
 import { DurableObject } from "cloudflare:workers";
-import type { BundleId, IndexUpdate, Search, SearchHit, StorageContext } from "@10x-wiki/interfaces";
+import type { BundleId, FileNote, IndexUpdate, Search, SearchHit, StorageContext } from "@10x-wiki/interfaces";
 
 interface Hit {
   path: string;
@@ -26,15 +26,21 @@ export class SearchIndex extends DurableObject<unknown> {
     this.ctx.storage.sql.exec(`
       CREATE VIRTUAL TABLE IF NOT EXISTS pages USING fts5(path UNINDEXED, title, content, tokenize = 'unicode61 remove_diacritics 2');
       CREATE TABLE IF NOT EXISTS state (k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS notes (path TEXT PRIMARY KEY, note TEXT NOT NULL);
     `);
   }
 
-  update(update: { changeId: string | null; upserts: { path: string; title: string; content: string }[]; deletes: string[]; replace: boolean; format: number | null }): void {
+  update(update: { changeId: string | null; upserts: { path: string; title: string; content: string }[]; deletes: string[]; notes: FileNote[]; replace: boolean; format: number | null }): void {
     const sql = this.ctx.storage.sql;
     this.ctx.storage.transactionSync(() => {
-      if (update.replace) sql.exec("DELETE FROM pages");
+      if (update.replace) {
+        sql.exec("DELETE FROM pages");
+        sql.exec("DELETE FROM notes");
+      }
       for (const path of [...update.deletes, ...update.upserts.map((u) => u.path)]) sql.exec("DELETE FROM pages WHERE path = ?", path);
       for (const u of update.upserts) sql.exec("INSERT INTO pages (path, title, content) VALUES (?, ?, ?)", u.path, u.title, u.content);
+      for (const path of update.deletes) sql.exec("DELETE FROM notes WHERE path = ?", path);
+      for (const n of update.notes) sql.exec("INSERT INTO notes (path, note) VALUES (?, ?) ON CONFLICT (path) DO UPDATE SET note = excluded.note", n.path, n.note);
       sql.exec("INSERT INTO state (k, v) VALUES ('change', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", update.changeId);
       if (update.replace) sql.exec("INSERT INTO state (k, v) VALUES ('format', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", update.format === null ? null : String(update.format));
     });
@@ -44,6 +50,14 @@ export class SearchIndex extends DurableObject<unknown> {
   format(): number | null {
     const row = this.ctx.storage.sql.exec<{ v: string | null }>("SELECT v FROM state WHERE k = 'format'").toArray()[0];
     return row?.v == null ? null : Number(row.v);
+  }
+
+  /** Every note, by path (D103). */
+  notes(): FileNote[] {
+    return this.ctx.storage.sql
+      .exec<{ path: string; note: string }>("SELECT path, note FROM notes ORDER BY path")
+      .toArray()
+      .map((r) => ({ path: r.path, note: r.note }));
   }
 
   query(words: string[], limit: number): Hit[] {
@@ -71,12 +85,21 @@ export function durableSearch(namespace: DurableObjectNamespace<SearchIndex>): S
         changeId: update.changeId,
         upserts: update.upserts.map((u) => ({ ...u })),
         deletes: [...update.deletes],
+        notes: (update.notes ?? []).map((n) => ({ path: n.path, note: n.note })),
         replace: update.replace ?? false,
         format: update.replace ? (update.format ?? null) : null,
       });
     },
     async format(bundle: BundleId): Promise<number | null> {
       return (await stub(bundle).format()) as number | null;
+    },
+    async notes(_ctx: StorageContext, bundle: BundleId): Promise<FileNote[]> {
+      const rows = (await stub(bundle).notes()) as FileNote[];
+      try {
+        return rows.map((r) => ({ path: r.path, note: r.note }));
+      } finally {
+        release(rows);
+      }
     },
     async query(_ctx: StorageContext, text: string, bundles: readonly BundleId[], limit = 20): Promise<SearchHit[]> {
       // Words with no letter or digit have nothing to match (and would be an empty FTS phrase).

@@ -532,6 +532,8 @@ export function auditLine(e: AuditEntry): Html {
     case "restored":
       return html`${actor} restored ${W.one} <strong>${where}</strong> from a download${personal}${failed}`;
     case "setting_changed":
+      // A bundle's own setting: when its pages count as out of date (health-check, H-Q2).
+      if (e.scope !== "install") return html`${actor} changed when pages in <strong>${where}</strong> count as out of date${personal}${failed}`;
       return html`${actor} changed what ${W.many} are called${failed}`;
     case "app_host_added":
       return html`${actor} let AI apps at <strong>${e.subject ?? ""}</strong> connect${failed}`;

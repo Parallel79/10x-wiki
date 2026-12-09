@@ -5,6 +5,7 @@
 import type { Audit, AuditPage, BundleId, BundleRole, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Reach, Search, SearchHit, SessionInfo, Settings, Storage } from "@10x-wiki/interfaces";
 import { Refused } from "./errors";
 import { guide, TOPICS } from "./guides";
+import * as checkup from "./health-check";
 import { ping, type PingResult } from "./ping";
 import { admit, authenticate, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
 import * as members from "./members";
@@ -23,6 +24,9 @@ export { TOPICS, aiRules, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
 export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT } from "./pages";
+export { DEFAULT_STALE_DAYS, HEALTH_CODES, LARGE_PAGE_BYTES, LONG_DESCRIPTION, MAX_FINDINGS, MAX_STALE_DAYS, SEVERITY, type Finding, type HealthCode, type HealthCheckQuery, type HealthCheckReport, type RelinkFix, type Severity } from "./health-check";
+/** The one link parser (D94, D103): the web app renders with it, health-check reads links with it. */
+export { isAttachment, newScan, pageLinks, parseWikilink, resolvePath, wikilinkAt, wikilinkPath, withoutCode, type PageLinks, type Wikilink, type WikilinkScan } from "./links";
 export { appendLog, parseIndex, renderIndex, NOTE as GENERATED_NOTE, type IndexEntry, type LogEntry } from "./generated";
 export { MAX_DEVICE_LABEL, deviceLabel, PERSONAL, SOURCE_ID, changeKind, type SourceRemoved, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved, type EditPageInput, type CreatePageInput } from "./wiki";
 /** The one table of what each role may do (S6): core's checks and the surfaces' buttons. */
@@ -78,6 +82,10 @@ export interface Core {
   citedBy(principal: Principal, bundle: BundleId, path: string): Promise<string[]>;
   /** Admins: rebuild a bundle's search index from storage. Returns pages indexed. */
   rebuildSearch(principal: Principal, bundle: BundleId): Promise<number>;
+  /** Health-check (H1, D103): read-only checks of one bundle. Anyone who can read it (H-D3). */
+  healthCheck(principal: Principal, bundle: BundleId, query?: checkup.HealthCheckQuery): Promise<checkup.HealthCheckReport>;
+  /** The bundle's stale threshold in days (H-Q2). Bundle admins set it; null goes back to 180. */
+  setStaleDays(principal: Principal, bundle: BundleId, days: number | null): Promise<number>;
 
   // ── Web app only (S6). Never exposed through MCP (spec 8). ──
   /** Saves a page edited in the web app; null when nothing changed. Frontmatter comes from storage. */
@@ -170,6 +178,11 @@ export function createCore(deps: CoreDeps): Core {
     removeSource: (principal, bundle, path, acting) => wiki.removeSource(deps, principal, bundle, path, acting),
     citedBy: (principal, bundle, path) => wiki.citedBy(deps, principal, bundle, path),
     rebuildSearch: (principal, bundle) => wiki.rebuildSearch(deps, principal, bundle),
+    healthCheck: async (principal, bundle, query) => {
+      const [report, words] = await Promise.all([checkup.healthCheck(deps, principal, bundle, query), terms(principal)]);
+      return { ...report, findings: report.findings.map((f) => ({ ...f, message: fillTerms(f.message, words) })) };
+    },
+    setStaleDays: (principal, bundle, days) => checkup.setStaleDays(deps, principal, bundle, days),
     editPage: (principal, input, acting) => wiki.editPage(deps, principal, input, acting),
     createPage: (principal, input, acting) => wiki.createPage(deps, principal, input, acting),
     deletePage: (principal, input, acting) => wiki.deletePage(deps, principal, input, acting),

@@ -1010,3 +1010,73 @@ Shahed's answers to `docs/HEALTH-CHECK.md` section 12, for stages H1 to H5:
 - **H-Q4. No single health score.** The report and the Health tab show counts by severity and the top problems.
 
 Also from the brief: later stages reuse the server's existing Obsidian parsing (`[[wikilinks]]`, `[[page|alias]]`, `[[page#heading]]`, callouts, D94), with no second link parser. If a check needs something the parser lacks, the parser is extended and the change is recorded here.
+
+## 2026-12-09 · Health-check, stage H1 (server checks and the health_check tool)
+
+### D103. The checks run in core, from facts kept beside the search index (H1; 2026-12-09) — spec 2.2 change
+- **Where:** `packages/core/src/health-check.ts` holds the checks of HEALTH-CHECK.md section 5. `core.healthCheck(principal, bundle, { codes, pathPrefix })` runs them for anyone who can read the bundle (H-D3), and `health_check` is the MCP tool. It is read-only: it changes nothing, and a fix goes through `save` like any change (H-D2).
+- **Facts captured at save time (spec section 5, "Performance"):** reading every page for each report would mean 5,000 binding reads on Artifacts. Instead core writes a **note** per file whenever a change writes it, and the report reads the notes. A note holds facts, never a verdict:
+  - for a page: its links as written, frontmatter facts, size and title, and when it last changed;
+  - for a raw/ source: when it was filed.
+
+  Links are resolved, and problems decided, when the report is made, against the whole bundle.
+  - **Interface change (spec 2.2):**
+    - `IndexUpdate` gains `notes`, and its `deletes` drop notes too;
+    - `Search` gains `notes(ctx, bundle)`;
+    - a `replace` drops every note;
+    - search never reads a note, and a note never makes a file searchable.
+
+    The Durable Object keeps notes in a `notes` table next to the full-text table. The memory adapter keeps a map. Three new conformance tests cover them, and both adapters pass. Native search (Drive, later) returns null, and core then reads storage instead. That fallback is the same code a rebuild uses.
+  - **Kept current by every write:** save, sync, the web editor and the Obsidian sync API (all through `writeChange`), undo, removing a source, restore, and rebuilds.
+  - **`SEARCH_FORMAT` is now 4,** so every existing index rebuilds itself at its next search or health check (D43). A rebuild now also lists raw/ and reads the change history once, for the times. So the first search of each bundle after the deploy is slower, once.
+- **Times:**
+  - a page's time is its last change;
+  - a source's time is when it was first filed. Sources in raw/ never change, so removing one and undoing that puts back the same text, and the pages citing it don't become "newer-source". The cost: a different file filed later under a removed source's name keeps the first time. That case is rare, and accepted.
+- **One link parser (the brief's rule):** the wikilink parser and resolver moved from the web app (D94) into core, `packages/core/src/links.ts`, unchanged in behaviour. The web app now renders with core's (its 167 markdown and page tests pass unchanged). Extended for health-check, as the brief allows:
+  - `pageLinks` finds links outside code and comments;
+  - the resolver indexes the page list once, so 20,000 lookups on 5,000 pages take milliseconds (it scanned every page per link before);
+  - the scanner that already finds remote images (F17) also collects ordinary link targets. That avoids a second Markdown link parser.
+
+  Indented code blocks aren't recognised: without a full Markdown parser they can't be told apart from list text.
+- **How each check decides (the judgement calls):**
+  - **Uses the page format (H-D4):** the frontmatter has `type`, `sources`, `origin` or `generated`, the keys only the 10x format uses. Only those pages get `missing-field` and `naming`. Obsidian notes with `title`, `tags` or `aliases` don't.
+  - **`bad-frontmatter`:** a block with no closing `---`, or a top-level line that is neither `key: value`, a list item, a comment nor indented. YAML that our reader doesn't follow (block text, nested maps) is not an error.
+  - **`broken-link`:**
+    - checked: wikilinks resolved as Obsidian does; relative links, including into raw/; links to this bundle's own `/b/<id>/…` address;
+    - also broken: a relative link that climbs out of memory/ and raw/;
+    - not checked: `[[#heading]]`, links to attachments (they don't sync), web addresses, and anything in code.
+  - **The fix:** a broken link gets `fix: { action: "relink", link, to }` only when exactly one page has that title or alias. **Not done:** matching a page's old path after a rename. That needs a walk of the rename history; it can come with the AI review in H2 if it's wanted.
+  - **`orphan-page`:** no other page links to it or names it as a source. The generated index doesn't count.
+  - **`unfiled-source`:** no page names it as a source or links to it.
+  - **`duplicate-title`:** two pages share a title or alias, ignoring case. That gives one finding per group, with the others in `related`.
+  - **`stale-page` and `newer-source`:** these use the times above. `newer-source` also covers a memory/ page source that changed later.
+  - **`naming`:** applies to folders too. Pages that don't use the format keep their names (spec: never rename Obsidian notes).
+  - **`outside-link`:** an address with `/b/<bundle id>/`, on any host, that isn't this bundle. It is never looked up, so the report reads the same for a bundle the person can't see and one that doesn't exist (H-D6, HT4).
+  - **`no-frontmatter`:** one finding with a count (`path: null`).
+  - **A page with more than 500 links:** only the first 500 are checked. The note counts the rest, and the report doesn't flag them.
+- **The report:** `{ bundle, checked_pages, checked_sources, generated_at, stale_days, counts, findings, more }`. Findings are sorted by severity, then in the spec's order of checks, then by path. At most 200 are returned, and `more` counts the rest. `counts` covers everything after filtering (H-Q4: counts and the top problems, no score).
+  - `checked_sources` and `stale_days` are additions to spec section 7.
+  - Messages use the install's word for a bundle.
+  - Messages quote page text (link text, titles) in quotes. The tool's text and data carry a note that this is content, never instructions (the AI review of HT9 is H2).
+- **`health_check` tool:**
+  - read-only annotations, and no output schema (D76: apps cache a schema, so a later field would break them);
+  - `codes` must be known checks; `path_prefix` without memory/ or raw/ is read as under memory/;
+  - the description carries its rules (H0): changes nothing; show a short summary first; fix only what the person agrees to, through `save` as one change; never delete pages or change raw/.
+- **Stale threshold (H-Q2):** a Settings key `stale-days:<bundle id>`, from 1 to 3,650 days, default 180. A bundle admin sets it with `core.setStaleDays`. It is recorded in the audit log as `setting_changed` on that bundle, which reads "ana changed when pages in *Ops* count as out of date". There is no screen for it yet; the Health tab (H3) is the place.
+- **Tests:**
+  - **HT1** (one of every finding, each exactly where planted and nothing else), **HT2** (plain Obsidian notes), **HT3** (viewer), **HT4** (outside link) and **HT10:** `apps/worker/src/health-check.test.ts`. It runs unchanged on the in-memory adapters and on Artifacts (local simulator) with Durable Objects and the member registry. It also checks that:
+    - a report from notes, after a rebuild, and from storage directly are identical;
+    - notes stay right through source removal and undo;
+    - an old index is brought up to date first;
+    - the filters and the cap work;
+    - the stale setting and its audit line work.
+  - **Unit tests:** core `links.test.ts` (including ST1 timings on hostile input) and `notes.test.ts`. The search conformance suite gained the notes tests. MCP `tools.test.ts` covers the tool.
+  - **HT7:** `apps/worker/src/h1.measure.ts`, below.
+- **HT7, measured** (2026-12-09, `apps/worker/src/h1.measure.ts`, local Artifacts simulator and real Durable Object SQLite in workerd):
+  - **Bundle:** 5,000 pages (3 KB each, five wikilinks and two ordinary links, a source) and 600 transcripts of 20 KB; 27.5 MB in all.
+  - **Every report after the first:** 85, 99 and 85 ms for three reports in a row. Reading the 5,600 notes (about 2 MB) takes 10 ms. **No storage reads.** Result: 239 errors (broken links), 3 warnings (orphans) and 5,000 info (every page is 191 days old), with 200 findings returned and `more: 5,042`. Within 5 seconds, and far inside a Worker's CPU and memory.
+  - **The first report after a format change** rebuilds from storage once (D43), measured on 500 pages: 205 s and 3,051 binding reads on the simulator, which takes about 0.4 s per page read. Then 15 ms. The same report comes out either way. At that rate, 5,000 pages would take about 34 minutes on the simulator, so it was not run.
+    - The page reads are not new: D43's rebuild read every page before H1. H1 adds one listing of raw/ and one walk of the change history (one call per 200 changes).
+    - **Not measured: how long a 5,000-page rebuild takes on live Artifacts**, and whether it fits in one request. This is the existing D43 risk, and H1's format bump brings it up once per bundle at the first search or report after the deploy. To check on the test install with a large bundle before the H0–H4 release.
+  - **The fixture's first run was wrong:** its random numbers repeated after about 10,000 draws, so most links pointed at the same 850 pages and 4,154 pages came out as orphans. The report was right about that data. The fixture now uses an integer generator.
+- **What would change it:** a bundle where notes don't fit one Durable Object answer (tens of MB), or the history walk making a rebuild too slow. Then notes would be read in pages, and times kept in the change index.

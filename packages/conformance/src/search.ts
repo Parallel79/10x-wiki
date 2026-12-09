@@ -95,5 +95,41 @@ export function searchConformance(name: string, makeHarness: () => Promise<Searc
     it("returns nothing for blank text", async () => {
       expect(await s.query(ctx, "   ", [A])).toEqual([]);
     });
+
+    // Notes for health-check (D103). Native search keeps none and returns null.
+    const notes = async (bundle = A) => (await s.notes(ctx, bundle))?.map((n) => `${n.path}=${n.note}`) ?? null;
+
+    it("keeps a note per file, pages and raw/ alike, for its bundle only, sorted by path (D103)", async () => {
+      if (s.capabilities.native) return expect(await s.notes(ctx, A)).toBeNull();
+      expect(await notes()).toEqual([]);
+      await s.index({ bundle: A, changeId: "c6", upserts: [], deletes: [], notes: [{ path: "raw/z.md", note: "r1" }, { path: "pricing.md", note: "p1" }] });
+      await s.index({ bundle: B, changeId: "c7", upserts: [], deletes: [], notes: [{ path: "secret.md", note: "s1" }] });
+      expect(await notes()).toEqual(["pricing.md=p1", "raw/z.md=r1"]);
+      expect(await notes(B)).toEqual(["secret.md=s1"]);
+      // A note never makes a file searchable.
+      await s.index({ bundle: A, changeId: "c8", upserts: [], deletes: [], notes: [{ path: "raw/y.md", note: "zebra" }] });
+      expect(await paths("zebra")).toEqual([]);
+    });
+
+    it("replaces a note, drops it with a delete, and leaves notes alone in an update without any", async () => {
+      if (s.capabilities.native) return;
+      await s.index({ bundle: A, changeId: "c6", upserts: [], deletes: [], notes: [{ path: "pricing.md", note: "p1" }, { path: "raw/z.md", note: "r1" }] });
+      await s.index({ bundle: A, changeId: "c7", upserts: [], deletes: [], notes: [{ path: "pricing.md", note: "p2" }] });
+      expect(await notes()).toEqual(["pricing.md=p2", "raw/z.md=r1"]);
+      await s.index({ bundle: A, changeId: "c8", upserts: [{ path: "pricing.md", title: "Pricing", content: "x" }], deletes: [] });
+      expect(await notes()).toEqual(["pricing.md=p2", "raw/z.md=r1"]);
+      await s.index({ bundle: A, changeId: "c9", upserts: [], deletes: ["raw/z.md", "travel.md"] });
+      expect(await notes()).toEqual(["pricing.md=p2"]);
+      expect(await paths("economy")).toEqual([]);
+    });
+
+    it("a rebuild with replace drops every note not in it", async () => {
+      if (s.capabilities.native) return;
+      await s.index({ bundle: A, changeId: "c6", upserts: [], deletes: [], notes: [{ path: "pricing.md", note: "p1" }, { path: "raw/z.md", note: "r1" }] });
+      await s.index({ bundle: B, changeId: "c7", upserts: [], deletes: [], notes: [{ path: "secret.md", note: "s1" }] });
+      await s.index({ bundle: A, changeId: null, upserts: [{ path: "only.md", title: "Only", content: "x" }], deletes: [], notes: [{ path: "only.md", note: "o1" }], replace: true });
+      expect(await notes()).toEqual(["only.md=o1"]);
+      expect(await notes(B)).toEqual(["secret.md=s1"]);
+    });
   });
 }
