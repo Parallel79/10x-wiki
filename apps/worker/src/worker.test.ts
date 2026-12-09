@@ -357,7 +357,7 @@ describe("unknown user", () => {
     expect(res.status).toBe(403);
     const html = await res.text();
     expect(html).toContain("mallory@example.com is not a member");
-    const back = new URL(html.match(/href="([^"]+)"/)![1]!.replace(/&#38;/g, "&"));
+    const back = new URL(html.match(/href="([^"]+)">Return to the app/)![1]!.replace(/&#38;/g, "&"));
     expect(back.searchParams.get("error")).toBe("access_denied");
     expect(back.searchParams.has("code")).toBe(false);
     expect(await grantKeys()).toEqual([]);
@@ -563,12 +563,33 @@ describe("consent page works in a real browser (A1 regression)", () => {
     });
     const consent = await browser.get(`/authorize?${query}`);
     const html = await consent.text();
-    return { browser, consent, handle: html.match(/name="handle" value="([^"]+)"/)![1]! };
+    return { browser, consent, html, handle: html.match(/name="handle" value="([^"]+)"/)![1]! };
   }
 
   it("lets the form go only to us, the identity provider and the app that asked", async () => {
     const { consent } = await openConsent();
     expect(consent.headers.get("content-security-policy")).toContain("form-action 'self' https://idp.test https://client.test;");
+  });
+
+  it("consent and reach pages wear the web app's look, from our own assets only (docs/AUTH-BRANDING.md A1)", async () => {
+    const { consent, html: consentHtml } = await openConsent();
+    const flow = await startSignIn();
+    const reach = await flow.browser.get(`/callback?code=email:${encodeURIComponent("ana@example.com")}&state=${encodeURIComponent(flow.upstreamState)}`);
+    const reachHtml = await reach.text();
+    for (const [name, res, html] of [["consent", consent, consentHtml], ["reach", reach, reachHtml]] as const) {
+      expect(res.status, name).toBe(200);
+      const policy = res.headers.get("content-security-policy")!;
+      for (const directive of ["style-src", "font-src", "img-src"]) expect(policy, `${name} ${directive}`).toContain(`${directive} 'self';`);
+      expect(policy, name).toContain("default-src 'none';");
+      expect(policy, name).not.toContain("unsafe-inline");
+      expect(policy, name).not.toContain("script-src");
+      expect(html, name).toMatch(/<link rel="stylesheet" href="\/assets\/app\.css\?v=[^"]+">/);
+      expect(html, name).toContain(`<a class="brand" href="/"><b><span>${brand.markLead}</span> ${brand.markRest}</b></a>`);
+      expect(html, name).toContain('<html lang="en" data-theme="light">');
+      expect(html, name).toContain('class="btn" name="decision" value="approve"');
+      expect(html, name).not.toMatch(/<style|style="|<script/);
+      expect(html, name).toContain(brand.copyright);
+    }
   });
 
   it("Continue's redirect to the identity provider is allowed by the page", async () => {

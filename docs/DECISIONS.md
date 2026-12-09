@@ -1251,3 +1251,15 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - `SEARCH_FORMAT` 4: each memory bank's search index rebuilds itself once, at its first search or health check after the deploy (D43, D103). The live memory banks the deployer can read are small. The rebuild of a 5,000-page memory bank on live Artifacts is still unmeasured (D103's open risk).
   - No sign-in changes: nobody has to sign in again.
 - **Still open:** manual checks 6.1 to 10.1 on the live install.
+
+## 2026-12-09 · Sign-in pages branded (docs/AUTH-BRANDING.md)
+
+### D109. The Worker's sign-in pages use the web app's stylesheet (A1; 2026-12-09)
+- **What:** the consent, reach, app-not-allowed and refusal pages (`apps/worker/src/pages.ts`), and the "not set up" and "not allowed" pages in `worker.ts`, now link `/assets/app.css`, `/assets/shell.css` and the favicon, with the asset version as `?v=`. Each sits in the web app's centred card (`.center.full > .message`, as on `/sign-in`) with the brand wordmark, `.btn` / `.btn.ghost` and the web app's footer. A few `.message.auth` rules in `app.css` lay out the reach page's choices.
+- **CSP:** `default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action …; frame-ancestors 'none'; base-uri 'none'`. Inline style is gone (it was `style-src 'unsafe-inline'`), and there are still no scripts. `form-action` is unchanged: the consent page still lists exactly the identity provider and the app's redirect origin.
+- **Light only** for now (your answer, 9 December): `<html data-theme="light">`. The web app follows the system theme; removing that attribute makes these pages do the same.
+- **Every page gets the look:** `page()`, `refusalPage()` and the rest take the host's page frame (`licence` and `version`) as a required argument, so no page can render without the wordmark and licence block. Two calls that had no notice now get one.
+- **On the way:** the "Sign-in is not set up yet" page now escapes the error's message before putting it in HTML.
+- **Cloudflare's email-code page** (`<team>.cloudflareaccess.com`) is not changed: its look is set per Zero Trust organization, so it would change every Access app in the customer's account. It gets a guide section only (plan step B).
+- **Tests:** `worker.test.ts` "consent and reach pages wear the web app's look": own-origin styles, fonts and images only, no inline style or script, the stylesheet with its version, the wordmark, light theme, the app's button and the copyright. One older test now finds "Return to the app" by its text, not as the page's first link. Checked by eye on the dev-screens Worker (consent and reach, desktop width).
+- **Still a person's check:** phone width and the live install (step A3).
