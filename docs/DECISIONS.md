@@ -961,4 +961,5 @@ The plugin spec (5) puts the sync state in the plugin's data file. It is kept in
   - pushing a version tag runs a workflow that tests, checks and builds;
   - the workflow makes a **draft** GitHub release with `main.js`, `manifest.json` and `styles.css`;
   - a person publishes the draft, and only then does BRAT see it.
-- **Not done yet:** creating the GitHub repository, pushing, and the first release. Each needs approval. The stage O6 test, installing from BRAT on a clean Obsidian, waits for them.
+- **Repository:** approved 2026-12-08. The plugin is public at `Parallel79/10x-wiki-obsidian`, with private vulnerability reporting turned on. Tag `0.1.0` built a draft release whose files match the local build byte for byte. No commercial licence notice, since there is no commercial build of the plugin.
+- **Not done yet:** publishing the draft, which a person does, and the stage O6 test: installing from BRAT on a clean Obsidian (manual check 5.24).
