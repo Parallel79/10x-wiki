@@ -1251,3 +1251,52 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - `SEARCH_FORMAT` 4: each memory bank's search index rebuilds itself once, at its first search or health check after the deploy (D43, D103). The live memory banks the deployer can read are small. The rebuild of a 5,000-page memory bank on live Artifacts is still unmeasured (D103's open risk).
   - No sign-in changes: nobody has to sign in again.
 - **Still open:** manual checks 6.1 to 10.1 on the live install.
+
+## 2026-12-09 · Sign-in pages branded (docs/AUTH-BRANDING.md)
+
+### D109. The Worker's sign-in pages use the web app's stylesheet (A1; 2026-12-09)
+- **What:** the consent, reach, app-not-allowed and refusal pages (`apps/worker/src/pages.ts`), and the "not set up" and "not allowed" pages in `worker.ts`, now link `/assets/app.css`, `/assets/shell.css` and the favicon, with the asset version as `?v=`. Each sits in the web app's centred card (`.center.full > .message`, as on `/sign-in`) with the brand wordmark, `.btn` / `.btn.ghost` and the web app's footer. A few `.message.auth` rules in `app.css` lay out the reach page's choices.
+- **CSP:** `default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action …; frame-ancestors 'none'; base-uri 'none'`. Inline style is gone (it was `style-src 'unsafe-inline'`), and there are still no scripts. `form-action` is unchanged: the consent page still lists exactly the identity provider and the app's redirect origin.
+- **Light only** for now (your answer, 9 December): `<html data-theme="light">`. The web app follows the system theme; removing that attribute makes these pages do the same.
+- **Every page gets the look:** `page()`, `refusalPage()` and the rest take the host's page frame (`licence` and `version`) as a required argument, so no page can render without the wordmark and licence block. Two calls that had no notice now get one.
+- **On the way:** the "Sign-in is not set up yet" page now escapes the error's message before putting it in HTML.
+- **Cloudflare's email-code page** (`<team>.cloudflareaccess.com`) is not changed: its look is set per Zero Trust organization, so it would change every Access app in the customer's account. It gets a guide section only (plan step B).
+- **Tests:** `worker.test.ts` "consent and reach pages wear the web app's look": own-origin styles, fonts and images only, no inline style or script, the stylesheet with its version, the wordmark, light theme, the app's button and the copyright. One older test now finds "Return to the app" by its text, not as the page's first link. Checked by eye on the dev-screens Worker (consent and reach, desktop width).
+- **Still a person's check:** phone width and the live install (step A3).
+
+### D110. The consent page asks "Connect *host* to your 10x Wiki?" (A2; 2026-12-09)
+- **What:** the heading was "Send access to your 10x Wiki to *host*?". It is now "Connect **host** to your 10x Wiki?". It still names the host the access goes to, never the app's chosen name (review ID1, D89). The page then says, in order:
+  - "After you sign in, you choose what it can read and change. It can never do more than you can."
+  - the warning for an app on this computer, unchanged;
+  - the check: "Continue only if you just started connecting an AI app, and you expected **host**.";
+  - "It calls itself …", now small print above the buttons, as the note it is.
+- **Obsidian:** `consentPage` takes `from` in place of `what`. When it is given (an Obsidian device, D92), the check reads "Continue only if you just started connecting 10x Wiki Sync in Obsidian." It no longer adds "and you expected **Obsidian**", which repeated the heading.
+- **Reach page:** the lead line ends at "It can never do more than you can." "To change this later, disconnect it under Connected apps and connect again." moved to small print above the buttons.
+- **Docs:** the user guide (Claude, ChatGPT, other MCP clients, reconnecting, troubleshooting), `docs/IDENTITY.md` and manual check 1.3 quote the new heading; `llms-full.txt` regenerated. New manual checks 11.1 to 11.5.
+- **Tests:** `worker.test.ts` checks the heading and "you expected **host**" for claude.ai, claude.com and chatgpt.com; `sync-worker.test.ts` checks the Obsidian heading and check line, and that it doesn't say "you expected".
+
+### D111. Cloudflare's email-code page: a guide page, a logo from the company's own site (B; 2026-12-09)
+- **What:** new guide page `docs/guide/install/brand-the-sign-in-page.md`, linked from the guide's index, `llms.txt` and the end of Set up sign-in. It walks an install admin through Zero Trust → Reusable components → Custom pages → Access login page: organization name, logo address, header, footer and background colour (10x Wiki's teal `#2e7a7f` offered as a match). 10x Wiki's code never writes this: the setup and health code only reads the Zero Trust organization (`GET /access/organizations`), so setup and repair leave it alone.
+- **Why guide only (your answer, 9 December):** Cloudflare sets the look once per Zero Trust organization, "for all of your Access applications". Changing it from the installer would rebrand the customer's other apps.
+- **The logo comes from the company's own website, not from the install.** Cloudflare asks for the logo's URL (`login_design.logo_path`). The install's assets carry `Cross-Origin-Resource-Policy: same-origin` (`apps/worker/public/_headers`), so a browser on `<team>.cloudflareaccess.com` won't show them. And the page is shared by every app in the account, so the company's logo fits better than ours. No exception is added to `_headers`.
+- **Checked against Cloudflare's docs on 9 December 2026:**
+  - The look is organization-wide.
+  - The API fields are `login_design.background_color`, `text_color`, `logo_path`, `header_text` and `footer_text`, on `PUT /accounts/<id>/access/organizations`.
+  - Per-app custom login pages (HTML and Liquid) need a Pay-as-you-go or Enterprise plan; the guide mentions them only as "going further".
+- **Not confirmed, so marked "Not yet verified" in the guide:**
+  - whether the Free Zero Trust plan includes the basic login-page branding;
+  - the dashboard's exact field labels;
+  - which logo formats and sizes work.
+
+  Manual check 11.6 (optional, because it changes every Access app in the account) answers these.
+
+## 2026-12-09 · Release 0.2.1-pilot (branded sign-in pages)
+
+### D112. Branded sign-in pages ship as 0.2.1-pilot, the release for a week of testing (2026-12-09)
+- **What:** A1, A2 and B (D109 to D111) merge to `main` and ship as `0.2.1-pilot`. It is the release you test for the next week. The tag is `v0.2.1-pilot`, with a GitHub pre-release carrying the installer file and `SHA256SUMS`, as for 0.2.0-pilot (D108).
+- **Version:** a patch, `0.2.1`. It changes the sign-in pages' look and wording, and adds a guide page; no new feature, tool or setting. `VERSION` and the CLI package are `0.2.1`; the tag carries the label (D108).
+- **What changes on the live install:**
+  - The sign-in pages already show A1 and A2: they were deployed as `29eafea3` and `61fd43a9`.
+  - This release deploys only the version number. The footer's source link then names `v0.2.1`, and Admin → Health reports 0.2.1.
+  - Nobody needs to sign in again or reconnect.
+- **Still open:** manual checks section 11 (`docs/testing/manual-checks.md`) on the live install, during the week of testing. Earlier sections' open checks (6.1 to 10.1) carry over.

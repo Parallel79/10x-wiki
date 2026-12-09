@@ -45,7 +45,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Start here:** [What it costs](start-here/what-it-costs.md) · [Before you begin](start-here/before-you-begin.md) · [Concepts](concepts.md)
 
-**Install and set up (install admins):** [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
+**Install and set up (install admins):** [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
 
 **Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md) · [Connected apps](web/connected-apps.md)
 

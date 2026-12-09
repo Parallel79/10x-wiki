@@ -18,7 +18,7 @@ Checks the automated tests can't do for you: they need the live install, a real 
 - [ ] **1.2** In Claude, the 10x Wiki tools fail until you reconnect. Reconnect from Claude's **Plugins** → **Your plugins**.
 
 ### Connecting Claude (consent and reach)
-- [ ] **1.3** The first 10x Wiki page reads "Send access to your 10x Wiki to **claude.ai**?" (or claude.com). It also says "It calls itself … Any app can choose that name, so it proves nothing." It doesn't promise a one-time code.
+- [ ] **1.3** The first 10x Wiki page reads "Connect **claude.ai** to your 10x Wiki?" (or claude.com). It also says "It calls itself … Any app can choose that name, so it proves nothing." It doesn't promise a one-time code.
 - [ ] **1.4** After the email code, a page asks "What may **claude.ai** reach?":
   - under **It may read**, "Every memory bank you can read" is chosen;
   - under **It may change**, only your personal memory bank is ticked;
@@ -234,6 +234,18 @@ Run these after stage H4, on the same install, with the memory bank from section
 - [ ] **10.1** Read the report on the copy of the Claudia vault (the local report file from H5, or the Health tab once the vault syncs to a test install). It makes sense: list any finding that is wrong. D107's questions a to d are answered (the defaults), so `trash/` is left out of the sync.
 
 ---
+
+## 11. Branded sign-in pages, A1 and A2 (D109, D110)
+
+Live since 9 December 2026, version `61fd43a9`.
+
+On a desktop browser and on a phone. Each page should look like the web app's own sign-in page: the **10x Wiki** wordmark top left in a white card, serif headings, teal buttons, light even if your system is dark.
+- [ ] **11.1** Connect Claude. The first page reads "Connect **claude.ai** to your 10x Wiki?", with a teal **Continue** and a white **Cancel**. Under it: "Continue only if you just started connecting an AI app, and you expected **claude.ai**." The "It calls itself …" line is small print above the buttons.
+- [ ] **11.2** After the email code, "What may **claude.ai** reach?" shows the two choices as boxed groups with teal ticks. On a phone, each choice is easy to tap and nothing runs off the screen.
+- [ ] **11.3** Press **Cancel** on a new connection: Claude says the connection was cancelled.
+- [ ] **11.4** In Obsidian, sign in again from 10x Wiki Sync. The page reads "Connect **Obsidian** to your 10x Wiki?" and "Continue only if you just started connecting 10x Wiki Sync in Obsidian." It doesn't ask whether you expected Obsidian.
+- [ ] **11.5** Cloudflare's own email-code page (the one at *team*.cloudflareaccess.com) hasn't changed. That's expected: 10x Wiki never changes it.
+- [ ] **11.6** *(optional; changes every Access app in the account)* Follow the guide's [Brand the sign-in page](../guide/install/brand-the-sign-in-page.md). Note whether your plan offered **Custom pages** → **Access login page**, what the fields were called, and whether the logo showed. Those answers replace the guide's "Not yet verified" note.
 
 ## Notes
 

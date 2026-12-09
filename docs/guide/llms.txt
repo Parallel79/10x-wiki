@@ -19,6 +19,7 @@
 - [Invite your first members](install/invite-your-first-members.md): what to do right after setup.
 - [Check health](install/check-health.md): how to see if sign-in, storage and downloads are working.
 - [Repair sign-in](install/repair-sign-in.md): how to fix sign-in when health says it's broken.
+- [Brand the sign-in page](install/brand-the-sign-in-page.md): how to put your company's name and logo on Cloudflare's email-code page (optional; changes every Access app in the account).
 - [Update 10x Wiki](install/update-10x-wiki.md): how to move to a newer version (not one click; not yet verified).
 - [Name your memory banks](install/name-your-memory-banks.md): how to change what people call memory banks.
 

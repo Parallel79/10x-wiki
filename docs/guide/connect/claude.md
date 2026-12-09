@@ -22,7 +22,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 3. Press **Add** (top right of the list), then choose **Add custom connector**.
 4. Paste your 10x Wiki's AI address, ending in `/mcp`, into **Server URL**.
 5. Press **Continue**.
-6. A 10x Wiki page opens: "Send access to your 10x Wiki to **claude.ai**?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
+6. A 10x Wiki page opens: "Connect **claude.ai** to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
 7. Check the address in bold is **claude.ai** or **claude.com**. The name the app gives itself doesn't count: any app can call itself Claude. Then press **Continue**.
 8. On Cloudflare's page, type your work email and press the button to get a code.
 9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.

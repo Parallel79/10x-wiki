@@ -34,7 +34,7 @@ import type { Env } from "./env";
 import { registryAudit, registrySettings, registryPermissions } from "@10x-wiki/adapter-member-registry";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableRateLimit, durableSearch, type RateLimits } from "@10x-wiki/adapter-durable-objects";
-import { consentPage, hostNotAllowedPage, page, reachPage, refusalPage } from "./pages";
+import { consentPage, escape, hostNotAllowedPage, page, reachPage, refusalPage } from "./pages";
 import { DEVICE_HOST, DEVICE_REDIRECT, endAllSessions, endSession, hostOf, listSessions, sessionOwner, type GrantMetadata } from "./sessions";
 import {
   clearCookie,
@@ -349,11 +349,11 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
   } catch (error) {
     if (error instanceof AuthorizationError && error.redirectTo) return Response.redirect(error.redirectTo, 302);
     if (error instanceof AuthorizationError) {
-      return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`, undefined, undefined, signedOutFrame.licence);
+      return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`, signedOutFrame);
     }
-    if (error instanceof CimdFetchError) return refusalPage("This app could not be verified", "Try again later.", undefined, undefined, signedOutFrame.licence);
+    if (error instanceof CimdFetchError) return refusalPage("This app could not be verified", "Try again later.", signedOutFrame);
     if (error instanceof NotConfigured) {
-      if (pathname.startsWith("/authorize") || pathname === CALLBACK_ROUTE) return page(503, "Not set up yet", `<h1>Sign-in is not set up yet</h1><p>${error.message}</p>`, undefined, undefined, signedOutFrame.licence);
+      if (pathname.startsWith("/authorize") || pathname === CALLBACK_ROUTE) return page(503, "Not set up yet", `<h1>Sign-in is not set up yet</h1><p>${escape(error.message)}</p>`, signedOutFrame);
       return webPage(503, "Not set up yet", views.signInUnavailable(), signedOutFrame);
     }
     throw error;
@@ -473,15 +473,15 @@ async function showConsent(request: Request, env: Env, origin: string, options: 
   // Only apps whose access goes to a host an install admin allowed (F4; review ID1).
   if (!device && !(await services(env, options).core.appHostAllowed(details.redirectHost))) {
     console.warn(JSON.stringify({ event: "app_host_refused" }));
-    return hostNotAllowedPage(details, offer(env, options));
+    return hostNotAllowedPage(details, pageFrame(env, options));
   }
   // Where Continue will redirect: the page's form-action must allow it.
   // Building it here also shows "not set up" before consent, not after.
   const { identity } = services(env, options);
   const signInUrl = identity.signInUrl({ redirectUri: `${origin}${CALLBACK_ROUTE}`, state: "-", codeChallenge: "-" });
   const consent = await oauth.beginConsent(parsed);
-  if (device) return consentPage({ ...details, redirectHost: DEVICE_HOST, redirectIsLoopback: false }, consent.handle, consent.headers, signInUrl, offer(env, options), `${brand.productName} Sync in Obsidian`);
-  return consentPage(details, consent.handle, consent.headers, signInUrl, offer(env, options));
+  if (device) return consentPage({ ...details, redirectHost: DEVICE_HOST, redirectIsLoopback: false }, consent.handle, consent.headers, signInUrl, pageFrame(env, options), `${brand.productName} Sync in Obsidian`);
+  return consentPage(details, consent.handle, consent.headers, signInUrl, pageFrame(env, options));
 }
 
 // POST /authorize: approved, so start the identity provider's sign-in.
@@ -535,12 +535,12 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
     if (error instanceof IdentityError) {
       console.warn(JSON.stringify({ event: "sign_in_failed", failure: error.failure }));
       if (web) return webPage(403, "Sign-in didn't work", views.signInFailed(error.message, "/sign-in"), frame, headers);
-      return refusalPage("Sign-in failed", error.message, deny(error.message), headers, frame.licence);
+      return refusalPage("Sign-in failed", error.message, frame, deny(error.message), headers);
     }
     if (error instanceof Refused) {
       console.warn(JSON.stringify({ event: "sign_in_refused", code: error.code }));
       if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, anotherEmail(env, options, origin), frame.licence), frame, headers);
-      return refusalPage("Not a member", error.message, deny(`Not a member of this ${brand.productName}.`), headers, frame.licence);
+      return refusalPage("Not a member", error.message, frame, deny(`Not a member of this ${brand.productName}.`), headers);
     }
     throw error;
   }
@@ -560,7 +560,7 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
       action: `${REACH_ROUTE}?state=${encodeURIComponent(state)}`,
       redirectUri: original.redirectUri,
       headers,
-      notice: offer(env, options),
+      look: pageFrame(env, options),
     });
   }
 
@@ -591,11 +591,11 @@ interface ReachData {
  * can't read, or change one they can't change. Then the grant is issued.
  */
 async function afterReach(request: Request, env: Env, origin: string, options: HostOptions): Promise<Response> {
-  if (!sameOrigin(request, origin)) return page(403, "Not allowed", "<h1>Not allowed</h1><p>Start connecting again from your app.</p>");
+  if (!sameOrigin(request, origin)) return page(403, "Not allowed", "<h1>Not allowed</h1><p>Start connecting again from your app.</p>", pageFrame(env, options));
   const oauth = env.OAUTH_PROVIDER;
   const form = await request.formData();
   const { request: original, data, headers } = await oauth.finishUpstream<ReachData>(request);
-  if (data?.step !== "reach") return refusalPage("This sign-in link no longer works", "Start connecting again from your app.", undefined, headers);
+  if (data?.step !== "reach") return refusalPage("This sign-in link no longer works", "Start connecting again from your app.", pageFrame(env, options), undefined, headers);
   if (form.get("decision") !== "approve") {
     headers.set("Location", authorizationErrorRedirect(original, "access_denied", "The connection was cancelled."));
     return new Response(null, { status: 302, headers });
@@ -603,7 +603,7 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
   const { core, identity } = services(env, options);
   const device = isDeviceRequest(original);
   // The allowed hosts may have changed while they signed in.
-  if (!device && !(await core.appHostAllowed(hostOf(original.redirectUri)))) return refusalPage("App not allowed", `This app's address is no longer allowed in this ${brand.productName}.`, authorizationErrorRedirect(original, "access_denied", "Not allowed."), headers, offer(env, options));
+  if (!device && !(await core.appHostAllowed(hostOf(original.redirectUri)))) return refusalPage("App not allowed", `This app's address is no longer allowed in this ${brand.productName}.`, pageFrame(env, options), authorizationErrorRedirect(original, "access_denied", "Not allowed."), headers);
   const principal = data.principal;
   let session: StartedSession;
   let reach: Reach;
@@ -616,7 +616,7 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
     reach = { read, write };
     session = await core.startSession(principal, reach);
   } catch (error) {
-    if (error instanceof Refused) return refusalPage("Not a member", error.message, authorizationErrorRedirect(original, "access_denied", `Not a member of this ${brand.productName}.`), headers, offer(env, options));
+    if (error instanceof Refused) return refusalPage("Not a member", error.message, pageFrame(env, options), authorizationErrorRedirect(original, "access_denied", `Not a member of this ${brand.productName}.`), headers);
     throw error;
   }
   if (device) {

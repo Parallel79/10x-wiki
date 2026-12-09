@@ -255,7 +255,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Start here:** [What it costs](start-here/what-it-costs.md) · [Before you begin](start-here/before-you-begin.md) · [Concepts](concepts.md)
 
-**Install and set up (install admins):** [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
+**Install and set up (install admins):** [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
 
 **Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md) · [Connected apps](web/connected-apps.md)
 
@@ -563,6 +563,7 @@ The token is used for this setup only. It is never stored.
 ## Next
 - [Invite your first members](invite-your-first-members.md)
 - [Check health](check-health.md)
+- Optional: [Brand Cloudflare's sign-in page](brand-the-sign-in-page.md) with your company's name and logo.
 
 === page: install/invite-your-first-members.md ===
 
@@ -679,6 +680,53 @@ Repair replaces only 10x Wiki's own sign-in app in Cloudflare. It never changes 
 - "That token can't see this 10x Wiki in Cloudflare." Make the token in the account that runs this 10x Wiki.
 - More: [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).
 
+=== page: install/brand-the-sign-in-page.md ===
+
+# Brand Cloudflare's sign-in page
+
+**Who this is for:** an install admin who wants the email-code page to show your company's name and logo. This is optional: sign-in works the same without it.
+**Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki. No 10x Wiki role is needed.
+
+When someone signs in, there is one page 10x Wiki doesn't draw. It's the page where they type their email and the code Cloudflare emails them. Its address ends in `.cloudflareaccess.com`. Cloudflare lets you change its name, logo, colours, header and footer. 10x Wiki never changes it for you.
+
+> **This changes every app in your Cloudflare account.** The look is set once for your whole Cloudflare Zero Trust organization. Every app behind Cloudflare Access in that account gets the same sign-in page, not just 10x Wiki. If your account has other apps, choose words and a logo that fit all of them.
+
+> **Not yet verified:** Cloudflare's documentation doesn't say which Zero Trust plans include this. If the page below isn't offered on your plan, skip this guide.
+
+## Before you start
+- Sign-in to the Cloudflare account that runs this 10x Wiki.
+- Your logo at a public `https://` address, such as the one on your company's website. Cloudflare asks for the logo's address, not a file. A PNG with a transparent background works best.
+  - Don't use an address on your 10x Wiki. It refuses to show its images on other sites, so the logo wouldn't appear.
+
+## Steps
+1. Open the Cloudflare dashboard and go to **Zero Trust**.
+2. Go to **Reusable components** → **Custom pages**. Cloudflare moves its menus from time to time: if you can't find it, search the dashboard for "Custom pages".
+3. Next to **Access login page**, choose **Manage**.
+4. Fill in what you want to change. The preview card shows the result as you type.
+   - **Organization name:** your company's name.
+   - **Logo:** your logo's `https://` address.
+   - **Header** and **footer:** a short line each, or leave them empty. For example, header "Sign in to Acme's 10x Wiki", footer "Trouble signing in? Ask Sam."
+   - **Background colour:** to match 10x Wiki, use its teal, `#2e7a7f`. If your account has other apps, your company's own colour may fit better.
+5. Press **Save**.
+6. Sign out of 10x Wiki and sign in again to see it.
+
+## What you should see
+- After **Continue** on 10x Wiki's own pages, the email-code page shows your name, logo, header, footer and colour.
+- 10x Wiki's own pages ("Connect *address* to your 10x Wiki?", "What may *address* reach?" and the web app) don't change: they already show 10x Wiki's look.
+- Sign-in works exactly as before. Nobody is signed out.
+
+## If it didn't work
+- **The logo doesn't show.** Open its address in a private browser window. If it doesn't load there, it isn't public. If it's on your 10x Wiki, move it to another site.
+- **You can't find Custom pages, or can't save.** Your plan may not include it (see the note above). Sign-in still works without it.
+- **The page changed for other apps too.** That's expected: see the note at the top. Change the words to fit every app, or put the old values back.
+
+## Going further
+On paid Zero Trust plans, Cloudflare also lets you write a whole sign-in page in HTML for one app only. 10x Wiki doesn't need it, and this guide doesn't cover it. Cloudflare's documentation is under "Access custom pages".
+
+## Next
+- [Check health](check-health.md)
+- [Repair sign-in](repair-sign-in.md): repairing never changes this page.
+
 === page: install/update-10x-wiki.md ===
 
 # Update 10x Wiki
@@ -776,7 +824,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 3. Press **Add** (top right of the list), then choose **Add custom connector**.
 4. Paste your 10x Wiki's AI address, ending in `/mcp`, into **Server URL**.
 5. Press **Continue**.
-6. A 10x Wiki page opens: "Send access to your 10x Wiki to **claude.ai**?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
+6. A 10x Wiki page opens: "Connect **claude.ai** to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
 7. Check the address in bold is **claude.ai** or **claude.com**. The name the app gives itself doesn't count: any app can call itself Claude. Then press **Continue**.
 8. On Cloudflare's page, type your work email and press the button to get a code.
 9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
@@ -831,7 +879,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 4. Name it `10x Wiki`.
 5. Paste your 10x Wiki's AI address, ending in `/mcp`.
 6. For authentication, choose **OAuth**.
-7. Save it, then choose to connect. A 10x Wiki page opens: "Send access to your 10x Wiki to **chatgpt.com**?"
+7. Save it, then choose to connect. A 10x Wiki page opens: "Connect **chatgpt.com** to your 10x Wiki?"
    - Check the address in bold is **chatgpt.com**. The name the app gives itself doesn't count: any app can call itself ChatGPT.
 8. Press **Continue**.
 9. On Cloudflare's page, type your work email, then the code Cloudflare emails you.
@@ -874,7 +922,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 1. In your AI app, find where you add a remote MCP server or custom connector.
 2. Enter the address `https://<your 10x Wiki>/mcp`.
 3. Choose OAuth as the sign-in method, if asked.
-4. Connect. The page "Send access to your 10x Wiki to *address*?" opens.
+4. Connect. The page "Connect *address* to your 10x Wiki?" opens.
    - The address in bold is where the app sends your access. Continue only if it's the app you just started connecting from.
    - "This app can't connect to this 10x Wiki" means an install admin hasn't allowed that address. Ask one to [allow it](../members/allow-an-ai-app.md). Desktop and command-line apps, such as Claude Code, need `localhost` allowed.
    - "This sends access to an app on your computer." appears for desktop and command-line apps. Continue only if you just started connecting from it.
@@ -918,7 +966,7 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 1. Open your AI app's connector settings, for example Claude's **Plugins** → **Your plugins**.
 2. Find the 10x Wiki connector.
 3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
-4. On "Send access to your 10x Wiki to *address*?", check the address, then press **Continue**.
+4. On "Connect *address* to your 10x Wiki?", check the address, then press **Continue**.
 5. Type your email, then the code Cloudflare emails you.
 6. Choose what it may read and change, then press **Connect**.
 7. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
@@ -2326,7 +2374,7 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 
 <a id="consent-not-verified"></a>
 ### "It calls itself *name*. Any app can choose that name, so it proves nothing."
-- **Where:** on "Send access to your 10x Wiki to *address*?".
+- **Where:** on "Connect *address* to your 10x Wiki?", in small print above the buttons.
 - **Why:** the app registered itself. Its name is what it chose. The address in bold is where your access really goes.
 - **Fix:** continue only if you just started connecting from that app, and the address is the one you expect (for example claude.ai or chatgpt.com). If not, press **Cancel**.
 

@@ -4,7 +4,7 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 
 <a id="consent-not-verified"></a>
 ### "It calls itself *name*. Any app can choose that name, so it proves nothing."
-- **Where:** on "Send access to your 10x Wiki to *address*?".
+- **Where:** on "Connect *address* to your 10x Wiki?", in small print above the buttons.
 - **Why:** the app registered itself. Its name is what it chose. The address in bold is where your access really goes.
 - **Fix:** continue only if you just started connecting from that app, and the address is the one you expect (for example claude.ai or chatgpt.com). If not, press **Cancel**.
 

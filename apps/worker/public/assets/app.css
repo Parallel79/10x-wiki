@@ -505,3 +505,15 @@ input[type=password] { font: inherit; color: inherit; background: var(--bg); bor
 input[type=number] { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; min-height: 44px; width: 100%; max-width: 10rem; }
 .health-box .copy-row { align-items: start; }
 .health-box .copy-row textarea { flex: 1; min-width: 0; resize: none; min-height: 0; font-size: .925rem; field-sizing: content; }
+
+/* Sign-in pages from the Worker (apps/worker/src/pages.ts): consent, reach, refusals. */
+.message.auth { max-width: 520px; }
+.message.auth h1 strong { color: var(--primary); }
+.message.auth p strong { color: var(--fg); }
+.message.auth .callout { margin: 0; color: var(--fg); }
+.message.auth form { display: grid; gap: 14px; margin: 0; }
+.message.auth .choices { margin: 0; }
+.message.auth .choice { border-bottom: 0; padding: 6px 0; color: var(--fg); min-height: 44px; align-items: center; cursor: pointer; }
+.message.auth .choice input { margin-top: 0; accent-color: var(--primary); }
+.message.auth .note { margin: 4px 0 0; }
+.reach-list { list-style: none; margin: 0 0 4px; padding: 0 0 0 26px; }
