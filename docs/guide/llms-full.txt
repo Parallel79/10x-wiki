@@ -776,7 +776,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 3. Press **Add** (top right of the list), then choose **Add custom connector**.
 4. Paste your 10x Wiki's AI address, ending in `/mcp`, into **Server URL**.
 5. Press **Continue**.
-6. A 10x Wiki page opens: "Send access to your 10x Wiki to **claude.ai**?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
+6. A 10x Wiki page opens: "Connect **claude.ai** to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
 7. Check the address in bold is **claude.ai** or **claude.com**. The name the app gives itself doesn't count: any app can call itself Claude. Then press **Continue**.
 8. On Cloudflare's page, type your work email and press the button to get a code.
 9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
@@ -831,7 +831,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 4. Name it `10x Wiki`.
 5. Paste your 10x Wiki's AI address, ending in `/mcp`.
 6. For authentication, choose **OAuth**.
-7. Save it, then choose to connect. A 10x Wiki page opens: "Send access to your 10x Wiki to **chatgpt.com**?"
+7. Save it, then choose to connect. A 10x Wiki page opens: "Connect **chatgpt.com** to your 10x Wiki?"
    - Check the address in bold is **chatgpt.com**. The name the app gives itself doesn't count: any app can call itself ChatGPT.
 8. Press **Continue**.
 9. On Cloudflare's page, type your work email, then the code Cloudflare emails you.
@@ -874,7 +874,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 1. In your AI app, find where you add a remote MCP server or custom connector.
 2. Enter the address `https://<your 10x Wiki>/mcp`.
 3. Choose OAuth as the sign-in method, if asked.
-4. Connect. The page "Send access to your 10x Wiki to *address*?" opens.
+4. Connect. The page "Connect *address* to your 10x Wiki?" opens.
    - The address in bold is where the app sends your access. Continue only if it's the app you just started connecting from.
    - "This app can't connect to this 10x Wiki" means an install admin hasn't allowed that address. Ask one to [allow it](../members/allow-an-ai-app.md). Desktop and command-line apps, such as Claude Code, need `localhost` allowed.
    - "This sends access to an app on your computer." appears for desktop and command-line apps. Continue only if you just started connecting from it.
@@ -918,7 +918,7 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 1. Open your AI app's connector settings, for example Claude's **Plugins** → **Your plugins**.
 2. Find the 10x Wiki connector.
 3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
-4. On "Send access to your 10x Wiki to *address*?", check the address, then press **Continue**.
+4. On "Connect *address* to your 10x Wiki?", check the address, then press **Continue**.
 5. Type your email, then the code Cloudflare emails you.
 6. Choose what it may read and change, then press **Connect**.
 7. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
@@ -2326,7 +2326,7 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 
 <a id="consent-not-verified"></a>
 ### "It calls itself *name*. Any app can choose that name, so it proves nothing."
-- **Where:** on "Send access to your 10x Wiki to *address*?".
+- **Where:** on "Connect *address* to your 10x Wiki?", in small print above the buttons.
 - **Why:** the app registered itself. Its name is what it chose. The address in bold is where your access really goes.
 - **Fix:** continue only if you just started connecting from that app, and the address is the one you expect (for example claude.ai or chatgpt.com). If not, press **Cancel**.
 

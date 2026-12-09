@@ -77,23 +77,31 @@ export function cspSource(url: string): string {
  * as form targets, and nothing else.
  *
  * The heading names where access goes, not the app's name: anyone can
- * register an app called "Claude" (review ID1). Sign-in may not ask for a
- * code: the identity provider remembers a sign-in for a while.
+ * register an app called "Claude" (review ID1). The name it chose is a note
+ * that says so. Sign-in may not ask for a code: the identity provider
+ * remembers a sign-in for a while.
+ *
+ * `from` names what started connecting when the host alone isn't a web
+ * address to check, as for an Obsidian device (D92).
  */
-export function consentPage(details: ConsentDescription, handle: string, headers: Headers, signInUrl: string, look: Look, what = "an AI app"): Response {
+export function consentPage(details: ConsentDescription, handle: string, headers: Headers, signInUrl: string, look: Look, from?: string): Response {
   const host = escape(details.redirectHost);
   const product = escape(look.licence.productName);
-  const origin = details.clientDomain
+  const named = details.clientDomain
     ? `It calls itself <strong>${escape(details.clientName)}</strong>, published by <strong>${escape(details.clientDomain)}</strong>.`
     : `It calls itself <strong>${escape(details.clientName)}</strong>. Any app can choose that name, so it proves nothing.`;
+  const check = from
+    ? `Continue only if you just started connecting ${escape(from)}.`
+    : `Continue only if you just started connecting an AI app, and you expected <strong>${host}</strong>.`;
   const scopes = details.scope.map((s) => `<input type="hidden" name="scope" value="${escape(s)}">`).join("");
   return page(
     200,
-    `Send access to ${details.redirectHost}`,
-    `<h1>Send access to your ${product} to <strong>${host}</strong>?</h1>
-<p>${origin}</p>
+    `Connect ${details.redirectHost}`,
+    `<h1>Connect <strong>${host}</strong> to your ${product}?</h1>
+<p>After you sign in, you choose what it can read and change. It can never do more than you can.</p>
 ${details.redirectIsLoopback ? '<p class="callout callout-warning"><strong>This sends access to an app on your computer.</strong> Continue only if you just started connecting from it.</p>' : ""}
-<p>Continue only if you started connecting ${escape(what)} just now, and you expected <strong>${host}</strong>. After you sign in, you choose what it can reach.</p>
+<p>${check}</p>
+<p class="note">${named}</p>
 <form method="post">
   <input type="hidden" name="handle" value="${escape(handle)}">${scopes}
   <div class="actions"><button class="btn" name="decision" value="approve">Continue</button><button class="btn ghost" name="decision" value="deny">Cancel</button></div>
@@ -145,7 +153,7 @@ export function reachPage(o: { host: string; email: string; one: string; many: s
     200,
     `What may ${o.host} reach?`,
     `<h1>What may <strong>${host}</strong> reach?</h1>
-<p>Signed in as <strong>${escape(o.email)}</strong>. It can never do more than you can. To change this later, disconnect it under Connected apps and connect again.</p>
+<p>Signed in as <strong>${escape(o.email)}</strong>. It can never do more than you can.</p>
 <form method="post" action="${escape(o.action)}">
 <fieldset class="choices"><legend>It may read</legend>
   <label class="choice"><input type="radio" name="read" value="all" checked> <span>Every ${one} you can read, and any you're added to later</span></label>
@@ -156,6 +164,7 @@ export function reachPage(o: { host: string; email: string; one: string; many: s
   ${writes}
   <p class="note">Its changes are saved as yours, and everyone in that ${one} sees them.</p>
 </fieldset>
+<p class="note">To change this later, disconnect it under Connected apps and connect again.</p>
 <div class="actions"><button class="btn" name="decision" value="approve">Connect</button><button class="btn ghost" name="decision" value="deny">Cancel</button></div>
 </form>`,
     o.look,

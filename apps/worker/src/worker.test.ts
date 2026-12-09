@@ -869,7 +869,8 @@ describe("which apps may connect (F4; review ID1)", () => {
       const res = await consentFor(redirect);
       expect(res.status, redirect).toBe(200);
       const html = await res.text();
-      expect(html).toContain(`<h1>Send access to your 10x Wiki to <strong>${new URL(redirect).host}</strong>?</h1>`);
+      expect(html).toContain(`<h1>Connect <strong>${new URL(redirect).host}</strong> to your 10x Wiki?</h1>`);
+      expect(html).toContain(`and you expected <strong>${new URL(redirect).host}</strong>.`);
       expect(html).toContain("Any app can choose that name, so it proves nothing.");
       expect(html).not.toContain("one-time code");
     }

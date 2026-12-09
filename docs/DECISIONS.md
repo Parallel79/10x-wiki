@@ -1263,3 +1263,14 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 - **Cloudflare's email-code page** (`<team>.cloudflareaccess.com`) is not changed: its look is set per Zero Trust organization, so it would change every Access app in the customer's account. It gets a guide section only (plan step B).
 - **Tests:** `worker.test.ts` "consent and reach pages wear the web app's look": own-origin styles, fonts and images only, no inline style or script, the stylesheet with its version, the wordmark, light theme, the app's button and the copyright. One older test now finds "Return to the app" by its text, not as the page's first link. Checked by eye on the dev-screens Worker (consent and reach, desktop width).
 - **Still a person's check:** phone width and the live install (step A3).
+
+### D110. The consent page asks "Connect *host* to your 10x Wiki?" (A2; 2026-12-09)
+- **What:** the heading was "Send access to your 10x Wiki to *host*?". It is now "Connect **host** to your 10x Wiki?". It still names the host the access goes to, never the app's chosen name (review ID1, D89). The page then says, in order:
+  - "After you sign in, you choose what it can read and change. It can never do more than you can."
+  - the warning for an app on this computer, unchanged;
+  - the check: "Continue only if you just started connecting an AI app, and you expected **host**.";
+  - "It calls itself …", now small print above the buttons, as the note it is.
+- **Obsidian:** `consentPage` takes `from` in place of `what`. When it is given (an Obsidian device, D92), the check reads "Continue only if you just started connecting 10x Wiki Sync in Obsidian." It no longer adds "and you expected **Obsidian**", which repeated the heading.
+- **Reach page:** the lead line ends at "It can never do more than you can." "To change this later, disconnect it under Connected apps and connect again." moved to small print above the buttons.
+- **Docs:** the user guide (Claude, ChatGPT, other MCP clients, reconnecting, troubleshooting), `docs/IDENTITY.md` and manual check 1.3 quote the new heading; `llms-full.txt` regenerated. New manual checks 11.1 to 11.5.
+- **Tests:** `worker.test.ts` checks the heading and "you expected **host**" for claude.ai, claude.com and chatgpt.com; `sync-worker.test.ts` checks the Obsidian heading and check line, and that it doesn't say "you expected".

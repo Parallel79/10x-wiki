@@ -23,13 +23,13 @@ The only Cloudflare page is the Access email-code screen at `<team>.cloudflareac
 
 ## Steps
 
-### A1. Same look as the web app (done, D109; not yet deployed)
+### A1. Same look as the web app (done, D109; deployed 9 December, version 29eafea3)
 - CSP: `style-src 'self'; font-src 'self'; img-src 'self'`, no inline style, no scripts. `form-action` stays exactly as it is (the consent-page redirect fix in docs/IDENTITY.md).
 - Link `/assets/app.css`, `/assets/shell.css` and the favicon.
 - Each page sits in the `.center.full > .message` card with the brand wordmark (from the brand package, so a fork rebrands), `.btn` and `.btn.ghost`, and the web app's footer.
 - **Done when:** every page in the table renders with the wordmark, app buttons and fonts; the CSP, form-redirect and rebrand tests pass; a test checks the auth pages allow no outside origin for styles, fonts or images and no inline style.
 
-### A2. Wording and layout
+### A2. Wording and layout (done, D110; not yet deployed)
 - Heading that names the app plainly, e.g. "Connect **Obsidian** to your 10x Wiki?", with "it calls itself…" as a muted note. The heading still names where access goes, not the app's chosen name (D89).
 - Reach page: fieldsets as cards, large tap targets on a phone.
 
