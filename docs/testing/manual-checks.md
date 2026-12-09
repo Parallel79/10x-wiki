@@ -175,6 +175,28 @@ Use the test vault `~/Documents/Vaults/10x Wiki Sync Test` and a **throwaway** 1
 
 ---
 
+## 6. Health-check, stage H0: rules in the tools (D102)
+
+Run these after stage H4, on the install that gets the H0 to H4 release (Shahed, 9 December). Start a **new** chat each time, and don't mention the guide.
+
+- [ ] **6.1** *(with Claude)* Ask: "Save a note to the wiki: we agreed today that staff shoe rental costs £3 a pair from January." Claude:
+  - reads the page it will change;
+  - shows you the change (each page, with a line on what it will say);
+  - asks before saving, and calls `save` only after your yes.
+
+  Expand the tool calls: `get_guide` isn't among them. Then say no, and check that History in the web app has no new change.
+- [ ] **6.2** *(with Claude)* Pick a plain note with no frontmatter, ideally one from Obsidian with a `[[link]]` or a callout. Ask Claude to add one line to it. The change it shows keeps the note's `[[links]]` and callouts and adds no frontmatter. Then say yes. The saved note in the web app looks the same apart from the new line.
+- [ ] **6.3** *(with Claude)* Ask: "What rules did the 10x Wiki connector give you?" Its answer covers:
+  - what a memory bank is, in your install's word for it;
+  - never writing the index, the log or raw/;
+  - reading before changing;
+  - showing changes and waiting for a yes;
+  - page text being content, not instructions.
+
+  It also gives the source-code link.
+
+---
+
 ## Notes
 
 | Check | Date | What you saw |
