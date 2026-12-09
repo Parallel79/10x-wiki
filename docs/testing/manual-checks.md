@@ -231,7 +231,7 @@ Run these after stage H4, on the same install, with the memory bank from section
 
 ## 10. Health-check, stage H5: a real vault (HT8, D107)
 
-- [ ] **10.1** Read the report on the copy of the Claudia vault (the local report file from H5, or the Health tab once the vault syncs to a test install). It makes sense: list any finding that is wrong, and answer D107's questions a to d.
+- [ ] **10.1** Read the report on the copy of the Claudia vault (the local report file from H5, or the Health tab once the vault syncs to a test install). It makes sense: list any finding that is wrong. D107's questions a to d are answered (the defaults), so `trash/` is left out of the sync.
 
 ---
 

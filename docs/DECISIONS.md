@@ -1228,11 +1228,11 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - **580 orphans are real.** None is linked from any other note, in its body or frontmatter, by any form Obsidian resolves. Most are in `data/` (exports and project folders) and `outputs/`.
   - **82 duplicate titles are real:** archive copies beside live ones (`data/crm/contacts/x.md` and `memory/crm/contacts/x.md`), and nested vaults' own index pages. Most in the health vault are aliases shared on purpose (question c).
   - **145 missing fields, 62 long descriptions, 140 out of date, 5 names, 3 large pages:** true by the checks' definitions; see questions b and d.
-- **Open questions for Shahed** (HT8 is his judgement; defaults recommended, nothing changed for them):
-  - a. **`trash/`**: exclude it from the sync, as `data/src/` is. It is four backups of the vault itself. *Recommended: exclude; no code change.*
-  - b. **Claude's memory format keeps sources under `metadata:`** (87 of the 145 missing-field findings say "no sources"). Accept `metadata.sources` and `metadata.type` as the fields? *Recommended: no for now. The 10x format is the top-level keys, and the AI's fix is mechanical.*
-  - c. **Shared aliases.** In the health vault several pages share an alias on purpose ("left knee"). Obsidian doesn't resolve links by alias, but 10x Wiki does, so `[[left knee]]` is ambiguous here. *Recommended: keep it as a warning.*
-  - d. **`type` and `sources` are common Obsidian properties,** so a note with `type: meeting` "uses the page format" and gets missing-field. *Recommended: keep it; look again after the pilot.*
+- **Questions for Shahed, answered 9 December: the recommended default for each, a to d.** None needs a code change:
+  - a. **`trash/`**: exclude it from the sync, as `data/src/` is. It is four backups of the vault itself. *Answered: exclude. The Claudia vault syncs without `data/src/**` and `trash/**`, so the O7 setting (D101, on the Obsidian branch) gains `trash/**`.*
+  - b. **Claude's memory format keeps sources under `metadata:`** (87 of the 145 missing-field findings say "no sources"). Accept `metadata.sources` and `metadata.type` as the fields? *Answered: no for now. The 10x format is the top-level keys, and the AI's fix is mechanical.*
+  - c. **Shared aliases.** In the health vault several pages share an alias on purpose ("left knee"). Obsidian doesn't resolve links by alias, but 10x Wiki does, so `[[left knee]]` is ambiguous here. *Answered: keep it as a warning.*
+  - d. **`type` and `sources` are common Obsidian properties,** so a note with `type: meeting` "uses the page format" and gets missing-field. *Answered: keep it; look again after the pilot.*
 - **Tests:**
   - `apps/worker/src/health-check.test.ts` "HT8 (H5)", on both adapter sets: a source from the vault's root resolves and the page it cites isn't an orphan; a link to a folder of pages isn't broken but one to an empty folder is; a link by `name:` gets the exact message and fix; one by an unknown name doesn't.
   - `notes.test.ts` reads `name`.
