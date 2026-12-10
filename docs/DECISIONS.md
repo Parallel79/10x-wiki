@@ -1353,3 +1353,21 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 - **Not done here:**
   - **A Git install can't yet tell that a newer version exists.** It has no installer address to ask. GitHub shows "This branch is behind" on the fork.
   - **Creating `stable` waits for release 0.2.2.** `v0.2.1` still has its Wrangler config in `apps/worker`, so a fork of it wouldn't deploy. 0.2.2 carries Q1 to Q3. Then `stable` is created and made the default, and the live Worker switches to it. Each of these needs the owner's yes.
+
+## 2026-12-10 · Release 0.2.2
+
+### D117. Quick install from GitHub ships as 0.2.2-pilot; `stable` starts there (2026-12-10)
+- **What:** 0.2.2 carries everything merged since `v0.2.1`:
+  - the public-repo cleanup (PR #7);
+  - Q1: the Wrangler config at the repo root (D114);
+  - the steadier parser timing test (PR #9);
+  - Q2: the storage follows the Worker's name in a Git build (D115);
+  - Q3: Sync fork advice in Health, and `docs/RELEASING.md` (D116).
+
+  The tags are `v0.2.2-pilot` and `v0.2.2`, with a GitHub pre-release carrying the installer file and `SHA256SUMS`, as for 0.2.1 (D112).
+- **Version:** a patch, `0.2.2`. A new way to install, and a Health message for it; no new feature, tool or setting for people using the wiki.
+- **Then, in this order (`docs/RELEASING.md`):**
+  1. create `stable` at 0.2.2's merge commit;
+  2. make `stable` the repo's default branch;
+  3. switch the live `10x-wiki` Worker's branch from `main` to `stable`.
+- **What changes on the live install:** it was deleted and remade from Git on 10 December, and has deployed each merge to `main` since. This release only changes the version it reports: 0.2.2 in the footer and in Health, and the Source link names `v0.2.2`. Health's Version check now gives the Sync fork advice.
