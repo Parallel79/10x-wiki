@@ -47,7 +47,7 @@
 | F19 | `/mcp` request body limit | Low | ST8 | S | No | 1 | Done (already enforced by the MCP SDK) |
 | F20 | Change index rebuild walks the full history | Low | ST10 | S | No | 1 | Done (moved into phase 1) |
 | F21 | Search index catches up; deleted text leaves search | Low | ST11 | M | No | 4 | Not started |
-| F22 | Artifacts namespace follows the Worker's name | Low | ST12 | S | No | 1 | Partly done; needs D-I |
+| F22 | Artifacts namespace follows the Worker's name | Low | ST12 | S | No | 1 | Done (D115); D-I dropped |
 | F23 | CI hardening | Low | ST14 | S | No | 1 | Done |
 | F24 | Pilot hostnames out of the repo | Info | ST15 | S | No | 5 | Not started |
 | F25 | `changes` reads only what it returns | Low | ST9 | S | No | **Deferred** | Deferred |
@@ -73,7 +73,7 @@ Each decision has a recommendation. D-A to D-C and D-J to D-M are answered. D-D 
 | Decision | From | The question | My recommendation |
 |---|---|---|---|
 | D-H (open) | Phase 1, F19 | MCP saves are capped at 4 MiB, but the docs promise 20 MB | Lower the documented limits for AI apps |
-| D-I (open) | Phase 1, F22 | An install id in each bundle record, and a rule for existing bundles | Each install claims existing bundles once, audited |
+| D-I (dropped, D115) | Phase 1, F22 | An install id in each bundle record, and a rule for existing bundles | Not needed: the namespace must equal the Worker's name, which is unique in an account |
 | D-J (answered: confirmed) | Phase 2, F5 | Confirm ownership by role instead of re-owning | Confirm |
 | D-K (answered: confirmed) | Phase 2, F7 | Confirm the allowed uses of hidden characters, and that the web app drops them instead of refusing | Confirm |
 | D-L (answered: built) | Phase 2, F7 | Older content the new checks would refuse: stuck pages, older downloads, hidden characters in sources | Let an admin delete a stuck page, keep refusing those restores, mark hidden characters in sources |
@@ -323,6 +323,7 @@ Committed on `shahed-p79/security-fixes-phase1` (`f390ff1`), not deployed. Each 
   - A Worker can't read its own script name, so a startup check isn't possible.
   - `wrangler.jsonc` now says the namespace must match `name`, and `scripts/test/dev-screens.test.ts` checks it for both config files.
   - The install id is not done; see **D-I**.
+- **Done (10 December, D115).** A Cloudflare Git build writes the Worker's name into the namespace, and every deploy stops if the two differ (`scripts/worker-name.mjs`). The install id (D-I) is dropped: two Workers in one account can't have the same name, so they can't share a namespace.
 
 **F23. CI** (Low; ST14). Add `permissions: contents: read` and pin actions by commit SHA.
 - **Done.** `checkout` and `setup-node` are pinned to their v4.4.0 commits, and checkout keeps no credentials (`persist-credentials: false`).

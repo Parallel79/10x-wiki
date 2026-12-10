@@ -40,7 +40,9 @@
   // One repo per bundle. Writes are git pushes from the Worker (D29).
   // The namespace must equal "name" above, as the installer and CLI set it:
   // two installs sharing a namespace see each other's bundles (review ST12).
-  // Deploying under another name (wrangler deploy --name) needs this changed too.
+  // A Cloudflare Git build under another Worker name rewrites both in its own
+  // copy (`npm run build`), and the build command below stops any deploy
+  // where they differ (scripts/worker-name.mjs, docs/QUICK-INSTALL.md Q2).
   "artifacts": [{ "binding": "ARTIFACTS", "namespace": "10x-wiki" }],
   // The web app's stylesheet, fonts and icons (S5). A request that matches a
   // file is served without running the Worker; everything else runs it.
@@ -50,9 +52,10 @@
   // Runs before `wrangler dev` and `wrangler deploy`, so a plain
   // `npx wrangler deploy` at the repo root (Cloudflare's default deploy
   // command for a connected repo, docs/QUICK-INSTALL.md Q1) needs nothing
-  // else: the git tree for the AGPL source offer, the brand logo, and the
-  // editor, copy-link and shell scripts bundled into public/assets (S6).
-  "build": { "command": "node scripts/write-build-info.mjs && node scripts/sync-brand-assets.mjs && node scripts/build-assets.mjs", "watch_dir": "packages/surfaces/web-editor/src" },
+  // else: the storage check (Q2), the git tree for the AGPL source offer,
+  // the brand logo, and the editor, copy-link and shell scripts bundled into
+  // public/assets (S6).
+  "build": { "command": "node scripts/worker-name.mjs check && node scripts/write-build-info.mjs && node scripts/sync-brand-assets.mjs && node scripts/build-assets.mjs", "watch_dir": "packages/surfaces/web-editor/src" },
   // Our own console lines carry event codes only. Invocation logs are off:
   // they record each request's URL, which holds search words and page paths
   // (spec 7.1: no content in logs).
