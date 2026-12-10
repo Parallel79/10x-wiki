@@ -238,6 +238,7 @@ async function health(ctx: Ctx): Promise<Response> {
     host,
     latestVersion: () => ops?.latestVersion() ?? Promise.resolve(null),
     updateLink: ops?.updateLink ?? null,
+    fromGit: ops?.fromGit === true,
   });
   const deep = ops?.accessChecks ? { tokenLink: ops.checkTokenLink, tokensPage: ops.tokensPage } : null;
   return page(status, "Admin: health", healthView({ report, csrf: app.csrf, problem, deepDone, deep }, ctx.now), { ...ctx.frame, admin: true });

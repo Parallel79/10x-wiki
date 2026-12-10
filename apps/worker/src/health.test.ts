@@ -72,10 +72,11 @@ async function install(made: Made, version = "0.2.0") {
   return core;
 }
 
-const input = (o: { host?: HostCheck[]; latest?: string | null; link?: string | null } = {}) => ({
+const input = (o: { host?: HostCheck[]; latest?: string | null; link?: string | null; fromGit?: boolean } = {}) => ({
   host: o.host ?? [],
   latestVersion: async () => (o.latest === undefined ? "0.2.0" : o.latest),
   updateLink: o.link === undefined ? "https://installer.test/update" : o.link,
+  ...(o.fromGit ? { fromGit: true } : {}),
 });
 const item = (r: HealthReport, id: string) => r.items.find((i) => i.id === id)!;
 
@@ -156,6 +157,13 @@ describe("core's checks failing", () => {
     });
     expect(item(await core.health(sam, input({ latest: null, link: null })), "version")).toMatchObject({ status: "skipped", detail: "This is version 0.1.0. It wasn't deployed by the installer, so it can't look up newer versions." });
     expect(item(await core.health(sam, input({ latest: null })), "version")).toMatchObject({ status: "skipped", detail: "This is version 0.1.0. The newest version couldn't be looked up just now." });
+    // Built by Cloudflare from a fork on GitHub (Q3): the update is Sync fork.
+    expect(item(await core.health(sam, input({ latest: null, link: null, fromGit: true })), "version")).toMatchObject({
+      status: "skipped",
+      detail: "This is version 0.1.0. Cloudflare builds it from your copy of the 10x Wiki repository on GitHub.",
+      fix: "To update: open your copy on GitHub and press Sync fork. Cloudflare builds and deploys it by itself, and it keeps every \u0001one\u0001, member and setting.", // the page fills in the install's word (D75)
+      fixLink: null,
+    });
     expect(await core.updateNotice(sam, "0.2.0", "https://installer.test/update")).toEqual({ current: "0.1.0", latest: "0.2.0", link: "https://installer.test/update" });
     expect(await core.updateNotice(sam, "0.1.0", null)).toBeNull();
     expect(await core.updateNotice(sam, null, null)).toBeNull();
@@ -387,8 +395,10 @@ describe("Admin → Health in the web app", () => {
   }) as typeof fetch;
   const worker = createWorker({ version: "0.1.0", tree: "abc123", identity: (_env, endSessions) => fakeIdentity(endSessions), fetch: outgoing });
   const site = { ...configured, INSTALLER_URL: "https://installer.test" } as Env;
+  // Which install the browser talks to; the Git-build test swaps it.
+  let host = { worker, site };
   const call = (path: string, init: RequestInit = {}) =>
-    worker.fetch!(new Request(new URL(path, ORIGIN), { redirect: "manual", ...init }) as Request<unknown, IncomingRequestCfProperties>, site, createExecutionContext());
+    host.worker.fetch!(new Request(new URL(path, ORIGIN), { redirect: "manual", ...init }) as Request<unknown, IncomingRequestCfProperties>, host.site, createExecutionContext());
 
   class Browser {
     jar = new Map<string, string>();
@@ -438,6 +448,21 @@ describe("Admin → Health in the web app", () => {
     expect(html).toContain("Version 0.2.0 of 10x Wiki is out"); // the notice above admin pages
     expect(html).toContain("Check the sign-in settings in Cloudflare");
     expect(html).not.toContain("s3cret");
+  });
+
+  it("an install Cloudflare builds from a fork on GitHub is told to update with Sync fork (Q3)", async () => {
+    const git = createWorker({ version: "0.1.0", tree: "abc123", fromGit: true, identity: (_env, endSessions) => fakeIdentity(endSessions), fetch: outgoing });
+    host = { worker: git, site: { ...configured } as Env }; // no INSTALLER_URL: not made by the installer
+    try {
+      const ana = await signIn("ana@example.com");
+      const html = await (await ana.get("/admin/health")).text();
+      expect(html).toContain("This is version 0.1.0. Cloudflare builds it from your copy of the 10x Wiki repository on GitHub.");
+      expect(html).toContain("To update: open your copy on GitHub and press Sync fork.");
+      expect(html).not.toContain("wrangler deploy");
+      expect(html).not.toContain("installer.test");
+    } finally {
+      host = { worker, site };
+    }
   });
 
   it("the update notice is on an admin's home page, not a member's; members see the version in the footer", async () => {

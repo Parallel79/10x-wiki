@@ -254,6 +254,9 @@ On the **test account**, not the one with the live install.
 - [ ] **12.2** On that Worker, clear **Build command** and retry the build. It stops with: This Worker is deployed as "wiki-two", but its storage (the Artifacts namespace) is "10x-wiki". Put `npm run build` back afterwards.
 - [ ] **12.3** Did Cloudflare open a pull request on the repo about the name? (Wrangler says Workers Builds tries to when the names differ; our build makes them match, so it shouldn't.)
 
+- [ ] **12.4** *(after `stable` exists)* On the Worker built from Git, open Admin → Health. Version says: Cloudflare builds it from your copy of the 10x Wiki repository on GitHub, and the fix is to press Sync fork. The build log says: built by Cloudflare from Git.
+- [ ] **12.5** *(after the next release after that)* On a fork, GitHub offers **Sync fork**. Syncing brings exactly that release, not later work on `main`, and Cloudflare redeploys by itself. Health then shows the new version.
+
 ## Notes
 
 | Check | Date | What you saw |

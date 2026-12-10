@@ -48,6 +48,8 @@ export interface HealthInput {
   latestVersion(): Promise<string | null>;
   /** Where an install admin applies an update; null if this install has no installer address. */
   readonly updateLink: string | null;
+  /** Built by Cloudflare from a Git repository: updates come from Sync fork on GitHub (docs/QUICK-INSTALL.md Q3). */
+  readonly fromGit?: boolean;
 }
 
 export interface HealthReport {
@@ -77,7 +79,7 @@ export async function health(deps: ExportDeps, principal: Principal, input: Heal
       title: "Version",
       run: async () => {
         latest = await input.latestVersion().catch(() => null);
-        return version(deps.version, latest, input.updateLink);
+        return version(deps.version, latest, input.updateLink, input.fromGit === true);
       },
     },
   ];
@@ -143,7 +145,14 @@ async function names(deps: ExportDeps, ctx: CallContext): Promise<CheckResult> {
   };
 }
 
-export function version(current: string, latest: string | null, updateLink: string | null): CheckResult {
+export function version(current: string, latest: string | null, updateLink: string | null, fromGit = false): CheckResult {
+  if (latest === null && updateLink === null && fromGit) {
+    return {
+      status: "skipped",
+      detail: `This is version ${current}. Cloudflare builds it from your copy of the 10x Wiki repository on GitHub.`,
+      fix: `To update: open your copy on GitHub and press Sync fork. Cloudflare builds and deploys it by itself, and it keeps every ${W.one}, member and setting.`,
+    };
+  }
   if (latest === null && updateLink === null) {
     return { status: "skipped", detail: `This is version ${current}. It wasn't deployed by the installer, so it can't look up newer versions.`, fix: "Update it the way it was deployed (wrangler deploy from the repository)." };
   }

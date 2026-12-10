@@ -1344,3 +1344,12 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - What's left is reuse: a Worker deleted and made again under the same name. Then the new install *should* find the old memory banks, as it did on 10 December.
   - An install id would hide them instead, because the old install's id died with its Durable Objects. Getting them back would need a new "adopt memory banks" feature.
   - So: no install id. F22 is done with this decision. Q2's "second install" check is manual check 12.1.
+
+### D116. `stable` is the branch installs follow; Git installs update with Sync fork (Q3; 2026-12-10)
+- **What:**
+  - **Branches.** `stable` becomes the repo's default branch and holds only released code. Work and pull requests stay on `main`. Each release moves `stable` forward to its merge commit with a plain push, never a force push. The steps are in the new `docs/RELEASING.md`, with both tags (the plain `v<VERSION>` one too).
+  - **Update advice.** The build info records whether Cloudflare built the Worker from Git (`WORKERS_CI`). On such an install, Admin → Health's Version check says to update with **Sync fork** on GitHub, in place of "wrangler deploy from the repository".
+- **Why:** forks and Cloudflare's Git builds follow the default branch. If that were `main`, every merge would reach every install, released or not. On 10 December a merge to `main` redeployed the live install by itself.
+- **Not done here:**
+  - **A Git install can't yet tell that a newer version exists.** It has no installer address to ask. GitHub shows "This branch is behind" on the fork.
+  - **Creating `stable` waits for release 0.2.2.** `v0.2.1` still has its Wrangler config in `apps/worker`, so a fork of it wouldn't deploy. 0.2.2 carries Q1 to Q3. Then `stable` is created and made the default, and the live Worker switches to it. Each of these needs the owner's yes.
