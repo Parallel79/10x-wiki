@@ -20,7 +20,7 @@ How a version of 10x Wiki is released. Each step that reaches outside the repo (
    - the labelled tag, such as `v0.2.2-pilot`;
    - the plain tag `v0.2.2`. The footer's Source link and the MCP instructions name `…/tree/v<VERSION>`, so AGPL §13 needs it.
 5. **GitHub release** on the labelled tag, a pre-release while it is a pilot:
-   - the CLI installer, built with `npm run build -w 10x-wiki`, attached as `10x-wiki-<tag>.mjs`;
+   - the CLI installer, built with `npm run build -w 10x-wiki` at `M`, attached as `10x-wiki-<version>-pilot.mjs` (no `v`, as since 0.1.0);
    - `SHA256SUMS` for it.
 6. **Move `stable` to `M`:**
 
