@@ -2,6 +2,15 @@
 
 A company brain the customer owns. Spec: `docs/SPEC.md`. Build plan: `docs/PLAN.md`. Decisions: `docs/DECISIONS.md`.
 
+## Install
+You need a Cloudflare account on Workers Paid, and a GitHub account.
+1. **Fork** this repository. Keep "Copy the `stable` branch only" ticked: `stable` holds released versions only.
+2. In Cloudflare: **Workers & Pages** → **Create** → **Import a repository** → your fork. Keep the build command `npm run build` and the deploy command `npx wrangler deploy`. Turn **Preview builds** off. Press **Deploy**.
+3. Open the new `workers.dev` address and follow **Set up sign-in** (`/setup`).
+4. To update later, press **Sync fork** on GitHub. Cloudflare rebuilds by itself.
+
+Step by step, with what to do when a build fails: [Install from GitHub](docs/guide/install/install-from-github.md). Moving an install you already have? Connect its existing Worker to your fork; never delete it (it holds the member list).
+
 ## Layout (spec 2.1)
 ```
 packages/interfaces          storage, permissions, identity, search, coordination
@@ -22,6 +31,7 @@ npm run build     # layer check, then type-check; fails if core imports a vendor
 npm test
 npm run dev       # local Worker on http://localhost:8787/mcp
 npm run deploy    # build, then deploy to your logged-in Cloudflare account
+npx wrangler dev -c wrangler.screens.jsonc --port 8799   # local screenshots, fake sign-in
 ```
 Sign-in setup, token storage and revocation: `docs/IDENTITY.md`. Every manual install step so far, for the installer (S8): `docs/INSTALL-NOTES.md`.
 

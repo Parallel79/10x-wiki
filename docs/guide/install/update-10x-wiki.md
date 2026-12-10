@@ -3,8 +3,21 @@
 **Who this is for:** install admins, when a newer version is out.
 **Role needed:** install admin, and owner or admin of the Cloudflare account that runs this 10x Wiki.
 
+## If Cloudflare builds it from GitHub
+For an install made with [Install from GitHub](install-from-github.md). **Admin → Health → Version** says: "Cloudflare builds it from your copy of the 10x Wiki repository on GitHub."
+
+1. On GitHub, open your fork. When a new version is out, it says the branch is behind `Parallel79/10x-wiki:stable`.
+2. Press **Sync fork**, then **Update branch**.
+3. Wait a minute or two. Cloudflare builds and deploys it by itself. You can follow it in the Worker's **Deployments** tab.
+
+**What you should see:** the footer of every page shows the new version. Your memory banks, members, roles and settings are unchanged, and nobody was signed out.
+
+> **Not yet verified:** no Sync fork update has been run live yet (manual check 12.5). Health can't yet tell you a newer version is out; GitHub's "behind" message does.
+
+## If the installer made it
+
 > **Not one click yet.** Each update needs a Cloudflare token that you make and paste (decision D67).
-> **Only for installs made by the installer page**, which isn't online yet ([Install 10x Wiki](install-10x-wiki.md)). An install deployed with `wrangler` is updated the same way it was deployed: Health says "Update it the way it was deployed (wrangler deploy from the repository)."
+> **Only for installs made by the installer page**, which isn't online yet ([Install 10x Wiki](install-10x-wiki.md)). An install deployed with `wrangler` from a computer is updated the same way it was deployed: Health says "Update it the way it was deployed (wrangler deploy from the repository)."
 > **Not yet verified:** no update has been run live yet.
 
 ## Before you start

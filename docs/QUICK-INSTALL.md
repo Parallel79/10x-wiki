@@ -1,6 +1,6 @@
 # Quick install from GitHub: plan
 
-*10 December 2026. Q0 and Q1 are done (D114). Q2 is built, with manual check 12.1 to do (D115). Q3's code and release steps are built (D116); `stable` waits on release 0.2.2. The rest is plan.*
+*10 December 2026. Q0 to Q4 are done (D114 to D118). 0.2.2-pilot is released, and `stable` is the default branch (D117). Left: manual checks 12.x, and Q5, the timed trial (manual checks section 13).*
 
 ## The goal
 The obvious first move should just work: fork the repo, connect it to a new Worker in Cloudflare, keep every default, press Deploy. Then `/setup` makes sign-in, as for any other install. Updates come from GitHub's **Sync fork**.
@@ -99,6 +99,16 @@ Two parts:
 - `install/install-10x-wiki.md` and `install/update-10x-wiki.md` offer both paths.
 - A decision: Git install is supported. It partly replaces D62 and D77, and records Q2's rule.
 - Manual checks for Q5.
+- **Done (10 December, D118).**
+  - README: an **Install** section with the four steps.
+  - New guide page `install/install-from-github.md`. It covers:
+    - what to keep at its default, and what to turn off (Preview builds, Protect with Cloudflare Access);
+    - the name rule;
+    - never deleting a live Worker;
+    - each build failure seen so far.
+  - `install-10x-wiki.md` leads with install from GitHub. `update-10x-wiki.md` has a Sync fork section.
+  - Also updated: `set-up-sign-in.md`, Check health, the troubleshooting table, the guide index and `llms.txt`.
+  - Manual checks section 13 (Q5).
 
 ### Q5. Live trial on the test account
 - A fresh fork. Import it with every default. `/setup`, sign in, connect Claude, save a page.

@@ -257,6 +257,14 @@ On the **test account**, not the one with the live install.
 - [ ] **12.4** *(after `stable` exists)* On the Worker built from Git, open Admin → Health. Version says: Cloudflare builds it from your copy of the 10x Wiki repository on GitHub, and the fix is to press Sync fork. The build log says: built by Cloudflare from Git.
 - [ ] **12.5** *(after the next release after that)* On a fork, GitHub offers **Sync fork**. Syncing brings exactly that release, not later work on `main`, and Cloudflare redeploys by itself. Health then shows the new version.
 
+## 13. Quick install, timed (Q5, D118)
+
+On the **test account**, from nothing: a new fork, and a Cloudflare account with Workers Paid. Follow the guide's [Install from GitHub](../guide/install/install-from-github.md) and nothing else. Note the time at the start.
+- [ ] **13.1** Fork, then Import a repository with the guide's settings. The first build deploys with no error. Note the minutes.
+- [ ] **13.2** `/setup`, then sign in as the first admin. Note the minutes since the start; the goal is under 20 (A6).
+- [ ] **13.3** Connect Claude, and save a page through it. It shows in the memory bank's history.
+- [ ] **13.4** Every place where the guide's words didn't match Cloudflare's or GitHub's screens. Write them in Notes; they go back into the guide.
+
 ## Notes
 
 | Check | Date | What you saw |
