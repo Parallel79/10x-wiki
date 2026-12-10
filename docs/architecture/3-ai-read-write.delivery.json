@@ -4,14 +4,14 @@
   "status": "current",
   "command": "deliver",
   "type": "sequence",
-  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/3-ai-read-write.json",
-  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/3-ai-read-write.html",
+  "input": "docs/architecture/3-ai-read-write.json",
+  "output": "docs/architecture/3-ai-read-write.html",
   "specification": {
     "sha256": "183ec0b4965f31fce4f9ab21d81ca323eac1e5e9ccf685cba69812ae57196745",
     "bytes": 13016
   },
   "artifact": {
-    "sha256": "7bc2dbe4d1fe85b57b379d57cf18544098b656b3d8a00594473d4fecda887f4c",
-    "bytes": 966947
+    "sha256": "9dde507241f976c0d5e8aabb80d1c4e93e6008c736c7d39db0e133ac5b94fa3a",
+    "bytes": 966141
   }
 }

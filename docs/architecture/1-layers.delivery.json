@@ -4,14 +4,14 @@
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/1-layers.json",
-  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/1-layers.html",
+  "input": "docs/architecture/1-layers.json",
+  "output": "docs/architecture/1-layers.html",
   "specification": {
     "sha256": "98135d4f011e92e9cf440718a49efbb46e5940cb3dda2f18d03cd299637b2536",
     "bytes": 22500
   },
   "artifact": {
-    "sha256": "9141e2b509bdd80e4f14ef3afc4c55f3e7d702b60050378eec967d6fa403ebdf",
-    "bytes": 1016325
+    "sha256": "9692b5625577b67594cf9a9486120f95569bcec48c8777f8de211d1bd426387d",
+    "bytes": 1015519
   }
 }

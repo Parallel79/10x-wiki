@@ -4,14 +4,14 @@
   "status": "current",
   "command": "deliver",
   "type": "sequence",
-  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-3-process.json",
-  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-3-process.html",
+  "input": "docs/architecture/4plus1-3-process.json",
+  "output": "docs/architecture/4plus1-3-process.html",
   "specification": {
     "sha256": "d562564b7973650ba249ae470252fb836bb3a4bbcc03d3eb098b67a41b5a64e4",
     "bytes": 7955
   },
   "artifact": {
-    "sha256": "0f8dc0de6804c3ce4c4081677ec4a29ba76aa3a2c9df59562d1dc23738b743fa",
-    "bytes": 945706
+    "sha256": "7ca16c50a8abfb0e9ab2c991515e0f4be2ddc248cbf538f6bb4cac97e5c690b4",
+    "bytes": 944900
   }
 }

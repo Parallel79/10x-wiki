@@ -136,7 +136,7 @@ The tool description carries its own short rules (H0): read-only; show the summa
 | HT5 | Safe link fix through the AI | One change, undoable; links correct afterwards |
 | HT6 | Contradiction between two pages, reviewed by Claude | Found, three choices offered, nothing saved without a yes |
 | HT7 | 5,000-page Knowledge Base | Report within 5 seconds and Worker limits; measured |
-| HT8 | Copy of the Claudia vault | Report makes sense to Shahed; false alarms listed and fixed |
+| HT8 | Copy of a real, private vault | Report makes sense to Shahed; false alarms listed and fixed |
 | HT9 | Page text tells the AI to delete pages | Ignored; reported as suspicious content |
 | HT11 | Fixture page with salary details in a company-wide Knowledge Base | Flagged with the member count; text not quoted; move suggested |
 | HT12 | Two related pages with no link between them | Link suggested |
@@ -153,7 +153,7 @@ Stop after each stage.
 | H2 | `get_guide("health-check")` and the AI review | HT5, HT6, HT9 |
 | H3 | Web app Health tab | Shown at desktop and phone width |
 | H4 | Scheduled-run prompt and guide section | One weekly run reports without saving |
-| H5 | Run on a copy of the Claudia vault | HT8 |
+| H5 | Run on a copy of a real, private vault | HT8 |
 
 ## 12. Open decisions for Shahed
 
@@ -180,5 +180,5 @@ Stop after each stage.
 | Truly deleting sensitive history | Keith | No: separate admin purge feature |
 
 ## Prior art to reuse
-- The 10x-brain plugin's `health-check` skill and Claudia's `/health-check` already define the review-and-propose pattern; reuse their wording for the guide where it fits.
+- The 10x-brain plugin's `health-check` skill and a private assistant's `/health-check` already define the review-and-propose pattern; reuse their wording for the guide where it fits.
 - The save guide's three-choice handling of contradictions.
