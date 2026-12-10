@@ -1,0 +1,94 @@
+# Quick install from GitHub: plan
+
+*10 December 2026. Branch `shahed-p79/quick-install`. Plan only: nothing here is built.*
+
+## The goal
+The obvious first move should just work: fork the repo, connect it to a new Worker in Cloudflare, keep every default, press Deploy. Then `/setup` makes sign-in, as for any other install. Updates come from GitHub's **Sync fork**.
+
+What a person does:
+1. On GitHub, **Fork** `Parallel79/10x-wiki`.
+2. In Cloudflare: **Workers** → **Create** → **Import a repository** → choose the fork. Keep the name it suggests (`10x-wiki`) and every build setting. Press **Deploy**.
+3. Open the new `workers.dev` address. It sends you to `/setup`: make a token, paste it, sign in. That's the existing Set up sign-in page.
+4. Later, to update: on GitHub, **Sync fork**. Cloudflare redeploys by itself.
+
+The installer (CLI) stays. This adds a second supported path; it doesn't replace it.
+
+## What happened on 9 December
+The user connected the repo to a new Worker on a test account. The build passed. The deploy failed: Cloudflare ran `npx wrangler deploy` at the repo root, and the config is in `apps/worker`.
+
+## What stands in the way
+| Problem | Why it matters | Step |
+|---|---|---|
+| The Wrangler config is in `apps/worker`, not at the root | Cloudflare's default deploy command fails, as it did on 9 December | Q1 |
+| The storage namespace is fixed at `10x-wiki` | A Worker named anything else, in an account that has another install, shares that install's memory banks (review ST12, F22, D-I). A Git build can know the Worker's name; the old plan couldn't | Q2 |
+| Sync fork follows the default branch, and ours is `main` | Every merge to `main` would reach every install, released or not | Q3 |
+| The guide and README only know the installer | Nobody finds the quick path | Q4 |
+| The repo is private | Nobody else can fork it | The user, after PR #7 |
+
+## Steps
+
+### Q0. Learn from the test account (the user, about 2 minutes)
+On the test Worker from 9 December: **Settings** → **Build** → **Deploy command** = `npm run deploy -w @10x-wiki/worker`, then **Retry build**.
+
+What it tells us, before any code changes:
+- whether a Git build can deploy a Worker with an Artifacts binding (D83);
+- that KV and Durable Objects are created by themselves;
+- what Cloudflare does when the Worker's name isn't `10x-wiki`: fail, or override the name.
+
+**Done when:** the result and the Worker's name are written down here.
+
+### Q1. The Wrangler config moves to the repo root
+- `wrangler.jsonc` moves from `apps/worker` to the root. Its paths point into `apps/worker` (`main`, `assets.directory`).
+- Its `build.command` runs the full preparation (build info, brand assets, scripts). Then plain `npx wrangler deploy` works on its own, with or without a build command.
+- What follows the move:
+  - the root `package.json` scripts;
+  - `apps/worker` scripts and both vitest configs;
+  - `wrangler.screens.jsonc` (it moves too);
+  - `scripts/build-release.mjs`, which the installer uses to pack the Worker;
+  - `scripts/test/dev-screens.test.ts`;
+  - `docs/INSTALL-NOTES.md`.
+- **Done when:**
+  - from a fresh clone, `npm ci`, `npm run build` and `npx wrangler deploy --dry-run` work at the root;
+  - the installer's release still packs the same Worker;
+  - all tests, CI and the licensing checks pass.
+
+### Q2. Each install's storage is its own
+Two parts:
+- **The namespace follows the Worker's name in a Git build.** Cloudflare's build passes the connected Worker's name (`WRANGLER_CI_OVERRIDE_NAME`, to be confirmed in Q0). The build step then sets the Artifacts namespace to that name, in the build's own copy of the config. The build info records both, and the Worker refuses to start if they differ.
+- **An install id in each bundle record (D-I, open since the security fixes).** An install ignores repos it didn't make. Recommended rule, as in D-I: the first time an install lists its memory banks after the update, it claims those with no id, with an audit entry for each.
+- **Done when:**
+  - a test build named `wiki-two` binds namespace `wiki-two`;
+  - a second install in the same namespace doesn't list, read or export the first one's memory banks;
+  - existing installs keep every memory bank.
+
+### Q3. Only released code reaches installs
+- A `stable` branch becomes the repo's **default** branch, so forks and Sync fork follow it. Work and pull requests stay on `main`.
+- Each release fast-forwards `stable` to the release's merge commit and pushes the tags. That goes into the release steps, with the plain `v<VERSION>` tag.
+- **Git installs get the right update advice.** The build info records that Cloudflare built it (Workers Builds sets `WORKERS_CI`, to be confirmed). Admin → Health then says "Sync your fork on GitHub" instead of the token-based update.
+- **Done when:**
+  - a fork's Sync fork brings the latest release and nothing after it;
+  - Health shows the Git advice on a Git install and the old advice on an installer install.
+
+### Q4. Docs
+- A README section, **Install**, with the four steps.
+- A guide page, `install/install-from-github.md`, with what to keep at default, the name rule, and what to do when the build fails.
+- `install/install-10x-wiki.md` and `install/update-10x-wiki.md` offer both paths.
+- A decision: Git install is supported. It partly replaces D62 and D77, and records Q2's rule.
+- Manual checks for Q5.
+
+### Q5. Live trial on the test account
+- A fresh fork. Import it with every default. `/setup`, sign in, connect Claude, save a page.
+- Then a second install in the same account under another name. It sees none of the first one's memory banks.
+- Then a release on `stable`, Sync fork, and the redeploy.
+- Time it: the install goal is under 20 minutes (A6).
+
+## Not chosen
+- **The "Deploy to Cloudflare" button.** It needs a public repo, which is fine now. But it *clones* the repo rather than forking it, so there is no Sync fork for updates. Its docs still don't list Artifacts among the resources it creates. It also needs the app to be self-contained in one folder. Checked against Cloudflare's docs on 9 December 2026. Revisit if Cloudflare adds forks or Artifacts.
+- **Connecting our repo directly, without a fork.** Every push to it would deploy to that install, and Cloudflare only lists repos the person's GitHub account can install its app on.
+
+## Answers (10 December)
+1. **D-I:** yes, the recommended rule. The first time an install lists its memory banks after the update, it claims those with no install id, with an audit entry for each.
+2. **`stable` is the default branch.** Work and pull requests stay on `main`.
+3. **Several installs in one Cloudflare account are supported.** Storage follows the Worker's name (Q2).
+
+Next: Q0, the user's retry on the test Worker.

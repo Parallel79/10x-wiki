@@ -1300,3 +1300,24 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - This release deploys only the version number. The footer's source link then names `v0.2.1`, and Admin → Health reports 0.2.1.
   - Nobody needs to sign in again or reconnect.
 - **Still open:** manual checks section 11 (`docs/testing/manual-checks.md`) on the live install, during the week of testing. Earlier sections' open checks (6.1 to 10.1) carry over.
+
+## 2026-12-10 · Quick install from GitHub (plan)
+
+### D113. Fork and import into Cloudflare becomes a supported install path (plan; 2026-12-10)
+- **What:** `docs/QUICK-INSTALL.md` plans a second install path beside the installer:
+  1. fork the repo on GitHub;
+  2. in Cloudflare, Import a repository, keep the defaults and Deploy;
+  3. `/setup` sets up sign-in;
+  4. Sync fork brings updates.
+
+  It partly replaces D62 and D77, which chose an installer because the repo was private. The repo is to become public under the AGPL. Nothing is built yet.
+- **Why:** on 9 December the user tried exactly this on a test account. It is the obvious first move, and it failed only because the Wrangler config isn't at the repo root.
+- **Still not chosen:** the "Deploy to Cloudflare" button. It clones rather than forks, so Sync fork doesn't exist for it, and its docs don't list Artifacts among the resources it creates (checked 9 December 2026).
+- **Your answers (10 December):**
+  - **D-I is settled: each bundle record carries an install id.** The first time an install lists its memory banks after the update, it claims those with no id, and writes an audit entry for each. This completes F22.
+  - **`stable` becomes the repo's default branch.** Forks and Sync fork follow it, and each release fast-forwards it. Work and pull requests stay on `main`.
+  - **Several installs in one Cloudflare account are supported.** In a Git build the Artifacts namespace follows the Worker's name, and the Worker refuses to start if they differ (Q2).
+- **Next:** Q0. The user retries the 9 December test Worker with the deploy command `npm run deploy -w @10x-wiki/worker`. The result answers three questions:
+  - whether a Git build can deploy the Artifacts binding (D83);
+  - whether KV and Durable Objects are created by themselves;
+  - what Cloudflare does with a Worker name other than `10x-wiki`.
