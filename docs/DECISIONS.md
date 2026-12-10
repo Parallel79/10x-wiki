@@ -1321,3 +1321,14 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - whether a Git build can deploy the Artifacts binding (D83);
   - whether KV and Durable Objects are created by themselves;
   - what Cloudflare does with a Worker name other than `10x-wiki`.
+
+### D114. The Worker's Wrangler config is at the repo root (Q1; 2026-12-10)
+- **What:** `wrangler.jsonc` and `wrangler.screens.jsonc` moved from `apps/worker` to the repo root. Their paths point into `apps/worker` (`main`, `assets.directory`).
+- **The build command does all the preparation:** the git tree for the AGPL source offer, the brand logo, then the bundled scripts. So a plain `npx wrangler deploy` at the root, Cloudflare's default for a connected repo, needs no build command of its own.
+- **What follows:**
+  - `npm run dev` and `npm run deploy` still work. The Worker package's scripts pass `-c ../../wrangler.jsonc`.
+  - For the screenshots, run `npx wrangler dev -c wrangler.screens.jsonc --port 8799` at the root.
+  - Local settings (`.dev.vars`) and local data (`.wrangler/`) now live at the root, because wrangler keeps them beside the config. Local data under `apps/worker/.wrangler` is no longer used.
+  - The installer's release is unchanged (QUICK-INSTALL.md Q1 has the comparison).
+- **Not changed:** the Artifacts namespace is still fixed at `10x-wiki`. A Worker with another name, in an account that already has an install, would share that install's memory banks until Q2.
+- **Not updated:** the architecture diagrams in `docs/architecture` and the security reviews still name `apps/worker/wrangler.jsonc`. They describe the commit they were made from.

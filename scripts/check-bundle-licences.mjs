@@ -296,7 +296,7 @@ function bundleMetafile() {
     process.execPath,
     [wrangler, "deploy", "--dry-run", "--outdir", out, "--metafile", meta],
     {
-      cwd: join(root, "apps/worker"),
+      cwd: root,
       encoding: "utf8",
       env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "true" },
     },
@@ -317,7 +317,7 @@ function main() {
   const check = process.argv.includes("--check");
   const rows = exceptionsFrom(readFileSync(join(root, "docs/LICENCE-EXCEPTIONS.md"), "utf8"));
   const inputs = bundleMetafile();
-  const packages = packagesIn(inputs, join(root, "apps/worker"));
+  const packages = packagesIn(inputs, root);
   if (packages.length === 0) {
     console.error("Bundle scan found no third-party packages. The metafile was not the worker bundle.");
     process.exit(1);

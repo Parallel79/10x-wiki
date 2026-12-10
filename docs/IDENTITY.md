@@ -95,7 +95,7 @@ In the Cloudflare dashboard, Zero Trust:
    npx wrangler secret put ACCESS_CLIENT_SECRET
    npx wrangler secret put INSTALL_ADMINS         # your email; seeds the member registry once
    ```
-   For local runs, put the same four in `apps/worker/.dev.vars` (ignored by git).
+   For local runs, put the same four in `.dev.vars` at the repo root, beside `wrangler.jsonc` (ignored by git).
 4. Until these are set, `/authorize` shows "Sign-in is not set up yet" naming what is missing.
 
 ## Connecting an AI app

@@ -7,10 +7,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const worker = join(import.meta.dirname, "..", "..", "apps", "worker");
+const root = join(import.meta.dirname, "..", "..");
+const worker = join(root, "apps", "worker");
 const read = (p: string) => readFileSync(join(worker, p), "utf8");
+/** The Wrangler configs live at the repo root (docs/QUICK-INSTALL.md Q1). */
+const readRoot = (p: string) => readFileSync(join(root, p), "utf8");
 /** JSONC: drop line comments that start a line or follow whitespace (not "//" inside URLs). */
-const jsonc = (p: string) => JSON.parse(read(p).replace(/(^|\s)\/\/.*$/gm, "$1")) as Record<string, unknown>;
+const jsonc = (p: string) => JSON.parse(readRoot(p).replace(/(^|\s)\/\/.*$/gm, "$1")) as Record<string, unknown>;
 
 /** Every file the deploy entry reaches through relative imports. Packages never import apps/. */
 function reached(entry: string): Set<string> {
@@ -34,9 +37,9 @@ describe("the dev-only screenshot entry stays out of the deploy", () => {
   const deploy = jsonc("wrangler.jsonc");
   const screens = jsonc("wrangler.screens.jsonc");
 
-  it("the deploy config's entry is src/index.ts and never names the dev entry", () => {
-    expect(deploy.main).toBe("src/index.ts");
-    expect(read("wrangler.jsonc")).not.toMatch(/dev-screens|__dev/);
+  it("the deploy config's entry is apps/worker/src/index.ts and never names the dev entry", () => {
+    expect(deploy.main).toBe("apps/worker/src/index.ts");
+    expect(readRoot("wrangler.jsonc")).not.toMatch(/dev-screens|__dev/);
   });
 
   it("the deploy entry never imports the dev entry, directly or through another file", () => {
@@ -47,7 +50,7 @@ describe("the dev-only screenshot entry stays out of the deploy", () => {
   });
 
   it("the dev config has no public address and a different name", () => {
-    expect(screens.main).toBe("src/dev-screens.ts");
+    expect(screens.main).toBe("apps/worker/src/dev-screens.ts");
     expect(screens.name).not.toBe(deploy.name);
     expect(screens.workers_dev).toBe(false);
     expect(screens.preview_urls).toBe(false);

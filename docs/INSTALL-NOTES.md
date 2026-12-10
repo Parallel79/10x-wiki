@@ -19,7 +19,7 @@ What it took to stand up the pilot install by hand, December 2026, in the order 
 ## Worker
 | # | Step | Where | Notes for S8 |
 |---|---|---|---|
-| W1 | `npm run deploy`: runs the layer check and type check, then `wrangler deploy` from `apps/worker`. | Terminal | Wrangler creates the KV namespace (`10x-wiki-oauth-kv`, bound as `OAUTH_KV`) on first deploy, because the config gives no id, and reuses it after that. The Durable Object class `MemberRegistry` comes from wrangler's `exports` (SQLite), with no migration step. |
+| W1 | `npm run deploy`: runs the layer check and type check, then `wrangler deploy` with `wrangler.jsonc` at the repo root (it was in `apps/worker` until Q1 of docs/QUICK-INSTALL.md, D114). | Terminal | Wrangler creates the KV namespace (`10x-wiki-oauth-kv`, bound as `OAUTH_KV`) on first deploy, because the config gives no id, and reuses it after that. The Durable Object class `MemberRegistry` comes from wrangler's `exports` (SQLite), with no migration step. |
 | W2 | Wait for the deploy to spread. | — | For a short while after a deploy, some requests were still answered by the previous version. Doctor checks right after a deploy should retry for up to about a minute before reporting failure. |
 | W3 | Note the Worker address `https://<worker-host>`. | Deploy output | The OAuth issuer, the MCP address and the Access redirect URL all come from this origin (D17). A custom domain later changes the redirect URL in A3. |
 
@@ -36,11 +36,11 @@ What it took to stand up the pilot install by hand, December 2026, in the order 
 ## Secrets
 | # | Step | Where | Notes for S8 |
 |---|---|---|---|
-| S1 | `npx wrangler secret put ACCESS_ISSUER` | Terminal, in `apps/worker` | Each `secret put` creates a new version of the deployed Worker. |
+| S1 | `npx wrangler secret put ACCESS_ISSUER` | Terminal, at the repo root | Each `secret put` creates a new version of the deployed Worker. |
 | S2 | `npx wrangler secret put ACCESS_CLIENT_ID` | | |
 | S3 | `npx wrangler secret put ACCESS_CLIENT_SECRET` | | Comes from A6. Keep it out of logs and the repo. |
 | S4 | `npx wrangler secret put INSTALL_ADMINS` (the installer's email) | | Seeds the member registry once, at the first sign-in by someone it lists (D13). Until all four secrets are set, `/authorize` shows "Sign-in is not set up yet". |
-| S5 | For local runs only: the same four values in `apps/worker/.dev.vars` (ignored by git), plus `http://localhost:8787/callback` as a second redirect URL in A3. | | Not done for the pilot. |
+| S5 | For local runs only: the same four values in `.dev.vars` at the repo root (ignored by git), plus `http://localhost:8787/callback` as a second redirect URL in A3. | | Not done for the pilot. |
 
 ## Checks run by hand (the doctor's first checks)
 | # | Check | Pass |

@@ -1,6 +1,6 @@
 # Quick install from GitHub: plan
 
-*10 December 2026. Branch `shahed-p79/quick-install`. Plan only: nothing here is built.*
+*10 December 2026. Branch `shahed-p79/quick-install`. Q1 is built (D114); the rest is plan.*
 
 ## The goal
 The obvious first move should just work: fork the repo, connect it to a new Worker in Cloudflare, keep every default, press Deploy. Then `/setup` makes sign-in, as for any other install. Updates come from GitHub's **Sync fork**.
@@ -51,6 +51,11 @@ What it tells us, before any code changes:
   - from a fresh clone, `npm ci`, `npm run build` and `npx wrangler deploy --dry-run` work at the root;
   - the installer's release still packs the same Worker;
   - all tests, CI and the licensing checks pass.
+- **Done (10 December, D114).** Evidence:
+  - `npm run build` passes, and `npx wrangler deploy --dry-run` at the root runs the three preparation steps, then lists every binding (five Durable Objects, `OAUTH_KV`, Artifacts `10x-wiki`) and the 16 asset files.
+  - From a fresh clone: `npm ci`, `npm run build`, and `npx wrangler deploy --dry-run` all pass. On a clean clone with no build step at all (only `npm ci`, as Cloudflare does by default), the dry run still runs all three preparation steps and uploads the same 2,231.57 KiB.
+  - The installer's release packed before and after the move is the same Worker: same settings, same 12 assets byte for byte, same code apart from file-path comments and the source tree hash.
+  - `npm test`: 54 files, 1153 passed, 26 skipped. A new test (`scripts/test/root-config.test.ts`) keeps the config at the root and its build command complete. `npm run check:licensing` passes.
 
 ### Q2. Each install's storage is its own
 Two parts:
@@ -91,4 +96,4 @@ Two parts:
 2. **`stable` is the default branch.** Work and pull requests stay on `main`.
 3. **Several installs in one Cloudflare account are supported.** Storage follows the Worker's name (Q2).
 
-Next: Q0, the user's retry on the test Worker.
+Next: the user tries the test Worker again with every build setting at its default (Q0, now on top of Q1). Then Q2.
