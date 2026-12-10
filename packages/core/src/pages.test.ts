@@ -366,29 +366,42 @@ describe("parsers run in linear time on hostile pages", () => {
     "long key": `---\na${"-".repeat(size)}\n---\n`,
     "many lines": `---\n${"a: b\n".repeat(size / 5)}---\n`,
   };
+  // What this guards against is quadratic time (review ST1), not a slow run.
+  // A quadratic regex such as /\s+$/ takes about 100 s on a 256 KiB page; the
+  // linear parsers take tens of ms, but a busy CI runner has stretched one
+  // run past 250 ms. So: the best of three runs (a GC pause or a descheduled
+  // runner hits one run, not all three), against 1 s. That is still about
+  // 100 times below what a quadratic parser takes.
+  const LIMIT_MS = 1000;
   const budget = (fn: () => unknown) => {
-    const start = performance.now();
-    fn();
-    return performance.now() - start;
+    let best = Infinity;
+    for (let run = 0; run < 3; run++) {
+      const start = performance.now();
+      fn();
+      best = Math.min(best, performance.now() - start);
+      // Clearly linear, or clearly not: no need to run again.
+      if (best < LIMIT_MS / 10 || best > LIMIT_MS * 5) break;
+    }
+    return best;
   };
 
   it.each(Object.entries(bodies))("plainText, searchText and titleOf: %s", (_, body) => {
-    expect(budget(() => plainText(body))).toBeLessThan(200);
-    expect(budget(() => searchText(body))).toBeLessThan(200);
-    expect(budget(() => titleOf("memory/a.md", body))).toBeLessThan(200);
-    expect(budget(() => searchText(`${good}${body}`))).toBeLessThan(200);
-    expect(budget(() => remoteImages(body))).toBeLessThan(200);
-    expect(budget(() => hiddenText(body))).toBeLessThan(200);
-    expect(budget(() => withoutHidden(body))).toBeLessThan(200);
+    expect(budget(() => plainText(body))).toBeLessThan(LIMIT_MS);
+    expect(budget(() => searchText(body))).toBeLessThan(LIMIT_MS);
+    expect(budget(() => titleOf("memory/a.md", body))).toBeLessThan(LIMIT_MS);
+    expect(budget(() => searchText(`${good}${body}`))).toBeLessThan(LIMIT_MS);
+    expect(budget(() => remoteImages(body))).toBeLessThan(LIMIT_MS);
+    expect(budget(() => hiddenText(body))).toBeLessThan(LIMIT_MS);
+    expect(budget(() => withoutHidden(body))).toBeLessThan(LIMIT_MS);
   });
 
   it.each(Object.entries(frontmatters))("readFrontmatter and pageProblems: %s", (_, page) => {
-    expect(budget(() => readFrontmatter(page))).toBeLessThan(200);
-    expect(budget(() => pageProblems("memory/a.md", page))).toBeLessThan(200);
-    expect(budget(() => titleOf("memory/a.md", page))).toBeLessThan(200);
+    expect(budget(() => readFrontmatter(page))).toBeLessThan(LIMIT_MS);
+    expect(budget(() => pageProblems("memory/a.md", page))).toBeLessThan(LIMIT_MS);
+    expect(budget(() => titleOf("memory/a.md", page))).toBeLessThan(LIMIT_MS);
   });
 
   it("setFrontmatterValue on a value padded with whitespace", () => {
-    expect(budget(() => setFrontmatterValue(good, "title", `a${" ".repeat(size)}b`))).toBeLessThan(200);
+    expect(budget(() => setFrontmatterValue(good, "title", `a${" ".repeat(size)}b`))).toBeLessThan(LIMIT_MS);
   });
 });
