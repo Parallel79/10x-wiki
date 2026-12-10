@@ -1339,8 +1339,8 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - Wrangler's build command starts with `scripts/worker-name.mjs check`, which stops the deploy if the namespace isn't the name being deployed, and says to set the build command to `npm run build`.
 - **Why not the plan's startup check:** a Worker still can't read its own name. Stopping the deploy is earlier and needs nothing at run time.
 - **Also:** the KV store is named after the Worker too (`<name>-oauth-kv`), so it follows without any work.
-- **Open, for the user: is the install id (D-I) still worth it?** D-I was chosen (D113) when nothing could stop two installs sharing a namespace. Now:
+- **The install id (D-I) is dropped (the user, 10 December).** This replaces D113's answer 1. D-I was chosen (D113) when nothing could stop two installs sharing a namespace. Now:
   - Worker names are unique in an account, and the namespace must equal the name. So two installs that exist at the same time can't share a namespace any more.
   - What's left is reuse: a Worker deleted and made again under the same name. Then the new install *should* find the old memory banks, as it did on 10 December.
   - An install id would hide them instead, because the old install's id died with its Durable Objects. Getting them back would need a new "adopt memory banks" feature.
-  - **Recommendation:** don't add the install id. Mark F22 done with this decision, and add Q2's "second install" check as a live check.
+  - So: no install id. F22 is done with this decision. Q2's "second install" check is manual check 12.1.

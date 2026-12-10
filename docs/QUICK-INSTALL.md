@@ -1,6 +1,6 @@
 # Quick install from GitHub: plan
 
-*10 December 2026. Q0 and Q1 are done (D114). Q2's first part is built (D115). The rest is plan.*
+*10 December 2026. Q0 and Q1 are done (D114). Q2 is built, with manual check 12.1 to do (D115). The rest is plan.*
 
 ## The goal
 The obvious first move should just work: fork the repo, connect it to a new Worker in Cloudflare, keep every default, press Deploy. Then `/setup` makes sign-in, as for any other install. Updates come from GitHub's **Sync fork**.
@@ -64,17 +64,18 @@ What it tells us, before any code changes:
 ### Q2. Each install's storage is its own
 Two parts:
 - **The namespace follows the Worker's name in a Git build.** Cloudflare's build passes the connected Worker's name (`WRANGLER_CI_OVERRIDE_NAME`, to be confirmed in Q0). The build step then sets the Artifacts namespace to that name, in the build's own copy of the config. The build info records both, and the Worker refuses to start if they differ.
-- **An install id in each bundle record (D-I, open since the security fixes).** An install ignores repos it didn't make. Recommended rule, as in D-I: the first time an install lists its memory banks after the update, it claims those with no id, with an audit entry for each.
+- ~~**An install id in each bundle record (D-I).**~~ Dropped (D115).
 - **Done when:**
   - a test build named `wiki-two` binds namespace `wiki-two`;
-  - a second install in the same namespace doesn't list, read or export the first one's memory banks;
+  - ~~a second install in the same namespace doesn't list, read or export the first one's memory banks~~ (a second install can't have the same namespace any more: D115);
   - existing installs keep every memory bank.
 - **First part done (10 December, D115).** Built differently from the plan: the deploy stops, rather than the Worker refusing to start.
   - `npm run build`, Cloudflare's default build command for this repo, runs `scripts/worker-name.mjs follow` first. In a Git build whose Worker has another name, it writes that name into the build's copy of `wrangler.jsonc`, as both the Worker's name and the namespace.
   - Wrangler's own build command, inside `wrangler deploy`, runs `scripts/worker-name.mjs check` first. If the namespace isn't the name being deployed, the deploy stops and says how to fix it. This covers a cleared build command.
   - Evidence: a wrangler dry run as a Git build named `wiki-two` binds `ARTIFACTS (wiki-two)`. The same run with no build command stops with the fix. New tests in `scripts/test/worker-name.test.ts`. `npm test`: 55 files, 1161 passed, 26 skipped. Build and licensing checks pass.
   - Still to see live: a Worker with another name on the test account.
-- **Second part (install id): waiting on the user.** See D115.
+- **Second part (install id): dropped (D115).** Worker names are unique in an account and the namespace must equal the name, so two installs can't share storage. An id would only hide the memory banks from a Worker made again under the same name.
+- **Still to do:** manual check 12.1 on the test account.
 
 ### Q3. Only released code reaches installs
 - A `stable` branch becomes the repo's **default** branch, so forks and Sync fork follow it. Work and pull requests stay on `main`.
@@ -102,7 +103,7 @@ Two parts:
 - **Connecting our repo directly, without a fork.** Every push to it would deploy to that install, and Cloudflare only lists repos the person's GitHub account can install its app on.
 
 ## Answers (10 December)
-1. **D-I:** yes, the recommended rule. The first time an install lists its memory banks after the update, it claims those with no install id, with an audit entry for each.
+1. **D-I:** yes, the recommended rule. *Reversed the same day (D115): dropped.* The first time an install lists its memory banks after the update, it claims those with no install id, with an audit entry for each.
 2. **`stable` is the default branch.** Work and pull requests stay on `main`.
 3. **Several installs in one Cloudflare account are supported.** Storage follows the Worker's name (Q2).
 

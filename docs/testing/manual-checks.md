@@ -247,6 +247,13 @@ On a desktop browser and on a phone. Each page should look like the web app's ow
 - [ ] **11.5** Cloudflare's own email-code page (the one at *team*.cloudflareaccess.com) hasn't changed. That's expected: 10x Wiki never changes it.
 - [ ] **11.6** *(optional; changes every Access app in the account)* Follow the guide's [Brand the sign-in page](../guide/install/brand-the-sign-in-page.md). Note whether your plan offered **Custom pages** → **Access login page**, what the fields were called, and whether the logo showed. Those answers replace the guide's "Not yet verified" note.
 
+## 12. Quick install: storage follows the Worker's name (Q2, D115)
+
+On the **test account**, not the one with the live install.
+- [ ] **12.1** Create a second Worker from the repo with **Import a repository**, named `wiki-two`. Keep **Build command** = `npm run build` and every other default. In the build log, look for: Worker name: "wiki-two" (from Cloudflare's build). The memory banks' storage is "wiki-two" too. The deploy lists `env.ARTIFACTS (wiki-two)`. After `/setup`, it shows none of the other install's memory banks.
+- [ ] **12.2** On that Worker, clear **Build command** and retry the build. It stops with: This Worker is deployed as "wiki-two", but its storage (the Artifacts namespace) is "10x-wiki". Put `npm run build` back afterwards.
+- [ ] **12.3** Did Cloudflare open a pull request on the repo about the name? (Wrangler says Workers Builds tries to when the names differ; our build makes them match, so it shouldn't.)
+
 ## Notes
 
 | Check | Date | What you saw |
