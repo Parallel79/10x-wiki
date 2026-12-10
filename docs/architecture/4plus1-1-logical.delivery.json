@@ -4,14 +4,14 @@
   "status": "current",
   "command": "deliver",
   "type": "class",
-  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-1-logical.json",
-  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4plus1-1-logical.html",
+  "input": "docs/architecture/4plus1-1-logical.json",
+  "output": "docs/architecture/4plus1-1-logical.html",
   "specification": {
     "sha256": "a1c4c6e309f2105dc42c6ed269e7c37927ef4312f9b599272f651b1d58280b16",
     "bytes": 12478
   },
   "artifact": {
-    "sha256": "ebc875d92cf689999e01a13ae0e3b8e0e2a49b85a0dfcdc3e49cccf5438b0e31",
-    "bytes": 994409
+    "sha256": "371a82c40460671a84e90c03da0d50c0c5bb2c4a8f5d80949b7a366a91df79c7",
+    "bytes": 993603
   }
 }

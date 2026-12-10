@@ -171,7 +171,7 @@ Use the test vault `~/Documents/Vaults/10x Wiki Sync Test` and a **throwaway** 1
   - the web app has no duplicate notes.
 - [ ] **5.23** *(phone; T1 on a phone, O5)* On an iPhone or Android phone, put the plugin into a vault (copy the plugin folder, or use BRAT once it is released), sign in (5.10), and pair a folder with "Obsidian test". Edit a note on the phone: it is in the web app within a minute. Ask Claude to save a page, then bring Obsidian to the front: it arrives.
 - [x] **5.24** *(stage O6, after the GitHub release)* First publish the draft release at https://github.com/Parallel79/10x-wiki-obsidian/releases. In a new, empty Obsidian vault, install BRAT, add the beta plugin `Parallel79/10x-wiki-obsidian`, turn on 10x Wiki Sync, sign in and pair. It works as in 5.12 to 5.14.
-- [ ] **5.25** *(stage O7, later)* A week of normal use on a copy of the Claudia vault (T9 full, T12). Report the operations count.
+- [ ] **5.25** *(stage O7, later)* A week of normal use on a copy of the real vault from H5 (T9 full, T12). Report the operations count.
 
 ---
 
@@ -231,7 +231,7 @@ Run these after stage H4, on the same install, with the memory bank from section
 
 ## 10. Health-check, stage H5: a real vault (HT8, D107)
 
-- [ ] **10.1** Read the report on the copy of the Claudia vault (the local report file from H5, or the Health tab once the vault syncs to a test install). It makes sense: list any finding that is wrong. D107's questions a to d are answered (the defaults), so `trash/` is left out of the sync.
+- [ ] **10.1** Read the report on the copy of the real vault (the local report file from H5, or the Health tab once the vault syncs to a test install). It makes sense: list any finding that is wrong. D107's questions a to d are answered (the defaults), so `trash/` is left out of the sync.
 
 ---
 

@@ -818,7 +818,7 @@ The generated architecture pages embed Archify's own NOTICE, which names a CC-BY
 
 ## 2026-12-08 · Obsidian sync, stage O0 (plugin spec S-1 to S-9)
 
-Source: `outputs/10x-brain/2026-12-08-10x-wiki-obsidian-sync-plugin-spec.md` in the Claudia vault, section 12, stage O0. Server changes only; no plugin code.
+Source: `outputs/10x-brain/2026-12-08-10x-wiki-obsidian-sync-plugin-spec.md` in a private vault, section 12, stage O0. Server changes only; no plugin code.
 
 ### D90. Any note is a page: no required frontmatter (Q1; 2026-12-08)
 Your answer to Q1. Every write path (MCP `save`, the web app, sync, restore) accepts plain Obsidian notes. A save checks the path, the size and the encoding only. Frontmatter, when a note has it, is kept byte for byte, because pages are stored as sent and never rewritten.
@@ -966,7 +966,7 @@ The plugin spec (5) puts the sync state in the plugin's data file. It is kept in
 
 ## 2026-12-09 · Health-check, stage H0 (rules in the tools)
 
-Spec: `docs/HEALTH-CHECK.md`, section 11, stage H0. `docs/OBSIDIAN-SYNC.md`, which that spec names, isn't in this repository. The Obsidian sync spec lives in the Claudia vault, and D90 to D100 record what was built from it; those decisions are what this stage was checked against. D101 is taken on the unmerged O7 branch, so this stage starts at D102.
+Spec: `docs/HEALTH-CHECK.md`, section 11, stage H0. `docs/OBSIDIAN-SYNC.md`, which that spec names, isn't in this repository. The Obsidian sync spec lives in a private vault, and D90 to D100 record what was built from it; those decisions are what this stage was checked against. D101 is taken on the unmerged O7 branch, so this stage starts at D102.
 
 ### D102. The conventions travel with the connection (H0; 2026-12-09)
 An AI app that never calls `get_guide` still gets the core rules. They come from two places.
@@ -1201,10 +1201,10 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - Shown at 1280 and 390 px under the screenshot entry (D54): no horizontal scroll, the prompt shown in full, Copy appears, no console errors.
 - **Still a person's check:** manual checks 9.1 to 9.5, a real weekly task in Claude against the deployed install, after the H0 to H4 release.
 
-## 2026-12-09 · Health-check, stage H5 (a copy of the Claudia vault)
+## 2026-12-09 · Health-check, stage H5 (a copy of a real vault)
 
 ### D107. The report on a real vault: three false alarms fixed, four questions open (H5, HT8; 2026-12-09)
-- **The run:** a copy of the Claudia vault (`~/Documents/Vaults/Claudia Sync Copy`, made for O7), loaded the way the Obsidian plugin syncs it.
+- **The run:** a local copy of a real, private Obsidian vault (made for O7), loaded the way the Obsidian plugin syncs it.
   - Every note goes to `memory/<vault path>`. Hidden folders are skipped, and `data/src/**` is excluded, as in O7.
   - The notes go in through core's own sync save, in batches of 20, with the clock at each batch's newest file date so "out of date" is real.
   - The report ran on the in-memory adapters, locally; nothing was sent anywhere.
@@ -1226,12 +1226,12 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
     - 4 links to repo files (`LICENSE`, `NOTICE.md`) inside a prompt;
     - 3 relative links that broke when their notes moved into `archive/`.
   - **580 orphans are real.** None is linked from any other note, in its body or frontmatter, by any form Obsidian resolves. Most are in `data/` (exports and project folders) and `outputs/`.
-  - **82 duplicate titles are real:** archive copies beside live ones (`data/crm/contacts/x.md` and `memory/crm/contacts/x.md`), and nested vaults' own index pages. Most in the health vault are aliases shared on purpose (question c).
+  - **82 duplicate titles are real:** archive copies beside live ones (`data/crm/contacts/x.md` and `memory/crm/contacts/x.md`), and nested vaults' own index pages. Most in one nested personal vault are aliases shared on purpose (question c).
   - **145 missing fields, 62 long descriptions, 140 out of date, 5 names, 3 large pages:** true by the checks' definitions; see questions b and d.
 - **Questions for Shahed, answered 9 December: the recommended default for each, a to d.** None needs a code change:
-  - a. **`trash/`**: exclude it from the sync, as `data/src/` is. It is four backups of the vault itself. *Answered: exclude. The Claudia vault syncs without `data/src/**` and `trash/**`, so the O7 setting (D101, on the Obsidian branch) gains `trash/**`.*
+  - a. **`trash/`**: exclude it from the sync, as `data/src/` is. It is four backups of the vault itself. *Answered: exclude. That vault syncs without `data/src/**` and `trash/**`, so the O7 setting (D101, on the Obsidian branch) gains `trash/**`.*
   - b. **Claude's memory format keeps sources under `metadata:`** (87 of the 145 missing-field findings say "no sources"). Accept `metadata.sources` and `metadata.type` as the fields? *Answered: no for now. The 10x format is the top-level keys, and the AI's fix is mechanical.*
-  - c. **Shared aliases.** In the health vault several pages share an alias on purpose ("left knee"). Obsidian doesn't resolve links by alias, but 10x Wiki does, so `[[left knee]]` is ambiguous here. *Answered: keep it as a warning.*
+  - c. **Shared aliases.** In one nested personal vault several pages share an alias on purpose. Obsidian doesn't resolve links by alias, but 10x Wiki does, so a link by that alias is ambiguous here. *Answered: keep it as a warning.*
   - d. **`type` and `sources` are common Obsidian properties,** so a note with `type: meeting` "uses the page format" and gets missing-field. *Answered: keep it; look again after the pilot.*
 - **Tests:**
   - `apps/worker/src/health-check.test.ts` "HT8 (H5)", on both adapter sets: a source from the vault's root resolves and the page it cites isn't an orphan; a link to a folder of pages isn't broken but one to an empty folder is; a link by `name:` gets the exact message and fix; one by an unknown name doesn't.
