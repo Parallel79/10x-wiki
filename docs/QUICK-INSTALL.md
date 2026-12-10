@@ -1,6 +1,6 @@
 # Quick install from GitHub: plan
 
-*10 December 2026. Q0 and Q1 are done (D114). Q2 is built, with manual check 12.1 to do (D115). The rest is plan.*
+*10 December 2026. Q0 and Q1 are done (D114). Q2 is built, with manual check 12.1 to do (D115). Q3's code and release steps are built (D116); `stable` waits on release 0.2.2. The rest is plan.*
 
 ## The goal
 The obvious first move should just work: fork the repo, connect it to a new Worker in Cloudflare, keep every default, press Deploy. Then `/setup` makes sign-in, as for any other install. Updates come from GitHub's **Sync fork**.
@@ -84,6 +84,14 @@ Two parts:
 - **Done when:**
   - a fork's Sync fork brings the latest release and nothing after it;
   - Health shows the Git advice on a Git install and the old advice on an installer install.
+- **Code and steps done (10 December, D116).**
+  - The build info records `BUILD_FROM_GIT` when `WORKERS_CI` is set. Health's Version check on such an install says: "Cloudflare builds it from your copy of the 10x Wiki repository on GitHub", with the fix "open your copy on GitHub and press Sync fork". Tested in `apps/worker/src/health.test.ts`, in core and through the Health page. An installer install keeps its update link.
+  - `docs/RELEASING.md` has the release steps. They move `stable` forward with a plain push (never a force push) and push both tags.
+- **Still to do, with the owner's yes:**
+  1. **Release 0.2.2 first.** `stable` can't start at `v0.2.1`, because that version still has its Wrangler config in `apps/worker`, so a fork of it fails to deploy. 0.2.2 carries Q1 to Q3.
+  2. **Create `stable`** at 0.2.2's merge commit, and make it the default branch (`docs/RELEASING.md`, "Setting up stable").
+  3. **Switch the live `10x-wiki` Worker's branch** from `main` to `stable`, so merges stop deploying to it.
+  4. Manual checks 12.4 and 12.5.
 
 ### Q4. Docs
 - A README section, **Install**, with the four steps.

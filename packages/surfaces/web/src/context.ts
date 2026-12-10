@@ -59,6 +59,8 @@ export interface WebOps {
   latestVersion(): Promise<string | null>;
   /** Where an install admin applies an update, or null. */
   readonly updateLink: string | null;
+  /** Built by Cloudflare from a Git repository: updates come from Sync fork on GitHub (Q3). */
+  readonly fromGit?: boolean;
   /** The read-only token's template link, for the deeper check. */
   readonly checkTokenLink: string;
   /** Where the person deletes that token afterwards. */

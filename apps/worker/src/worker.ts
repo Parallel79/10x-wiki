@@ -97,6 +97,8 @@ export interface HostOptions {
   version: string;
   /** `git rev-parse HEAD^{tree}` for this build. The source offer is computed from it. */
   tree: string;
+  /** Built by Cloudflare from a Git repository: Health says to update with Sync fork (Q3). */
+  fromGit?: boolean;
   /** Builds the identity provider for this request. Throws NotConfigured if settings are missing. */
   identity(env: Env, endSessions: (principal: Principal) => Promise<number>): Identity;
   /** Seconds. Default one hour. */
@@ -449,7 +451,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       licence: offer(env, options),
       ...(signOutTo ? { signOutOrigin: new URL(signOutTo).origin } : {}),
       log: (e) => console.warn(JSON.stringify(e)),
-      ops: makeOps(env, origin, { release: options.version, ...(options.fetch ? { fetch: options.fetch } : {}) }),
+      ops: makeOps(env, origin, { release: options.version, fromGit: options.fromGit === true, ...(options.fetch ? { fetch: options.fetch } : {}) }),
     });
     if (session.setCookie) res.headers.append("set-cookie", session.setCookie);
     return res;

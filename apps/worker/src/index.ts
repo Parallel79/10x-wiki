@@ -9,7 +9,7 @@
 import { createAccessIdentity } from "@10x-wiki/adapter-cloudflare-access";
 import type { Env } from "./env";
 import { ASSET_VERSION } from "./assets.generated";
-import { BUILD_TREE } from "./build-info.generated";
+import { BUILD_FROM_GIT, BUILD_TREE } from "./build-info.generated";
 import { createWorker, NotConfigured } from "./worker";
 
 // The Durable Object class must be exported from the Worker's entry module.
@@ -24,6 +24,7 @@ export { VERSION };
 export default createWorker({
   version: VERSION,
   tree: BUILD_TREE,
+  fromGit: BUILD_FROM_GIT,
   assetVersion: ASSET_VERSION,
   identity(env, endSessions) {
     const missing = (["ACCESS_ISSUER", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET"] as const).filter((k) => !env[k]);
