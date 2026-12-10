@@ -14,13 +14,14 @@
 - [Concepts](concepts.md): what an install, memory bank, page, source, role, change, history and undo are.
 
 ## Install and run (install admins)
-- [Install 10x Wiki](install/install-10x-wiki.md): how a 10x Wiki gets installed today (the installer is not available yet).
+- [Install from GitHub](install/install-from-github.md): fork the repository, import it into Cloudflare with the defaults, then set up sign-in; updates with Sync fork.
+- [Install 10x Wiki](install/install-10x-wiki.md): every way to install, and the installer page (not available yet).
 - [Set up sign-in](install/set-up-sign-in.md): how to finish setup on /setup with a Cloudflare token.
 - [Invite your first members](install/invite-your-first-members.md): what to do right after setup.
 - [Check health](install/check-health.md): how to see if sign-in, storage and downloads are working.
 - [Repair sign-in](install/repair-sign-in.md): how to fix sign-in when health says it's broken.
 - [Brand the sign-in page](install/brand-the-sign-in-page.md): how to put your company's name and logo on Cloudflare's email-code page (optional; changes every Access app in the account).
-- [Update 10x Wiki](install/update-10x-wiki.md): how to move to a newer version (not one click; not yet verified).
+- [Update 10x Wiki](install/update-10x-wiki.md): how to move to a newer version: Sync fork for GitHub installs, the installer otherwise (not yet verified).
 - [Name your memory banks](install/name-your-memory-banks.md): how to change what people call memory banks.
 
 ## Connect an AI app

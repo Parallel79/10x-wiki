@@ -1371,3 +1371,15 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   2. make `stable` the repo's default branch;
   3. switch the live `10x-wiki` Worker's branch from `main` to `stable`.
 - **What changes on the live install:** it was deleted and remade from Git on 10 December, and has deployed each merge to `main` since. This release only changes the version it reports: 0.2.2 in the footer and in Health, and the Source link names `v0.2.2`. Health's Version check now gives the Sync fork advice.
+
+### D118. Install from GitHub is the documented way to install (Q4; 2026-12-10)
+- **What:** the README and the guide now lead with install from GitHub: fork, Import a repository with the defaults, `/setup`, Sync fork for updates.
+  - The new guide page `install/install-from-github.md` has the full steps.
+  - The installer page (D62) and the agent install (D77) stay documented, as "not available yet". This partly replaces D62 and D77, which chose an installer because the repo was private. The repo became public on 10 December.
+- **Rules the guide states:**
+  - keep the build command `npm run build` (D115);
+  - turn Preview builds off;
+  - leave "Protect with Cloudflare Access" off, because 10x Wiki makes its own sign-in app and that switch would block AI apps;
+  - never delete a live Worker: connect it to the fork instead.
+- **Why the last rule:** on 10 December the live install's Worker was deleted to reuse its name. Its member list, roles, connected apps and audit log went with it. The memory banks survived, and so did its sign-in store, which then blocked the new Worker's first deploy.
+- **Next:** Q5, the timed trial on the test account (manual checks section 13).

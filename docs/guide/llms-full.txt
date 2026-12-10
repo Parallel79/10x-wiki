@@ -240,7 +240,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 |---|---|
 | Know what it costs and what you need | [What it costs](start-here/what-it-costs.md), [Before you begin](start-here/before-you-begin.md) |
 | Understand the words | [Concepts](concepts.md), [Glossary](glossary.md) |
-| Install it, or finish setting it up | [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md), [Install with your agent](install-with-your-agent.md) (not available yet) |
+| Install it, or finish setting it up | [Install from GitHub](install/install-from-github.md), [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md), [Install with your agent](install-with-your-agent.md) (not available yet) |
 | Connect your AI app | [Claude](connect/claude.md), [ChatGPT](connect/chatgpt.md), [Other AI apps](connect/other-mcp-clients.md) |
 | Use the web app | [Find your way around](web/find-your-way-around.md) |
 | Ask your AI to read or save | [What to ask your AI](ai/what-to-ask.md) |
@@ -255,7 +255,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Start here:** [What it costs](start-here/what-it-costs.md) · [Before you begin](start-here/before-you-begin.md) · [Concepts](concepts.md)
 
-**Install and set up (install admins):** [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
+**Install and set up (install admins):** [Install from GitHub](install/install-from-github.md) · [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
 
 **Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md) · [Connected apps](web/connected-apps.md)
 
@@ -453,6 +453,61 @@ A zip of everything in the install, made by an install admin when they choose. I
 - [Glossary](glossary.md)
 - [Security and privacy](security-and-privacy.md)
 
+=== page: install/install-from-github.md ===
+
+# Install from GitHub
+
+**Who this is for:** the person who installs 10x Wiki for their company, without the installer. You become its first install admin.
+**Role needed:** owner or admin of the company's Cloudflare account, and a GitHub account.
+
+You make your own copy of the 10x Wiki repository on GitHub (a fork), and Cloudflare builds and runs it. Updates come from GitHub's **Sync fork** button, and Cloudflare rebuilds by itself.
+
+> **Not yet verified:** no install this way has been timed from start to finish yet. The goal is under 20 minutes.
+
+## Before you start
+- A Cloudflare account on the **Workers Paid** plan. See [What it costs](../start-here/what-it-costs.md).
+- A GitHub account.
+- An email address you can open now. You'll sign in with it.
+- **Moving an install you already have?** Don't delete its Worker to make a new one. Deleting a Worker deletes its member list, roles, connected apps and audit log; only the memory banks survive. Connect the existing Worker instead: in Cloudflare, open it, then **Settings** → **Build** → **Connect**, and choose your fork.
+
+## Steps
+**On GitHub**
+1. Open `github.com/Parallel79/10x-wiki` and press **Fork**.
+2. Keep **Copy the `stable` branch only** ticked, and press **Create fork**. `stable` only ever holds released versions.
+
+**In Cloudflare**
+
+3. Go to **Workers & Pages** → **Create** → **Import a repository**.
+4. The first time, Cloudflare asks to connect to GitHub. Allow it, for your fork only if you like.
+5. Choose your fork.
+6. On "Set up your application":
+   - **Project name:** `10x-wiki`, or another name. Use lower-case letters, digits and dashes. It becomes the first part of your address: `name.your-account.workers.dev`.
+   - **Build command:** keep `npm run build`. It gives this install its own storage, named after the Worker.
+   - **Deploy command:** keep `npx wrangler deploy`.
+   - **Enable Preview builds:** turn it **off**. 10x Wiki doesn't support preview builds yet.
+   - **Protect with Cloudflare Access:** leave it **off**. 10x Wiki sets up its own sign-in in step 8. This switch would also block your AI apps.
+7. Press **Deploy**, and wait for the build to finish. It takes a minute or two.
+8. Open your new address. You see **Sign-in is not set up yet**. Follow [Set up sign-in](set-up-sign-in.md).
+
+## What you should see
+- The build log in Cloudflare ends with **Success** and lists `env.ARTIFACTS (name)`, where *name* is your Worker's name.
+- With a name other than `10x-wiki`, the log says: Worker name: "*name*" (from Cloudflare's build). The memory banks' storage is "*name*" too.
+- After [Set up sign-in](set-up-sign-in.md), you see "Your memory banks" and **Admin** in the account menu.
+- **Admin → Health → Version** says Cloudflare builds it from your copy of the repository on GitHub. See [Update 10x Wiki](update-10x-wiki.md).
+
+## If it didn't work
+- **"This Worker is deployed as "*name*", but its storage (the Artifacts namespace) is "10x-wiki"."** The build command was cleared. In the Worker's **Settings** → **Build**, set **Build command** to `npm run build`, then **Retry build**. The deploy stops on purpose: without it, this install would share another install's memory banks.
+- **"a namespace with this account ID and title already exists"** A Worker with the same name was deleted, and its sign-in storage (`name-oauth-kv`) was left behind. Delete that store under **Storage & databases** → **Workers KV**, then **Retry build**. You lose only the old install's sign-ins and AI connections. Its memory banks are elsewhere and survive.
+- **"Your Wrangler configuration needs a `previews` block"** Preview builds are on. Turn them off under **Settings** → **Build**. Your live install isn't affected: this was a build of another branch.
+- **"The Cloudflare application detection logic has been run in the root of a workspace"** Your fork is older than 0.2.2. On GitHub, press **Sync fork**, then **Retry build**.
+- **Cloudflare says the name is already taken.** Choose another name. Or, if it's your own install, connect that Worker as in "Before you start", rather than deleting it.
+- More: [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).
+
+## Next
+- [Set up sign-in](set-up-sign-in.md), if you haven't yet
+- [Invite your first members](invite-your-first-members.md)
+- [Update 10x Wiki](update-10x-wiki.md): Sync fork, when a new version is out
+
 === page: install/install-10x-wiki.md ===
 
 # Install 10x Wiki
@@ -460,9 +515,9 @@ A zip of everything in the install, made by an install admin when they choose. I
 **Who this is for:** the person who installs 10x Wiki for their company. You become its first install admin.
 **Role needed:** owner or admin of the company's Cloudflare account.
 
-> **Not available yet.** The installer page described below is built, but Parallel79 hasn't put it online yet (decision D62). Until it is, 10x Wiki is deployed in one of two ways:
-> - Parallel79 deploys it into your Cloudflare account with you. Then you finish with [Set up sign-in](set-up-sign-in.md).
-> - A technical person deploys it with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the 10x Wiki repository (the repository is private: ask Parallel79 for access). Then you finish with [Set up sign-in](set-up-sign-in.md).
+> **Available now: [Install from GitHub](install-from-github.md).** Fork the repository, import it into Cloudflare and keep the defaults, then [Set up sign-in](set-up-sign-in.md). Updates come from GitHub's Sync fork (D118).
+>
+> **Not available yet:** the installer page described below. It's built, but Parallel79 hasn't put it online yet (decision D62). A technical person can also deploy with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the repository, then finish with [Set up sign-in](set-up-sign-in.md).
 >
 > **Also not available yet:** installing with a coding agent (such as Claude Code) that runs `npx 10x-wiki install` on your computer. It's built, but the package isn't published yet (D77). See [Install 10x Wiki with your agent](../install-with-your-agent.md).
 >
@@ -520,7 +575,7 @@ The installer page shows every step on one page, numbered.
 
 # Set up sign-in
 
-**Who this is for:** the person finishing an install that was deployed without the installer page (by Parallel79, or with `wrangler`).
+**Who this is for:** the person finishing an install that was deployed without the installer page ([from GitHub](install-from-github.md), by Parallel79, or with `wrangler`).
 **Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki. No 10x Wiki role is needed: nobody can sign in yet.
 
 This sets up the emailed-code sign-in in your Cloudflare account and makes you the first install admin. It takes about five minutes.
@@ -636,7 +691,7 @@ Each line shows **Working**, **Needs attention**, **Broken** or **Not checked**,
 | Member list | "The member list answers: *n* members, *n* install admin(s)." |
 | Storage test save | "Storage saved a test file and gave it back." |
 | Last download | "The last download was *when*, by *who*." It's **Needs attention** if nobody has downloaded for 7 days or more. |
-| Version | "This is version *n*, the newest." On an install not deployed by the installer, it says it can't look up newer versions; that's **Not checked**, not a problem. |
+| Version | "This is version *n*, the newest." On an install not deployed by the installer, it says it can't look up newer versions; that's **Not checked**, not a problem. On an install Cloudflare builds from GitHub, it says so, and to update with Sync fork. |
 
 The deeper check adds lines for: the token, "Sign-in app in Cloudflare", "Return address after sign-in", "What sign-in asks for", "PKCE", "Client secret required", "Login methods", "Straight to the email code", and the Workers plan.
 
@@ -734,8 +789,21 @@ On paid Zero Trust plans, Cloudflare also lets you write a whole sign-in page in
 **Who this is for:** install admins, when a newer version is out.
 **Role needed:** install admin, and owner or admin of the Cloudflare account that runs this 10x Wiki.
 
+## If Cloudflare builds it from GitHub
+For an install made with [Install from GitHub](install-from-github.md). **Admin → Health → Version** says: "Cloudflare builds it from your copy of the 10x Wiki repository on GitHub."
+
+1. On GitHub, open your fork. When a new version is out, it says the branch is behind `Parallel79/10x-wiki:stable`.
+2. Press **Sync fork**, then **Update branch**.
+3. Wait a minute or two. Cloudflare builds and deploys it by itself. You can follow it in the Worker's **Deployments** tab.
+
+**What you should see:** the footer of every page shows the new version. Your memory banks, members, roles and settings are unchanged, and nobody was signed out.
+
+> **Not yet verified:** no Sync fork update has been run live yet (manual check 12.5). Health can't yet tell you a newer version is out; GitHub's "behind" message does.
+
+## If the installer made it
+
 > **Not one click yet.** Each update needs a Cloudflare token that you make and paste (decision D67).
-> **Only for installs made by the installer page**, which isn't online yet ([Install 10x Wiki](install-10x-wiki.md)). An install deployed with `wrangler` is updated the same way it was deployed: Health says "Update it the way it was deployed (wrangler deploy from the repository)."
+> **Only for installs made by the installer page**, which isn't online yet ([Install 10x Wiki](install-10x-wiki.md)). An install deployed with `wrangler` from a computer is updated the same way it was deployed: Health says "Update it the way it was deployed (wrangler deploy from the repository)."
 > **Not yet verified:** no update has been run live yet.
 
 ## Before you start
@@ -2865,6 +2933,7 @@ Also: "This Cloudflare account hasn't turned on Zero Trust yet. …"
 | Version | "Version *n* is out." | [Update](../install/update-10x-wiki.md). |
 | Version | "It wasn't deployed by the installer, so it can't look up newer versions." | Not a fault. Update it the way it was deployed. |
 | Version | "The newest version couldn't be looked up just now." | "Try again later. Nothing is wrong with this 10x Wiki." |
+| Version | "Cloudflare builds it from your copy of the 10x Wiki repository on GitHub." | Not a fault. Update with Sync fork on GitHub: [Update](../install/update-10x-wiki.md). |
 | Any | "This check got no answer within 8 seconds." / "This check couldn't run." | **Check again**. If it lasts, check cloudflarestatus.com. |
 
 ### The deeper sign-in check
