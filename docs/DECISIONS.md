@@ -1332,3 +1332,15 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - The installer's release is unchanged (QUICK-INSTALL.md Q1 has the comparison).
 - **Not changed:** the Artifacts namespace is still fixed at `10x-wiki`. A Worker with another name, in an account that already has an install, would share that install's memory banks until Q2.
 - **Not updated:** the architecture diagrams in `docs/architecture` and the security reviews still name `apps/worker/wrangler.jsonc`. They describe the commit they were made from.
+
+### D115. In a Git build, the storage follows the Worker's name; a deploy on someone else's storage stops (Q2, first part; 2026-12-10)
+- **What:** Cloudflare's Git builds deploy under the connected Worker's name: they set `WRANGLER_CI_OVERRIDE_NAME`, and wrangler uses it in place of `name` in `wrangler.jsonc`.
+  - `npm run build` (the default build command) now starts with `scripts/worker-name.mjs follow`. It writes that name into the build's own copy of the config, as the Worker's name and as the Artifacts namespace. Nothing is committed.
+  - Wrangler's build command starts with `scripts/worker-name.mjs check`, which stops the deploy if the namespace isn't the name being deployed, and says to set the build command to `npm run build`.
+- **Why not the plan's startup check:** a Worker still can't read its own name. Stopping the deploy is earlier and needs nothing at run time.
+- **Also:** the KV store is named after the Worker too (`<name>-oauth-kv`), so it follows without any work.
+- **Open, for the user: is the install id (D-I) still worth it?** D-I was chosen (D113) when nothing could stop two installs sharing a namespace. Now:
+  - Worker names are unique in an account, and the namespace must equal the name. So two installs that exist at the same time can't share a namespace any more.
+  - What's left is reuse: a Worker deleted and made again under the same name. Then the new install *should* find the old memory banks, as it did on 10 December.
+  - An install id would hide them instead, because the old install's id died with its Durable Objects. Getting them back would need a new "adopt memory banks" feature.
+  - **Recommendation:** don't add the install id. Mark F22 done with this decision, and add Q2's "second install" check as a live check.

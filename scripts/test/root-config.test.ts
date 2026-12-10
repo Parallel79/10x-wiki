@@ -29,9 +29,9 @@ describe("the Worker's Wrangler config is at the repo root (Q1)", () => {
   });
 
   it("its build command does every preparation step, so a plain deploy needs nothing else", () => {
-    for (const step of ["scripts/write-build-info.mjs", "scripts/sync-brand-assets.mjs", "scripts/build-assets.mjs"]) {
+    for (const step of ["scripts/worker-name.mjs check", "scripts/write-build-info.mjs", "scripts/sync-brand-assets.mjs", "scripts/build-assets.mjs"]) {
       expect(config.build.command).toContain(step);
-      expect(existsSync(join(root, step))).toBe(true);
+      expect(existsSync(join(root, step.split(" ")[0]!))).toBe(true);
     }
   });
 });

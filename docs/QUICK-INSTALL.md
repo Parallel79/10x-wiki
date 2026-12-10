@@ -1,6 +1,6 @@
 # Quick install from GitHub: plan
 
-*10 December 2026. Branch `shahed-p79/quick-install`. Q1 is built (D114); the rest is plan.*
+*10 December 2026. Q0 and Q1 are done (D114). Q2's first part is built (D115). The rest is plan.*
 
 ## The goal
 The obvious first move should just work: fork the repo, connect it to a new Worker in Cloudflare, keep every default, press Deploy. Then `/setup` makes sign-in, as for any other install. Updates come from GitHub's **Sync fork**.
@@ -36,6 +36,10 @@ What it tells us, before any code changes:
 - what Cloudflare does when the Worker's name isn't `10x-wiki`: fail, or override the name.
 
 **Done when:** the result and the Worker's name are written down here.
+- **Done (10 December), on `main` after Q1, Worker `10x-wiki` on the user's own account** (the live install had been deleted to free the name):
+  - A Git build deploys the Artifacts binding: yes. It deployed with every build setting at Cloudflare's default.
+  - KV is created by the first deploy. A KV store left by a deleted Worker of the same name blocks it ("a namespace with this account ID and title already exists"); deleting the old store fixed it.
+  - The name: Workers Builds sets `WRANGLER_CI_OVERRIDE_NAME` to the connected Worker's name, and wrangler deploys under it whatever `wrangler.jsonc` says (wrangler 4.171.0 source). Not yet seen live with another name.
 
 ### Q1. The Wrangler config moves to the repo root
 - `wrangler.jsonc` moves from `apps/worker` to the root. Its paths point into `apps/worker` (`main`, `assets.directory`).
@@ -65,6 +69,12 @@ Two parts:
   - a test build named `wiki-two` binds namespace `wiki-two`;
   - a second install in the same namespace doesn't list, read or export the first one's memory banks;
   - existing installs keep every memory bank.
+- **First part done (10 December, D115).** Built differently from the plan: the deploy stops, rather than the Worker refusing to start.
+  - `npm run build`, Cloudflare's default build command for this repo, runs `scripts/worker-name.mjs follow` first. In a Git build whose Worker has another name, it writes that name into the build's copy of `wrangler.jsonc`, as both the Worker's name and the namespace.
+  - Wrangler's own build command, inside `wrangler deploy`, runs `scripts/worker-name.mjs check` first. If the namespace isn't the name being deployed, the deploy stops and says how to fix it. This covers a cleared build command.
+  - Evidence: a wrangler dry run as a Git build named `wiki-two` binds `ARTIFACTS (wiki-two)`. The same run with no build command stops with the fix. New tests in `scripts/test/worker-name.test.ts`. `npm test`: 55 files, 1161 passed, 26 skipped. Build and licensing checks pass.
+  - Still to see live: a Worker with another name on the test account.
+- **Second part (install id): waiting on the user.** See D115.
 
 ### Q3. Only released code reaches installs
 - A `stable` branch becomes the repo's **default** branch, so forks and Sync fork follow it. Work and pull requests stay on `main`.
