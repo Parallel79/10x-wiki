@@ -1,7 +1,7 @@
 // Bundles the web app's scripts into apps/worker/public/assets, served from
 // our own origin as static assets (spec 7.1: no inline script). Run by
 // `npm run build`, and by wrangler before `wrangler dev` and `wrangler
-// deploy` (build.command in apps/worker/wrangler.jsonc). Outputs are not
+// deploy` (build.command in wrangler.jsonc at the repo root). Outputs are not
 // committed.
 import { build } from "esbuild";
 import { createHash } from "node:crypto";

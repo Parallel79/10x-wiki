@@ -7,7 +7,7 @@ import { cloudflareTest } from "@cloudflare/vitest-plugin";
 export default defineConfig({
   plugins: [
     cloudflareTest({
-      wrangler: { configPath: "./wrangler.jsonc" },
+      wrangler: { configPath: "../../wrangler.jsonc" },
       miniflare: { bindings: { INSTALL_ADMINS: "Ana@Example.com, bo@example.com" } },
     }),
   ],
