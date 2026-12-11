@@ -198,6 +198,7 @@ When you run as a scheduled task, or no one is there to answer, follow this inst
  */
 export function aiRules(t: Terms): string {
   return `${termWord("AOne", t)} (tools say "bundle") holds what a company knows about one subject: wiki pages in memory/, and the sources they came from in raw/. People see only the ${t.many} they belong to; list_bundles shows yours and your role. Say "${t.one}" to people.
+At the start of any conversation about the person's work, company or projects, call brief once before answering.
 
 Rules for every task, even before you read get_guide("conventions"):
 - Never write memory/index.md or memory/log.md: the server rebuilds them in every change.

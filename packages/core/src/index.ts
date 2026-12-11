@@ -6,6 +6,7 @@ import type { Audit, AuditPage, BundleId, BundleRole, ChangeId, Coordination, Id
 import { Refused } from "./errors";
 import { guide, TOPICS } from "./guides";
 import * as checkup from "./health-check";
+import * as briefing from "./brief";
 import { ping, type PingResult } from "./ping";
 import { admit, authenticate, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
 import * as members from "./members";
@@ -23,7 +24,8 @@ export type { StartedSession, WhoAmI } from "./session";
 export { TOPICS, aiRules, fixPrompt, weeklyCheckPrompt, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
-export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT } from "./pages";
+export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT, utf8Length } from "./pages";
+export { BRIEF_DESCRIPTION, BRIEF_RECENT, BRIEF_TITLE, oneLine, type Brief, type BriefBundle, type BriefPage } from "./brief";
 export { DEFAULT_STALE_DAYS, HEALTH_CODES, LARGE_PAGE_BYTES, LONG_DESCRIPTION, MAX_FINDINGS, MAX_STALE_DAYS, SEVERITY, type Finding, type HealthCode, type HealthCheckQuery, type HealthCheckReport, type RelinkFix, type Severity } from "./health-check";
 /** The one link parser (D94, D103): the web app renders with it, health-check reads links with it. */
 export { isAttachment, newScan, pageLinks, parseWikilink, resolvePath, wikilinkAt, wikilinkPath, withoutCode, type PageLinks, type Wikilink, type WikilinkScan } from "./links";
@@ -84,6 +86,8 @@ export interface Core {
   rebuildSearch(principal: Principal, bundle: BundleId): Promise<number>;
   /** Health-check (H1, D103): read-only checks of one bundle. Anyone who can read it (H-D3). */
   healthCheck(principal: Principal, bundle: BundleId, query?: checkup.HealthCheckQuery): Promise<checkup.HealthCheckReport>;
+  /** The brief (D119): the person's readable bundles, the pages changed last across them, and health errors. Read-only. */
+  brief(principal: Principal): Promise<briefing.Brief>;
   /** The bundle's stale threshold in days (H-Q2). Bundle admins set it; null goes back to 180. */
   setStaleDays(principal: Principal, bundle: BundleId, days: number | null): Promise<number>;
 
@@ -182,6 +186,7 @@ export function createCore(deps: CoreDeps): Core {
       const [report, words] = await Promise.all([checkup.healthCheck(deps, principal, bundle, query), terms(principal)]);
       return { ...report, findings: report.findings.map((f) => ({ ...f, message: fillTerms(f.message, words) })) };
     },
+    brief: (principal) => briefing.brief(deps, principal),
     setStaleDays: (principal, bundle, days) => checkup.setStaleDays(deps, principal, bundle, days),
     editPage: (principal, input, acting) => wiki.editPage(deps, principal, input, acting),
     createPage: (principal, input, acting) => wiki.createPage(deps, principal, input, acting),
