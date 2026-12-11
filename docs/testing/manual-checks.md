@@ -268,10 +268,10 @@ On the **test account**, from nothing: a new fork, and a Cloudflare account with
 ## 14. The brief tool (D119)
 
 After the deploy, on the live install. Reconnect or refresh the tools first, so the app sees `brief`.
-- [ ] **14.1** **Claude on the web, inside a project:** ask "What's the latest in our wiki about <a subject you know>?". Claude calls `brief` once, before answering, and then reads `memory/index.md` only in the memory bank the question is about (or goes straight to a page the brief listed).
-- [ ] **14.2** **Claude on the web, a fresh chat with no project:** ask a question about your work or company. Same as 14.1. Then ask a second question about your work in the same chat: Claude doesn't call `brief` again.
-- [ ] **14.3** In that chat, ask Claude what `brief` returned. It lists only memory banks you have a role on, with your role, a page count and health-check errors, and the ten pages changed last, each with who changed it. Nothing from a memory bank you can't open in the web app, and no page text beyond titles.
-- [ ] **14.4** A fresh chat with an unrelated question ("How long do I boil an egg?"): Claude doesn't call `brief`.
+- [x] **14.1** **Claude on the web, inside a project:** ask "What's the latest in our wiki about <a subject you know>?". Claude calls `brief` once, before answering, and then reads `memory/index.md` only in the memory bank the question is about (or goes straight to a page the brief listed).
+- [x] **14.2** **Claude on the web, a fresh chat with no project:** ask a question about your work or company. Same as 14.1. Then ask a second question about your work in the same chat: Claude doesn't call `brief` again.
+- [x] **14.3** In that chat, ask Claude what `brief` returned. It lists only memory banks you have a role on, with your role, a page count and health-check errors, and the ten pages changed last, each with who changed it. Nothing from a memory bank you can't open in the web app, and no page text beyond titles.
+- [x] **14.4** A fresh chat with an unrelated question ("How long do I boil an egg?"): Claude doesn't call `brief`.
 - [ ] **14.5** *(optional)* A connection made with only some memory banks ticked: its brief lists only those.
 
 ## Notes
@@ -280,4 +280,5 @@ After the deploy, on the live install. Reconnect or refresh the tools first, so 
 |---|---|---|
 | 5.6 to 5.9 | 2026-12-08 | Passed on desktop (Mac). The phone check, 5.10, is still to do. |
 | 5.24 | 2026-12-09 | Passed: 0.1.0 published, installed with BRAT in a new, empty vault, signed in, paired and synced. Stage O6 is done. |
+| 14.1 to 14.4 | 2026-12-11 | The user checked `brief` from Claude on the web against the live install and reported that it works. 14.5 (optional, a connection with only some memory banks) wasn't reported. |
 | | | |
