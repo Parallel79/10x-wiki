@@ -1444,3 +1444,24 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - **"How many minutes do I boil an egg…?" in a fresh chat (2 runs):** no `brief` and no other tool.
 - **Still a person's check:** Claude on the web, in a project and in a fresh chat with no project, against the deployed install (manual checks 14.1 to 14.5). That needs this change deployed.
 
+## 2026-12-11 · Release 0.3.0
+
+### D120. The brief tool ships as 0.3.0-pilot; then the live Worker follows `stable` (2026-12-11)
+- **What:** 0.3.0 carries everything merged since `v0.2.2`:
+  - `docs/RELEASING.md`: the installer file's name has no `v` (PR #13);
+  - Q4: install from GitHub is the documented way to install (D118, PR #14);
+  - the `brief` MCP tool, and the line in the server instructions that says to call it (D119, PR #15).
+
+  The tags are `v0.3.0-pilot` and `v0.3.0`, with a GitHub pre-release carrying the installer file and `SHA256SUMS`, as for 0.2.2 (D117).
+- **Version:** a minor, `0.3.0`, because it adds a tool. D117 kept 0.2.2 a patch because it had no new feature, tool or setting. `VERSION` and the CLI package are `0.3.0`; the tag carries the label (D108).
+- **What changes on a live install:**
+  - AI apps see `brief` after they reconnect or refresh their tool list. The server instructions gain one line.
+  - No existing tool's output schema changes (D76).
+  - Nobody needs to sign in again.
+- **Checked live before the release:** `brief` was deployed on 10 December (versions `9594b030`, then `27693545` from `main`). The user checked it from Claude on the web and reported on 11 December that it works (manual checks 14).
+- **Then, in this order (`docs/RELEASING.md`):**
+  1. after the merge, check the live install's source link names the merge commit's tree (the live Worker still builds from `main`);
+  2. tag both tags and publish the pre-release;
+  3. move `stable` forward to the merge commit;
+  4. the user switches the live `10x-wiki` Worker's production branch from `main` to `stable` in the Cloudflare dashboard. Wrangler's sign-in can't change build settings (the Workers Builds API refused it). From then on a merge to `main` no longer redeploys the live install; only a release does.
+
