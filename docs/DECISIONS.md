@@ -1465,3 +1465,8 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   3. move `stable` forward to the merge commit;
   4. the user switches the live `10x-wiki` Worker's production branch from `main` to `stable` in the Cloudflare dashboard. Wrangler's sign-in can't change build settings (the Workers Builds API refused it). From then on a merge to `main` no longer redeploys the live install; only a release does.
 
+
+### D122. Security fixes go to the newest release only (2026-12-14; issue #22)
+- **What:** `SECURITY.md` "Supported versions" no longer names `main`. Only the newest release is supported, and `stable` always holds it (D116, D118, D120). A fix lands on `main` and ships in the next release. Older releases get no separate fix. People get it by updating their install (`docs/guide/install/update-10x-wiki.md`), which for a GitHub install means Sync fork.
+- **Why:** installs follow `stable`, not `main`, so "the pilot build is `main`" was wrong. There are no maintenance branches, and `stable` only moves forward, so supporting only the newest release describes how fixes actually reach installs.
+- **Revisit** at the first non-pilot release, if a customer needs an older version patched.

@@ -10,7 +10,11 @@ We will acknowledge a report within 7 days.
 
 ## Supported versions
 
-The pilot build is the current `main` branch. Fixes land there.
+Only the newest release is supported. Releases are pilot pre-releases, listed on the [releases page](https://github.com/Parallel79/10x-wiki/releases). The `stable` branch always holds the newest one.
+
+A fix lands on `main` and ships in the next release. Older releases get no separate fix. To get a fix, update your install: see [Update 10x Wiki](docs/guide/install/update-10x-wiki.md). For an install built from GitHub, that means pressing **Sync fork**.
+
+How a release reaches `stable`: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## What this covers
 
