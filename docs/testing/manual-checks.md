@@ -274,6 +274,16 @@ After the deploy, on the live install. Reconnect or refresh the tools first, so 
 - [x] **14.4** A fresh chat with an unrelated question ("How long do I boil an egg?"): Claude doesn't call `brief`.
 - [ ] **14.5** *(optional)* A connection made with only some memory banks ticked: its brief lists only those.
 
+## 15. Searching sources in raw/ (RAW-SEARCH R1 to R3, D121 to D124)
+
+On the **test account** only, and only after the user says go. Reconnect or refresh the tools first, so the app sees `search_sources`. Before you start, sync a transcript into a memory bank where you're a Contributor. It should hold a fact that no page states, such as a number said in passing.
+- [ ] **15.1** **Claude on the web, as a Contributor:** ask a question that only that transcript answers. Claude reads the index and pages first, then calls `search_sources`. The answer says it comes from an unreviewed source, cites the raw/ path, and asks "Do you want me to file this as a page?".
+- [ ] **15.2** Say yes. The save preview files a page with `origin: save`, and sources holding the raw/ path and `session:<today>`. Say no at the final yes, or undo it after.
+- [ ] **15.3** **As a Viewer** on that memory bank (a second account), ask the same question. Claude says the memory bank's pages don't say, and that its sources weren't searched because that needs a contributor.
+- [ ] **15.4** As the bank's admin, remove that source in the web app. Ask again as the Contributor: the source isn't found.
+- [ ] **15.5** Undo the removal in History. Ask again: it's found again.
+- [ ] **15.6** *(optional)* Sync a large transcript (a few MB). Ask about something near its end at once. Either it's found, or Claude says some sources aren't searchable yet and finds it on a second try a minute later. Note how long it took.
+
 ## Notes
 
 | Check | Date | What you saw |

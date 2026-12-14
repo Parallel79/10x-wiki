@@ -15,7 +15,7 @@ sources:
 
 # 10x Wiki raw/ search fallback: spec
 
-*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D121–D124). R1 and R2 are built; R3 is next. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/security/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
+*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D121–D124). R1 to R3 are built; R4 is next. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/security/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
 
 ## 1. Why
 
@@ -278,7 +278,7 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 | R0 | This spec; your answers to D-R1 to D-R4; decisions D121 onwards in `docs/DECISIONS.md` | You approve |
 | R1 | `sourceText` and passages in core; the interface changes; both adapters; conformance; the write-path hooks (6.4); the catch-up and filter (6.5); `core.searchSources` with D-R1's rule; the D-R3 measurement | RS1–RS10, RS12, RS13, RS15 pass on both adapter sets; measurement recorded. **Built 2026-12-14** (D123's notes) |
 | R2 | The MCP tool (or scope option, per D-R2): wrapper, marks, caps, data note, description | RS11, RS12 and the MCP tests pass. **Built 2026-12-14** (D122's notes) |
-| R3 | Guides (query, conventions, save line); user guide and `llms-full.txt`; manual checks added to `docs/testing/manual-checks.md` | RS14 passes; guide pages updated |
+| R3 | Guides (query, conventions, save line); user guide and `llms-full.txt`; manual checks added to `docs/testing/manual-checks.md` | RS14 passes; guide pages updated. **Built 2026-12-14** (D122's notes) |
 | R3w | Only if D-R4 is (b): the web search toggle | Shown at desktop and phone width; web tests pass |
 | R4 | Read counts and the brief's most-read line | RS16–RS18 pass; brief ≤ 2,000 bytes on both fixtures |
 

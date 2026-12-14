@@ -1487,6 +1487,15 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - The data is `{note, results[{bundle, path, title, snippet, passage, passages, bytes, truncated}], not_searched[{id, name}], waiting[{bundle, sources}]}`.
   - Lines name the bundle by id, as `search` does.
   - Tests: six MCP unit tests (`tools.test.ts`), and one end-to-end test over `/mcp` with a default-reach connection (`worker.test.ts`): a contributor finds a team source; a viewer's bundle is listed as not searched, and naming it is refused `no_access`; page `search` never returns the source.
+- **Built (R3, 2026-12-14):**
+  - The `get_guide` text in `packages/core/src/guides.ts`:
+    - **query:** index, then pages, then `search_sources`, then "doesn't say". An answer from a source is labelled unreviewed, cites its raw/ path and offers to file it. A page beats a source when they disagree. When sources weren't searched, it says why. "Don't read raw/" became "Look in raw/ only through `search_sources`, after the pages, or when the person asks".
+    - **conventions:** gains the `<source>` wrapper and one line on `search_sources`.
+    - **save:** gains one line: a source answer is filed with `origin: save` and sources holding the raw/ path plus `session:<today>`. The save path is unchanged.
+  - The server instructions (`aiRules`) are unchanged, as section 9 of the spec says.
+  - The user guide: ask-a-question (the order, the labelled answer, `search_sources`, the viewer case), what-to-ask, limits, the web search page (it points to the AI for sources, D124), and the reading troubleshooting page (the new refusal). `llms-full.txt` was rebuilt.
+  - Manual checks: section 15, for the test account only.
+  - Tests: RS14, three tests in `packages/core/src/guides.test.ts`.
 
 ### D123. Whole sources, in passages; 10 results, 3 per source, 400-character snippets (D-R3; 2026-12-14)
 - **What:** each source is indexed whole, up to the 5 MB cap, in passages of at most 2,000 characters. Every word must match within one passage. Hidden characters are marked (`⟨U+200B⟩`) before indexing, and the cap counts the marked text.
