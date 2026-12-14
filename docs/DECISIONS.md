@@ -1466,6 +1466,16 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   4. the user switches the live `10x-wiki` Worker's production branch from `main` to `stable` in the Cloudflare dashboard. Wrangler's sign-in can't change build settings (the Workers Builds API refused it). From then on a merge to `main` no longer redeploys the live install; only a release does.
 
 
+### D121. README is a marketing page for whoever lands on the repo (2026-12-14)
+- **What:** `README.md` now leads with the pitch (a company brain you own), the differentiators, how it works, a quick start, what ships today, the roadmap (marked not built), contributing and the licence. Install details stay in the guide; architecture and the AGPL source offer fold into `<details>`.
+- **Order and words** follow 10xwiki.com: private beta, your own Cloudflare account, one install for the whole company, control who sees what, every change visible and undoable. Plain Markdown and MCP are named as table stakes, not as the difference.
+- **Every claim points to a file in the repo or a page on the website** (list in the PR). Nothing unproven: no screenshot, benchmark, user count or price for the commercial licence.
+- **Left out on purpose:**
+  - the Deploy to Cloudflare button, for the reasons in D62 and D118 (it clones rather than forks, and its docs don't list Artifacts);
+  - a comparison table: the competitive landscape file it would draw on isn't in this repo;
+  - a hero screenshot: none of the web app exists yet. A TODO comment marks the place.
+- **Kept:** the README still says "open source (AGPLv3)", which `scripts/check-licensing.mjs` requires.
+
 ### D122. Security fixes go to the newest release only (2026-12-14; issue #22)
 - **What:** `SECURITY.md` "Supported versions" no longer names `main`. Only the newest release is supported, and `stable` always holds it (D116, D118, D120). A fix lands on `main` and ships in the next release. Older releases get no separate fix. People get it by updating their install (`docs/guide/install/update-10x-wiki.md`), which for a GitHub install means Sync fork.
 - **Why:** installs follow `stable`, not `main`, so "the pilot build is `main`" was wrong. There are no maintenance branches, and `stable` only moves forward, so supporting only the newest release describes how fixes actually reach installs.
