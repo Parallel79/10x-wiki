@@ -1475,3 +1475,8 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - a comparison table: the competitive landscape file it would draw on isn't in this repo;
   - a hero screenshot: none of the web app exists yet. A TODO comment marks the place.
 - **Kept:** the README still says "open source (AGPLv3)", which `scripts/check-licensing.mjs` requires.
+
+### D122. Security fixes go to the newest release only (2026-12-14; issue #22)
+- **What:** `SECURITY.md` "Supported versions" no longer names `main`. Only the newest release is supported, and `stable` always holds it (D116, D118, D120). A fix lands on `main` and ships in the next release. Older releases get no separate fix. People get it by updating their install (`docs/guide/install/update-10x-wiki.md`), which for a GitHub install means Sync fork.
+- **Why:** installs follow `stable`, not `main`, so "the pilot build is `main`" was wrong. There are no maintenance branches, and `stable` only moves forward, so supporting only the newest release describes how fixes actually reach installs.
+- **Revisit** at the first non-pilot release, if a customer needs an older version patched.
