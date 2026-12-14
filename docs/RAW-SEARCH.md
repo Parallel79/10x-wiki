@@ -15,7 +15,7 @@ sources:
 
 # 10x Wiki raw/ search fallback: spec
 
-*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D121–D124). R1 is being built. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/security/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
+*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D121–D124). R1 is built; R2 is next. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/security/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
 
 ## 1. Why
 
@@ -145,12 +145,11 @@ In the same per-bundle `SearchIndex` Durable Object as pages and notes, in new t
 
 ### 6.3 Interface changes (spec 2.2)
 
-`Search` gains, beside `index`, `notes` and `query`:
-- `capabilities.sources: boolean`. False for native search (Drive, later): core then hides the tool's results and says sources can't be searched on this storage (rule 2.3.3).
-- `indexSources(update)`: `{ bundle, upserts: [{ path, revision, title, passages, bytes, truncated }], deletes: [path], replace?, format? }`.
-- `sourceFiles(bundle)`: `[{ path, revision }]` sorted by path, or null when not kept.
-- `sourceFormat(bundle)`: number or null.
-- `querySources(ctx, text, bundles, limit, perSource)`: `[{ bundle, path, title, snippet, part, parts, bytes }]`, best first.
+`Search` gains one optional part, `sources: SourceSearch` (as built in R1; it replaces the flat method names this section first had). Native search (Drive, later) leaves it out, and core then searches no sources and says so (rule 2.3.3). Keeping it optional means no existing implementation or test double of `Search` had to change.
+- `sources.index(update)`: `{ bundle, upserts: [{ path, revision, title, passages, bytes, truncated }], deletes: [path], replace?, format? }`.
+- `sources.files(bundle)`: `[{ path, revision }]` sorted by path.
+- `sources.format(bundle)`: number or null.
+- `sources.query(ctx, text, bundles, limit, perSource)`: `[{ bundle, path, revision, title, snippet, part, parts, bytes, truncated }]`, best first. The revision lets core drop a hit storage no longer has (6.5); it never reaches a surface.
 
 Stage R4 adds `countRead(bundle, path, day)` and `mostRead(bundle, sinceDay, limit)` (section 6.10).
 
@@ -276,7 +275,7 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 | Stage | Scope | Done when |
 |---|---|---|
 | R0 | This spec; your answers to D-R1 to D-R4; decisions D121 onwards in `docs/DECISIONS.md` | You approve |
-| R1 | `sourceText` and passages in core; the interface changes; both adapters; conformance; the write-path hooks (6.4); the catch-up and filter (6.5); `core.searchSources` with D-R1's rule; the D-R3 measurement | RS1–RS10, RS13, RS15 pass on both adapter sets; measurement recorded |
+| R1 | `sourceText` and passages in core; the interface changes; both adapters; conformance; the write-path hooks (6.4); the catch-up and filter (6.5); `core.searchSources` with D-R1's rule; the D-R3 measurement | RS1–RS10, RS12, RS13, RS15 pass on both adapter sets; measurement recorded. **Built 2026-12-14** (D123's notes) |
 | R2 | The MCP tool (or scope option, per D-R2): wrapper, marks, caps, data note, description | RS11, RS12 and the MCP tests pass |
 | R3 | Guides (query, conventions, save line); user guide and `llms-full.txt`; manual checks added to `docs/testing/manual-checks.md` | RS14 passes; guide pages updated |
 | R3w | Only if D-R4 is (b): the web search toggle | Shown at desktop and phone width; web tests pass |

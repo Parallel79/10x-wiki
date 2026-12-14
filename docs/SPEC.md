@@ -39,7 +39,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export (streamed, D56), cloneAccess (D57), selfTest (the doctor's test save, D66) | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
 | Permissions | isMember(ctx), roleFor(ctx, scope), setRole(ctx, scope, email, role), removeMember(ctx, scope, member), listMembers(ctx, scope) | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
-| Search | index(change), query(ctx, text, bundles), notes(ctx, bundle) (health-check's per-file facts, D103) | Our own rebuildable index | Drive full-text, or our index; native search keeps no notes, so core reads storage |
+| Search | index(change), query(ctx, text, bundles), notes(ctx, bundle) (health-check's per-file facts, D103); optional sources: index, files, format, query (raw/ text in passages, D123) | Our own rebuildable index | Drive full-text, or our index; native search keeps no notes, so core reads storage, and no sources, so none are searched |
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
 | Audit | record(ctx, entry), list(ctx, query) | Our member registry (append-only, same Durable Object) | Same (D50) |
 
@@ -172,7 +172,7 @@ The only backend is in beta, so a copy must exist outside Cloudflare.
 
 ## 11. Design rules
 1. Pass a `principal` (type, id) into every call.
-2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89).
+2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89). An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach (D121).
 3. Every change carries actor, on_behalf_of, trigger.
 4. Lock behind the coordination interface.
 5. `source_id` format fixed.

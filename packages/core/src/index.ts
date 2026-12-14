@@ -15,6 +15,7 @@ import * as exporting from "./export";
 import * as doctor from "./health";
 import * as connecting from "./connections";
 import * as syncing from "./sync";
+import * as sourcing from "./source-search";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
@@ -25,6 +26,9 @@ export { TOPICS, aiRules, fixPrompt, weeklyCheckPrompt, type Topic } from "./gui
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
 export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT, utf8Length } from "./pages";
+/** Source search (RAW-SEARCH.md, D121–D123). */
+export { MAX_SOURCE_RESULTS, MAX_SOURCE_SNIPPET, MAX_SOURCE_TITLE, PER_SOURCE, SOURCE_FORMAT, SOURCE_RESULTS } from "./sources";
+export type { SourceResult, SourceResults } from "./source-search";
 export { BRIEF_DESCRIPTION, BRIEF_RECENT, BRIEF_TITLE, oneLine, type Brief, type BriefBundle, type BriefPage } from "./brief";
 export { DEFAULT_STALE_DAYS, HEALTH_CODES, LARGE_PAGE_BYTES, LONG_DESCRIPTION, MAX_FINDINGS, MAX_STALE_DAYS, SEVERITY, type Finding, type HealthCode, type HealthCheckQuery, type HealthCheckReport, type RelinkFix, type Severity } from "./health-check";
 /** The one link parser (D94, D103): the web app renders with it, health-check reads links with it. */
@@ -56,6 +60,8 @@ export interface CoreDeps {
   settings?: Settings;
   /** For tests. */
   now?: () => Date;
+  /** For tests: how much one source search may catch up per bundle (RAW-SEARCH.md 6.5). */
+  sourceCatchUp?: { bytes: number; ms: number };
 }
 
 /** What surfaces may call. Built once per request by the host. */
@@ -72,6 +78,8 @@ export interface Core {
   listBundles(principal: Principal): Promise<BundleSummary[]>;
   guide(topic: string): string;
   search(principal: Principal, text: string, bundles?: readonly BundleId[], limit?: number): Promise<SearchHit[]>;
+  /** Text of raw/ sources, when the pages don't answer: contributors and admins, read reach (D121). Snippets only. */
+  searchSources(principal: Principal, text: string, bundles?: readonly BundleId[], limit?: number): Promise<sourcing.SourceResults>;
   read(principal: Principal, bundle: BundleId, path: string): ReturnType<typeof wiki.read>;
   /** A bundle's name, audience and member count, for saying who will read a change (F3). */
   audience(principal: Principal, bundle: BundleId): Promise<{ name: string; audience: string; members: number }>;
@@ -174,6 +182,7 @@ export function createCore(deps: CoreDeps): Core {
       return text;
     },
     search: (principal, text, bundles, limit) => wiki.search(deps, principal, text, bundles, limit),
+    searchSources: (principal, text, bundles, limit) => sourcing.searchSources(deps, principal, text, bundles, limit),
     read: (principal, bundle, path) => wiki.read(deps, principal, bundle, path),
     audience: (principal, bundle) => wiki.audience(deps, principal, bundle),
     save: (principal, input, acting) => wiki.save(deps, principal, input, acting),

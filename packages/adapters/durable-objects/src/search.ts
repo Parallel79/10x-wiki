@@ -11,7 +11,7 @@
  * starts ("price" finds "pricing"), case and accents ignored.
  */
 import { DurableObject } from "cloudflare:workers";
-import type { BundleId, FileNote, IndexUpdate, Search, SearchHit, StorageContext } from "@10x-wiki/interfaces";
+import type { BundleId, FileNote, IndexedSource, IndexUpdate, Search, SearchHit, SourceHit, SourceIndexUpdate, StorageContext } from "@10x-wiki/interfaces";
 
 interface Hit {
   path: string;
@@ -27,7 +27,91 @@ export class SearchIndex extends DurableObject<unknown> {
       CREATE VIRTUAL TABLE IF NOT EXISTS pages USING fts5(path UNINDEXED, title, content, tokenize = 'unicode61 remove_diacritics 2');
       CREATE TABLE IF NOT EXISTS state (k TEXT PRIMARY KEY, v TEXT);
       CREATE TABLE IF NOT EXISTS notes (path TEXT PRIMARY KEY, note TEXT NOT NULL);
+      CREATE VIRTUAL TABLE IF NOT EXISTS sources USING fts5(title, content, tokenize = 'unicode61 remove_diacritics 2');
+      CREATE TABLE IF NOT EXISTS source_files (path TEXT PRIMARY KEY, id INTEGER NOT NULL UNIQUE, revision TEXT NOT NULL, title TEXT NOT NULL, parts INTEGER NOT NULL, bytes INTEGER NOT NULL, truncated INTEGER NOT NULL);
     `);
+  }
+
+  /**
+   * Source passages (RAW-SEARCH.md 6.2). A source's passages have the rowids
+   * id * PART_SPAN + part, so one rowid range finds or drops them all; the
+   * FTS table never needs a scan by path.
+   */
+  sourceUpdate(update: { upserts: { path: string; revision: string; title: string; passages: string[]; bytes: number; truncated: boolean }[]; deletes: string[]; replace: boolean; format: number | null }): void {
+    const sql = this.ctx.storage.sql;
+    this.ctx.storage.transactionSync(() => {
+      if (update.replace) {
+        sql.exec("DELETE FROM sources");
+        sql.exec("DELETE FROM source_files");
+        sql.exec("INSERT INTO state (k, v) VALUES ('source_format', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", update.format === null ? null : String(update.format));
+      }
+      for (const path of [...update.deletes, ...update.upserts.map((u) => u.path)]) {
+        const row = sql.exec<{ id: number }>("SELECT id FROM source_files WHERE path = ?", path).toArray()[0];
+        if (!row) continue;
+        sql.exec("DELETE FROM sources WHERE rowid >= ? AND rowid < ?", row.id * PART_SPAN, (row.id + 1) * PART_SPAN);
+        sql.exec("DELETE FROM source_files WHERE path = ?", path);
+      }
+      for (const u of update.upserts) {
+        const id = (sql.exec<{ n: number | null }>("SELECT max(id) AS n FROM source_files").toArray()[0]?.n ?? 0) + 1;
+        const parts = u.passages.slice(0, PART_SPAN);
+        sql.exec("INSERT INTO source_files (path, id, revision, title, parts, bytes, truncated) VALUES (?, ?, ?, ?, ?, ?, ?)", u.path, id, u.revision, u.title, parts.length, u.bytes, u.truncated || parts.length < u.passages.length ? 1 : 0);
+        parts.forEach((p, i) => sql.exec("INSERT INTO sources (rowid, title, content) VALUES (?, ?, ?)", id * PART_SPAN + i, u.title, p));
+      }
+    });
+  }
+
+  sourceFiles(): IndexedSource[] {
+    return this.ctx.storage.sql
+      .exec<{ path: string; revision: string }>("SELECT path, revision FROM source_files ORDER BY path")
+      .toArray()
+      .map((r) => ({ path: r.path, revision: r.revision }));
+  }
+
+  sourceFormat(): number | null {
+    const row = this.ctx.storage.sql.exec<{ v: string | null }>("SELECT v FROM state WHERE k = 'source_format'").toArray()[0];
+    return row?.v == null ? null : Number(row.v);
+  }
+
+  /**
+   * Best passages first, at most perSource from one source. Ranked over the
+   * best MAX_RANKED matches without snippets, then snippets for the chosen
+   * few only.
+   */
+  sourceQuery(words: string[], limit: number, perSource: number): (Omit<SourceHit, "bundle"> & { score: number })[] {
+    if (words.length === 0) return [];
+    const sql = this.ctx.storage.sql;
+    const match = words.map((w) => `"${w.replace(/"/g, '""')}"*`).join(" ");
+    const ranked = sql.exec<{ r: number; score: number }>("SELECT rowid AS r, bm25(sources, 2.0, 1.0) AS score FROM sources WHERE sources MATCH ? ORDER BY score LIMIT ?", match, MAX_RANKED).toArray();
+    const perFile = new Map<number, number>();
+    const chosen: { r: number; score: number }[] = [];
+    for (const row of ranked) {
+      const id = Math.floor(row.r / PART_SPAN);
+      const n = perFile.get(id) ?? 0;
+      if (n >= perSource) continue;
+      perFile.set(id, n + 1);
+      chosen.push({ r: row.r, score: row.score });
+      if (chosen.length >= limit) break;
+    }
+    if (chosen.length === 0) return [];
+    const marks = chosen.map(() => "?").join(", ");
+    const snippets = new Map(
+      sql
+        .exec<{ r: number; snippet: string }>(`SELECT rowid AS r, snippet(sources, 1, '', '', '…', 48) AS snippet FROM sources WHERE sources MATCH ? AND rowid IN (${marks})`, match, ...chosen.map((c) => c.r))
+        .toArray()
+        .map((x) => [x.r, x.snippet]),
+    );
+    const ids = [...perFile.keys()];
+    const files = new Map(
+      sql
+        .exec<{ id: number; path: string; revision: string; title: string; parts: number; bytes: number; truncated: number }>(`SELECT id, path, revision, title, parts, bytes, truncated FROM source_files WHERE id IN (${ids.map(() => "?").join(", ")})`, ...ids)
+        .toArray()
+        .map((f) => [f.id, f]),
+    );
+    return chosen.flatMap((c) => {
+      const f = files.get(Math.floor(c.r / PART_SPAN));
+      if (!f) return [];
+      return [{ path: f.path, revision: f.revision, title: f.title, snippet: snippets.get(c.r) ?? "", part: (c.r % PART_SPAN) + 1, parts: f.parts, bytes: f.bytes, truncated: f.truncated === 1, score: c.score }];
+    });
   }
 
   update(update: { changeId: string | null; upserts: { path: string; title: string; content: string }[]; deletes: string[]; notes: FileNote[]; replace: boolean; format: number | null }): void {
@@ -76,10 +160,58 @@ export class SearchIndex extends DurableObject<unknown> {
   }
 }
 
+/** Rowids per source: a source has at most this many passages (5 MB in passages of at least 1,000 characters is far fewer). */
+const PART_SPAN = 1 << 20;
+/** Matching passages ranked per query before the per-source cap is applied. */
+const MAX_RANKED = 1000;
+
+/** Words with a letter or digit, at most 20: each becomes a quoted prefix term, so nothing typed is FTS syntax. */
+const queryWords = (text: string) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 20);
+
 export function durableSearch(namespace: DurableObjectNamespace<SearchIndex>): Search {
   const stub = (bundle: BundleId) => namespace.get(namespace.idFromName(bundle));
   return {
     capabilities: { native: false },
+    sources: {
+      async index(update: SourceIndexUpdate): Promise<void> {
+        await stub(update.bundle).sourceUpdate({
+          upserts: update.upserts.map((u) => ({ path: u.path, revision: u.revision, title: u.title, passages: [...u.passages], bytes: u.bytes, truncated: u.truncated })),
+          deletes: [...update.deletes],
+          replace: update.replace ?? false,
+          format: update.replace ? (update.format ?? null) : null,
+        });
+      },
+      async files(bundle: BundleId): Promise<IndexedSource[]> {
+        const rows = (await stub(bundle).sourceFiles()) as IndexedSource[];
+        try {
+          return rows.map((r) => ({ path: r.path, revision: r.revision }));
+        } finally {
+          release(rows);
+        }
+      },
+      async format(bundle: BundleId): Promise<number | null> {
+        return (await stub(bundle).sourceFormat()) as number | null;
+      },
+      async query(_ctx: StorageContext, text: string, bundles: readonly BundleId[], limit: number, perSource: number): Promise<SourceHit[]> {
+        const words = queryWords(text);
+        if (words.length === 0) return [];
+        const perBundle = await Promise.all(
+          [...new Set(bundles)].map(async (bundle) => {
+            const hits = (await stub(bundle).sourceQuery(words, limit, perSource)) as (Omit<SourceHit, "bundle"> & { score: number })[];
+            try {
+              return hits.map((h) => ({ ...h, bundle }));
+            } finally {
+              release(hits);
+            }
+          }),
+        );
+        return perBundle
+          .flat()
+          .sort((a, b) => a.score - b.score || (a.bundle + a.path < b.bundle + b.path ? -1 : a.bundle + a.path > b.bundle + b.path ? 1 : a.part - b.part))
+          .slice(0, limit)
+          .map(({ score: _score, ...hit }) => hit);
+      },
+    },
     async index(update: IndexUpdate): Promise<void> {
       await stub(update.bundle).update({
         changeId: update.changeId,
@@ -103,7 +235,7 @@ export function durableSearch(namespace: DurableObjectNamespace<SearchIndex>): S
     },
     async query(_ctx: StorageContext, text: string, bundles: readonly BundleId[], limit = 20): Promise<SearchHit[]> {
       // Words with no letter or digit have nothing to match (and would be an empty FTS phrase).
-      const words = text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 20);
+      const words = queryWords(text);
       if (words.length === 0) return [];
       const perBundle = await Promise.all(
         [...new Set(bundles)].map(async (bundle) => {

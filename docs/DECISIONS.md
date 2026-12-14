@@ -1486,6 +1486,29 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 - **Gate:** if indexing one 5 MB source takes more than 2 s or 64 MB of memory in workerd, the cap falls to the first 1 MB and results say `truncated`. The R1 measurement is recorded here.
 - **Caps:** 10 results by default, at most 20; at most 3 passages per source; snippets at most 400 characters, enforced in core on every adapter; titles at most 120 characters.
 
+- **As built in R1, and measured (2026-12-14, `apps/worker/src/raw-search.measure.ts`, real Durable Object SQLite in workerd, local Artifacts simulator):**
+  - **The gate passes; the whole source is indexed.** For each 5 MB source, preparing it in core (marks, passages, title) and indexing it took 90 to 260 ms, against the 2 s gate:
+
+    | 5 MB source | Passages | Prepare | Index | Query | Replace | Delete |
+    |---|---|---|---|---|---|---|
+    | transcript | 2,742 | 53 ms | 71 ms | 7 ms | 111 ms | 32 ms |
+    | no line breaks | 2,622 | 52 ms | 54 ms | 14 ms | 86 ms | 23 ms |
+    | `[` repeated (ST1) | 2,622 | 49 ms | 38 ms | 1 ms | 52 ms | 11 ms |
+    | zero-width spaces (marked, then cut at the cap) | 2,622 | 151 ms | 113 ms | 1 ms | 182 ms | 51 ms |
+    | `#` lines | 2,622 | 48 ms | 37 ms | 1 ms | 66 ms | 11 ms |
+
+  - **Memory was not measured**: workerd gives no figure. The estimate is the file, its marked copy and its passages, each up to 10 MB as UTF-16, plus the RPC copy: about 40 MB at the peak, under the 64 MB gate. Marking runs 64 KB at a time and stops at the cap, so a file of zero-width characters never becomes ten times its size.
+  - **The catch-up**: 100 sources of 20 KB, filed before the source index existed, were caught up over three searches. The searches that caught up took about 10 s each (the 10 s budget; the simulator reads a file in about 0.3 s). After that, a search took 240 ms, including the raw/ listing. **Not measured: live Artifacts reads.** To check on the test account, after "go".
+  - **How passages are stored:** a source's passages share a rowid range in the FTS5 table (`id × 2^20 + part`), so replacing or dropping a source is one range delete, never a scan by path. The title is in every passage's row, so a word in the title and one in the passage match together.
+  - **Interface:** `Search` gains an optional `sources` part (spec 2.2), not flat methods. Native search leaves it out. Existing implementations and test doubles of `Search` didn't change.
+  - **The catch-up check (F21, for sources):** each search lists raw/ and returns a hit only if storage still has that source at that revision. Nothing stores or compares a change id; storage has no "head" operation, and the listing answers both questions. F21 for pages is still phase 4.
+  - **The write path:** sync (any caller of `writeChange`), stuck-file deletion, removal and undo update the source index after the change lands. A failure never fails the change; the next search repairs it. A restore empties the restored bundle's source index, and its first search fills it. An index at another format is never queried: it is cleared and refilled first.
+  - **Refusals (D121):** a viewer who names a bundle gets `no_access`, "Searching this bundle's sources needs a contributor or admin role. Its pages can still be read." With no bundle named, the bundles the person reads but can't search are listed by name, and nothing else.
+  - **Tests:** RS1–RS10, RS12, RS13 (core part and measurement) and RS15:
+    - `packages/core/src/sources.test.ts`, 32 tests, including 24 hostile 5 MB sources, each under 3 s (most take tens of ms);
+    - the source conformance suite in `packages/conformance/src/search.ts`, 10 tests on both adapters;
+    - `apps/worker/src/raw-search.test.ts`, 11 tests on both adapter sets.
+
 ### D124. MCP only for now (D-R4; 2026-12-14)
 - **What:** no "search sources" in the web app yet. The core function is ready for it.
 - **What would change it:** a person asking to search transcripts directly in the web app.
