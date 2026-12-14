@@ -15,7 +15,7 @@ sources:
 
 # 10x Wiki raw/ search fallback: spec
 
-*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D121–D124). R1 to R4 are built. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/security/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
+*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D124–D127). R1 to R4 are built. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/security/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
 
 ## 1. Why
 
@@ -262,7 +262,7 @@ Page search is unchanged here. F21 for pages stays in phase 4, and the same help
 - **Size:** the text stays at most 2,000 bytes. The steps that shorten it first drop most-read to 2 and then 1 per bundle, then the existing title and description steps. Every bundle and all 10 recent pages always stay. Measured on the usual and the busy fixtures, as in D119.
 - **Interface:** `Search.countRead` and `Search.mostRead` (null for native search: the line is left out).
   - As built (R4): an optional part, `Search.reads`, with `countRead` and `mostRead`, as `sources` is. A read is counted when MCP `read` or the web page view asks (`read(…, { count: true })`), not on every core read, so opening the editor or checking a page counts nothing.
-  - The size steps end with one more: the line is left out, when even one page per bundle doesn't fit. On the D119 fixtures, the usual one keeps 1 page per bundle and the busy one none (D125).
+  - The size steps end with one more: the line is left out, when even one page per bundle doesn't fit. On the D119 fixtures, the usual one keeps 1 page per bundle and the busy one none (D128).
 
 ### 6.11 Costs and limits
 
@@ -277,12 +277,12 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 
 | Stage | Scope | Done when |
 |---|---|---|
-| R0 | This spec; your answers to D-R1 to D-R4; decisions D121 onwards in `docs/DECISIONS.md` | You approve |
-| R1 | `sourceText` and passages in core; the interface changes; both adapters; conformance; the write-path hooks (6.4); the catch-up and filter (6.5); `core.searchSources` with D-R1's rule; the D-R3 measurement | RS1–RS10, RS12, RS13, RS15 pass on both adapter sets; measurement recorded. **Built 2026-12-14** (D123's notes) |
-| R2 | The MCP tool (or scope option, per D-R2): wrapper, marks, caps, data note, description | RS11, RS12 and the MCP tests pass. **Built 2026-12-14** (D122's notes) |
-| R3 | Guides (query, conventions, save line); user guide and `llms-full.txt`; manual checks added to `docs/testing/manual-checks.md` | RS14 passes; guide pages updated. **Built 2026-12-14** (D122's notes) |
+| R0 | This spec; your answers to D-R1 to D-R4; decisions D124 onwards in `docs/DECISIONS.md` | You approve |
+| R1 | `sourceText` and passages in core; the interface changes; both adapters; conformance; the write-path hooks (6.4); the catch-up and filter (6.5); `core.searchSources` with D-R1's rule; the D-R3 measurement | RS1–RS10, RS12, RS13, RS15 pass on both adapter sets; measurement recorded. **Built 2026-12-14** (D126's notes) |
+| R2 | The MCP tool (or scope option, per D-R2): wrapper, marks, caps, data note, description | RS11, RS12 and the MCP tests pass. **Built 2026-12-14** (D125's notes) |
+| R3 | Guides (query, conventions, save line); user guide and `llms-full.txt`; manual checks added to `docs/testing/manual-checks.md` | RS14 passes; guide pages updated. **Built 2026-12-14** (D125's notes) |
 | R3w | Only if D-R4 is (b): the web search toggle | Shown at desktop and phone width; web tests pass |
-| R4 | Read counts and the brief's most-read line | RS16–RS18 pass; brief ≤ 2,000 bytes on both fixtures. **Built 2026-12-14** (D125) |
+| R4 | Read counts and the brief's most-read line | RS16–RS18 pass; brief ≤ 2,000 bytes on both fixtures. **Built 2026-12-14** (D128) |
 
 Spec changes land with the stage that makes them true:
 - SPEC 2.2 Search row (R1);
@@ -338,10 +338,10 @@ The layer check (core imports no vendor SDK) runs in CI as now.
 
 ## 10. Decisions to record once you answer
 
-- D121: who may search raw/, and the reach rule (D-R1, D-R1b).
-- D122: the tool shape and name (D-R2).
-- D123: what is indexed, passages and caps (D-R3), with R1's measurement.
-- D124: web or MCP only (D-R4).
+- D124: who may search raw/, and the reach rule (D-R1, D-R1b).
+- D125: the tool shape and name (D-R2).
+- D126: what is indexed, passages and caps (D-R3), with R1's measurement.
+- D127: web or MCP only (D-R4).
 - R4 adds one for read counts and the brief's line.
 
 ## 11. Known gap worth a later step

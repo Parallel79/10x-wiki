@@ -1,12 +1,12 @@
 /**
- * RS13 and the D123 gate: indexing and searching a 5 MB source in real
+ * RS13 and the D126 gate: indexing and searching a 5 MB source in real
  * Durable Object SQLite (FTS5) in workerd, and the catch-up on a bundle of
  * many sources. Run with
  * `npm run measure:a2 -w @10x-wiki/worker -- src/raw-search.measure.ts --silent=false --reporter=verbose`.
  * Like A2 and H1, it runs against the local Artifacts simulator and real
  * Durable Object SQLite, not the live service. Times are wall-clock here.
  *
- * The gate (D123): one 5 MB source indexed in under 2 s, or the cap drops
+ * The gate (D126): one 5 MB source indexed in under 2 s, or the cap drops
  * to the first 1 MB.
  */
 import { env } from "cloudflare:test";
@@ -53,7 +53,7 @@ const time = async <T>(fn: () => Promise<T> | T): Promise<[T, number]> => {
   return [value, Math.round(performance.now() - start)];
 };
 
-describe("raw/ search measurements (D123 gate, RS13)", () => {
+describe("raw/ search measurements (D126 gate, RS13)", () => {
   const cases: [string, string][] = [
     ["5 MB transcript", transcript(5 * MB)],
     ["5 MB, no line breaks", fill("budget plan ")],
@@ -72,7 +72,7 @@ describe("raw/ search measurements (D123 gate, RS13)", () => {
     const [, again] = await time(() => search.sources!.index({ bundle, upserts: [{ path: "raw/big.md", revision: "r2", ...text }], deletes: [] }));
     const [, drop] = await time(() => search.sources!.index({ bundle, upserts: [], deletes: ["raw/big.md"] }));
     console.log(`${label}: ${text.passages.length} passages, truncated ${text.truncated}; prepare ${prepare} ms, index ${index} ms, query ${query} ms (${hits.length} hits), replace ${again} ms, delete ${drop} ms`);
-    expect(prepare + index).toBeLessThan(2000); // the D123 gate
+    expect(prepare + index).toBeLessThan(2000); // the D126 gate
     expect(await search.sources!.files(bundle)).toEqual([]);
   });
 

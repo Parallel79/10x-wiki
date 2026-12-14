@@ -344,7 +344,7 @@ describe("brief (D119)", () => {
   });
 });
 
-describe("search_sources (RAW-SEARCH.md R2, D122)", () => {
+describe("search_sources (RAW-SEARCH.md R2, D125)", () => {
   const A = "artifacts:b-1";
   const hostile = {
     results: [

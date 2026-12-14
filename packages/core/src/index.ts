@@ -26,7 +26,7 @@ export { TOPICS, aiRules, fixPrompt, weeklyCheckPrompt, type Topic } from "./gui
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
 export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT, utf8Length } from "./pages";
-/** Source search (RAW-SEARCH.md, D121–D123). */
+/** Source search (RAW-SEARCH.md, D124–D126). */
 export { MAX_SOURCE_RESULTS, MAX_SOURCE_SNIPPET, MAX_SOURCE_TITLE, PER_SOURCE, SOURCE_FORMAT, SOURCE_RESULTS } from "./sources";
 export type { SourceResult, SourceResults } from "./source-search";
 export { BRIEF_DESCRIPTION, BRIEF_RECENT, BRIEF_TITLE, oneLine, type Brief, type BriefBundle, type BriefPage } from "./brief";
@@ -80,7 +80,7 @@ export interface Core {
   listBundles(principal: Principal): Promise<BundleSummary[]>;
   guide(topic: string): string;
   search(principal: Principal, text: string, bundles?: readonly BundleId[], limit?: number): Promise<SearchHit[]>;
-  /** Text of raw/ sources, when the pages don't answer: contributors and admins, read reach (D121). Snippets only. */
+  /** Text of raw/ sources, when the pages don't answer: contributors and admins, read reach (D124). Snippets only. */
   searchSources(principal: Principal, text: string, bundles?: readonly BundleId[], limit?: number): Promise<sourcing.SourceResults>;
   /** With { count: true }, a person reading the page: counted for the brief (RAW-SEARCH.md 6.10). */
   read(principal: Principal, bundle: BundleId, path: string, options?: wiki.ReadOptions): ReturnType<typeof wiki.read>;

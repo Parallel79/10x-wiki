@@ -1,5 +1,5 @@
 /**
- * Searching raw/ sources (RAW-SEARCH.md, D121–D123), through core on both
+ * Searching raw/ sources (RAW-SEARCH.md, D124–D126), through core on both
  * adapter sets: the in-memory adapters, and the Cloudflare ones (Artifacts on
  * its local simulator, search in a Durable Object, the member registry).
  *
@@ -236,7 +236,7 @@ for (const [name, make] of adapters) {
       expect(JSON.stringify(admin)).not.toContain(s.ops); // D31: no role, no trace
     });
 
-    it("RS8: a contributor through a connection that may only read the bundle can search its sources (D121), and still can't save", async () => {
+    it("RS8: a contributor through a connection that may only read the bundle can search its sources (D124), and still can't save", async () => {
       const s = await synced();
       const personalOnly = person("cy", { read: "all", write: [] });
       expect(where(await s.core.searchSources(personalOnly, "discount", [s.ops]))).toEqual([`${CALL}#1`]);

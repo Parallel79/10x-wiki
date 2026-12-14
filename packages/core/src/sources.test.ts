@@ -1,5 +1,5 @@
 /**
- * What the source search keeps of a raw/ file (RAW-SEARCH.md 6.1, D123):
+ * What the source search keeps of a raw/ file (RAW-SEARCH.md 6.1, D126):
  * passages, marks for hidden characters, the caps, and linear time on a
  * hostile 5 MB source (RS10, RS13; review ST1, ST2).
  */

@@ -791,7 +791,7 @@ describe("what a connection may reach (F3; review AI-H1, AZ4)", () => {
     expect(mine.text).toMatch(/^Saved to .+ \(for .+; 1 person has a role there\)/);
   });
 
-  it("search_sources: a contributor's default connection searches a team bundle's sources, wrapped as unreviewed; a viewer's bundle isn't searched (D121, D122)", async () => {
+  it("search_sources: a contributor's default connection searches a team bundle's sources, wrapped as unreviewed; a viewer's bundle isn't searched (D124, D125)", async () => {
     const b = await bundles();
     const core = services(env as Env, normalOptions).core;
     const ana = { type: "person", id: "ana@example.com", email: "ana@example.com" } as const;

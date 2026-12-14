@@ -7,7 +7,7 @@
  * role only: being an install admin gives no access to anyone's bundle (D31).
  * An agent acting for a person gets the overlap of the two (rule 11.2).
  * A connection's reach caps the role for actions that change something; an
- * action that changes nothing needs only read reach (D121).
+ * action that changes nothing needs only read reach (D124).
  */
 import { INSTALL, type BundleId, type BundleRole, type CallContext, type Principal, type Reach, type Role } from "@10x-wiki/interfaces";
 import { READ_ONLY_ACTIONS, ROLE_RANK as RANK, roleAllows, type BundleAction } from "./actions";
@@ -72,7 +72,7 @@ export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf
   // Same words whether the bundle exists or not, and, for a connection, whether
   // the person has a role there or not: a refusal must not reveal either.
   if (!role) throw new Refused("no_access", caller.reach || onBehalfOf?.reach ? OUTSIDE_REACH : `You don't have access to that ${W.one}, or it doesn't exist.`);
-  // An action that changes nothing needs only read reach, and the person's own role (D121).
+  // An action that changes nothing needs only read reach, and the person's own role (D124).
   if (READ_ONLY_ACTIONS.includes(action) ? !roleAllows(own, action) : !roleAllows(role, action)) {
     if (action === "searchSources") throw new Refused("no_access", `Searching this ${W.one}'s sources needs a contributor or admin role. Its pages can still be read.`);
     if (roleAllows(own, action)) throw new Refused("read_only", `This connection can read this ${W.one} but not change it. ${CHANGE_REACH}`);

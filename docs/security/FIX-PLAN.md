@@ -46,7 +46,7 @@
 | F18 | Restore starts a new log | Low | AI-L3 | S | No | 2 | Done |
 | F19 | `/mcp` request body limit | Low | ST8 | S | No | 1 | Done (already enforced by the MCP SDK) |
 | F20 | Change index rebuild walks the full history | Low | ST10 | S | No | 1 | Done (moved into phase 1) |
-| F21 | Search index catches up; deleted text leaves search | Low | ST11 | M | No | 4 | Sources done (RAW-SEARCH R1, D123); pages not started |
+| F21 | Search index catches up; deleted text leaves search | Low | ST11 | M | No | 4 | Sources done (RAW-SEARCH R1, D126); pages not started |
 | F22 | Artifacts namespace follows the Worker's name | Low | ST12 | S | No | 1 | Done (D115); D-I dropped |
 | F23 | CI hardening | Low | ST14 | S | No | 1 | Done |
 | F24 | Pilot hostnames out of the repo | Info | ST15 | S | No | 5 | Not started |

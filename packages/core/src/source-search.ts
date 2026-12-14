@@ -1,7 +1,7 @@
 /**
- * Searching raw/ sources (docs/RAW-SEARCH.md, D121–D123): the fallback when
+ * Searching raw/ sources (docs/RAW-SEARCH.md, D124–D126): the fallback when
  * the pages don't answer. Contributors and admins, by their own role, through
- * a connection that may read the bundle (D121). Short snippets only, never a
+ * a connection that may read the bundle (D124). Short snippets only, never a
  * whole file; hidden characters were marked when the text was indexed.
  *
  * Before answering, each bundle's index is checked against storage's raw/

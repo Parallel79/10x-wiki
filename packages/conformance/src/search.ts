@@ -133,7 +133,7 @@ export function searchConformance(name: string, makeHarness: () => Promise<Searc
     });
   });
 
-  // Source passages (RAW-SEARCH.md 6.2, 6.3; D123). Native search keeps none.
+  // Source passages (RAW-SEARCH.md 6.2, 6.3; D126). Native search keeps none.
   describe(`Source search conformance: ${name}`, () => {
     let s: Search;
     let src: SourceSearch;

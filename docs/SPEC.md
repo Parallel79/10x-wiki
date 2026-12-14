@@ -39,7 +39,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export (streamed, D56), cloneAccess (D57), selfTest (the doctor's test save, D66) | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
 | Permissions | isMember(ctx), roleFor(ctx, scope), setRole(ctx, scope, email, role), removeMember(ctx, scope, member), listMembers(ctx, scope) | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
-| Search | index(change), query(ctx, text, bundles), notes(ctx, bundle) (health-check's per-file facts, D103); optional sources: index, files, format, query (raw/ text in passages, D123) | Our own rebuildable index | Drive full-text, or our index; native search keeps no notes, so core reads storage, and no sources, so none are searched |
+| Search | index(change), query(ctx, text, bundles), notes(ctx, bundle) (health-check's per-file facts, D103); optional sources: index, files, format, query (raw/ text in passages, D126) | Our own rebuildable index | Drive full-text, or our index; native search keeps no notes, so core reads storage, and no sources, so none are searched |
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
 | Audit | record(ctx, entry), list(ctx, query) | Our member registry (append-only, same Durable Object) | Same (D50) |
 
@@ -146,13 +146,13 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 | `list_bundles` | none | id, name, description, audience, owner, my role | not signed in |
 | `get_guide` | topic: conventions, sync, query, save, meeting, health-check | procedure text | unknown topic |
 | `search` | query, bundles (optional) | bundle, path, title, snippet | no access |
-| `search_sources` | query, bundles (optional), limit (optional, 1 to 20) | bundle, raw/ path, title, snippet (at most 400 characters, wrapped as unreviewed), passage n of m; bundles not searched; sources not yet searchable (docs/RAW-SEARCH.md 6.8, D122) | no access (a viewer, or a connection's reach leaves the bundle out, D121) |
+| `search_sources` | query, bundles (optional), limit (optional, 1 to 20) | bundle, raw/ path, title, snippet (at most 400 characters, wrapped as unreviewed), passage n of m; bundles not searched; sources not yet searchable (docs/RAW-SEARCH.md 6.8, D125) | no access (a viewer, or a connection's reach leaves the bundle out, D124) |
 | `read` | bundle, path | content, revision | no access, not found |
 | `save` | bundle, changes[{path, content or delete, base_revision}], source_id, summary | change_id, new revisions | read-only, stale, bad format, duplicate source, outside allow-list, locked |
 | `changes` | since, bundles (optional) | change records | no access |
 | `undo` | bundle, change_id | new change_id | later edits conflict, read-only |
 | `health_check` | bundle, codes (optional), path_prefix (optional) | counts and findings, most severe first, at most 200 (docs/HEALTH-CHECK.md 7, D103) | no access |
-| `brief` | none | for the caller only: each bundle they can read (name, description, role, page count, health-check errors where known) and the 10 pages changed last across them (path, title, when, by whom); then up to 3 pages read most in each over the last 30 days, paths only and never counts (docs/RAW-SEARCH.md 6.10, D125); text only, under about 2 KB, no page content (D119) | not a member |
+| `brief` | none | for the caller only: each bundle they can read (name, description, role, page count, health-check errors where known) and the 10 pages changed last across them (path, title, when, by whom); then up to 3 pages read most in each over the last 30 days, paths only and never counts (docs/RAW-SEARCH.md 6.10, D128); text only, under about 2 KB, no page content (D119) | not a member |
 
 Member administration is in the web app only, so an AI cannot be talked into granting access.
 
@@ -161,7 +161,7 @@ Member administration is in the web app only, so an AI cannot be talked into gra
 
 ## 9. Sources and raw files
 - A page filed from a Drive document stores the summary and a link.
-- Links can break, change, or be closed to some teammates. Meeting transcripts and anything needed as evidence get a text copy under `raw/`, which is read-only after filing. Contributors and admins can search the text of raw/ with `search_sources`, for when the pages don't answer; viewers read raw/ by path only (D121, D122). A bundle admin can remove a filed source in the web app (never through MCP). The removal is a logged change that undo reverses, and the file stays in the bundle's history and in any clone or export of the history (D36).
+- Links can break, change, or be closed to some teammates. Meeting transcripts and anything needed as evidence get a text copy under `raw/`, which is read-only after filing. Contributors and admins can search the text of raw/ with `search_sources`, for when the pages don't answer; viewers read raw/ by path only (D124, D125). A bundle admin can remove a filed source in the web app (never through MCP). The removal is a logged change that undo reverses, and the file stays in the bundle's history and in any clone or export of the history (D36).
 
 ## 10. Export
 The only backend is in beta, so a copy must exist outside Cloudflare.
@@ -173,7 +173,7 @@ The only backend is in beta, so a copy must exist outside Cloudflare.
 
 ## 11. Design rules
 1. Pass a `principal` (type, id) into every call.
-2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89). An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach (D121).
+2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89). An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach (D124).
 3. Every change carries actor, on_behalf_of, trigger.
 4. Lock behind the coordination interface.
 5. `source_id` format fixed.

@@ -67,7 +67,7 @@ export interface Search {
   /** Pages in `bundles` matching every word of `text`, best first. */
   query(ctx: StorageContext, text: string, bundles: readonly BundleId[], limit?: number): Promise<SearchHit[]>;
   /**
-   * The text of raw/ sources, in passages (docs/RAW-SEARCH.md, D123). Absent
+   * The text of raw/ sources, in passages (docs/RAW-SEARCH.md, D126). Absent
    * when this search can't keep it (native search): core then searches no
    * sources. Kept apart from pages: a page replace never touches it, and
    * its own replace never touches pages or notes.

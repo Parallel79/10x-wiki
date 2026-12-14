@@ -63,7 +63,7 @@ export function untrusted(bundle: string, path: string, text: string): string {
 
 /**
  * A snippet of a raw/ source, marked as unreviewed content (RAW-SEARCH.md
- * 6.8, D122). Like page text, a closing tag inside it can't end the block
+ * 6.8, D125). Like page text, a closing tag inside it can't end the block
  * early. Hidden characters were marked when the source was indexed.
  */
 export function untrustedSource(bundle: string, path: string, text: string): string {

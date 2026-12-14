@@ -1,6 +1,6 @@
 /**
  * The text of a raw/ source as the source search keeps it (docs/RAW-SEARCH.md
- * 6.1, D123). Core prepares it; search stores what it is given and never
+ * 6.1, D126). Core prepares it; search stores what it is given and never
  * parses or cleans anything (spec 2.2).
  *
  * Hidden characters are marked (⟨U+200B⟩, as the web source view shows them,
@@ -22,7 +22,7 @@ import { isRaw, MAX_RAW_BYTES, showHidden, titleOf, utf8Length } from "./pages";
  */
 export const SOURCE_FORMAT = 1;
 
-/** The most of a source indexed, in characters after marking (D123: the 5 MB cap). */
+/** The most of a source indexed, in characters after marking (D126: the 5 MB cap). */
 export const MAX_SOURCE_CHARS = MAX_RAW_BYTES;
 /** Longest passage, in characters. A passage ends at a blank line or line end in its second half when it can. */
 export const MAX_PASSAGE = 2000;
@@ -31,7 +31,7 @@ export const MAX_SOURCE_TITLE = 120;
 /** The title is read from at most this much of the start of a source. */
 const TITLE_INPUT = 64 * 1024;
 
-/** Results (D123): 10 by default, at most 20, at most 3 passages from one source; snippets at most 400 characters. */
+/** Results (D126): 10 by default, at most 20, at most 3 passages from one source; snippets at most 400 characters. */
 export const SOURCE_RESULTS = 10;
 export const MAX_SOURCE_RESULTS = 20;
 export const PER_SOURCE = 3;

@@ -274,7 +274,7 @@ After the deploy, on the live install. Reconnect or refresh the tools first, so 
 - [x] **14.4** A fresh chat with an unrelated question ("How long do I boil an egg?"): Claude doesn't call `brief`.
 - [ ] **14.5** *(optional)* A connection made with only some memory banks ticked: its brief lists only those.
 
-## 15. Searching sources in raw/ (RAW-SEARCH R1 to R3, D121 to D124)
+## 15. Searching sources in raw/ (RAW-SEARCH R1 to R3, D124 to D127)
 
 On the **test account** only, and only after the user says go. Reconnect or refresh the tools first, so the app sees `search_sources`. Before you start, sync a transcript into a memory bank where you're a Contributor. It should hold a fact that no page states, such as a number said in passing.
 - [ ] **15.1** **Claude on the web, as a Contributor:** ask a question that only that transcript answers. Claude reads the index and pages first, then calls `search_sources`. The answer says it comes from an unreviewed source, cites the raw/ path, and asks "Do you want me to file this as a page?".
@@ -283,7 +283,7 @@ On the **test account** only, and only after the user says go. Reconnect or refr
 - [ ] **15.4** As the bank's admin, remove that source in the web app. Ask again as the Contributor: the source isn't found.
 - [ ] **15.5** Undo the removal in History. Ask again: it's found again.
 - [ ] **15.6** *(optional)* Sync a large transcript (a few MB). Ask about something near its end at once. Either it's found, or Claude says some sources aren't searchable yet and finds it on a second try a minute later. Note how long it took.
-- [ ] **15.7** **The brief's most-read line (R4, D125):** open a page that isn't among the ten changed last, on the web, three times. In a fresh Claude chat, ask what `brief` returned. That memory bank's line under "Read most in the last 30 days" names the page, with no number beside it. A second person's brief, in a memory bank they don't belong to, doesn't show it.
+- [ ] **15.7** **The brief's most-read line (R4, D128):** open a page that isn't among the ten changed last, on the web, three times. In a fresh Claude chat, ask what `brief` returned. That memory bank's line under "Read most in the last 30 days" names the page, with no number beside it. A second person's brief, in a memory bank they don't belong to, doesn't show it.
 
 ## Notes
 

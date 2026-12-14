@@ -1468,7 +1468,7 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 
 ## 2026-12-14 · raw/ search fallback (docs/RAW-SEARCH.md)
 
-### D121. Contributors and up may search raw/; the person's own role, and the connection's read reach (D-R1, D-R1b; 2026-12-14) — spec 11.2 change
+### D124. Contributors and up may search raw/; the person's own role, and the connection's read reach (D-R1, D-R1b; 2026-12-14) — spec 11.2 change
 - **What:** searching the text of sources in raw/ needs a contributor or admin role on the bundle. A viewer, a non-member and an install admin with no role get `no_access`, the same words as a read.
 - **Why contributors:** sources are unreviewed and can hold what nobody meant to publish. Viewers are often the widest audience, and search makes fishing easy ("salary" across every transcript). Whoever finds an answer can also act on the offer to file it, which needs a contributor.
 - **Not an access limit:** a viewer can still `read` a source by its path, and open it from a page in the web app. Closing that is a separate decision.
@@ -1476,7 +1476,7 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 - **Spec 11.2 gains:** "An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach."
 - **What would change it:** a reason to let viewers search (then every reader), or to keep sources from viewers altogether (then `read` changes too).
 
-### D122. A separate MCP tool, `search_sources` (D-R2; 2026-12-14)
+### D125. A separate MCP tool, `search_sources` (D-R2; 2026-12-14)
 - **What:** a new read-only tool, with no output schema (D76). `search` is unchanged.
 - **Why not a scope on `search`:** `all` would mix two rankings that can't be compared, a viewer's `all` would half-succeed, and the rules (after the pages; unreviewed; label and cite) belong in the description of the tool the AI is using (D102).
 - **Name:** no plan for a `wiki_` prefix was found in the repo, so it matches today's names. If that rename happens, this becomes `wiki_search_sources` with the rest.
@@ -1493,11 +1493,11 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
     - **conventions:** gains the `<source>` wrapper and one line on `search_sources`.
     - **save:** gains one line: a source answer is filed with `origin: save` and sources holding the raw/ path plus `session:<today>`. The save path is unchanged.
   - The server instructions (`aiRules`) are unchanged, as section 9 of the spec says.
-  - The user guide: ask-a-question (the order, the labelled answer, `search_sources`, the viewer case), what-to-ask, limits, the web search page (it points to the AI for sources, D124), and the reading troubleshooting page (the new refusal). `llms-full.txt` was rebuilt.
+  - The user guide: ask-a-question (the order, the labelled answer, `search_sources`, the viewer case), what-to-ask, limits, the web search page (it points to the AI for sources, D127), and the reading troubleshooting page (the new refusal). `llms-full.txt` was rebuilt.
   - Manual checks: section 15, for the test account only.
   - Tests: RS14, three tests in `packages/core/src/guides.test.ts`.
 
-### D123. Whole sources, in passages; 10 results, 3 per source, 400-character snippets (D-R3; 2026-12-14)
+### D126. Whole sources, in passages; 10 results, 3 per source, 400-character snippets (D-R3; 2026-12-14)
 - **What:** each source is indexed whole, up to the 5 MB cap, in passages of at most 2,000 characters. Every word must match within one passage. Hidden characters are marked (`⟨U+200B⟩`) before indexing, and the cap counts the marked text.
 - **Gate:** if indexing one 5 MB source takes more than 2 s or 64 MB of memory in workerd, the cap falls to the first 1 MB and results say `truncated`. The R1 measurement is recorded here.
 - **Caps:** 10 results by default, at most 20; at most 3 passages per source; snippets at most 400 characters, enforced in core on every adapter; titles at most 120 characters.
@@ -1519,19 +1519,19 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   - **Interface:** `Search` gains an optional `sources` part (spec 2.2), not flat methods. Native search leaves it out. Existing implementations and test doubles of `Search` didn't change.
   - **The catch-up check (F21, for sources):** each search lists raw/ and returns a hit only if storage still has that source at that revision. Nothing stores or compares a change id; storage has no "head" operation, and the listing answers both questions. F21 for pages is still phase 4.
   - **The write path:** sync (any caller of `writeChange`), stuck-file deletion, removal and undo update the source index after the change lands. A failure never fails the change; the next search repairs it. A restore empties the restored bundle's source index, and its first search fills it. An index at another format is never queried: it is cleared and refilled first.
-  - **Refusals (D121):** a viewer who names a bundle gets `no_access`, "Searching this bundle's sources needs a contributor or admin role. Its pages can still be read." With no bundle named, the bundles the person reads but can't search are listed by name, and nothing else.
+  - **Refusals (D124):** a viewer who names a bundle gets `no_access`, "Searching this bundle's sources needs a contributor or admin role. Its pages can still be read." With no bundle named, the bundles the person reads but can't search are listed by name, and nothing else.
   - **Tests:** RS1–RS10, RS12, RS13 (core part and measurement) and RS15:
     - `packages/core/src/sources.test.ts`, 32 tests, including 24 hostile 5 MB sources, each under 3 s (most take tens of ms);
     - the source conformance suite in `packages/conformance/src/search.ts`, 10 tests on both adapters;
     - `apps/worker/src/raw-search.test.ts`, 11 tests on both adapter sets.
 
-### D124. MCP only for now (D-R4; 2026-12-14)
+### D127. MCP only for now (D-R4; 2026-12-14)
 - **What:** no "search sources" in the web app yet. The core function is ready for it.
 - **What would change it:** a person asking to search transcripts directly in the web app.
 
 The R4 defaults were approved with these: read counts kept 30 days, up to 3 most-read pages per bundle in the brief, counts never shown, reads from MCP and the web app both counted. They get their own decision when R4 is built.
 
-### D125. Read counts, and the brief's most-read line (RAW-SEARCH R4; 2026-12-14)
+### D128. Read counts, and the brief's most-read line (RAW-SEARCH R4; 2026-12-14)
 - **What:**
   - Each MCP `read` of a memory/ page, and each web page view, adds 1 to a row (path, day) in that bundle's search Durable Object.
   - The brief then names, per bundle, up to 3 pages read most in the last 30 days, leaving out pages already in the recent list and paths that are no longer pages.

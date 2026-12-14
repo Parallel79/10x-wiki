@@ -15,7 +15,7 @@ import type { BundleRole, InstallRole } from "@10x-wiki/interfaces";
 
 /**
  * Actions inside one bundle, needing a role there. searchSources searches the
- * text of raw/ sources, which are unreviewed: contributors and admins (D121).
+ * text of raw/ sources, which are unreviewed: contributors and admins (D124).
  */
 export type BundleAction = "read" | "searchSources" | "write" | "administer";
 
@@ -28,7 +28,7 @@ export const ROLE_ACTIONS: Readonly<Record<BundleRole, readonly BundleAction[]>>
 /**
  * Actions that change nothing. A connection's reach (F3) caps what an app may
  * change, so for these it only has to include the bundle for reading; the
- * role they need is the person's own (D121). Without this, a connection that
+ * role they need is the person's own (D124). Without this, a connection that
  * may only read a team bundle would act as a viewer there.
  */
 export const READ_ONLY_ACTIONS: readonly BundleAction[] = ["read", "searchSources"];
