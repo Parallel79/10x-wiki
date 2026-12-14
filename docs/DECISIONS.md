@@ -1465,3 +1465,29 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
   3. move `stable` forward to the merge commit;
   4. the user switches the live `10x-wiki` Worker's production branch from `main` to `stable` in the Cloudflare dashboard. Wrangler's sign-in can't change build settings (the Workers Builds API refused it). From then on a merge to `main` no longer redeploys the live install; only a release does.
 
+
+## 2026-12-14 · raw/ search fallback (docs/RAW-SEARCH.md)
+
+### D121. Contributors and up may search raw/; the person's own role, and the connection's read reach (D-R1, D-R1b; 2026-12-14) — spec 11.2 change
+- **What:** searching the text of sources in raw/ needs a contributor or admin role on the bundle. A viewer, a non-member and an install admin with no role get `no_access`, the same words as a read.
+- **Why contributors:** sources are unreviewed and can hold what nobody meant to publish. Viewers are often the widest audience, and search makes fishing easy ("salary" across every transcript). Whoever finds an answer can also act on the offer to file it, which needs a contributor.
+- **Not an access limit:** a viewer can still `read` a source by its path, and open it from a page in the web app. Closing that is a separate decision.
+- **The connection's reach (F3, D89):** the check uses the person's **own** role (with `onBehalfOf`'s overlap), and needs the connection's reach to include the bundle for **reading**. Reach limits what an app may change; searching changes nothing. Under the old rule, the default reach (read all, write personal) would have capped every team bundle to viewer, and the feature would have worked only in the personal bundle.
+- **Spec 11.2 gains:** "An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach."
+- **What would change it:** a reason to let viewers search (then every reader), or to keep sources from viewers altogether (then `read` changes too).
+
+### D122. A separate MCP tool, `search_sources` (D-R2; 2026-12-14)
+- **What:** a new read-only tool, with no output schema (D76). `search` is unchanged.
+- **Why not a scope on `search`:** `all` would mix two rankings that can't be compared, a viewer's `all` would half-succeed, and the rules (after the pages; unreviewed; label and cite) belong in the description of the tool the AI is using (D102).
+- **Name:** no plan for a `wiki_` prefix was found in the repo, so it matches today's names. If that rename happens, this becomes `wiki_search_sources` with the rest.
+
+### D123. Whole sources, in passages; 10 results, 3 per source, 400-character snippets (D-R3; 2026-12-14)
+- **What:** each source is indexed whole, up to the 5 MB cap, in passages of at most 2,000 characters. Every word must match within one passage. Hidden characters are marked (`⟨U+200B⟩`) before indexing, and the cap counts the marked text.
+- **Gate:** if indexing one 5 MB source takes more than 2 s or 64 MB of memory in workerd, the cap falls to the first 1 MB and results say `truncated`. The R1 measurement is recorded here.
+- **Caps:** 10 results by default, at most 20; at most 3 passages per source; snippets at most 400 characters, enforced in core on every adapter; titles at most 120 characters.
+
+### D124. MCP only for now (D-R4; 2026-12-14)
+- **What:** no "search sources" in the web app yet. The core function is ready for it.
+- **What would change it:** a person asking to search transcripts directly in the web app.
+
+The R4 defaults were approved with these: read counts kept 30 days, up to 3 most-read pages per bundle in the brief, counts never shown, reads from MCP and the web app both counted. They get their own decision when R4 is built.
