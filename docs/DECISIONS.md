@@ -1480,3 +1480,13 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 - **What:** `SECURITY.md` "Supported versions" no longer names `main`. Only the newest release is supported, and `stable` always holds it (D116, D118, D120). A fix lands on `main` and ships in the next release. Older releases get no separate fix. People get it by updating their install (`docs/guide/install/update-10x-wiki.md`), which for a GitHub install means Sync fork.
 - **Why:** installs follow `stable`, not `main`, so "the pilot build is `main`" was wrong. There are no maintenance branches, and `stable` only moves forward, so supporting only the newest release describes how fixes actually reach installs.
 - **Revisit** at the first non-pilot release, if a customer needs an older version patched.
+
+### D123. 0.3.1-pilot: the new README and SECURITY.md reach `stable` (2026-12-14)
+- **What:** 0.3.1 carries everything merged since `v0.3.0`:
+  - the README as a marketing page (D121, PR #17);
+  - `SECURITY.md` supporting the newest release only (D122, PR #23).
+
+  The tags are `v0.3.1-pilot` and `v0.3.1`. The GitHub pre-release carries the installer file and `SHA256SUMS`, as for 0.3.0 (D120).
+- **Version:** a patch, `0.3.1`, as D117 kept 0.2.2. There's no new feature, tool or setting, and no code changes besides the version number.
+- **Why a release, not just moving `stable`:** `stable` only moves to a release's merge commit (D116). The live Worker still builds from `main`, so it has run the merged README tree since 14 December while its source link still names `v0.3.0`, a different tree. The release gives that tree its own tag, so the AGPL source link is exact again.
+- **What changes on a live install:** nothing anyone sees, besides the version number. No tool changes, and nobody needs to sign in again.
