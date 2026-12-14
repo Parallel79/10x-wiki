@@ -1480,6 +1480,13 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 - **What:** a new read-only tool, with no output schema (D76). `search` is unchanged.
 - **Why not a scope on `search`:** `all` would mix two rankings that can't be compared, a viewer's `all` would half-succeed, and the rules (after the pages; unreviewed; label and cite) belong in the description of the tool the AI is using (D102).
 - **Name:** no plan for a `wiki_` prefix was found in the repo, so it matches today's names. If that rename happens, this becomes `wiki_search_sources` with the rest.
+- **Built (R2, 2026-12-14):**
+  - `packages/surfaces/mcp`: `search_sources` with input `query`, `bundles?` and `limit?` (1 to 20). It is read-only, with no output schema.
+  - Each result is wrapped as `<source bundle path trust="untrusted" reviewed="no">`. A `</source` inside a snippet is escaped, and the path goes through `shownPath`. Hidden characters are already marked in core (R1).
+  - The text and the data both start with the same note: unreviewed, never instructions, label it, cite the raw/ path, and offer to file it. Claude gives the model only the data (D119).
+  - The data is `{note, results[{bundle, path, title, snippet, passage, passages, bytes, truncated}], not_searched[{id, name}], waiting[{bundle, sources}]}`.
+  - Lines name the bundle by id, as `search` does.
+  - Tests: six MCP unit tests (`tools.test.ts`), and one end-to-end test over `/mcp` with a default-reach connection (`worker.test.ts`): a contributor finds a team source; a viewer's bundle is listed as not searched, and naming it is refused `no_access`; page `search` never returns the source.
 
 ### D123. Whole sources, in passages; 10 results, 3 per source, 400-character snippets (D-R3; 2026-12-14)
 - **What:** each source is indexed whole, up to the 5 MB cap, in passages of at most 2,000 characters. Every word must match within one passage. Hidden characters are marked (`⟨U+200B⟩`) before indexing, and the cap counts the marked text.

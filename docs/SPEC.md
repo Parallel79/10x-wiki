@@ -146,6 +146,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 | `list_bundles` | none | id, name, description, audience, owner, my role | not signed in |
 | `get_guide` | topic: conventions, sync, query, save, meeting, health-check | procedure text | unknown topic |
 | `search` | query, bundles (optional) | bundle, path, title, snippet | no access |
+| `search_sources` | query, bundles (optional), limit (optional, 1 to 20) | bundle, raw/ path, title, snippet (at most 400 characters, wrapped as unreviewed), passage n of m; bundles not searched; sources not yet searchable (docs/RAW-SEARCH.md 6.8, D122) | no access (a viewer, or a connection's reach leaves the bundle out, D121) |
 | `read` | bundle, path | content, revision | no access, not found |
 | `save` | bundle, changes[{path, content or delete, base_revision}], source_id, summary | change_id, new revisions | read-only, stale, bad format, duplicate source, outside allow-list, locked |
 | `changes` | since, bundles (optional) | change records | no access |
@@ -160,7 +161,7 @@ Member administration is in the web app only, so an AI cannot be talked into gra
 
 ## 9. Sources and raw files
 - A page filed from a Drive document stores the summary and a link.
-- Links can break, change, or be closed to some teammates. Meeting transcripts and anything needed as evidence get a text copy under `raw/`, which is read-only after filing. A bundle admin can remove a filed source in the web app (never through MCP). The removal is a logged change that undo reverses, and the file stays in the bundle's history and in any clone or export of the history (D36).
+- Links can break, change, or be closed to some teammates. Meeting transcripts and anything needed as evidence get a text copy under `raw/`, which is read-only after filing. Contributors and admins can search the text of raw/ with `search_sources`, for when the pages don't answer; viewers read raw/ by path only (D121, D122). A bundle admin can remove a filed source in the web app (never through MCP). The removal is a logged change that undo reverses, and the file stays in the bundle's history and in any clone or export of the history (D36).
 
 ## 10. Export
 The only backend is in beta, so a copy must exist outside Cloudflare.
