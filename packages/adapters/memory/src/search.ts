@@ -1,5 +1,8 @@
 /** In-memory Search: word matching, no stemming. Stands in for our own index. */
-import type { BundleId, FileNote, IndexedSource, IndexUpdate, Search, SearchHit, SourceHit, SourceIndexUpdate, SourceSearch, SourceUpsert, StorageContext } from "@10x-wiki/interfaces";
+import type { BundleId, FileNote, IndexedSource, IndexUpdate, ReadCounts, Search, SearchHit, SourceHit, SourceIndexUpdate, SourceSearch, SourceUpsert, StorageContext } from "@10x-wiki/interfaces";
+
+/** Read counts of one bundle, keyed "path\nday". */
+type MemoryReads = Map<string, number>;
 
 interface Doc {
   title: string;
@@ -12,10 +15,35 @@ export class MemorySearch implements Search {
   private formats = new Map<BundleId, number | null>();
   private notesBy = new Map<BundleId, Map<string, string>>();
   readonly sources: SourceSearch = new MemorySources();
+  private readsBy = new Map<BundleId, MemoryReads>();
+  readonly reads: ReadCounts = {
+    countRead: async (bundle, path, day, keepFrom) => {
+      const rows = this.readsBy.get(bundle) ?? new Map<string, number>();
+      for (const k of rows.keys()) if (k.slice(k.indexOf("\n") + 1) < keepFrom) rows.delete(k);
+      const key = `${path}\n${day}`;
+      rows.set(key, (rows.get(key) ?? 0) + 1);
+      this.readsBy.set(bundle, rows);
+    },
+    mostRead: async (bundle, sinceDay, limit) => {
+      const totals = new Map<string, number>();
+      for (const [k, n] of this.readsBy.get(bundle) ?? []) {
+        const i = k.indexOf("\n");
+        if (k.slice(i + 1) >= sinceDay) totals.set(k.slice(0, i), (totals.get(k.slice(0, i)) ?? 0) + n);
+      }
+      return [...totals].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, Math.max(0, limit)).map(([path]) => path);
+    },
+  };
+
+  /** For tests (RS16): every row kept, as path, day and count. */
+  readRows(bundle: BundleId): { path: string; day: string; n: number }[] {
+    return [...(this.readsBy.get(bundle) ?? [])].map(([k, n]) => ({ path: k.slice(0, k.indexOf("\n")), day: k.slice(k.indexOf("\n") + 1), n })).sort((a, b) => (a.path + a.day < b.path + b.day ? -1 : 1));
+  }
 
   async index(update: IndexUpdate): Promise<void> {
     const docs = update.replace ? new Map<string, Doc>() : new Map(this.docs.get(update.bundle) ?? []);
     for (const path of update.deletes) docs.delete(path);
+    const reads = this.readsBy.get(update.bundle);
+    if (reads) for (const k of reads.keys()) if (update.deletes.includes(k.slice(0, k.indexOf("\n")))) reads.delete(k);
     for (const u of update.upserts) docs.set(u.path, { title: u.title, content: u.content });
     this.docs.set(update.bundle, docs);
     const notes = update.replace ? new Map<string, string>() : new Map(this.notesBy.get(update.bundle) ?? []);

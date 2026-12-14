@@ -231,7 +231,7 @@ function sharedReads(core: Core): Core {
   return {
     ...core,
     listBundles: (principal) => once(lists, principal.id, () => core.listBundles(principal)),
-    read: (principal, bundle, path) => (path === INDEX || path === LOG ? once(indexes, `${principal.id}\n${bundle}\n${path}`, () => core.read(principal, bundle, path)) : core.read(principal, bundle, path)),
+    read: (principal, bundle, path, options) => (path === INDEX || path === LOG ? once(indexes, `${principal.id}\n${bundle}\n${path}`, () => core.read(principal, bundle, path)) : core.read(principal, bundle, path, options)),
     changes: (principal, query) => once(changes, `${principal.id}\n${JSON.stringify(query ?? {})}`, () => core.changes(principal, query)),
   };
 }
@@ -353,7 +353,8 @@ async function pageView(ctx: Ctx, bundle: BundleId, path: string, known: (b: Bun
   if (ctx.post) return page(405, "Not allowed", views.notFound(), ctx.frame);
   const { app } = ctx;
   if (path === INDEX) return new Response(null, { status: 303, headers: { ...Object.fromEntries(securityHeaders()), location: bundleHref(bundle) } });
-  const read = app.core.read(app.principal, bundle, path);
+  // A person viewing the page: counted for the brief's most-read line (RAW-SEARCH.md 6.10). Core counts memory/ pages only.
+  const read = app.core.read(app.principal, bundle, path, { count: true });
   // The summary is needed for the not-found page too, once core has let us in.
   const found = await read.then(
     (r) => ({ r }),

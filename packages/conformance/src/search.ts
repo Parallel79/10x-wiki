@@ -241,4 +241,55 @@ export function searchConformance(name: string, makeHarness: () => Promise<Searc
       expect(await found("* - ( )")).toEqual([]);
     });
   });
+
+  describe(`Read counts conformance: ${name}`, () => {
+    let s: Search;
+    beforeEach(async () => {
+      s = (await makeHarness()).search;
+    });
+    const count = async (bundle: string, path: string, day: string, times = 1, keepFrom = "2026-01-01") => {
+      for (let i = 0; i < times; i++) await s.reads!.countRead(bundle, path, day, keepFrom);
+    };
+
+    it("ranks paths by reads since a day, most first, then by path; paths only", async () => {
+      if (!s.reads) return; // native search keeps no counts: the brief leaves the line out
+      await count(A, "memory/a.md", "2026-12-10", 2);
+      await count(A, "memory/b.md", "2026-12-11", 3);
+      await count(A, "memory/c.md", "2026-12-12", 2);
+      await count(A, "memory/old.md", "2026-11-01", 9);
+      expect(await s.reads.mostRead(A, "2026-12-01", 10)).toEqual(["memory/b.md", "memory/a.md", "memory/c.md"]);
+      expect(await s.reads.mostRead(A, "2026-12-01", 2)).toEqual(["memory/b.md", "memory/a.md"]);
+      expect(await s.reads.mostRead(A, "2026-12-11", 10)).toEqual(["memory/b.md", "memory/c.md"]);
+    });
+
+    it("sums a page's days; keeps bundles apart", async () => {
+      if (!s.reads) return;
+      await count(A, "memory/a.md", "2026-12-10");
+      await count(A, "memory/a.md", "2026-12-11");
+      await count(A, "memory/a.md", "2026-12-12");
+      await count(A, "memory/b.md", "2026-12-12", 2);
+      await count(B, "memory/b.md", "2026-12-12", 5);
+      expect(await s.reads.mostRead(A, "2026-12-01", 10)).toEqual(["memory/a.md", "memory/b.md"]);
+      expect(await s.reads.mostRead(B, "2026-12-01", 10)).toEqual(["memory/b.md"]);
+      expect(await s.reads.mostRead("test:none", "2026-12-01", 10)).toEqual([]);
+    });
+
+    it("drops rows from before keepFrom as new ones are written", async () => {
+      if (!s.reads) return;
+      await count(A, "memory/old.md", "2026-10-01", 4);
+      expect(await s.reads.mostRead(A, "2026-01-01", 10)).toEqual(["memory/old.md"]);
+      await count(A, "memory/new.md", "2026-12-12", 1, "2026-11-13");
+      expect(await s.reads.mostRead(A, "2026-01-01", 10)).toEqual(["memory/new.md"]);
+    });
+
+    it("a page delete drops its counts; a replace (rebuild) keeps them", async () => {
+      if (!s.reads) return;
+      await count(A, "memory/a.md", "2026-12-12", 2);
+      await count(A, "memory/b.md", "2026-12-12", 1);
+      await s.index({ bundle: A, changeId: null, upserts: [{ path: "memory/a.md", title: "A", content: "a" }, { path: "memory/b.md", title: "B", content: "b" }], deletes: [], replace: true, format: 1 });
+      expect(await s.reads.mostRead(A, "2026-12-01", 10)).toEqual(["memory/a.md", "memory/b.md"]);
+      await s.index({ bundle: A, changeId: "c9", upserts: [], deletes: ["memory/a.md"] });
+      expect(await s.reads.mostRead(A, "2026-12-01", 10)).toEqual(["memory/b.md"]);
+    });
+  });
 }

@@ -1530,3 +1530,29 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 - **What would change it:** a person asking to search transcripts directly in the web app.
 
 The R4 defaults were approved with these: read counts kept 30 days, up to 3 most-read pages per bundle in the brief, counts never shown, reads from MCP and the web app both counted. They get their own decision when R4 is built.
+
+### D125. Read counts, and the brief's most-read line (RAW-SEARCH R4; 2026-12-14)
+- **What:**
+  - Each MCP `read` of a memory/ page, and each web page view, adds 1 to a row (path, day) in that bundle's search Durable Object.
+  - The brief then names, per bundle, up to 3 pages read most in the last 30 days, leaving out pages already in the recent list and paths that are no longer pages.
+  - It gives paths only, never counts.
+- **Why no counts, and no one:**
+  - Rows hold a path, a UTC day and a number. They never say who read, or a time finer than the day.
+  - On a two-person bundle, a count would say what the other person read.
+- **What counts:**
+  - Only a person reading: `core.read(…, { count: true })`, set by MCP `read` and the web page view.
+  - Editing, checking links and the generated index or log count nothing, and neither does raw/.
+  - A refused read counts nothing. A failed count never fails the read.
+- **Keeping:**
+  - Rows older than 30 days are dropped as new ones are written.
+  - A page delete drops its rows. A rebuild keeps them.
+  - Native search keeps none, so the line is left out (`Search.reads` is optional).
+- **Size:**
+  - The brief stays at most 2,000 bytes. The most-read line gives way first: from 3 pages per bundle to 2, then 1, then the title and description steps, and last it's left out.
+  - On the D119 fixtures, measured: the usual one keeps 1 page per bundle, at 1,981 bytes. The busy one has no room, so it shows no most-read line, at 1,799 bytes. A small install (3 recent pages) keeps all 3.
+  - Every bundle and all 10 recent pages always stay.
+- **Tests:**
+  - Conformance on both adapters: ranking, sums, keeping bundles apart, the 30-day drop, delete and rebuild.
+  - RS16 and RS17 in `brief.test.ts`, on both adapter sets.
+  - RS18 and the line's text in `tools.test.ts`.
+  - Counting from the web view in `web-pages.test.ts`, and from MCP `read` in `tools.test.ts`.

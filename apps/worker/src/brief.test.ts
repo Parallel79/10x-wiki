@@ -6,14 +6,18 @@
  * The rule under test: a bundle the person can't read, or this connection
  * wasn't given, is neither shown nor counted. Not in the list, not in the
  * recent pages, not in any count; and no page content anywhere.
+ *
+ * Read counts (RAW-SEARCH.md R4, RS16 and RS17): rows hold a path, a day and
+ * a count, never who read; the brief names the most-read pages as paths, no
+ * counts, and only in bundles the person reads.
  */
-import { env, reset } from "cloudflare:test";
+import { env, reset, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemorySettings, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
 import { registryAudit, registryPermissions, registrySettings } from "@10x-wiki/adapter-member-registry";
-import { BRIEF_RECENT, createCore, type Brief, type Principal } from "@10x-wiki/core";
+import { BRIEF_MOST_READ, BRIEF_RECENT, createCore, type Brief, type Principal } from "@10x-wiki/core";
 import { INSTALL, type Audit, type Identity, type Permissions, type Search, type Settings, type Storage } from "@10x-wiki/interfaces";
 import type { Env } from "./env";
 
@@ -110,8 +114,8 @@ for (const [name, make] of adapters) {
       expect(shared).toHaveLength(2);
       expect(shared).toEqual(
         expect.arrayContaining([
-          { id: s.ops, name: `Ops ${s.suffix}`, description: "Day-to-day running.", role: "admin", pages: 3, healthErrors: 1 },
-          { id: s.sales, name: `Sales ${s.suffix}`, description: "Deals and prices.", role: "viewer", pages: 1, healthErrors: 0 },
+          { id: s.ops, name: `Ops ${s.suffix}`, description: "Day-to-day running.", role: "admin", pages: 3, healthErrors: 1, mostRead: [] },
+          { id: s.sales, name: `Sales ${s.suffix}`, description: "Deals and prices.", role: "viewer", pages: 1, healthErrors: 0, mostRead: [] },
         ]),
       );
       // Her personal bundle (made on first use, as list_bundles does) is the only other one.
@@ -167,6 +171,73 @@ for (const [name, make] of adapters) {
       ]);
       expect(b.recent).toHaveLength(4);
       expectNoTrace(b, { id: s.board, name: `Board ${s.suffix}` });
+    });
+
+    /** Every read-count row a bundle keeps, as the adapter stores it. */
+    const readRows = async (s: Awaited<ReturnType<typeof install>>, bundle: string): Promise<Record<string, unknown>[]> =>
+      s.search instanceof MemorySearch
+        ? s.search.readRows(bundle)
+        : runInDurableObject(e.SEARCH.get(e.SEARCH.idFromName(bundle)), async (_o, state) => state.storage.sql.exec("SELECT * FROM reads ORDER BY path, day").toArray().map((r) => ({ ...r })));
+
+    it("RS16: read counts store no one: path, day and count only, in the bundle read and no other", async () => {
+      const s = await install(make);
+      await s.core.read(bo, s.ops, "memory/rota.md", { count: true });
+      await s.core.read(bo, s.ops, "memory/rota.md", { count: true });
+      await s.core.read(ana, s.ops, "memory/hub.md", { count: true });
+      // Not counted: a read made to edit or check something, the generated index, and a refused read.
+      await s.core.read(bo, s.ops, "memory/hours.md");
+      await s.core.read(bo, s.ops, "memory/index.md", { count: true });
+      await expect(s.core.read(bo, s.sales, "memory/prices.md", { count: true })).rejects.toMatchObject({ code: "no_access" });
+      const rows = await readRows(s, s.ops);
+      expect(rows).toEqual([
+        { path: "memory/hub.md", day: "2026-12-09", n: 1 },
+        { path: "memory/rota.md", day: "2026-12-09", n: 2 },
+      ]);
+      expect(JSON.stringify(rows)).not.toMatch(/example\.com|ana|bo@|T\d\d:/); // no one, and nothing finer than the day
+      expect(await readRows(s, s.sales)).toEqual([]);
+      expect(await readRows(s, s.board)).toEqual([]);
+    });
+
+    it("RS17: the brief names the pages read most in 30 days, paths only, leaving out recent ones, and only in bundles the person reads", async () => {
+      const s = await install(make);
+      const reads = async (who: Principal, bundle: string, path: string, n: number) => {
+        for (let i = 0; i < n; i++) await s.core.read(who, bundle, path, { count: true });
+      };
+      // Board's recent list holds 10 of its 12 pages (0, 1, 10, 11, 2 to 7); 8 and 9 are the only ones it leaves out.
+      s.at("2026-11-01T09:00:00Z");
+      await reads(sam, s.board, "memory/board-secret-9.md", 9); // older than 30 days: dropped, never counted
+      s.at("2026-12-09T09:00:00Z");
+      await reads(sam, s.board, "memory/board-secret-0.md", 5); // in the recent list: left out
+      await reads(sam, s.board, "memory/board-secret-8.md", 3);
+      await reads(sam, s.board, "memory/board-secret-9.md", 1);
+      await reads(ana, s.ops, "memory/rota.md", 4);
+
+      const own = await s.core.brief(sam);
+      expect(own.bundles.find((x) => x.id === s.board)!.mostRead).toEqual(["memory/board-secret-8.md", "memory/board-secret-9.md"]);
+      expect(own.bundles.find((x) => x.id === s.sales)!.mostRead).toEqual([]);
+      expect(JSON.stringify(own)).not.toContain("rota"); // Ops is not his
+      for (const who of [ana, bo]) {
+        const b = await s.core.brief(who);
+        expect(b.bundles.find((x) => x.id === s.ops)!.mostRead).toEqual([]); // rota is in the recent list
+        expectNoTrace(b, { id: s.board, name: `Board ${s.suffix}` });
+      }
+      // A connection given only Sales: nothing from Ops or Board.
+      const connected = await s.core.brief({ ...sam, reach: { read: [s.sales], write: [] } });
+      expect(connected.bundles.map((x) => x.mostRead)).toEqual([[]]);
+      expect(JSON.stringify(connected)).not.toContain("board-secret");
+      expect(BRIEF_MOST_READ).toBe(3);
+    });
+
+    it("RS17: a deleted page leaves the line; native search keeps no counts, so the line is empty", async () => {
+      const s = await install(make);
+      for (const p of ["memory/board-secret-8.md", "memory/board-secret-9.md"]) await s.core.read(sam, s.board, p, { count: true });
+      const del = await s.core.read(sam, s.board, "memory/board-secret-9.md");
+      await s.core.save(sam, { bundle: s.board, summary: "save: drop 9", changes: [{ path: "memory/board-secret-9.md", delete: true, baseRevision: del.revision }] }, ai);
+      expect((await s.core.brief(sam)).bundles.find((x) => x.id === s.board)!.mostRead).not.toContain("memory/board-secret-9.md");
+
+      const native = await install(make, { native: true });
+      await native.core.read(ana, native.ops, "memory/rota.md", { count: true });
+      expect((await native.core.brief(ana)).bundles.every((x) => x.mostRead.length === 0)).toBe(true);
     });
 
     it("changes nothing in a bundle", async () => {

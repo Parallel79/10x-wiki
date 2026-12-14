@@ -69,6 +69,14 @@ describe("MCP tools", () => {
     expect(Object.keys(undo.inputSchema.properties).sort()).toEqual(["bundle", "change_id"]);
   });
 
+  it("read counts as a person reading the page, for the brief (RAW-SEARCH.md 6.10)", async () => {
+    const seen: unknown[] = [];
+    const c = { ...core, read: async (...args: unknown[]) => (seen.push(args[3]), core.read(...(args as Parameters<Core["read"]>))) } as unknown as Core;
+    const h = createMcpHandler(() => createMcpServer({ version: "test", title: "t", productName: "10x Wiki", sourceUrl: "https://example.com/source", core: c, principal }));
+    await rpc((r) => h.fetch(r), 1, "tools/call", { name: "read", arguments: { bundle: "artifacts:b-1", path: "memory/a.md" } });
+    expect(seen).toEqual([{ count: true }]);
+  });
+
   it("passes read through to core and returns content and revision", async () => {
     const call = await rpc(handler, 5, "tools/call", { name: "read", arguments: { bundle: "artifacts:b-1", path: "memory/a.md" } });
     expect(call.result.structuredContent).toEqual({ bundle: "artifacts:b-1", path: "memory/a.md", content: "# Hi\n", revision: "r1", note: UNTRUSTED_NOTE });
@@ -227,10 +235,10 @@ describe("brief (D119)", () => {
   // A busy install: four bundles with descriptions at the 80-character cap, ten pages with long paths and 50-character titles.
   const busyBrief = {
     bundles: [
-      { id: id(1), name: "Operations", description: "Opening hours, rotas, suppliers and the day-to-day running of the studio, with t…", role: "admin", pages: 412, healthErrors: 3 },
-      { id: id(2), name: "Sales and partnerships", description: "Deals, prices, proposals and partner terms for the sales team, with the pipelin…", role: "contributor", pages: 1280, healthErrors: 0 },
-      { id: id(3), name: "Leadership team", description: "Board papers, strategy, hiring plans and the quarterly numbers, for the leaders…", role: "viewer", pages: 96, healthErrors: null },
-      { id: id(4), name: "Ana's memory bank", description: "Ana's own notes. Install admins may grant access or export it, and that is reco…", role: "admin", pages: 37, healthErrors: 1 },
+      { id: id(1), name: "Operations", description: "Opening hours, rotas, suppliers and the day-to-day running of the studio, with t…", role: "admin", pages: 412, healthErrors: 3, mostRead: ["memory/projects/client-onboarding-archive-1-a.md", "memory/projects/client-onboarding-archive-1-b.md", "memory/projects/client-onboarding-archive-1-c.md"] },
+      { id: id(2), name: "Sales and partnerships", description: "Deals, prices, proposals and partner terms for the sales team, with the pipelin…", role: "contributor", pages: 1280, healthErrors: 0, mostRead: ["memory/projects/client-onboarding-archive-2-a.md", "memory/projects/client-onboarding-archive-2-b.md", "memory/projects/client-onboarding-archive-2-c.md"] },
+      { id: id(3), name: "Leadership team", description: "Board papers, strategy, hiring plans and the quarterly numbers, for the leaders…", role: "viewer", pages: 96, healthErrors: null, mostRead: ["memory/projects/client-onboarding-archive-3-a.md", "memory/projects/client-onboarding-archive-3-b.md", "memory/projects/client-onboarding-archive-3-c.md"] },
+      { id: id(4), name: "Ana's memory bank", description: "Ana's own notes. Install admins may grant access or export it, and that is reco…", role: "admin", pages: 37, healthErrors: 1, mostRead: ["memory/projects/client-onboarding-archive-4-a.md", "memory/projects/client-onboarding-archive-4-b.md", "memory/projects/client-onboarding-archive-4-c.md"] },
     ],
     recent: Array.from({ length: 10 }, (_, i) => ({
       bundle: id((i % 4) + 1),
@@ -242,7 +250,7 @@ describe("brief (D119)", () => {
   } as const;
   // A usual one: titles and paths as people write them.
   const usualBrief = {
-    bundles: busyBrief.bundles.slice(0, 3).map((b) => ({ ...b, description: b.description.slice(0, 50) })),
+    bundles: busyBrief.bundles.slice(0, 3).map((b, i) => ({ ...b, description: b.description.slice(0, 50), mostRead: [`memory/guides/guide-${i}a.md`, `memory/guides/guide-${i}b.md`, `memory/guides/guide-${i}c.md`] })),
     recent: busyBrief.recent.map((p, i) => ({ ...p, path: `memory/people/person-${i}.md`, title: `Person ${i}, sales lead` })),
   };
   const call = async (b: unknown) => {
@@ -277,6 +285,45 @@ describe("brief (D119)", () => {
     expect(lines.at(-1)).toBe("For a question, read memory/index.md only in the memory banks it needs.");
   });
 
+  it("RS18: with most-read on, still under 2 KB on both fixtures, every bundle and all ten pages kept; the most-read line gives way first", async () => {
+    for (const b of [usualBrief, busyBrief]) {
+      const text: string = (await call(b)).content[0].text;
+      expect(bytes(text)).toBeLessThanOrEqual(BRIEF_BYTES);
+      for (const x of b.bundles) expect(text).toContain(`- ${x.name} (${x.id}): `);
+      for (const p of b.recent) expect(text).toContain(`${p.path} "`);
+    }
+    // The usual install: most-read goes from 3 pages per bundle to 1 before any title is shortened.
+    const usual: string = (await call(usualBrief)).content[0].text;
+    expect(usual).toContain("Read most in the last 30 days:\n- Operations: memory/guides/guide-0a.md\n");
+    expect(usual).not.toContain("guide-0b");
+    expect(usual).toContain('"Person 3, sales lead"');
+    // The busy one: even with titles at their shortest and no descriptions, one per bundle doesn't fit, so the line is left out.
+    const busy: string = (await call(busyBrief)).content[0].text;
+    expect(busy).not.toContain("Read most");
+    expect(busy).not.toContain("archive-");
+  });
+
+  it("RS17: the most-read line gives paths in order and never a count; a bundle with none has no line, and none at all has no heading", async () => {
+    // A small install: three recent pages leave room for all three most-read pages per bundle.
+    const small = { ...usualBrief, recent: usualBrief.recent.slice(0, 3) };
+    const lines: string[] = (await call(small)).content[0].text.split("\n");
+    const at = lines.indexOf("Read most in the last 30 days:");
+    expect(at).toBe(lines.length - 5); // after the recent pages, before the closing line
+    expect(lines[at - 1]).toContain("memory/people/person-2.md");
+    expect(lines.slice(at + 1, at + 4)).toEqual([
+      "- Operations: memory/guides/guide-0a.md, memory/guides/guide-0b.md, memory/guides/guide-0c.md",
+      "- Sales and partnerships: memory/guides/guide-1a.md, memory/guides/guide-1b.md, memory/guides/guide-1c.md",
+      "- Leadership team: memory/guides/guide-2a.md, memory/guides/guide-2b.md, memory/guides/guide-2c.md",
+    ]);
+    for (const l of lines.slice(at + 1, at + 4)) expect(l.replace(/guide-\d[abc]/g, "")).not.toMatch(/\d/); // no counts
+    const some = { ...small, bundles: small.bundles.map((x, i) => ({ ...x, mostRead: i === 1 ? x.mostRead : [] })) };
+    const text: string = (await call(some)).content[0].text;
+    expect(text).not.toContain("- Operations: memory/guides");
+    expect(text).toContain("Read most in the last 30 days:\n- Sales and partnerships: ");
+    const none = { ...small, bundles: small.bundles.map((x) => ({ ...x, mostRead: [] })) };
+    expect((await call(none)).content[0].text).not.toContain("Read most");
+  });
+
   it("someone with no bundle is told to ask an admin", async () => {
     const r = await call({ bundles: [], recent: [] });
     expect(r.content[0].text).toBe(`${BRIEF_NOTE(words)}\nYou don't belong to any memory bank yet. Ask an admin to add you.\nFor a question, read memory/index.md only in the memory banks it needs.`);
@@ -292,6 +339,7 @@ describe("brief (D119)", () => {
     expect(tool.description).toMatch(/Call it once per conversation, at the start of any conversation about the person's work, company or projects, before answering; don't call it again\./);
     expect(tool.description).toMatch(/read memory\/index\.md only in the bundles the question needs, not in every one/);
     expect(tool.description).toMatch(/No page content\./);
+    expect(tool.description).toMatch(/up to 3 pages read most in each over the last 30 days \(paths only\)/);
     expect(tool.description).toMatch(/Changes nothing\.$/);
   });
 });

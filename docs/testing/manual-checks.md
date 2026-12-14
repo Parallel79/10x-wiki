@@ -283,6 +283,7 @@ On the **test account** only, and only after the user says go. Reconnect or refr
 - [ ] **15.4** As the bank's admin, remove that source in the web app. Ask again as the Contributor: the source isn't found.
 - [ ] **15.5** Undo the removal in History. Ask again: it's found again.
 - [ ] **15.6** *(optional)* Sync a large transcript (a few MB). Ask about something near its end at once. Either it's found, or Claude says some sources aren't searchable yet and finds it on a second try a minute later. Note how long it took.
+- [ ] **15.7** **The brief's most-read line (R4, D125):** open a page that isn't among the ten changed last, on the web, three times. In a fresh Claude chat, ask what `brief` returned. That memory bank's line under "Read most in the last 30 days" names the page, with no number beside it. A second person's brief, in a memory bank they don't belong to, doesn't show it.
 
 ## Notes
 

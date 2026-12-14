@@ -73,6 +73,21 @@ export interface Search {
    * its own replace never touches pages or notes.
    */
   readonly sources?: SourceSearch;
+  /**
+   * How often each page was read, by day, for the brief's most-read line
+   * (docs/RAW-SEARCH.md 6.10). Absent when this search can't keep it
+   * (native search): core then leaves the line out. A page delete in
+   * index() drops the page's rows; a replace keeps them.
+   */
+  readonly reads?: ReadCounts;
+}
+
+/** Read counts per page and day. Rows hold a path, a day and a count: never who read it, never a time finer than the day. */
+export interface ReadCounts {
+  /** Adds 1 to the row (path, day), and drops rows from before keepFrom. Days are YYYY-MM-DD (UTC). */
+  countRead(bundle: BundleId, path: string, day: string, keepFrom: string): Promise<void>;
+  /** Paths read most on or after sinceDay, most first, then by path: at most limit. Paths only, no counts. */
+  mostRead(bundle: BundleId, sinceDay: string, limit: number): Promise<string[]>;
 }
 
 /** One source as core prepared it: hidden characters already marked, cut into passages. Search stores it as it is. */

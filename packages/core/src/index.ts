@@ -30,6 +30,8 @@ export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, pla
 export { MAX_SOURCE_RESULTS, MAX_SOURCE_SNIPPET, MAX_SOURCE_TITLE, PER_SOURCE, SOURCE_FORMAT, SOURCE_RESULTS } from "./sources";
 export type { SourceResult, SourceResults } from "./source-search";
 export { BRIEF_DESCRIPTION, BRIEF_RECENT, BRIEF_TITLE, oneLine, type Brief, type BriefBundle, type BriefPage } from "./brief";
+export { BRIEF_MOST_READ, READ_DAYS } from "./reads";
+export type { ReadOptions } from "./wiki";
 export { DEFAULT_STALE_DAYS, HEALTH_CODES, LARGE_PAGE_BYTES, LONG_DESCRIPTION, MAX_FINDINGS, MAX_STALE_DAYS, SEVERITY, type Finding, type HealthCode, type HealthCheckQuery, type HealthCheckReport, type RelinkFix, type Severity } from "./health-check";
 /** The one link parser (D94, D103): the web app renders with it, health-check reads links with it. */
 export { isAttachment, newScan, pageLinks, parseWikilink, resolvePath, wikilinkAt, wikilinkPath, withoutCode, type PageLinks, type Wikilink, type WikilinkScan } from "./links";
@@ -80,7 +82,8 @@ export interface Core {
   search(principal: Principal, text: string, bundles?: readonly BundleId[], limit?: number): Promise<SearchHit[]>;
   /** Text of raw/ sources, when the pages don't answer: contributors and admins, read reach (D121). Snippets only. */
   searchSources(principal: Principal, text: string, bundles?: readonly BundleId[], limit?: number): Promise<sourcing.SourceResults>;
-  read(principal: Principal, bundle: BundleId, path: string): ReturnType<typeof wiki.read>;
+  /** With { count: true }, a person reading the page: counted for the brief (RAW-SEARCH.md 6.10). */
+  read(principal: Principal, bundle: BundleId, path: string, options?: wiki.ReadOptions): ReturnType<typeof wiki.read>;
   /** A bundle's name, audience and member count, for saying who will read a change (F3). */
   audience(principal: Principal, bundle: BundleId): Promise<{ name: string; audience: string; members: number }>;
   save(principal: Principal, input: SaveInput, acting: Acting): Promise<Saved>;
@@ -183,7 +186,7 @@ export function createCore(deps: CoreDeps): Core {
     },
     search: (principal, text, bundles, limit) => wiki.search(deps, principal, text, bundles, limit),
     searchSources: (principal, text, bundles, limit) => sourcing.searchSources(deps, principal, text, bundles, limit),
-    read: (principal, bundle, path) => wiki.read(deps, principal, bundle, path),
+    read: (principal, bundle, path, options) => wiki.read(deps, principal, bundle, path, options),
     audience: (principal, bundle) => wiki.audience(deps, principal, bundle),
     save: (principal, input, acting) => wiki.save(deps, principal, input, acting),
     changes: (principal, query) => wiki.changes(deps, principal, query),

@@ -11,7 +11,7 @@
  * starts ("price" finds "pricing"), case and accents ignored.
  */
 import { DurableObject } from "cloudflare:workers";
-import type { BundleId, FileNote, IndexedSource, IndexUpdate, Search, SearchHit, SourceHit, SourceIndexUpdate, StorageContext } from "@10x-wiki/interfaces";
+import type { BundleId, FileNote, IndexedSource, IndexUpdate, ReadCounts, Search, SearchHit, SourceHit, SourceIndexUpdate, StorageContext } from "@10x-wiki/interfaces";
 
 interface Hit {
   path: string;
@@ -28,6 +28,7 @@ export class SearchIndex extends DurableObject<unknown> {
       CREATE TABLE IF NOT EXISTS state (k TEXT PRIMARY KEY, v TEXT);
       CREATE TABLE IF NOT EXISTS notes (path TEXT PRIMARY KEY, note TEXT NOT NULL);
       CREATE VIRTUAL TABLE IF NOT EXISTS sources USING fts5(title, content, tokenize = 'unicode61 remove_diacritics 2');
+      CREATE TABLE IF NOT EXISTS reads (path TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (path, day)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS source_files (path TEXT PRIMARY KEY, id INTEGER NOT NULL UNIQUE, revision TEXT NOT NULL, title TEXT NOT NULL, parts INTEGER NOT NULL, bytes INTEGER NOT NULL, truncated INTEGER NOT NULL);
     `);
   }
@@ -124,10 +125,29 @@ export class SearchIndex extends DurableObject<unknown> {
       for (const path of [...update.deletes, ...update.upserts.map((u) => u.path)]) sql.exec("DELETE FROM pages WHERE path = ?", path);
       for (const u of update.upserts) sql.exec("INSERT INTO pages (path, title, content) VALUES (?, ?, ?)", u.path, u.title, u.content);
       for (const path of update.deletes) sql.exec("DELETE FROM notes WHERE path = ?", path);
+      // A deleted page's read counts go with it; a replace (rebuild) keeps them (RAW-SEARCH.md 6.10).
+      for (const path of update.deletes) sql.exec("DELETE FROM reads WHERE path = ?", path);
       for (const n of update.notes) sql.exec("INSERT INTO notes (path, note) VALUES (?, ?) ON CONFLICT (path) DO UPDATE SET note = excluded.note", n.path, n.note);
       sql.exec("INSERT INTO state (k, v) VALUES ('change', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", update.changeId);
       if (update.replace) sql.exec("INSERT INTO state (k, v) VALUES ('format', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", update.format === null ? null : String(update.format));
     });
+  }
+
+  /** One read of a page (RAW-SEARCH.md 6.10): path, day and count only. Rows from before keepFrom are dropped. */
+  countRead(path: string, day: string, keepFrom: string): void {
+    const sql = this.ctx.storage.sql;
+    this.ctx.storage.transactionSync(() => {
+      sql.exec("DELETE FROM reads WHERE day < ?", keepFrom);
+      sql.exec("INSERT INTO reads (path, day, n) VALUES (?, ?, 1) ON CONFLICT (path, day) DO UPDATE SET n = n + 1", path, day);
+    });
+  }
+
+  /** Paths read most since sinceDay, most first, then by path. */
+  mostRead(sinceDay: string, limit: number): string[] {
+    return this.ctx.storage.sql
+      .exec<{ path: string }>("SELECT path FROM reads WHERE day >= ? GROUP BY path ORDER BY SUM(n) DESC, path LIMIT ?", sinceDay, Math.max(0, limit))
+      .toArray()
+      .map((r) => r.path);
   }
 
   /** The format of the last rebuild (D43), or null. */
@@ -172,6 +192,19 @@ export function durableSearch(namespace: DurableObjectNamespace<SearchIndex>): S
   const stub = (bundle: BundleId) => namespace.get(namespace.idFromName(bundle));
   return {
     capabilities: { native: false },
+    reads: {
+      async countRead(bundle, path, day, keepFrom) {
+        await stub(bundle).countRead(path, day, keepFrom);
+      },
+      async mostRead(bundle, sinceDay, limit) {
+        const rows = (await stub(bundle).mostRead(sinceDay, limit)) as string[];
+        try {
+          return [...rows];
+        } finally {
+          release(rows);
+        }
+      },
+    } satisfies ReadCounts,
     sources: {
       async index(update: SourceIndexUpdate): Promise<void> {
         await stub(update.bundle).sourceUpdate({

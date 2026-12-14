@@ -38,6 +38,10 @@ searchConformance("durable object (SQLite FTS5)", async () => {
         query: async (ctx, text, bundles, limit, perSource) =>
           (await search.sources!.query(ctx, text, bundles.map(rename), limit, perSource)).map((h) => ({ ...h, bundle: h.bundle.slice(0, -prefix.length - 1) })),
       },
+      reads: {
+        countRead: (bundle, path, day, keepFrom) => search.reads!.countRead(rename(bundle), path, day, keepFrom),
+        mostRead: (bundle, sinceDay, limit) => search.reads!.mostRead(rename(bundle), sinceDay, limit),
+      },
     },
   };
 });

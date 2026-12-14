@@ -15,7 +15,7 @@ sources:
 
 # 10x Wiki raw/ search fallback: spec
 
-*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D121–D124). R1 to R3 are built; R4 is next. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/security/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
+*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D121–D124). R1 to R4 are built. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/security/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
 
 ## 1. Why
 
@@ -261,6 +261,8 @@ Page search is unchanged here. F21 for pages stays in phase 4, and the same help
 - **In the brief:** after the 10 recent pages, one line per bundle with up to 3 most-read pages from the last 30 days, leaving out pages already in the recent list. Paths only, ranked, **no counts**: a count on a two-person bundle would say what the other person read.
 - **Size:** the text stays at most 2,000 bytes. The steps that shorten it first drop most-read to 2 and then 1 per bundle, then the existing title and description steps. Every bundle and all 10 recent pages always stay. Measured on the usual and the busy fixtures, as in D119.
 - **Interface:** `Search.countRead` and `Search.mostRead` (null for native search: the line is left out).
+  - As built (R4): an optional part, `Search.reads`, with `countRead` and `mostRead`, as `sources` is. A read is counted when MCP `read` or the web page view asks (`read(…, { count: true })`), not on every core read, so opening the editor or checking a page counts nothing.
+  - The size steps end with one more: the line is left out, when even one page per bundle doesn't fit. On the D119 fixtures, the usual one keeps 1 page per bundle and the busy one none (D125).
 
 ### 6.11 Costs and limits
 
@@ -280,7 +282,7 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 | R2 | The MCP tool (or scope option, per D-R2): wrapper, marks, caps, data note, description | RS11, RS12 and the MCP tests pass. **Built 2026-12-14** (D122's notes) |
 | R3 | Guides (query, conventions, save line); user guide and `llms-full.txt`; manual checks added to `docs/testing/manual-checks.md` | RS14 passes; guide pages updated. **Built 2026-12-14** (D122's notes) |
 | R3w | Only if D-R4 is (b): the web search toggle | Shown at desktop and phone width; web tests pass |
-| R4 | Read counts and the brief's most-read line | RS16–RS18 pass; brief ≤ 2,000 bytes on both fixtures |
+| R4 | Read counts and the brief's most-read line | RS16–RS18 pass; brief ≤ 2,000 bytes on both fixtures. **Built 2026-12-14** (D125) |
 
 Spec changes land with the stage that makes them true:
 - SPEC 2.2 Search row (R1);

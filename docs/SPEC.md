@@ -152,7 +152,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 | `changes` | since, bundles (optional) | change records | no access |
 | `undo` | bundle, change_id | new change_id | later edits conflict, read-only |
 | `health_check` | bundle, codes (optional), path_prefix (optional) | counts and findings, most severe first, at most 200 (docs/HEALTH-CHECK.md 7, D103) | no access |
-| `brief` | none | for the caller only: each bundle they can read (name, description, role, page count, health-check errors where known) and the 10 pages changed last across them (path, title, when, by whom); text only, under about 2 KB, no page content (D119) | not a member |
+| `brief` | none | for the caller only: each bundle they can read (name, description, role, page count, health-check errors where known) and the 10 pages changed last across them (path, title, when, by whom); then up to 3 pages read most in each over the last 30 days, paths only and never counts (docs/RAW-SEARCH.md 6.10, D125); text only, under about 2 KB, no page content (D119) | not a member |
 
 Member administration is in the web app only, so an AI cannot be talked into granting access.
 
