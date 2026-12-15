@@ -46,7 +46,22 @@ export type AuditAction =
   /** A skill rolled back to what it was before its last publish, rollback or retire. detail: the skill and its new version. */
   | "skill_rolled_back"
   /** A skill taken out of use. detail: the skill. */
-  | "skill_retired";
+  | "skill_retired"
+  /**
+   * A person changed what one of their own connections may reach (D143).
+   * subject: the app's host, or an Obsidian device's name. reach: what was
+   * added and removed. Never any content.
+   */
+  | "connection_reach";
+
+/** A bundle in a reach change: its id and its name at the time (null if the person couldn't see it), or every bundle, later ones included. */
+export type ReachChangeItem = { readonly id: string; readonly name: string | null } | "all";
+
+/** What a reach change added and removed, for reading and for changing (D143). */
+export interface ReachChange {
+  readonly read: { readonly added: readonly ReachChangeItem[]; readonly removed: readonly ReachChangeItem[] };
+  readonly write: { readonly added: readonly ReachChangeItem[]; readonly removed: readonly ReachChangeItem[] };
+}
 
 export interface NewAuditEntry {
   readonly action: AuditAction;
@@ -70,6 +85,8 @@ export interface NewAuditEntry {
    * first here: it did not happen.
    */
   readonly failedOf: AuditId | null;
+  /** connection_reach only. */
+  readonly reach?: ReachChange;
 }
 
 export interface AuditEntry extends NewAuditEntry {

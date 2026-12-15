@@ -18,6 +18,7 @@ import { READ_REACH_ACTIONS, ROLE_RANK as RANK, roleAllows, SKILLS_ACTIONS, type
 import { Refused } from "./errors";
 import { callContext, type SessionDeps } from "./session";
 import { W } from "./marks";
+import { letItHint, type ReachLinkDeps } from "./reach-links";
 
 /** The actions and the roles that allow them are one table, in actions.ts. */
 export type Action = BundleAction;
@@ -100,13 +101,13 @@ export async function bundleRoles(deps: SessionDeps & { storage?: { readonly bac
   return role && own && RANK[role] < RANK[own] ? { role, own } : { role };
 }
 
-export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf: Principal | null, bundle: BundleId, action: Action): Promise<Authorised> {
+export async function authorise(deps: SessionDeps & ReachLinkDeps, caller: Principal, onBehalfOf: Principal | null, bundle: BundleId, action: Action): Promise<Authorised> {
   const ctx = await callContext(deps, caller);
   const own = await ownRole(deps, ctx, bundle, onBehalfOf);
   const role = withinReach(withinReach(own, caller.reach, bundle), onBehalfOf?.reach, bundle);
   // Same words whether the bundle exists or not, and, for a connection, whether
   // the person has a role there or not: a refusal must not reveal either.
-  if (!role) throw new Refused("no_access", caller.reach || onBehalfOf?.reach ? OUTSIDE_REACH : `You don't have access to that ${W.one}, or it doesn't exist.`);
+  if (!role) throw new Refused("no_access", caller.reach || onBehalfOf?.reach ? `${OUTSIDE_REACH} ${letItHint(deps, caller, null)}` : `You don't have access to that ${W.one}, or it doesn't exist.`);
   // The skills bank takes only the skills actions, and they work nowhere else (D135).
   const skills = await isSkillsBank(deps, ctx, bundle);
   if (skills !== SKILLS_ACTIONS.includes(action)) throw new Refused("bad_format", skills ? SKILLS_BANK_ONLY : NOT_SKILLS_BANK);
@@ -115,7 +116,8 @@ export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf
     if (action === "searchSources") throw new Refused("no_access", `Searching this ${W.one}'s sources needs a contributor or admin role. Its pages can still be read.`);
     if (action === "draftSkills") throw new Refused("read_only", "Drafting a skill needs a contributor or admin role in the skills bank. Ask one of its admins.");
     if (action === "publishSkills") throw new Refused("read_only", "Only the skills bank's admins can do that.");
-    if (roleAllows(own, action)) throw new Refused("read_only", `This connection can read this ${W.one} but not change it. ${CHANGE_REACH}`);
+    // The Allow link for this connection and bundle (D145): a page where the person confirms, never a grant by itself.
+    if (roleAllows(own, action)) throw new Refused("read_only", `This connection can read this ${W.one} but not change it. ${letItHint(deps, caller, bundle)}`);
     throw new Refused("read_only", action === "write" ? `You can read this ${W.one} but not change it. Ask its admin to make you a contributor.` : `Only the ${W.one}'s admins can do that.`);
   }
   return { ctx, role };
@@ -125,5 +127,4 @@ export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf
 export const SKILLS_BANK_ONLY = `This is the company's skills bank, not ${W.aOne}. Use list_skills and get_skill for its skills.`;
 const NOT_SKILLS_BANK = "Skills live in the skills bank only.";
 
-const CHANGE_REACH = `To change what it can reach, the person disconnects it under Connected apps in the web app, then connects it again and ticks this ${W.one}.`;
-const OUTSIDE_REACH = `You don't have access to that ${W.one}, or it doesn't exist, or this connection wasn't given it. ${CHANGE_REACH}`;
+const OUTSIDE_REACH = `You don't have access to that ${W.one}, or it doesn't exist, or this connection wasn't given it.`;

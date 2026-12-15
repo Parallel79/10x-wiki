@@ -39,6 +39,8 @@ export interface WikiDeps extends SessionDeps {
   coordination: Coordination;
   /** For tests. */
   now?: () => Date;
+  /** The install's web address, for the links in refusals (D145). */
+  webUrl?: string;
 }
 
 /** How the caller reached us, and for whom (design rules 11.2, 11.3). */

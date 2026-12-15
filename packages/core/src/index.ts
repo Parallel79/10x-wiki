@@ -8,12 +8,13 @@ import { guide, TOPICS } from "./guides";
 import * as checkup from "./health-check";
 import * as briefing from "./brief";
 import { ping, type PingResult } from "./ping";
-import { admit, authenticate, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
+import { admit, authenticate, moveConnection, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
 import * as members from "./members";
 import * as wiki from "./wiki";
 import * as exporting from "./export";
 import * as doctor from "./health";
 import * as connecting from "./connections";
+import * as links from "./reach-links";
 import * as syncing from "./sync";
 import * as sourcing from "./source-search";
 import * as skilling from "./skills";
@@ -27,6 +28,7 @@ import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInpu
 export { ping, type PingResult } from "./ping";
 export { Refused, type RefusalCode } from "./errors";
 export type { StartedSession, WhoAmI } from "./session";
+export type { ReachSaved, ReachWanted } from "./connections";
 export { TOPICS, aiRules, fixPrompt, weeklyCheckPrompt, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
@@ -63,7 +65,7 @@ export { composeSkill, readSkillMeta, skillFieldsOf, skillProblems, REQUIRED_MET
 export { CATALOG, DRAFTS_DIR, MAX_COMPATIBILITY, MAX_DESCRIPTION, MAX_NAME, MAX_SKILL_BYTES, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, MAX_SKILL_MD_BYTES, RESOLVER, REVIEW_FILE, SKILL_FILE, AGENT_FILE, SKILLS_DIR, SKILLS_LOG, TESTS_FILE, draftDir, kindOf, mainFile, nameProblem, publishedDir, type SkillKind } from "./skills-layout";
 export { parseCatalog, renderCatalog, renderResolver, skillVersions, type CatalogRow, type SkillVersion } from "./skills-generated";
 export { SKILLS_ACTIONS, skillsActions, type SkillsActions } from "./actions";
-export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleKind, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
+export type { AuditAction, AuditEntry, AuditPage, ReachChange, ReachChangeItem, BundleId, BundleInfo, BundleKind, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
   version: string;
@@ -80,6 +82,8 @@ export interface CoreDeps {
   now?: () => Date;
   /** For tests: how much one source search may catch up per bundle (RAW-SEARCH.md 6.5). */
   sourceCatchUp?: { bytes: number; ms: number };
+  /** The install's web address, such as https://wiki.example.com, for the links in the AI's texts (D145). */
+  webUrl?: string;
 }
 
 /** What surfaces may call. Built once per request by the host. */
@@ -89,6 +93,12 @@ export interface Core {
   /** Sign-in, last step: admits a member and returns the record their session keeps (F12). */
   startSession(principal: Principal, reach?: Reach): Promise<StartedSession>;
   resume(sessionRecord: unknown): Promise<Principal>;
+  /**
+   * Moves a connection's scope from its session record into the member
+   * registry (D139). Returns the record to keep from now on, or null when
+   * there's nothing to move.
+   */
+  moveConnection(sessionRecord: unknown, connection: string): Promise<Record<string, unknown> | null>;
   authenticate(sessionRecord: unknown): Promise<Principal>;
   whoami(principal: Principal): WhoAmI;
 
@@ -165,6 +175,14 @@ export interface Core {
   connections(principal: Principal, member?: MemberId | null): Promise<SessionInfo[]>;
   /** Ends one session; an install admin may end a member's. */
   disconnect(principal: Principal, session: string, member?: MemberId | null): Promise<boolean>;
+  /** Changes what one of the caller's own connections may reach, within their role; audited (D139–D143). */
+  setConnectionReach(principal: Principal, connection: string, wanted: connecting.ReachWanted): Promise<connecting.ReachSaved>;
+  /** Lets one of the caller's own connections change one more bundle they can change (D140). */
+  allowBundle(principal: Principal, connection: string, bundle: BundleId): Promise<connecting.ReachSaved>;
+  /** Connected apps in the web app, or null when the host gave no web address (D145). */
+  connectionsUrl(): string | null;
+  /** The Allow page for this connection and bundle, or null when there isn't one to name (D145). */
+  allowUrl(principal: Principal, bundle: BundleId): string | null;
   /** Ends every session the person holds, at once (a new session key, F12); an install admin may do it for a member. */
   signOutEverywhere(principal: Principal, member?: MemberId | null): Promise<number>;
 
@@ -241,6 +259,7 @@ export function createCore(coreDeps: CoreDeps): Core {
     admit: (principal) => admit(deps, principal),
     startSession: (principal, reach) => startSession(deps, principal, reach),
     resume: (record) => resume(deps, record),
+    moveConnection: (record, connection) => moveConnection(deps, record, connection),
     authenticate: (record) => authenticate(deps, record),
     whoami,
     listBundles: (principal) => wiki.listBundles(deps, principal),
@@ -292,6 +311,10 @@ export function createCore(coreDeps: CoreDeps): Core {
     setAppHost: (principal, host, allowed) => connecting.setAppHost(deps, principal, host, allowed),
     connections: (principal, member) => connecting.connections(deps, principal, member ?? null),
     disconnect: (principal, session, member) => connecting.disconnect(deps, principal, session, member ?? null),
+    setConnectionReach: (principal, connection, wanted) => connecting.setConnectionReach(deps, principal, connection, wanted),
+    allowBundle: (principal, connection, bundle) => connecting.allowBundle(deps, principal, connection, bundle),
+    connectionsUrl: () => links.connectionsUrl(deps),
+    allowUrl: (principal, bundle) => links.allowUrl(deps, principal, bundle),
     signOutEverywhere: (principal, member) => connecting.signOutEverywhere(deps, principal, member ?? null),
     syncVaults: (principal) => syncing.vaults(deps, principal),
     syncChanges: (principal, bundle, since) => syncing.changes(deps, principal, bundle, since),

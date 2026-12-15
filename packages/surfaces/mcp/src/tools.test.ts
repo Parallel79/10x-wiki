@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { Refused, type Core } from "@10x-wiki/core";
-import { BRIEF_BYTES, BRIEF_NOTE, BRIEF_REACH_NOTE, briefText, createMcpServer, instructions, PROPOSED, REPORT_NOTE, SKILL_NOTE, skillBlock, skillsText, SOURCE_NOTE, UNTRUSTED_NOTE } from "./index";
+import { BRIEF_BYTES, BRIEF_NOTE, briefReachNote, briefText, createMcpServer, instructions, PROPOSED, REPORT_NOTE, SKILL_NOTE, skillBlock, skillsText, SOURCE_NOTE, UNTRUSTED_NOTE } from "./index";
 
 // Exercises the real MCP request path: initialize, tools/list, tools/call.
 // Uses the protocol library's own web-standard handler, not the Cloudflare host.
@@ -12,6 +12,8 @@ const core = {
   whoami: (p) => ({ email: p.email, type: p.type }),
   terms: async () => ({ one: "team space", many: "team spaces" }),
   listBundles: async () => [],
+  connectionsUrl: () => "https://wiki.test/account/connections",
+  allowUrl: (_p, bundle) => `https://wiki.test/account/connections/Grant12345678901/allow?bundle=${encodeURIComponent(bundle)}`,
   guide: () => "Rules for every task in a 10x Wiki bundle.",
   save: async () => {
     throw new Refused("read_only", "You can read this bundle but not change it.");
@@ -293,12 +295,22 @@ describe("brief (D119)", () => {
     expect(text).toContain("- Operations (artifacts:b-0000000000000001): viewer (own: admin), 412 pages");
     expect(text).toContain("- Sales and partnerships (artifacts:b-0000000000000002): viewer (own: contributor), 1280 pages");
     expect(text).toContain("- Leadership team (artifacts:b-0000000000000003): viewer, 96 pages"); // their own role: nothing to say
-    expect(text.split("\n")).toContain(BRIEF_REACH_NOTE);
-    expect(BRIEF_REACH_NOTE).toContain("A higher role won't help");
-    expect(BRIEF_REACH_NOTE).toContain("Connected apps");
+    const note = briefReachNote("https://wiki.test/account/connections");
+    expect(text.split("\n")).toContain(note);
+    expect(note).toContain("a higher role won't help");
+    // CRT23: one link for every bundle, to Connected apps (D145).
+    expect(note).toMatch(/The person allows more at https:\/\/wiki\.test\/account\/connections$/); // no full stop after a link
+    expect(text).not.toContain("/allow?");
     // Nothing capped: no note at all.
-    expect((await call(usualBrief)).content[0].text).not.toContain(BRIEF_REACH_NOTE);
-    // Every bundle capped on a busy install still fits.
+    expect((await call(usualBrief)).content[0].text).not.toContain("this connection only reads it");
+    // Every bundle capped still fits, on both fixtures, with a long workers.dev address too (63 bytes with the path).
+    const long = "https://10x-wiki.a-company-name.workers.dev/account/connections";
+    for (const b of [usualBrief, busyBrief]) {
+      expect(bytes(briefText(capped(b) as never, words, [], long))).toBeLessThanOrEqual(BRIEF_BYTES);
+      expect(briefText(capped(b) as never, words, [], long)).toContain(long);
+    }
+    // Without a web address: the words, no link.
+    expect(briefText(capped(usualBrief) as never, words)).toContain("The person allows more under Connected apps in the web app.");
     expect(bytes(briefText(capped(busyBrief) as never, words))).toBeLessThanOrEqual(BRIEF_BYTES);
   });
 
@@ -485,6 +497,15 @@ describe("company skills (docs/SKILLS-BANK.md 6.6, SK4)", () => {
       expect(text).toContain("Call list_skills before a task or question that may match one.");
       for (const x of b.bundles) expect(text).toContain(`- ${x.name} (${x.id}): `);
       for (const p of b.recent) expect(text).toContain(`${p.path} "`);
+      // With every bundle capped and a long web address in the reach note too (D145, D153): titles go last; every page's path stays.
+      const capped = { ...b, bundles: b.bundles.map((x) => ({ ...x, role: "viewer", ownRole: "admin" })) };
+      const long = "https://10x-wiki.a-company-name.workers.dev/account/connections";
+      const worst = briefText(capped as never, words, hundred, long);
+      expect(bytes(worst)).toBeLessThanOrEqual(BRIEF_BYTES);
+      expect(worst).toContain(long);
+      expect(worst).toMatch(/\nCompany skills \(100\)[.:]/);
+      for (const x of b.bundles) expect(worst).toContain(`- ${x.name} (${x.id}): viewer (own: admin), `);
+      for (const p of b.recent) expect(worst).toContain(`: ${p.path}`);
     }
     // A few skills on a small install: each with its use_when, alphabetically, after the bundles.
     const small = { bundles: usualBrief.bundles, recent: usualBrief.recent.slice(0, 3) };

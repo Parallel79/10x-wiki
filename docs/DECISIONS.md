@@ -1615,6 +1615,27 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
   - `npm run dev` serves pages locally.
   - A test in `scripts/test/root-config.test.ts` holds both scripts to the repo root.
 
+## 2026-12-14 · Release 0.4.0
+
+### D131. 0.4.0-pilot: searching sources in raw/, and why an AI app may only read (2026-12-14)
+- **What:** 0.4.0 carries everything merged since `v0.3.1`:
+  - searching sources in raw/: the `search_sources` MCP tool, read counts, and the brief's most-read line (D124–D128, PR #25);
+  - `list_bundles` and `brief` say when the connection, not the person's role, keeps an AI app to reading (D129, PR #26);
+  - `npm run deploy` and `npm run dev` work again (D130, PR #26).
+
+  The tags are `v0.4.0-pilot` and `v0.4.0`. The GitHub pre-release carries the installer file and `SHA256SUMS`, as for 0.3.1 (D123).
+- **Version:** a minor, `0.4.0`, because it adds a tool, as D120 did for `brief`. `VERSION` and the CLI package are `0.4.0`; the tag carries the label (D108).
+- **What changes on a live install:**
+  - AI apps see `search_sources` after they reconnect or refresh their tool list.
+  - Where a connection may only read a memory bank the person can change, `list_bundles` and `brief` now say so and how to fix it.
+  - Sources already filed in raw/ are indexed for `search_sources` as searches catch up (D126). Pages read from now on are counted for the brief's most-read line, with no one recorded (D128).
+  - The server instructions and every tool's output schema are unchanged (D76). Nobody needs to sign in again.
+- **Checked live before the release:**
+  - D129 on claudia (version `e39fefa6`): `list_bundles` and `brief` named the connection's limit on "test", through the Claudia connector.
+  - The rest is live on 10x-wiki from `main` (`77550397`, then `c298738a`).
+  - Manual checks 15 (raw/ search, test account) and 16 (D129) haven't been run yet. The user chose to release before them.
+- **Not fixed:** claudia's Git builds of `main` fail (build `f7b1d7fb`), so its production branch won't pick this up by itself. It already runs D129 from a deploy of the branch.
+
 ## 2026-12-14 · Skills bank (docs/SKILLS-BANK.md), stage SK0
 
 Brief: `docs/SKILL-REPO.md` (D-S1 to D-S4, agreed with Shahed on 14 December). Spec and plan: `docs/SKILLS-BANK.md`. On 14 December, Shahed accepted every recommendation in its sections 5 and 11 (D-S5 to D-S12, the four open questions and the defaults). Nothing is built yet. Each stage records what differs as built.
@@ -1749,6 +1770,85 @@ Brief: `docs/SKILL-REPO.md` (D-S1 to D-S4, agreed with Shahed on 14 December). S
     - repeat this test on the real surface, with this harness's requests plus more "question-shaped" ones.
 - **Cost:** 136 scored runs, $1.54. A first batch was discarded unscored, because a scoring script restarted the runner and mixed two runs under the same ids.
 - **Still a person's check:** Claude on the web, desktop, Cowork and Claude Code against a deployed install (manual checks, SK4 and SK5).
+
+## 2026-12-14 · Connection reach without reconnecting (docs/CONNECTION-REACH.md)
+
+The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 on 14 December 2026. D132–D138 are left for the skills-bank branch, whose D131–D137 move up by one when it lands.
+
+### D139. A connection's reach lives in the member registry, keyed by grant id (2026-12-14) — spec 2.2 and 5 change
+- **What:** a new registry table, `connection_reach` (grant, member, read, write, updated). `sessionKey` returns the reach for the caller's grant in the call that already runs on every request. The session record carries `connection: <grant id>` and no longer decides the reach.
+- **Why there:** a grant's props are encrypted with a key wrapped by its tokens, so the server can't change them, except through `tokenExchangeCallback` at a code exchange or a renewal. The registry is strongly consistent and already read on every request (spec 5), so a change applies to the next request.
+- **Moving across:** `checkGrant` gets `grantId`. When the props carry a reach but no `connection`, it writes the row and returns `newProps` with `connection`. New connections move at the code exchange; existing ones at their next renewal, within an hour. Nobody signs in again.
+- **Fails closed:** a session record whose row is missing reaches nothing.
+- **Tidying:** Disconnect drops the row; sign out everywhere and removal drop every row for the member; rows not updated for 31 days are pruned when a reach is written.
+- **Interface:** Permissions gains `setConnectionReach`, `dropConnectionReach` and `dropMemberConnections`, on both adapters, with conformance tests.
+- **As built in CR1 (2026-12-14):**
+  - **Interface:** `sessionKey(ctx, connection?)` returns `reach` only when asked with a connection id: the row's reach, or `null` when none is kept for it under the caller's member id. So one member can't read another's row by naming its grant.
+  - **Four operations, not three:** `setConnectionReach(ctx, connection, member, reach, { ifAbsent })`, `dropConnectionReach`, `dropMemberConnections`, and `connectionReaches(ctx, member)`, which lists a member's rows for Connected apps (CR2). With `ifAbsent` it writes only when no row exists yet, so moving a connection never overwrites a reach the person has already changed.
+  - **Table:** `updated` is Unix milliseconds, with an index on `member`. `CONNECTION_REACH_DAYS = 31` is shared from the interfaces package, so both adapters prune alike. Removal from the install drops the rows in the same transaction as the member.
+  - **Core:** `Principal.connection` carries the grant id; the MCP texts in CR4 read it from there. `core.moveConnection(record, grant)` writes the row and returns the record without `reach` and with `connection`. It returns `null` for a web session or a record that has already moved. A `connection` that isn't a valid id (`[A-Za-z0-9_-]`, up to 128 characters), and a row that can't be read, both reach nothing.
+  - **Host:** `checkGrant(grantType, props, env, options, grantId)` runs `resume` first for every grant type but the code exchange, as before. It moves only at `authorization_code` and `refresh_token`, the two grant types whose `newProps` the library keeps with the grant.
+  - **Tidying is best-effort:** once the grant has ended, a failure to drop its row doesn't fail Disconnect or Sign out everywhere. A row left behind belongs to a grant that no longer exists, and is pruned later.
+  - **Known edge:** when a renewal replaces a grant's props, the library re-encrypts them under a new key. If a client then retries with its *previous* refresh token, it can't decrypt them and must connect again. This can happen only once per existing connection, at the renewal that moves it. New connections move at the code exchange, which has no previous token.
+  - **Tests:** CRT7 and CRT8 are in the Permissions conformance suite, on both adapters; a `passDays` harness hook ages the rows. CRT1 to CRT6 run through core on both adapters (`apps/worker/src/connection-reach.test.ts`) and end to end over OAuth and `/mcp` (`worker.test.ts`).
+
+### D140. Three ways to widen an app's reach, all in the web app (D-C1; 2026-12-14)
+- **What:** a Change form under Connected apps; a "Let your AI apps change it" box on New memory bank; and an Allow page, linked from the AI's refusal. All three use one core function, `setConnectionReach`. It changes only the caller's own connections, never beyond their role, and is audited.
+- **Why:** Change covers every case, the box covers the reported one in the same step, and the link covers the moment the AI is refused. Access is still granted only in the web app (spec 8).
+- **As built in CR2 (2026-12-14):**
+  - **Core:** `core.setConnectionReach(principal, connection, { read, write })` returns `{ reach, applies, changed }`.
+    - `applies` is `"next_request"` once the connection reads the registry, or `"renewal"` for one not moved yet. That one gets its row now, and moving it later keeps the row (`ifAbsent`).
+    - `write` is always a list: no "every bundle" (D144).
+    - It refuses a principal that carries a reach, so a connection can never change one, its own included.
+    - It refuses a connection made before a reach was chosen when connecting (F3). Such a connection acts with the whole role and never moves, so the person disconnects it and connects again.
+    - A request that changes nothing writes no audit entry.
+  - **Connected apps:** `core.connections` shows the registry's reach and falls back to the grant's metadata copy. Each AI app and device has a Change button on the person's own page, which opens `/account/connections?change=<grant>`. The form is the connect page's own, filled in, and posts `do=change`. The admin view has no Change button: a post there is refused by core, as for someone else's connection.
+  - **Words:** someone else's connection and one that doesn't exist both get "That connection isn't one of yours, or it has ended."
+
+### D141. On New memory bank, the person's AI apps are ticked (D-C2; 2026-12-14)
+- **What:** the box shows only when the creator names themselves as first admin. It lists their AI app connections, ticked. Obsidian devices aren't listed.
+- **Why:** the box is in plain sight as they create, and the memory bank starts empty. Unticked would bring back the surprise.
+- **As built in CR3 (2026-12-14):**
+  - **Core:** `core.allowBundle(principal, connection, bundle)` adds one bundle to `write`, and to `read` when that is a list, through `setConnectionReach`. So it is capped by role and audited like any change. It refuses, with the words for someone else's connection, when the person can't change that bundle. The Allow page (CR4) uses it too.
+  - **The box:** the form lists the creator's AI app connections whose reach was chosen (not web sign-ins or Obsidian devices), ticked. A hidden `apps_offered` field tells "none ticked" apart from a form without the box.
+  - **When it applies:** only when the first admin typed is the creator. Re-shown after a refusal, the box keeps the person's ticks, and is hidden if they named someone else. Without JavaScript, changing the first admin field doesn't hide it, but the server ignores it then.
+  - **Failures:** the memory bank is made either way. An app that can't be given it is left as it was, and the log records `new_bundle_app_failed` with the refusal code only.
+
+### D142. Install admins can't change someone else's reach (D-C3; 2026-12-14)
+- **What:** install admins keep Disconnect for anyone (F4). Only the person widens or narrows their own app.
+
+### D143. Reach changes go in the audit log (D-C4; 2026-12-14)
+- **What:** a new audit action, `connection_reach`: the person, the app's host, and the memory banks added to or removed from reading and changing. No content.
+- **As built in CR2:**
+  - `NewAuditEntry` gains an optional `reach` field (`ReachChange`): for reading and for changing, the bundles added and removed. Each is `{ id, name }`, with the name at the time and `null` if the person couldn't see it, or `"all"` for every bundle.
+  - `subject` is the app's host, or an Obsidian device's name. `scope` is the install.
+  - The log reads: "ana changed what **claude.ai** may reach: may now change Team; no longer reads every memory bank".
+  - It's a new optional field on the audit entry, not on any MCP output (D76).
+
+### D144. No "every memory bank I can change, including later ones" option (D-C5; 2026-12-14)
+- **Why:** with D140, nobody needs it, and it would give up D89's protection against a planted instruction copying a restricted memory bank into a wider one.
+
+### D145. The AI's texts carry the Allow link (D-C6; 2026-12-14)
+- **What:**
+  - The `read_only` refusal for a connection and the `list_bundles` note (D129) give `<install>/account/connections/<grant>/allow?bundle=<id>`.
+  - The brief's line gives `<install>/account/connections`, to stay under 2 KB (D119).
+  - No new fields (D76), and the server instructions are unchanged.
+- **Why safe:** the link grants nothing. It opens a page where the signed-in owner confirms with a POST that checks the origin and the session token (D52).
+- **As built in CR4 (2026-12-14):**
+  - **Where the address comes from:** core gets an optional `webUrl` from the host. That's the request's origin, the same one the MCP resource uses. `core.connectionsUrl()` and `core.allowUrl(principal, bundle)` build the links, and one function, `letItHint`, writes the sentence for every refusal. `allowUrl` needs `Principal.connection`, so a connection not moved yet (D139) gets the Connected apps link and "presses Change". Without a web address, the words alone.
+  - **Refusals:**
+    - `read_only` for a connection: "This connection can read this memory bank but not change it. To let it, the person opens <Allow link>".
+    - The `no_access` refusal outside the reach names no bundle. It gives only the Connected apps link, so a refusal still never shows which bundles exist.
+    - A sentence that ends in a link has no full stop, so nothing copies the stop into the link's `bundle` value. The spec's text had one.
+  - **The `list_bundles` note:** one Allow link per bundle it names: `"Team" <link>; "test" <link>`.
+  - **The brief's line:** "(own: …): this connection only reads it; a higher role won't help. The person allows more at <install>/account/connections".
+    - It's shorter than D129's, to fit the busy fixture with every bundle capped. With a 63-byte address (a long workers.dev name), that fixture is 1,999 bytes at its last shrinking step.
+    - A longer address can take the busiest brief a few bytes past 2,000. D119 says "under about 2 KB", and the shrinking steps are unchanged.
+  - **The Allow page:** `GET` and `POST /account/connections/<grant>/allow?bundle=<id>`. It names the app by its host, which is checked, and gives the name it calls itself, which isn't: "Let **claude.ai** (it calls itself Claude), connected *date*, change **test**?". The spec's wording led with the name, which any app can choose (F4).
+    - The `POST` goes through `core.allowBundle` (CR3). A bundle already allowed says "can already change".
+    - Another person, an unknown or ended connection, and a bundle the person can't change all get the same 404 page, "That link doesn't work for you", for `GET` and `POST` alike.
+    - Signed out, the link goes through sign-in and comes back to the page.
+  - **Not changed:** the MCP output schemas and the server instructions (D76, D102, D119).
 
 ## 2026-12-14 · Skills bank, stage SK1
 
@@ -1928,7 +2028,7 @@ Brief: `docs/SKILL-REPO.md` (D-S1 to D-S4, agreed with Shahed on 14 December). S
   - the format, with an example `SKILL.md` that a test runs through the format checks.
 
   `get_guide`'s topics don't change.
-- **Docs:** SPEC 8 (the three tools, the brief's line, and that publishing has no tool), the README's tool list, the user guide (`docs/guide/skills/`: use a skill, propose a skill; `ai/what-to-ask.md`), `llms-full.txt` regenerated, and manual checks section 17.
+- **Docs:** SPEC 8 (the three tools, the brief's line, and that publishing has no tool), the README's tool list, the user guide (`docs/guide/skills/`: use a skill, propose a skill; `ai/what-to-ask.md`), `llms-full.txt` regenerated, and manual checks section 17 (now 18, after connection reach's 17).
 - **The SK0s picking test, repeated on the real surface (D138's condition).**
   - **Setup:** the built `createMcpServer` and core on the in-memory adapters, served on localhost. Nothing was patched. The three SK0s skills were drafted and approved through core, as in the web app.
   - **Runs:** `claude -p` with only this server's tools, on Sonnet 5.5 and Haiku 5.5, twice each. The 14 SK0s requests, plus 4 question-shaped matching ones ("Which of our deals are at risk right now?", "Are we going to hit our forecast this month?", "Peak Climbing just signed with us. What happens next for them?", "A member says she was double charged in November. What should I tell her?") and 2 more non-matching ones ("Who is our contact at Acme Gyms?", "How much is the annual pass?").
@@ -1939,7 +2039,7 @@ Brief: `docs/SKILL-REPO.md` (D-S1 to D-S4, agreed with Shahed on 14 December). S
     | Haiku 5.5 | 20/20 | 8/8 | 12/12 | 0 |
 
     Every matching run fetched the right skill before acting and followed it (its marker text was in the answer). The runs cost about $1.15 in all.
-  - **Better than SK0s** (18/20 on each model, and one look at a skill on a non-matching request). The likely reason: the brief now carries each skill's `use_when` line on a small install. A larger install shows names only, which is what SK0s measured. Manual checks 17 repeat this in the real apps.
+  - **Better than SK0s** (18/20 on each model, and one look at a skill on a non-matching request). The likely reason: the brief now carries each skill's `use_when` line on a small install. A larger install shows names only, which is what SK0s measured. Manual checks 18 repeat this in the real apps.
 - **Tests.**
   - `packages/surfaces/mcp/src/tools.test.ts`: SKT22's block, SKT25's wording and length, SKT26 (≤ 2,000 bytes with 100 skills on both fixtures, the count always there, the levels in order) and SKT27's tool list.
   - `packages/core/src/guides.test.ts`: the conventions section, and its example passing the checks.
@@ -2020,3 +2120,14 @@ Brief: `docs/SKILL-REPO.md` (D-S1 to D-S4, agreed with Shahed on 14 December). S
   - They're in a local folder beside the workspace, `10x-wiki-skill-packs`, not in this repo (D-S12). Making their Parallel79 repo, and its licence, are the user's to decide.
   - Their owner is `skills@parallel79.com`, a placeholder for the user to confirm. Importing gives a member as owner anyway.
 - **Tests:** SKT29 (`apps/worker/src/skills.test.ts`, both adapter sets) through core with a planted zip: refused files and skills, one change, nothing published, the owner override, an open draft kept. The web test (`web-skills.test.ts`) uploads a real zip made with `zipStream`; `web-export.test.ts` checks the 32 MB refusal on the import's path.
+
+## 2026-12-15 · Skills bank meets connection reach (merging main)
+
+### D153. Main merged into the skills-bank branch: where connection reach and the skills bank touch (2026-12-15)
+- **Why:** main gained connection reach (D139–D145) while the skills bank was built. Nine files conflicted; most only needed both sides kept. These are the places where the two features meet.
+- **Refusals in `authorise`:** the skills bank's checks (D135, D134) come first, as before. Where a connection's reach stops a save, the refusal now carries main's Allow link (D145) instead of "disconnect and connect again". No skills action meets that refusal: reading and drafting need only read reach, and publishing is web-only.
+- **`list_skills` when the connection wasn't given the bank:** it said "disconnect, connect again and tick the skills bank". That was already wrong before the merge: neither the connect page nor Connected apps lists the skills bank, because `listBundles` leaves it out (D135). It now says to press **Change** under Connected apps and choose every memory bank under "It may read", which includes the bank. It doesn't give the Allow link: that page gives change reach, and reading is all the bank needs. The guide page `use-a-company-skill.md` says the same.
+- **Open, for Shahed:** a connection set to "Only these" can't be given the skills bank alone. Offering it as a read-only tick on the connect page and under Change would fix that; it isn't built.
+- **The brief:** `briefText(brief, words, skills, connectionsUrl)`. Main's reach note with its Connected apps link (D145) and the skills line (D149) both stay. Together they didn't fit: with every bundle capped, a 63-byte workers.dev link and 100 skills, the busy fixture came to 2,063–2,070 bytes at the last step (main's own case, without skills, is 1,978). So a brief with skills gets one more step at the end: the recent pages keep their paths but lose their titles. That gives 1,900 bytes; every bundle, every recent page and the skills count stay (D119, SKT26). A brief without skills is unchanged. SKT26 now checks this worst case.
+- **Audit log:** `connection_reach` (D143) and the three skill actions (D147) are all kept, with both new fields (`reach`, `detail`).
+- **Manual checks:** connection reach took section 17 on main, so the skills sections move to 18–21.

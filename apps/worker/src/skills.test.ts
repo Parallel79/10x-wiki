@@ -383,6 +383,10 @@ for (const [name, make] of adapters) {
       expect(list.skills).toEqual([]);
       expect(list.drafts).toBeUndefined();
       expect(list.notGiven).toMatch(/wasn't given the skills bank/);
+      // Change under Connected apps, not the Allow page: read reach is enough, and Allow gives change (D145).
+      expect(list.notGiven).toMatch(/presses Change.*under "It may read" chooses every memory bank they can read\. That includes the skills bank\.$/);
+      expect(list.notGiven).not.toContain("/allow");
+      expect(list.notGiven).not.toMatch(/disconnect/i);
       expect((await refusal(s.core.saveDraft(without, { name: "pipeline", files: files("pipeline") }, ai))).code).toBe("no_access");
       // The D89 default: read everything, change the personal bundle.
       const usual = reached(ana, { read: "all", write: [personal] });

@@ -19,6 +19,12 @@ export interface Principal {
    * web app, which acts with the person's whole role. Adapters ignore it.
    */
   readonly reach?: Reach;
+  /**
+   * The connection making the call, when its reach is kept in the member
+   * registry (D139): the id the host lists and ends it by. Set by core from
+   * the session; absent for the web app. Adapters ignore it.
+   */
+  readonly connection?: string;
 }
 
 /** One session: an AI app's connection, a web app sign-in (F4), or an Obsidian device (plugin spec S-4). */

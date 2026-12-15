@@ -493,6 +493,7 @@ input[type=password] { font: inherit; color: inherit; background: var(--bg); bor
 .connections li, .hosts li { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border); }
 .connections li:first-child, .hosts li:first-child { border-top: 0; }
 .connections p { margin: 4px 0 0; }
+.connection-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; flex-shrink: 0; }
 .hosts li { align-items: center; }
 /* A bundle's Health tab (health-check H3, D105): the doctor's styles, grouped by severity */
 .health-group { margin-top: 24px; }

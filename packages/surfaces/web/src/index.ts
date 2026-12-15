@@ -50,6 +50,7 @@ export function isWebPath(pathname: string): boolean {
     pathname === "/search" ||
     pathname === "/leave" ||
     pathname === "/account/connections" ||
+    connections.allowPath(pathname) !== null ||
     pathname === "/b" ||
     pathname.startsWith("/b/") ||
     pathname === "/admin" ||
@@ -60,6 +61,7 @@ export function isWebPath(pathname: string): boolean {
 
 /** Paths that take a POST: the forms that change something. Everything else is GET only. */
 export function acceptsPost(pathname: string): boolean {
+  if (connections.allowPath(pathname) !== null) return true;
   if (pathname === "/account/connections" || pathname === "/admin/connections" || pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/settings" || pathname === "/admin/download" || pathname === "/admin/health" || skills.skillsPost(pathname) || acceptsUpload(pathname)) return true;
   const route = bundleRoute(pathname);
   return route !== null && route.action !== null && bundleActions.POST_ACTIONS.has(route.action);
@@ -119,6 +121,8 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
     if (url.pathname === "/search") return await search(ctx);
     if (url.pathname === "/leave") return await leave(ctx);
     if (url.pathname === "/account/connections") return await connections.route(ctx, false);
+    const allow = connections.allowPath(url.pathname);
+    if (allow !== null) return await connections.allowRoute(ctx, allow);
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin.route(ctx);
     if (skills.isSkillsPath(url.pathname)) return await skills.route(ctx);
     if (!route) return page(404, "Not found", views.notFound(), frame);
