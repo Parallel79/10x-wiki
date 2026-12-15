@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { brand, sourceUrl } from "@10x-wiki/brand";
 import { IdentityError, INSTALL, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { memberRegistry } from "@10x-wiki/adapter-member-registry";
+import { getOAuthApi } from "@cloudflare/workers-oauth-provider";
 import type { Env } from "./env";
 import { checkGrant, createWorker, MAX_MCP_BODY, MCP_ROUTE, services, type HostOptions } from "./worker";
 
@@ -892,6 +893,99 @@ describe("what a connection may reach (F3; review AI-H1, AZ4)", () => {
     const [key] = await grantKeys();
     const stored = JSON.stringify(await env.OAUTH_KV.get(key!, "json"));
     expect(stored).not.toContain("ana@example.com");
+  });
+});
+
+describe("a connection's reach is kept in the member registry (D139; CONNECTION-REACH CR1)", () => {
+  const ana = { type: "person", id: "ana@example.com", email: "ana@example.com" } as const;
+  const grantOf = (token: string) => token.split(":")[1]!;
+  const memberId = async (email: string) => (await registry().listMembers(INSTALL)).find((m) => m.email === email)!.id;
+  const kept = async (grant: string) => (await registry().sessionKey("ana@example.com", grant))?.reach;
+  const note = (bundle: string) => ({ bundle, summary: "save: note", changes: [{ path: "memory/note.md", content: pageText("Note", "Mine."), base_revision: null }] });
+  /** The library's helpers, as the provider puts them in env during a request. */
+  const unused = { fetch: () => new Response(null, { status: 404 }) };
+  const oauth = () =>
+    getOAuthApi({ apiRoute: MCP_ROUTE, apiHandler: unused, defaultHandler: unused, authorizeEndpoint: "/authorize", tokenEndpoint: "/oauth/token", resourceMetadata: { resource: `${ORIGIN}${MCP_ROUTE}` } }, env as Env);
+  const withOAuth = () => ({ ...(env as Env), OAUTH_PROVIDER: oauth() }) as Env;
+  const propsOf = async (token: string) => (await oauth().unwrapToken(token))!.grant.props as Record<string, unknown>;
+
+  /** Ana with her personal bundle, and Team, where she is a contributor. */
+  async function setUp() {
+    const first = await connect("ana@example.com"); // seeds the install
+    const core = services(env as Env, normalOptions).core;
+    const { bundle } = await core.createBundle(ana, { name: "Team", description: "Team.", audience: "Team people", firstAdmin: "bo@example.com" });
+    await registry().setRole("bo@example.com", bundle.id, "ana@example.com", "contributor");
+    const personal = (await core.listBundles(ana)).find((b) => b.personal)!.id;
+    return { core, team: bundle.id, personal, first };
+  }
+
+  it("CRT1: a new connection's first token names its connection, and its reach is read from the registry", async () => {
+    const { personal } = await setUp();
+    const { access_token, refresh_token, clientId } = await connect("ana@example.com");
+    const grant = grantOf(access_token);
+    const props = await propsOf(access_token);
+    expect(props.connection).toBe(grant);
+    expect(props).not.toHaveProperty("reach");
+    expect(await kept(grant)).toEqual({ read: "all", write: [personal] });
+    expect((await tool(access_token, "save", note(personal))).error).toBeNull();
+    // The grant keeps the moved props: a renewal reads the registry too, and moves nothing again.
+    const renewed = (await (await refresh(clientId, refresh_token)).json()) as { access_token: string };
+    expect((await propsOf(renewed.access_token)).connection).toBe(grant);
+  });
+
+  it("CRT2: a reach changed in the registry applies to the app's next request, without connecting again", async () => {
+    const { team, personal } = await setUp();
+    const { access_token } = await connect("ana@example.com");
+    const grant = grantOf(access_token);
+    const refused = await tool(access_token, "save", note(team));
+    expect(refused.error).toMatch(/read_only/);
+    await registry().setConnectionReach(grant, await memberId("ana@example.com"), "all", JSON.stringify([personal, team]), false);
+    expect((await tool(access_token, "save", note(team))).error).toBeNull();
+    expect((await tool(access_token, "list_bundles")).data.bundles.find((b: { id: string }) => b.id === team).my_role).toBe("contributor");
+  });
+
+  it("CRT3: a connection made before keeps its scope from its props, and moves at its next renewal with the same scope", async () => {
+    const { core, team, personal } = await setUp();
+    const reach = { read: [team, personal], write: [team] };
+    const old = (await core.startSession(ana, reach)).record;
+    expect((await core.authenticate(old)).reach).toEqual(reach);
+    const moved = await checkGrant("refresh_token", old, env as Env, normalOptions, "OldGrant12345678");
+    expect(moved?.newProps).toEqual({ ...Object.fromEntries(Object.entries(old).filter(([k]) => k !== "reach")), connection: "OldGrant12345678" });
+    expect(await kept("OldGrant12345678")).toEqual(reach);
+    expect(await core.authenticate(moved!.newProps)).toEqual({ ...ana, reach, connection: "OldGrant12345678" });
+    // Only the code exchange and a renewal move a connection: those are the grant types that keep new props.
+    expect(await checkGrant("urn:ietf:params:oauth:grant-type:token-exchange", old, env as Env, normalOptions, "OtherGrant123456")).toBeUndefined();
+    expect(await kept("OtherGrant123456")).toBeNull();
+    // A removed member is refused before anything moves.
+    await removeMember("ana@example.com");
+    await expect(checkGrant("refresh_token", old, env as Env, normalOptions, "LateGrant1234567")).rejects.toMatchObject({ name: "OAuthError", code: "invalid_grant" });
+  });
+
+  it("CRT4: a token whose row is gone reaches nothing, and says so the way a refusal does", async () => {
+    const { personal } = await setUp();
+    const { access_token } = await connect("ana@example.com");
+    expect(await registry().dropConnectionReach(grantOf(access_token))).toBe(true);
+    expect((await tool(access_token, "list_bundles")).data.bundles).toEqual([]);
+    expect((await tool(access_token, "save", note(personal))).error).toMatch(/no_access/);
+  });
+
+  it("CRT5, CRT6: disconnecting drops the row; signing out everywhere and removal drop every row of the member's", async () => {
+    await setUp();
+    const core = services(withOAuth(), normalOptions).core;
+    const a = await connect("ana@example.com");
+    const b = await connect("ana@example.com");
+    await connect("ana@example.com");
+    expect(await core.disconnect(ana, grantOf(a.access_token))).toBe(true);
+    expect(await kept(grantOf(a.access_token))).toBeNull();
+    expect(await kept(grantOf(b.access_token))).not.toBeNull();
+    await core.signOutEverywhere(ana);
+    // Sign out everywhere renews the key; asking with the new one shows no rows left.
+    const member = await memberId("ana@example.com");
+    expect(await registry().connectionReaches(member)).toEqual([]);
+    await connect("ana@example.com");
+    expect(await registry().connectionReaches(member)).toHaveLength(1);
+    await removeMember("ana@example.com");
+    expect(await registry().connectionReaches(member)).toEqual([]);
   });
 });
 

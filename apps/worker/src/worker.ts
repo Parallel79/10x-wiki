@@ -201,7 +201,7 @@ function buildProvider(origin: string, options: HostOptions): OAuthProvider<Env>
     requiredScopes: [SCOPE],
     resourceMetadata: { resource, authorization_servers: [origin] },
     accessTokenTTL: options.accessTokenTTL ?? 3600,
-    tokenExchangeCallback: ({ grantType, props, env }) => checkGrant(grantType, props, env, options),
+    tokenExchangeCallback: ({ grantType, props, env, grantId }) => checkGrant(grantType, props, env, options, grantId),
     // Log the failed check only: never tokens, never request content (spec 7.1).
     onError: ({ code, internal }) => {
       console.warn(JSON.stringify({ event: "oauth_error", code, reason: internal?.reason }));
@@ -215,13 +215,23 @@ function buildProvider(origin: string, options: HostOptions): OAuthProvider<Env>
  * approved, goes through core.resume: someone removed from the install
  * cannot renew. It fails closed, so a grant type the library adds later is
  * checked too (security review ID6). Throwing invalid_grant makes the library
- * revoke the grant with its tokens. Returns nothing, so the library never
+ * revoke the grant with its tokens.
+ *
+ * Then, at the code exchange and at a renewal, a connection whose scope is
+ * still in its props moves it into the member registry under the grant's id
+ * (D139), and the grant keeps the new props from then on. That is the only
+ * thing it returns: never allowCrossClientExchange, so the library never
  * allows a cross-client token exchange.
  */
-export async function checkGrant(grantType: string, props: unknown, env: Env, options: HostOptions): Promise<void> {
-  if (grantType === "authorization_code") return; // the sign-in itself checked membership
+export async function checkGrant(grantType: string, props: unknown, env: Env, options: HostOptions, grantId?: string): Promise<{ newProps: Record<string, unknown> } | undefined> {
   try {
-    await services(env, options).core.resume(props);
+    const { core } = services(env, options);
+    // The sign-in itself checked membership for the code it approved.
+    if (grantType !== "authorization_code") await core.resume(props);
+    // Only these two keep newProps with the grant.
+    if (grantId === undefined || (grantType !== "authorization_code" && grantType !== "refresh_token")) return undefined;
+    const moved = await core.moveConnection(props, grantId);
+    return moved ? { newProps: moved } : undefined;
   } catch (error) {
     if (error instanceof Refused) throw new OAuthError("invalid_grant", { description: error.message });
     if (error instanceof NotConfigured) {

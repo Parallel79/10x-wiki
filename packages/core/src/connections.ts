@@ -100,7 +100,11 @@ export async function connections(deps: Deps, principal: Principal, member: Memb
 export async function disconnect(deps: Deps, principal: Principal, session: string, member: MemberId | null = null): Promise<boolean> {
   const id = await owner(deps, principal, member);
   if (!deps.identity.endSession) throw new Refused("bad_format", "This install can't end one connection on its own. Sign out everywhere instead.");
-  return deps.identity.endSession(id, session).catch(refusalFrom);
+  const ended = await deps.identity.endSession(id, session).catch(refusalFrom);
+  // Its scope goes with it (D139), once it was theirs and has ended. Tidying only: a row left
+  // behind belongs to a grant that no longer exists, and is pruned later.
+  if (ended) await deps.permissions.dropConnectionReach(await callContext(deps, principal), session).catch(() => false);
+  return ended;
 }
 
 /**
@@ -111,5 +115,8 @@ export async function signOutEverywhere(deps: Deps, principal: Principal, member
   const { id, email } = await whose(deps, principal, member);
   const ctx = await callContext(deps, principal);
   await deps.permissions.renewSessionKey(ctx, id).catch(refusalFrom);
-  return deps.identity.revoke({ type: "person", id, email }).catch(() => 0);
+  const ended = await deps.identity.revoke({ type: "person", id, email }).catch(() => 0);
+  // Their connections' scopes go too (D139). Tidying only: the new key already refuses every session.
+  await deps.permissions.dropMemberConnections(ctx, id).catch(() => 0);
+  return ended;
 }

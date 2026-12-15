@@ -8,7 +8,7 @@ import { guide, TOPICS } from "./guides";
 import * as checkup from "./health-check";
 import * as briefing from "./brief";
 import { ping, type PingResult } from "./ping";
-import { admit, authenticate, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
+import { admit, authenticate, moveConnection, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
 import * as members from "./members";
 import * as wiki from "./wiki";
 import * as exporting from "./export";
@@ -73,6 +73,12 @@ export interface Core {
   /** Sign-in, last step: admits a member and returns the record their session keeps (F12). */
   startSession(principal: Principal, reach?: Reach): Promise<StartedSession>;
   resume(sessionRecord: unknown): Promise<Principal>;
+  /**
+   * Moves a connection's scope from its session record into the member
+   * registry (D139). Returns the record to keep from now on, or null when
+   * there's nothing to move.
+   */
+  moveConnection(sessionRecord: unknown, connection: string): Promise<Record<string, unknown> | null>;
   authenticate(sessionRecord: unknown): Promise<Principal>;
   whoami(principal: Principal): WhoAmI;
 
@@ -176,6 +182,7 @@ export function createCore(deps: CoreDeps): Core {
     admit: (principal) => admit(deps, principal),
     startSession: (principal, reach) => startSession(deps, principal, reach),
     resume: (record) => resume(deps, record),
+    moveConnection: (record, connection) => moveConnection(deps, record, connection),
     authenticate: (record) => authenticate(deps, record),
     whoami,
     listBundles: (principal) => wiki.listBundles(deps, principal),
