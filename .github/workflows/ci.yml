@@ -31,3 +31,20 @@ jobs:
       - run: npm run check:licensing
       - run: pip install "reuse[charset-normalizer]==6.3.0"
       - run: reuse lint
+
+  # The spec moves with the decisions that change it, and decision numbers
+  # don't collide between worktrees (D159). Needs history to compare with the
+  # base, so it has its own checkout; no npm install.
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: node scripts/check-spec.mjs "$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
