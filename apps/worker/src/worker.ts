@@ -427,7 +427,12 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       console.warn(JSON.stringify({ event: "web_form_refused", code: read.refused }));
       if (read.refused === "size" && acceptsUpload(url.pathname)) {
         const mb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
-        return webPage(413, "Zip too large", views.message({ icon: "alert", warn: true, title: `That zip is larger than ${mb} MB`, lines: ["Nothing was restored. A restore takes a zip of up to " + mb + " MB. Make a zip of just the one folder you want, under bundles/, and manifest.json, and restore that."], actions: [{ label: "Back to Restore", href: "/admin/restore", ghost: true }] }), pageFrame(env, options, { email: String(session.props.email ?? "") }));
+        const restoring = url.pathname === "/admin/restore";
+        const lines = restoring
+          ? ["Nothing was restored. A restore takes a zip of up to " + mb + " MB. Make a zip of just the one folder you want, under bundles/, and manifest.json, and restore that."]
+          : ["Nothing was imported. A pack's zip can be up to " + mb + " MB. Import its skills in parts, a few folders per zip."];
+        const back = restoring ? { label: "Back to Restore", href: "/admin/restore", ghost: true } : { label: "Back to Import", href: url.pathname, ghost: true };
+        return webPage(413, "Zip too large", views.message({ icon: "alert", warn: true, title: `That zip is larger than ${mb} MB`, lines, actions: [back] }), pageFrame(env, options, { email: String(session.props.email ?? "") }));
       }
       return webPage(read.refused === "size" ? 413 : 403, "Form not sent", views.formExpired(), pageFrame(env, options, { email: String(session.props.email ?? "") }));
     }

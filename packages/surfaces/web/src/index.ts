@@ -67,10 +67,11 @@ export function acceptsPost(pathname: string): boolean {
 
 /**
  * Paths whose form sends a file (multipart, larger): restoring a bundle
- * from a zip (S7). The host gives them the same origin and token checks.
+ * from a zip (S7), importing a skill pack (SK7). The host gives them the
+ * same origin and token checks.
  */
 export function acceptsUpload(pathname: string): boolean {
-  return pathname === "/admin/restore";
+  return pathname === "/admin/restore" || pathname === skills.IMPORT_PATH;
 }
 
 /** The largest zip a restore takes (S7). */

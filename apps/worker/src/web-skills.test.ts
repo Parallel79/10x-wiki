@@ -20,7 +20,7 @@ import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-ob
 import { registryAudit, registryPermissions, registrySettings } from "@10x-wiki/adapter-member-registry";
 import { createCore, type Core, type Principal } from "@10x-wiki/core";
 import { INSTALL, type Identity } from "@10x-wiki/interfaces";
-import { handleWeb } from "@10x-wiki/surface-web";
+import { handleWeb, zipStream } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
 
 const e = env as Env;
@@ -69,17 +69,25 @@ async function withBank(make: Make) {
   return { ...s, bank: bundle.id };
 }
 
-async function web(core: Core, who: Principal, path: string, form?: Record<string, string> | [string, string][]) {
+async function web(core: Core, who: Principal, path: string, form?: Record<string, string> | [string, string][], upload?: Uint8Array) {
   const body = form ? new URLSearchParams(Array.isArray(form) ? [["csrf", CSRF], ...form] : { csrf: CSRF, ...form }) : null;
   const res = await handleWeb(new Request(new URL(path, ORIGIN), form ? { method: "POST" } : {}), {
     core,
     principal: who,
     csrf: CSRF,
     ...(body ? { form: body } : {}),
+    ...(upload ? { upload } : {}),
     version: "t",
     mcpUrl: `${ORIGIN}/mcp`,
   });
   return { status: res.status, html: await res.text(), location: res.headers.get("location") };
+}
+/** A real zip, as a browser uploads it. */
+async function zipOf(files: Record<string, string>): Promise<Uint8Array> {
+  async function* entries() {
+    for (const [path, content] of Object.entries(files)) yield { path, content };
+  }
+  return new Uint8Array(await new Response(zipStream(entries(), new Date("2026-12-14T10:00:00Z"))).arrayBuffer());
 }
 const decode = (s: string) => s.replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)));
 const main = (html: string) => html.slice(html.indexOf("<main"), html.indexOf("</main>"));
@@ -289,6 +297,44 @@ for (const [name, make] of adapters) {
       expect(main(r.html)).toContain("Nothing to look at");
       expect((await web(s.core, ana, "/skills/health")).status).toBe(403);
       expect((await web(s.core, bo, "/skills/health")).status).toBe(403);
+    }, LONG);
+
+    it("import a pack (SK7, SKT29): a contributor uploads a zip; each skill arrives as a draft; refused skills and files are listed; nothing is published", async () => {
+      const s = await withBank(make);
+      expect((await web(s.core, bo, "/skills/import")).status).toBe(403);
+      const form = await web(s.core, ana, "/skills/import");
+      expect(form.status).toBe(200);
+      expect(main(form.html)).toContain('enctype="multipart/form-data"');
+      expect(main(form.html)).toContain('name="owner"');
+      expect(main((await web(s.core, ana, "/skills/drafts")).html)).toContain('href="/skills/import"');
+      // No file, and a file that isn't a zip.
+      expect(main((await web(s.core, ana, "/skills/import", {})).html)).toContain("Choose the zip file to import.");
+      const notZip = await web(s.core, ana, "/skills/import", {}, new TextEncoder().encode("not a zip"));
+      expect(notZip.status).toBe(400);
+      expect(main(notZip.html)).toContain("Nothing was imported.");
+      const zip = await zipOf({
+        "pack/pipeline/SKILL.md": skillMd("pipeline"),
+        "pack/pipeline/tests.md": TESTS,
+        "pack/pipeline/run.sh": "echo hi\n",
+        "pack/forecast/SKILL.md": skillMd("forecast").replace('owner: "ana@example.com"', 'owner: "<b>x</b>@elsewhere.example"'),
+      });
+      const done = await web(s.core, ana, "/skills/import", { zip_name: "founder.zip" }, zip);
+      expect(done.status).toBe(200);
+      const shown = main(done.html);
+      expect(shown).toContain("1 draft imported.");
+      expect(shown).toMatch(/Drafts <span class="count">1<\/span>/); // counted after the import
+      expect(shown).toContain('href="/skills/s/pipeline/draft"');
+      expect(shown).toContain("Not imported");
+      expect(shown).toContain("pack/forecast");
+      expect(shown).not.toContain("<b>x</b>"); // escaped, like everything from a zip
+      expect(shown).toContain("<code>pack/pipeline/run.sh</code>");
+      expect((await s.core.readDraft(ana, "pipeline")).files.map((f) => [f.path, f.content])).toEqual([["SKILL.md", skillMd("pipeline")], ["tests.md", TESTS]]);
+      expect((await s.core.listSkills(bo)).skills).toEqual([]);
+      // The same zip again: pipeline's draft is open now, so nothing new.
+      const again = main((await web(s.core, ana, "/skills/import", { zip_name: "founder.zip", owner: "ana@example.com" }, zip)).html);
+      expect(again).toContain("1 draft imported."); // forecast, now owned by ana
+      expect(again).toContain("A draft of pipeline is already open.");
+      expect((await s.core.skillsBankChanges(sam)).changes.map((c) => c.meta.summary).filter((x) => x.startsWith("import:"))).toEqual(["import: founder.zip (1 draft)", "import: founder.zip (1 draft)"]);
     }, LONG);
   });
 }

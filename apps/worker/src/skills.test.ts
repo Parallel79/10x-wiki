@@ -135,6 +135,11 @@ async function downloaded(core: Core, who: Principal): Promise<RestoreArchive> {
   return { files: Object.entries(files).map(([path, text]) => ({ path, size: new TextEncoder().encode(text).length })), text: async (p) => files[p]! };
 }
 
+/** A zip as a restore or an import reads it. */
+function archive(files: Record<string, string>): RestoreArchive {
+  return { files: Object.entries(files).map(([path, text]) => ({ path, size: new TextEncoder().encode(text).length })), text: async (p) => files[p]! };
+}
+
 /** A tool call through the real MCP server, as an AI app makes it (SK4). */
 type ToolResult = { content: { text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
 function mcp(core: Core, who: Principal) {
@@ -772,6 +777,67 @@ for (const [name, make] of adapters) {
       expect((await s.core.skillsHealth(sam)).findings).toEqual(expect.arrayContaining([{ code: "skills", skill: "deal-desk", message: "The agent deal-desk uses the skill pipeline, which isn't published now." }]));
       // get_agent counts, like get_skill.
       expect((await s.core.skillUsage(sam)).skills.find((k) => k.name === "deal-desk")).toMatchObject({ last30: 1 });
+    }, LONG);
+
+    it("SKT29: a pack arrives as drafts in one change, with its checks; nothing is published; refused files and skills are listed", async () => {
+      const s = await install(make);
+      await publishVia(s.core, "pipeline");
+      const before = (await s.core.listSkills(bo)).skills;
+      const outsider = (name: string) => skillMd(name, { owner: "founder@parallel79.example" });
+      const pack = archive({
+        "founder-pack/README.md": "# The founder pack\n",
+        "founder-pack/pipeline/SKILL.md": skillMd("pipeline", { body: "# Pipeline\n\nA better review.\n" }),
+        "founder-pack/pipeline/tests.md": "# Tests\n\n- Asked for a pipeline review, it reads the pipeline page.\n",
+        "founder-pack/pipeline/references/stages.md": "# Stages\n",
+        "founder-pack/pipeline/scripts/run.py": "print('no')\n",
+        "founder-pack/weekly-plan/SKILL.md": outsider("weekly-plan"),
+        "founder-pack/deal-desk/AGENT.md": agentMd("deal-desk"),
+        "founder-pack/Bad Name/SKILL.md": skillMd("Bad Name"),
+        "founder-pack/broken/SKILL.md": "---\nname: broken\n---\n\nNo description.\n",
+        "founder-pack/open-one/SKILL.md": skillMd("open-one"),
+        "__MACOSX/founder-pack/pipeline/._SKILL.md": "junk",
+        "founder-pack/.git/config": "[core]\n",
+      });
+      // A contributor's action; a member without a role in the bank can't.
+      expect((await refusal(s.core.importSkills(bo, pack, { packName: "founder.zip" }, web))).code).toBe("read_only");
+      // An owner given must be a member.
+      expect((await refusal(s.core.importSkills(ana, pack, { packName: "founder.zip", ownerForUnknown: zed.email }, web))).message).toContain("isn't a member");
+      expect((await refusal(s.core.importSkills(ana, pack, { packName: "founder.zip", ownerForUnknown: "not an email" }, web))).message).toContain("as an email address");
+      // A draft already open isn't overwritten.
+      await s.core.saveDraft(cy, { name: "open-one", files: files("open-one") }, ai);
+      const changes = (await s.core.skillsBankChanges(sam)).changes.length;
+      const result = await s.core.importSkills(ana, pack, { packName: "founder.zip" }, web);
+      expect(result.changeId).not.toBeNull();
+      expect(result.imported.map((i) => [i.name, i.kind, i.published])).toEqual([
+        ["deal-desk", "agent", false],
+        ["pipeline", "skill", true],
+      ]);
+      // Each comes with its checks: deal-desk has no tests.md.
+      expect(result.imported.find((i) => i.name === "deal-desk")!.warnings.map((w) => w.code)).toContain("tests");
+      const reasons = Object.fromEntries(result.refused.map((r) => [r.name, r.reasons.join(" ")]));
+      expect(Object.keys(reasons).sort()).toEqual(["Bad Name", "broken", "open-one", "weekly-plan"]);
+      expect(reasons["weekly-plan"]).toContain("metadata.owner (founder@parallel79.example) isn't a member");
+      expect(reasons["open-one"]).toContain("A draft of open-one is already open");
+      expect(result.refused.find((r) => r.name === "open-one")!.folder).toBe("founder-pack/open-one");
+      expect(reasons["broken"]).toContain("description");
+      expect(result.skippedFiles).toEqual([{ path: "founder-pack/pipeline/scripts/run.py", reason: expect.stringContaining("Markdown files only") }]);
+      // Drafts, private, with every file; nothing published.
+      expect((await s.core.readDraft(ana, "pipeline")).files.map((f) => f.path).sort()).toEqual(["SKILL.md", "references/stages.md", "tests.md"]);
+      expect((await s.core.listSkills(bo)).skills).toEqual(before);
+      expect(await s.file("skills/deal-desk/AGENT.md")).toBeNull();
+      expect(await s.file(CATALOG)).not.toContain("deal-desk");
+      // One change for the whole pack, of kind draft, by the importer.
+      const after = (await s.core.skillsBankChanges(sam)).changes;
+      expect(after.length).toBe(changes + 1);
+      expect(after.find((c) => c.meta.summary.startsWith("import:"))!.meta).toMatchObject({ kind: "draft", actor: ana.id, summary: "import: founder.zip (2 drafts)" });
+      // The importer is the drafts' author: they can keep editing them, and an admin reviews them as usual.
+      expect((await s.core.listSkills(ana)).drafts!.map((d) => d.name).sort()).toEqual(["deal-desk", "open-one", "pipeline"]);
+      // An owner for skills whose owner isn't a member: only the owner line changes.
+      const again = await s.core.importSkills(ana, archive({ "p/weekly-plan/SKILL.md": outsider("weekly-plan") }), { packName: "p.zip", ownerForUnknown: "ana@example.com" }, web);
+      expect(again.imported).toMatchObject([{ name: "weekly-plan", ownerSet: true }]);
+      expect((await s.core.readDraft(ana, "weekly-plan")).files[0]!.content).toBe(outsider("weekly-plan").replace('owner: "founder@parallel79.example"', 'owner: "ana@example.com"'));
+      // A zip with no skill in it says so.
+      expect((await refusal(s.core.importSkills(ana, archive({ "notes/readme.md": "# x\n" }), { packName: "x.zip" }, web))).message).toContain("holds no skill");
     }, LONG);
 
     it("fails closed when settings can't be read, and says nothing about the bank to a memory-bank call", async () => {

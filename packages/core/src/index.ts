@@ -19,6 +19,7 @@ import * as sourcing from "./source-search";
 import * as skilling from "./skills";
 import * as publishing from "./skills-publish";
 import * as skillsHealth from "./skills-health";
+import * as skillsImport from "./skills-import";
 import type { SkillKind } from "./skills-layout";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
@@ -55,6 +56,7 @@ export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type T
 export { NOT_GIVEN, NO_SKILL, SKILLS_BANK_KEY, draftRevision, type DraftInput, type DraftSaved, type DraftSummary, type DraftView, type PublishedFile, type SkillList, type SkillSummary } from "./skills";
 export { WEB_ONLY, type ApproveInput, type Published, type RolledBack } from "./skills-publish";
 export { OVERLAP_THRESHOLD, OVERRIDE_PHRASES, skillWarnings, overlapping, words as skillWords, type SkillWarning, type WarningCode } from "./skill-warnings";
+export { MAX_PACK_FILES, MAX_PACK_SKILLS, packFolders, withOwner, type ImportInput, type ImportResult, type ImportedSkill } from "./skills-import";
 export { SKILL_READ_DAYS, STALE_DRAFT_DAYS, type SkillUsage, type SkillsHealthCode, type SkillsHealthFinding, type SkillsHealthReport } from "./skills-health";
 export { lineDiff, MAX_DIFF_EDITS, type Diff, type DiffLine, type DiffOp } from "./skill-diff";
 export { composeSkill, readSkillMeta, skillFieldsOf, skillProblems, REQUIRED_METADATA, TOP_KEYS, type SkillFields, type SkillFile, type SkillMeta } from "./skill-format";
@@ -189,6 +191,8 @@ export interface Core {
   saveDraft(principal: Principal, input: skilling.DraftInput, acting: Acting): Promise<skilling.DraftSaved>;
   /** The draft's authors, or an admin of the bank: deletes a draft. */
   discardDraft(principal: Principal, input: { name: string; draftRevision: string | null }, acting: Acting): Promise<skilling.DraftSaved>;
+  /** A zip of skill folders, as drafts in one change (SK7, D152). */
+  importSkills(principal: Principal, archive: exporting.RestoreArchive, input: skillsImport.ImportInput, acting: Acting): Promise<skillsImport.ImportResult>;
   /** A published file of a skill, exactly as approved; never a draft. Every install member. */
   /** With { count: true }, an AI fetching the skill (get_skill): counted by day, with no principal (6.8). */
   /** A published skill's or agent's file (SK6: kind refuses the other kind, naming its tool). */
@@ -303,6 +307,7 @@ export function createCore(coreDeps: CoreDeps): Core {
     listSkills: (principal) => skilling.listSkills(deps, principal),
     saveDraft: (principal, input, acting) => skilling.saveDraft(deps, principal, input, acting),
     discardDraft: (principal, input, acting) => skilling.discardDraft(deps, principal, input, acting),
+    importSkills: (principal, archive, input, acting) => skillsImport.importPack(deps, principal, archive, input, acting),
     readSkill: (principal, name, file, options) => skilling.readSkill(deps, principal, name, file, options),
     skillUsage: (principal) => skillsHealth.skillUsage(deps, principal),
     skillsHealth: (principal) => skillsHealth.skillsHealth(deps, principal),

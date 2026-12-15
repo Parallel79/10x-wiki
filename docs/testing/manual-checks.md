@@ -334,6 +334,16 @@ On the **test account** only, and only after the user says go, with sections 17 
 - [ ] **19.5** Retire the skill the agent uses. **Skills → Health** lists the agent under "Uses a skill that isn't published". Roll the skill's retire back.
 - [ ] **19.6** As the Contributor, through Claude: ask it to propose a change to the agent. It sends `AGENT.md` and the draft appears under **Drafts** as "changes a published agent".
 
+## 20. Import a skill pack (SKILLS-BANK SK7, D152)
+
+On the **test account** only, and only after the user says go, with section 17's setup. The packs are in the local folder `10x-wiki-skill-packs` (not yet in a repo: D-S12).
+- [ ] **20.1** Zip the `founder` and `sales` folders together. As the Contributor: **Skills → Drafts → Import a pack**, choose the zip, leave the owner empty, **Import as drafts**. Nothing is imported; each skill says its owner isn't a member.
+- [ ] **20.2** Import again with your own email as the owner. "10 drafts imported." Each links to its review; none has warnings. **History** shows one change, "import: … (10 drafts)".
+- [ ] **20.3** As a member with no role on the skills bank: **Skills** shows none of the ten, and **Drafts** and **Import a pack** aren't offered (opening `/skills/import` is refused).
+- [ ] **20.4** Add a file `scripts/run.sh` to one skill's folder, zip again and import. It's listed under **Files left out**, and the skill is listed under **Not imported** because its draft is already open.
+- [ ] **20.5** On a phone: the import form and the result page read well, with no sideways scrolling.
+- [ ] **20.6** As the admin: approve two of the drafts. Their review shows no overlap warning between them.
+
 ## Notes
 
 | Check | Date | What you saw |

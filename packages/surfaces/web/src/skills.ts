@@ -27,6 +27,7 @@ import {
   TESTS_FILE,
   type ChangeRecord,
   type DraftView,
+  type ImportResult,
   type PublishedFile,
   type SkillFields,
   type SkillFile,
@@ -42,6 +43,7 @@ import { field, type Ctx } from "./context";
 import { when } from "./forms";
 import { bundleHref, html, longDate, trusted, type Html } from "./html";
 import { renderMarkdown } from "./markdown";
+import { openPack } from "./restore-upload";
 import { page, redirect } from "./respond";
 import * as views from "./views";
 
@@ -61,17 +63,21 @@ export function skillsPost(pathname: string): boolean {
   return pathname === "/skills" || pathname === "/skills/new" || SKILL_ROUTE.test(pathname);
 }
 
+/** Importing a pack (SK7, D152): its form sends a zip, so the host reads it as an upload. */
+export const IMPORT_PATH = "/skills/import";
+
 export async function route(ctx: Ctx): Promise<Response> {
   const path = ctx.url.pathname.replace(/\/+$/, "") || "/skills";
   const list = await ctx.app.core.listSkills(ctx.app.principal);
   const can = skillsActions(list.role, true);
   if (path === "/skills") return catalog(ctx, list, can);
-  if (ctx.post && !skillsPost(path)) return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "GET" }));
+  if (ctx.post && !skillsPost(path) && path !== IMPORT_PATH) return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "GET" }));
   if (!list.bank) return redirect("/skills");
   if (path === "/skills/drafts") return drafts(ctx, list, can);
   if (path === "/skills/history") return history(ctx, list, can);
   if (path === "/skills/health") return health(ctx, list, can);
   if (path === "/skills/new") return editor(ctx, list, can, null);
+  if (path === IMPORT_PATH) return importPack(ctx, list, can);
   const m = SKILL_ROUTE.exec(path);
   if (!m) return page(404, "Not found", views.notFound(), ctx.frame);
   let name: string;
@@ -510,7 +516,69 @@ async function drafts(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Re
     return html`<li><a href="${skillHref(d.name, "/draft")}"><strong>${d.name}</strong><span>${state.join(" · ")}${v?.writers.length ? ` · by ${v.writers.join(", ")}` : ""}</span></a></li>`;
   });
   const body = rows.length ? html`<ul class="index-list">${rows}</ul>` : html`<div class="empty"><h2>No open drafts</h2><p>A draft shows here when someone saves one, here or through their AI.</p></div>`;
-  return page(200, "Skills: drafts", html`<main class="main">${head("Drafts", list, can, "drafts", null)}${body}</main>`, ctx.frame);
+  const pack = html`<p class="small">Have skills as files? <a href="${IMPORT_PATH}">Import a pack</a>: a zip of skill folders, each arriving here as a draft.</p>`;
+  return page(200, "Skills: drafts", html`<main class="main">${head("Drafts", list, can, "drafts", null)}${pack}${body}</main>`, ctx.frame);
+}
+
+// ── Importing a pack (SK7, D152) ──────────────────────────────────────────
+
+/** The largest pack zip: the host's upload limit, in MB. */
+const PACK_MAX_MB = 32;
+
+async function importPack(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
+  const { app } = ctx;
+  if (!can.draft) throw new Refused("read_only", "Only a contributor or admin of the skills bank imports skills.");
+  const owner = field(ctx, "owner", 320).trim();
+  const form = (problem: views.Banner | null, status = 200) => page(status, "Skills: import a pack", importView(list, can, app.csrf, owner, problem), ctx.frame);
+  if (!ctx.post) return form(null);
+  const opened = openPack(app.upload ?? null);
+  if ("problem" in opened) return form({ kind: "warn", title: "Nothing was imported.", lines: [opened.problem] }, 400);
+  try {
+    const result = await app.core.importSkills(app.principal, opened.archive, { packName: field(ctx, "zip_name", 200) || "a skill pack", ownerForUnknown: owner || null }, web);
+    // The tabs' counts after the import, not before it.
+    const now = result.changeId ? await app.core.listSkills(app.principal) : list;
+    return page(200, "Skills: imported", importedView(now, can, result), ctx.frame);
+  } catch (error) {
+    const problem = shown(error);
+    if (!problem) throw error;
+    return form({ ...problem, title: `Nothing was imported. ${problem.title}` }, error instanceof Refused && error.code === "unavailable" ? 503 : 400);
+  }
+}
+
+function importView(list: SkillList, can: SkillsActions, csrf: string, owner: string, problem: views.Banner | null): Html {
+  return html`<main class="main">${head("Import a pack", list, can, "drafts", null)}
+${views.banner(problem)}
+<p>Choose a zip of skill folders, such as a skill pack you were given. Each folder with a ${SKILL_FILE} (or an agent's AGENT.md) arrives as a draft, with its checks. Nothing is published: an admin of the skills bank reviews each draft as usual.</p>
+<ul class="facts">
+<li>A skill holds ${SKILL_FILE}, ${TESTS_FILE} and Markdown files in references/. Anything else, such as a script, is left out and listed.</li>
+<li>A skill with errors, or with a draft already open, isn't imported. The list after the import says why.</li>
+<li>You are the drafts' author, so you can change them before an admin reviews them.</li>
+<li>The zip can be up to ${PACK_MAX_MB} MB, with up to 100 skills.</li>
+</ul>
+<form class="form" method="post" action="${IMPORT_PATH}" enctype="multipart/form-data">${csrfField(csrf)}
+<label class="field"><span class="label">Zip file</span><input type="file" name="zip" accept=".zip,application/zip" required></label>
+<label class="field"><span class="label">Owner for skills whose owner isn't a member <small>(optional)</small></span><input type="email" name="owner" value="${owner}" maxlength="320" autocomplete="off"><small class="hint">A pack's skills name their author as owner, who is often not in this 10x Wiki. Give a member's email to own those skills here: only that line of each changes. Leave it empty and those skills aren't imported.</small></label>
+<div class="form-actions"><button class="btn" type="submit">${views.ICON.upload}Import as drafts</button><a class="btn ghost" href="/skills/drafts">Cancel</a></div>
+</form>
+</main>`;
+}
+
+function importedView(list: SkillList, can: SkillsActions, r: ImportResult): Html {
+  const done: views.Banner = r.imported.length
+    ? { kind: "ok", title: `${plural(r.imported.length, "draft")} imported.`, lines: ["Nobody's AI uses them until an admin of the skills bank approves each one."] }
+    : { kind: "warn", title: "Nothing was imported.", lines: ["Every skill in the zip is listed below with the reason."] };
+  const imported = r.imported.map(
+    (i) =>
+      html`<li><a href="${skillHref(i.name, "/draft")}"><strong>${i.name}</strong><span>${[i.published ? `changes a published ${i.kind}` : `new ${i.kind}`, ...(i.ownerSet ? ["owner set"] : []), i.warnings.length ? plural(i.warnings.length, "warning") : "no warnings"].join(" · ")}</span></a></li>`,
+  );
+  const refused = r.refused.map((x) => html`<li><strong>${x.folder}</strong><ul>${x.reasons.map((why) => html`<li>${why}</li>`)}</ul></li>`);
+  const skipped = r.skippedFiles.map((f) => html`<li><code>${f.path}</code>: ${f.reason}</li>`);
+  return html`<main class="main">${head("Import a pack", list, can, "drafts", done)}
+${imported.length ? html`<h2>Imported as drafts</h2><ul class="index-list">${imported}</ul>` : ""}
+${refused.length ? html`<h2>Not imported</h2><ul class="skill-checks warn">${refused}</ul>` : ""}
+${skipped.length ? html`<h2>Files left out</h2><ul class="skill-checks">${skipped}</ul>` : ""}
+<p><a class="btn ghost" href="/skills/drafts">Go to drafts</a> <a class="btn ghost" href="${IMPORT_PATH}">Import another</a></p>
+</main>`;
 }
 
 const KIND_LABEL: Record<string, string> = { draft: "draft", review: "sent back", publish: "published", rollback: "rolled back", retire: "retired", members: "members", restore: "restored" };
