@@ -1,5 +1,5 @@
 /**
- * The skills bank's layout (docs/SKILLS-BANK.md 6.1, D131).
+ * The skills bank's layout (docs/SKILLS-BANK.md 6.1, D132).
  *
  *   skills/<name>/SKILL.md              published: exactly the bytes approved
  *   skills/<name>/references/<file>.md  optional, one level deep
@@ -11,7 +11,7 @@
  *
  * Only the skills functions in core use these paths. pathProblem and
  * readPathProblem (pages.ts) still allow only memory/ and raw/, so no generic
- * tool reaches them (D134).
+ * tool reaches them (D135).
  */
 import { shapeProblem } from "./pages";
 
@@ -36,7 +36,7 @@ export const REFERENCES_DIR = "references/";
 /** In a draft only, written by core when an admin sends it back (SK2). Never sent by a caller. */
 export const REVIEW_FILE = "REVIEW.md";
 
-/** Section 6.2's limits (D131's defaults). */
+/** Section 6.2's limits (D132's defaults). */
 export const MAX_SKILL_MD_BYTES = 32 * 1024;
 export const MAX_SKILL_FILE_BYTES = 64 * 1024;
 export const MAX_SKILL_BYTES = 256 * 1024;

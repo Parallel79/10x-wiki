@@ -17,8 +17,8 @@ import type { BundleRole, InstallRole } from "@10x-wiki/interfaces";
  * Actions inside one bundle, needing a role there. searchSources searches the
  * text of raw/ sources, which are unreviewed: contributors and admins (D124).
  *
- * The skills bank has its own three, and refuses the others (D133, D134):
- * readSkills reads published skills (every install member, D132); draftSkills
+ * The skills bank has its own three, and refuses the others (D134, D135):
+ * readSkills reads published skills (every install member, D133); draftSkills
  * saves or discards a draft; publishSkills approves, sends back, rolls back
  * and retires, in the web app only.
  */
@@ -30,7 +30,7 @@ export const ROLE_ACTIONS: Readonly<Record<BundleRole, readonly BundleAction[]>>
   admin: ["read", "searchSources", "write", "administer", "readSkills", "draftSkills", "publishSkills"],
 };
 
-/** The actions that work in the skills bank, and only there (D134). */
+/** The actions that work in the skills bank, and only there (D135). */
 export const SKILLS_ACTIONS: readonly BundleAction[] = ["readSkills", "draftSkills", "publishSkills"];
 
 /**
@@ -44,7 +44,7 @@ export const READ_ONLY_ACTIONS: readonly BundleAction[] = ["read", "searchSource
 /**
  * Actions checked like those, on the person's own role and the connection's
  * read reach. Drafting a skill changes storage, but steers no one until an
- * admin approves it in the web app, so it needs no write reach (D133).
+ * admin approves it in the web app, so it needs no write reach (D134).
  */
 export const READ_REACH_ACTIONS: readonly BundleAction[] = [...READ_ONLY_ACTIONS, "draftSkills"];
 
@@ -84,7 +84,7 @@ export function bundleActions(role: BundleRole | null, installRole: InstallRole 
 
 /** What a person may do in the skills bank, for the web app's buttons (6.7): the same table authorise checks. */
 export interface SkillsActions {
-  /** Read published skills: every install member (D132). */
+  /** Read published skills: every install member (D133). */
   readonly read: boolean;
   /** See drafts, write and discard their own, see the bank's history. */
   readonly draft: boolean;

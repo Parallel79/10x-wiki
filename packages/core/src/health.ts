@@ -147,7 +147,7 @@ async function names(deps: ExportDeps, ctx: CallContext): Promise<CheckResult> {
   };
 }
 
-/** The install's one skills bank (D132, D150): the settings name a bank that exists, no other bank is marked as one, and it has an admin. */
+/** The install's one skills bank (D133, D150): the settings name a bank that exists, no other bank is marked as one, and it has an admin. */
 async function skillsBank(deps: ExportDeps & Pick<SkillsDeps, "skillsBank">, ctx: CallContext): Promise<CheckResult> {
   const named = await deps.skillsBank!(ctx);
   const bundles = await deps.storage.listBundles(ctx);

@@ -206,7 +206,7 @@ export function briefText(b: Brief, words: Terms, skills: readonly SkillSummary[
   const plain = [[BRIEF_MOST_READ, BRIEF_TITLE, BRIEF_DESCRIPTION], [2, BRIEF_TITLE, BRIEF_DESCRIPTION], [1, BRIEF_TITLE, BRIEF_DESCRIPTION], [1, 40, 64], [1, 32, 48], [1, 24, 32], [1, 16, 24], [1, 12, 0], [0, 12, 0]].map(([r, t, d]) => [0, r!, t!, d!] as const);
   // With skills (6.6, D149), each skill's use_when stays while the most-read line shrinks to one page a
   // bundle. Skill names outrank the most-read line, which goes next: a brief that names the skills is
-  // what made Claude pick them (D137). Then all names, ten, and the count only, before titles shorten.
+  // what made Claude pick them (D138). Then all names, ten, and the count only, before titles shorten.
   const withSkills = [
     [3, BRIEF_MOST_READ, BRIEF_TITLE, BRIEF_DESCRIPTION],
     [3, 2, BRIEF_TITLE, BRIEF_DESCRIPTION],

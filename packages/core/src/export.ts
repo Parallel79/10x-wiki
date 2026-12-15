@@ -75,7 +75,7 @@ interface ManifestBundle {
   readonly at: string | null;
   readonly files: number;
   readonly members: readonly { readonly email: string; readonly role: string }[];
-  /** "skills" for the skills bank (D131); absent for a memory bank. */
+  /** "skills" for the skills bank (D132); absent for a memory bank. */
   readonly kind?: "skills";
 }
 
@@ -291,7 +291,7 @@ export interface Restored {
   readonly skipped: readonly { readonly email: string; readonly role: string }[];
   /** False if the content couldn't be written (the bundle was created empty). */
   readonly contentWritten: boolean;
-  /** For the skills bank: how many skills came back, every one as a draft (D136). */
+  /** For the skills bank: how many skills came back, every one as a draft (D137). */
   readonly skillDrafts?: number;
 }
 
@@ -495,7 +495,7 @@ function rolesFrom(picked: ManifestChoice, installMembers: ReadonlySet<string>) 
 }
 
 /**
- * Restores the skills bank from a download (D136, D-S11): a new skills bank
+ * Restores the skills bank from a download (D137, D-S11): a new skills bank
  * where every skill is a draft and nothing is published, so nothing reaches
  * anyone's AI until an admin of the bank approves it. A skill with an open
  * draft in the zip comes back as that draft; any other as its published

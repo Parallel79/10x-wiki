@@ -89,7 +89,7 @@ interface BundleRecord {
   readonly owner: string;
   readonly personal: boolean;
   readonly createdAt: string;
-  /** Absent for a memory bank; "skills" for the skills bank (D131). Older code ignores it. */
+  /** Absent for a memory bank; "skills" for the skills bank (D132). Older code ignores it. */
   readonly kind?: BundleKind;
 }
 

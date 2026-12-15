@@ -1,5 +1,5 @@
 /**
- * The skills bank, stage SK1 (docs/SKILLS-BANK.md 7; D131–D138), through
+ * The skills bank, stage SK1 (docs/SKILLS-BANK.md 7; D132–D138 and D146), through
  * core on both adapter sets: the in-memory adapters, and the Cloudflare
  * ones (Artifacts on its local simulator, search and locks in Durable
  * Objects, the member registry and its settings).

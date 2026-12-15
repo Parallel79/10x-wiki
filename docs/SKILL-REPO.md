@@ -14,7 +14,7 @@ sources:
 
 # Skills bank (spec)
 
-*Spec, written 14 December 2026. Decisions agreed with Shahed the same day. Nothing built. Spec and build plan: `docs/SKILLS-BANK.md`, approved 14 December (D131–D136).*
+*Spec, written 14 December 2026. Decisions agreed with Shahed the same day. Nothing built. Spec and build plan: `docs/SKILLS-BANK.md`, approved 14 December (D132–D137).*
 
 ## Goal
 
@@ -52,7 +52,7 @@ CATALOG.md                    generated: every published skill, owner, version, 
 log.md                        generated: drafts, approvals, publishes, rollbacks
 ```
 
-`SKILL.md` frontmatter (required unless marked). *Superseded by D131 (D-S5): the Agent Skills format allows no other top-level keys, so our fields go under `metadata` as strings, and `status` and `version` are kept by the server, never in the file. See `docs/SKILLS-BANK.md` 5.*
+`SKILL.md` frontmatter (required unless marked). *Superseded by D132 (D-S5): the Agent Skills format allows no other top-level keys, so our fields go under `metadata` as strings, and `status` and `version` are kept by the server, never in the file. See `docs/SKILLS-BANK.md` 5.*
 
 ```yaml
 ---

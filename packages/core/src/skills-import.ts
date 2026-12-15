@@ -1,5 +1,5 @@
 /**
- * Importing a skill pack (docs/SKILLS-BANK.md D-S12, D136; stage SK7, D152).
+ * Importing a skill pack (docs/SKILLS-BANK.md D-S12, D137; stage SK7, D152).
  *
  * A pack is a zip of skill folders: each folder holds a SKILL.md (or an
  * agent's AGENT.md), with tests.md and references/ beside it, as the Agent
@@ -8,7 +8,7 @@
  *
  * Every skill arrives as a draft, all in one change, and nothing is
  * published: an admin of the bank reviews each as usual. A contributor or
- * admin of the bank imports, as they draft (D133). What the format refuses
+ * admin of the bank imports, as they draft (D134). What the format refuses
  * is listed, never fixed silently:
  *   - a file a skill can't hold (a script, a folder other than references/)
  *     is left out, and listed;

@@ -1,16 +1,16 @@
 /**
- * The skills bank (docs/SKILLS-BANK.md; D131–D138): one per install, made by
+ * The skills bank (docs/SKILLS-BANK.md; D132–D138 and D146): one per install, made by
  * an install admin. Contributors and admins keep drafts there; only an admin
  * publishes, in the web app (SK2). Every install member reads what is
- * published (D132).
+ * published (D133).
  *
  * Which bundle is the bank is kept in Settings (SKILLS_BANK_KEY), so
  * authorise knows it without listing bundles; the bundle's kind, set when it
- * is made, says the same in storage (D138).
+ * is made, says the same in storage (D146).
  *
  * Every change here goes through the bank's lock and one applyChange, with
  * CATALOG.md, RESOLVER.md and log.md rewritten in the same change. No
- * generic function writes here: authorise refuses them (D134).
+ * generic function writes here: authorise refuses them (D135).
  */
 import { INSTALL, normaliseEmail, type BundleId, type BundleInfo, type BundleRole, type CallContext, type ChangeId, type ChangeKind, type ChangeRecord, type PageEdit, type PageRef, type Principal, type Revision, type Settings, type Trigger } from "@10x-wiki/interfaces";
 import { roleAllows } from "./actions";
@@ -27,7 +27,7 @@ import { AGENT_FILE, draftDir, DRAFTS_DIR, kindOf, mainFile, publishedDir, REVIE
 import type { Acting } from "./wiki";
 import { W } from "./marks";
 
-/** The Settings key that names the install's skills bank (D138). */
+/** The Settings key that names the install's skills bank (D146). */
 export const SKILLS_BANK_KEY = "skills_bank";
 /** Held while the bank is made, so two install admins can't make two. */
 export const MAKING = "install:skills";
@@ -70,7 +70,7 @@ export async function requireBank(deps: SkillsDeps, ctx: CallContext): Promise<B
 // ── Making the bank ───────────────────────────────────────────────────────
 
 /**
- * Install admins: makes the install's one skills bank (D132), with its first
+ * Install admins: makes the install's one skills bank (D133), with its first
  * admin. The bundle, then the settings that name it, then the role, so a
  * failure part-way leaves either nothing anyone can reach or a bank that a
  * second try finishes. A second bank is refused (SKT2).
@@ -159,7 +159,7 @@ export const NOT_GIVEN = "This connection wasn't given the skills bank, so it ca
 
 const summaryOf = (r: CatalogRow): SkillSummary => ({ name: r.name, kind: r.kind, description: r.description, useWhen: r.useWhen, dontUseWhen: r.dontUseWhen, version: r.version, owner: r.owner, approvedBy: r.approvedBy, approvedAt: r.approvedAt, note: r.note });
 
-/** Published skills for every install member (D132); drafts' names for contributors and admins (D-S6). */
+/** Published skills for every install member (D133); drafts' names for contributors and admins (D-S6). */
 export async function listSkills(deps: SkillsDeps, principal: Principal): Promise<SkillList> {
   const ctx = await callContext(deps, principal);
   if (!(await deps.permissions.isMember(ctx))) throw new Refused("not_a_member", `${principal.email} is not a member of this 10x Wiki.`);
@@ -171,7 +171,7 @@ export async function listSkills(deps: SkillsDeps, principal: Principal): Promis
   try {
     const g = await readSkillsGenerated(deps.storage, ctx, bank);
     const skills = g.rows.map(summaryOf);
-    // Drafts take the person's own role and read reach, as drafting does (D133).
+    // Drafts take the person's own role and read reach, as drafting does (D134).
     if (!roleAllows(own ?? role, "draftSkills")) return { bank, role, skills };
     const published = new Set(skills.map((s) => s.name));
     const drafts = [...draftsIn(await deps.storage.list(ctx, bank, DRAFTS_DIR))].map(([name, refs]) => ({
@@ -257,7 +257,7 @@ const MAX_SUMMARY = 300;
 export const DISCARD = "discard:";
 
 /**
- * Saves a draft of one skill, replacing the draft that was there (D133:
+ * Saves a draft of one skill, replacing the draft that was there (D134:
  * contributors and admins, with the connection's read reach). Every error
  * in 6.2 refuses it, with each reason, so an AI can fix them and try again.
  * A person in the web app gets hidden characters taken out of what they
@@ -398,7 +398,7 @@ export const NO_SKILL = (name: string) => `There's no published skill called ${n
 export const NO_AGENT = (name: string) => `There's no published agent called ${name}. Call list_skills for the company's skills and agents.`;
 
 /**
- * A published file of a skill or an agent, for every install member (D132).
+ * A published file of a skill or an agent, for every install member (D133).
  * Never a draft. With no file, its SKILL.md (an agent's AGENT.md). With a
  * kind, a name of the other kind is refused, naming the tool that reads it.
  */
@@ -449,7 +449,7 @@ export interface DraftView {
   readonly writers: readonly string[];
 }
 
-/** One open draft with what it would replace and its checks: contributors and admins (D132). */
+/** One open draft with what it would replace and its checks: contributors and admins (D133). */
 export async function readDraft(deps: SkillsDeps, principal: Principal, name: string): Promise<DraftView> {
   const ctx0 = await callContext(deps, principal);
   const bank = await requireBank(deps, ctx0);

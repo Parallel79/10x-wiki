@@ -9,8 +9,8 @@
  * A connection's reach caps the role for actions that change something; an
  * action that changes nothing needs only read reach (D124).
  *
- * The skills bank (D131–D134): every install member reads it without a role
- * (D132); only the skills actions work there, and only there (D134), so no
+ * The skills bank (D132–D135): every install member reads it without a role
+ * (D133); only the skills actions work there, and only there (D135), so no
  * generic read, save, undo or search reaches a skill or a draft.
  */
 import { INSTALL, type BundleId, type BundleRole, type CallContext, type Principal, type Reach, type Role } from "@10x-wiki/interfaces";
@@ -53,7 +53,7 @@ export function withinReach(role: BundleRole | null, reach: Reach | undefined, b
   return reads ? "viewer" : null;
 }
 
-/** Whether this bundle is the install's skills bank (D131). Fails closed: a lookup that throws refuses. */
+/** Whether this bundle is the install's skills bank (D132). Fails closed: a lookup that throws refuses. */
 export async function isSkillsBank(deps: SessionDeps, ctx: CallContext, bundle: BundleId): Promise<boolean> {
   if (!deps.skillsBank) return false;
   const bank = await deps.skillsBank(ctx).catch(() => {
@@ -64,7 +64,7 @@ export async function isSkillsBank(deps: SessionDeps, ctx: CallContext, bundle: 
 
 /**
  * A person's role: the one they hold, or viewer in the skills bank for any
- * install member who holds none there (D132).
+ * install member who holds none there (D133).
  */
 async function heldRole(deps: SessionDeps, ctx: CallContext, bundle: BundleId, skills: boolean): Promise<BundleRole | null> {
   const held = asBundleRole(await deps.permissions.roleFor(ctx, bundle));
@@ -107,10 +107,10 @@ export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf
   // Same words whether the bundle exists or not, and, for a connection, whether
   // the person has a role there or not: a refusal must not reveal either.
   if (!role) throw new Refused("no_access", caller.reach || onBehalfOf?.reach ? OUTSIDE_REACH : `You don't have access to that ${W.one}, or it doesn't exist.`);
-  // The skills bank takes only the skills actions, and they work nowhere else (D134).
+  // The skills bank takes only the skills actions, and they work nowhere else (D135).
   const skills = await isSkillsBank(deps, ctx, bundle);
   if (skills !== SKILLS_ACTIONS.includes(action)) throw new Refused("bad_format", skills ? SKILLS_BANK_ONLY : NOT_SKILLS_BANK);
-  // An action that changes nothing needs only read reach, and the person's own role (D124). So does drafting a skill (D133).
+  // An action that changes nothing needs only read reach, and the person's own role (D124). So does drafting a skill (D134).
   if (READ_REACH_ACTIONS.includes(action) ? !roleAllows(own, action) : !roleAllows(role, action)) {
     if (action === "searchSources") throw new Refused("no_access", `Searching this ${W.one}'s sources needs a contributor or admin role. Its pages can still be read.`);
     if (action === "draftSkills") throw new Refused("read_only", "Drafting a skill needs a contributor or admin role in the skills bank. Ask one of its admins.");
@@ -121,7 +121,7 @@ export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf
   return { ctx, role };
 }
 
-/** Every generic tool's answer in the skills bank (D134). It names the bank, which every member can see anyway. */
+/** Every generic tool's answer in the skills bank (D135). It names the bank, which every member can see anyway. */
 export const SKILLS_BANK_ONLY = `This is the company's skills bank, not ${W.aOne}. Use list_skills and get_skill for its skills.`;
 const NOT_SKILLS_BANK = "Skills live in the skills bank only.";
 

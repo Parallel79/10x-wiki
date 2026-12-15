@@ -7,7 +7,7 @@ export interface SessionDeps {
   identity: Identity;
   permissions: Permissions;
   /**
-   * The install's skills bank, or null (D131). Read once per core, from
+   * The install's skills bank, or null (D132). Read once per core, from
    * Settings, so knowing which bundle it is costs no storage call. Throws
    * (fails closed) when it can't be read.
    */

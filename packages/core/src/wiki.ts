@@ -125,7 +125,7 @@ export async function listBundles(deps: WikiDeps, principal: Principal): Promise
   try {
     let all = await deps.storage.listBundles(ctx);
     if (deps.storage.capabilities.createsBundles && deps.permissions.capabilities.managesMembers) all = await ensurePersonal(deps, ctx, all);
-    // The skills bank is never one of these: list_skills shows it (D134).
+    // The skills bank is never one of these: list_skills shows it (D135).
     const bank = await skillsBankId(deps, ctx);
     all = all.filter((b) => b.kind !== "skills" && b.id !== bank);
     const roles = await Promise.all(all.map((b) => bundleRoles(deps, ctx, b.id)));
@@ -251,7 +251,7 @@ export async function writeChange(deps: WikiDeps, ctx: CallContext, bundle: Bund
   // 3. The change set, with the regenerated index and log.
   const time = now(deps).toISOString();
   const generated = await readGenerated(deps, ctx, bundle);
-  // Only the skills functions write the skills bank (D134); authorise already refuses every caller of this.
+  // Only the skills functions write the skills bank (D135); authorise already refuses every caller of this.
   if (generated.kind === "skills") throw new Refused("bad_format", SKILLS_BANK_ONLY);
   for (const e of edits) {
     if (!isPage(e.path)) continue;
@@ -761,7 +761,7 @@ async function dropFiledCopies(deps: WikiDeps, ctx: CallContext, bundle: BundleI
 
 interface Generated {
   name: string;
-  /** The bundle's kind: "skills" for the skills bank, which takes none of the memory-bank files (D134). */
+  /** The bundle's kind: "skills" for the skills bank, which takes none of the memory-bank files (D135). */
   kind?: BundleInfo["kind"];
   index: { content: string; revision: Revision } | null;
   log: { content: string; revision: Revision } | null;

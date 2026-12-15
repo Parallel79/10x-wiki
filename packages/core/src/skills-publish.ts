@@ -1,5 +1,5 @@
 /**
- * Publishing in the skills bank (docs/SKILLS-BANK.md 6.3, 6.4; D131, D132):
+ * Publishing in the skills bank (docs/SKILLS-BANK.md 6.3, 6.4; D132, D133):
  * approve, send back, roll back and retire. Admins of the bank only, and in
  * the web app only. That is enforced here, not just by leaving out the MCP
  * tools: a caller with a connection's reach (every AI app and device), an
@@ -74,7 +74,7 @@ export interface Published {
   readonly name: string;
   readonly version: number;
   readonly changeId: ChangeId;
-  /** The admin also wrote the draft (D132): shown in the catalog and the audit log. */
+  /** The admin also wrote the draft (D133): shown in the catalog and the audit log. */
   readonly selfApproved: boolean;
 }
 

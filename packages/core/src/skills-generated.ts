@@ -1,5 +1,5 @@
 /**
- * The skills bank's generated files (docs/SKILLS-BANK.md 6.1, 6.3; D134):
+ * The skills bank's generated files (docs/SKILLS-BANK.md 6.1, 6.3; D135):
  * CATALOG.md, RESOLVER.md and log.md, rewritten in every change to the bank,
  * as memory/index.md and memory/log.md are in a memory bank.
  *
@@ -14,7 +14,7 @@ import { appendLog, NOTE, plain } from "./generated";
 import { readSkillMeta, type SkillMeta } from "./skill-format";
 import { AGENT_FILE, CATALOG, nameProblem, RESOLVER, SKILL_FILE, SKILLS_DIR, SKILLS_LOG, skillOf, type SkillKind } from "./skills-layout";
 
-/** One published skill, as the catalog keeps it. status and version are never in the skill's own file (D131). */
+/** One published skill, as the catalog keeps it. status and version are never in the skill's own file (D132). */
 export interface CatalogRow {
   readonly name: string;
   /** A skill (SKILL.md) or an agent (AGENT.md, SK6). A row from before SK6 is a skill. */

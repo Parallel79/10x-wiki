@@ -43,7 +43,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
 | Audit | record(ctx, entry), list(ctx, query) | Our member registry (append-only, same Durable Object) | Same (D50) |
 
-A bundle has an optional `kind` (`BundleInfo.kind`, `NewBundle.kind`): absent for a memory bank, `"skills"` for the install's one skills bank. It is set when the bundle is created and never changes; storage keeps it and gives it back (D131). `ChangeKind` also has the skills bank's own kinds: `draft`, `review`, `publish`, `rollback` and `retire` (D134). The Settings interface (D75) keeps which bundle is the skills bank, under the key `skills_bank` (D138).
+A bundle has an optional `kind` (`BundleInfo.kind`, `NewBundle.kind`): absent for a memory bank, `"skills"` for the install's one skills bank. It is set when the bundle is created and never changes; storage keeps it and gives it back (D132). `ChangeKind` also has the skills bank's own kinds: `draft`, `review`, `publish`, `rollback` and `retire` (D135). The Settings interface (D75) keeps which bundle is the skills bank, under the key `skills_bank` (D146).
 
 `ctx` is the caller's context, `{ principal, credential }`. Every Storage, Search and Permissions call takes it (decision D26). A backend with no identity of its own (Drive) acts as the caller with the credential, so it enforces its own access rules as well; the Artifacts adapter and our member registry use the principal and ignore the credential (null). `scope` is a bundle id or the whole install.
 
@@ -65,14 +65,14 @@ A bundle has an optional `kind` (`BundleInfo.kind`, `NewBundle.kind`): absent fo
 | Web app is core, and edits | Replaces the exchange-only reader and approver for the MVP |
 | App ships inside each install | 10xwiki.com is the front door (docs, installer, updates); it never serves customer content |
 | Raw files may stay in Google Drive | The user's AI reads them with its own Drive connection; our server has no Drive integration in MVP |
-| Visible and reversible is enough | No approvals, proposals or `propose` tool. One exception: in the skills bank an admin approves every published skill, because a skill steers every agent (docs/SKILLS-BANK.md, D131) |
+| Visible and reversible is enough | No approvals, proposals or `propose` tool. One exception: in the skills bank an admin approves every published skill, because a skill steers every agent (docs/SKILLS-BANK.md, D132) |
 | Meeting automation is a scheduled task in the user's AI | Runs as a person; up to about an hour's lag accepted |
 | No service identity in MVP | No server-side model or agent |
 | Personal bundle per user | One person's bundle. Company property, private like a work inbox: Exchange's rules for admin access apply (D37) |
 
 ## 4. Scope
 **In:** sign-in, bundle discovery, guide, search, read, save, changes, undo, web app (section 7), member administration, manual export, installer and doctor check, scheduled meeting filing.
-**Out:** Drive, GitHub and other adapters (interfaces only), approvals (except publishing a skill in the skills bank: docs/SKILLS-BANK.md, D131), comments, real-time co-editing, semantic search, health-check (added after the MVP: docs/HEALTH-CHECK.md), server-side agents, our own hosting.
+**Out:** Drive, GitHub and other adapters (interfaces only), approvals (except publishing a skill in the skills bank: docs/SKILLS-BANK.md, D132), comments, real-time co-editing, semantic search, health-check (added after the MVP: docs/HEALTH-CHECK.md), server-side agents, our own hosting.
 
 ## 5. Platform and identity
 - TypeScript on Cloudflare Workers, Durable Objects, Workers KV and Artifacts. Workers Paid plan.
@@ -133,7 +133,7 @@ Only core sets undo's options (paths to skip, edits to add in the same change); 
 - Saves use section 6, including the stale-revision refusal, shown in plain words without losing the person's text.
 - Every form that changes something checks its origin and a per-session token (D52). Buttons come from core's role table, which core also checks (D51).
 - Page content is untrusted: sanitise rendered HTML.
-- Not in MVP: co-editing, comments, approvals, chat. The skills bank's approval screens are the one exception (docs/SKILLS-BANK.md 6.9, D131).
+- Not in MVP: co-editing, comments, approvals, chat. The skills bank's approval screens are the one exception (docs/SKILLS-BANK.md 6.9, D132).
 
 ## 7.1 Web security requirements
 Page content is LLM-written from untrusted sources and may hold confidential knowledge.
@@ -160,7 +160,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 | `list_skills` | none | the company's published skills and agents (name, kind, version, use when, not for, owner), with a note that a skill never overrides the person or the save rules; open drafts' names and revisions for contributors and admins of the skills bank; why there's nothing when the connection wasn't given the bank (docs/SKILLS-BANK.md 6.6, D149) | not a member |
 | `get_skill` | name, file (optional: references/<file>.md) | the published file exactly as approved, inside `<skill name version approved_by approved_at source>`; never a draft (D149) | not found (a draft, a retired or an unknown name, alike), not a member |
 | `get_agent` | name, file (optional: references/<file>.md) | a published agent's file exactly as approved, inside `<agent name version approved_by approved_at source>`, with a note to fetch each skill it names with `get_skill`; nothing schedules or runs it (D151) | not found (a draft, a retired or an unknown name, alike; a skill's name says to call `get_skill`), not a member |
-| `propose_skill` | name, files[{path, content}], summary, draft_revision | a draft of the skill (replacing any open draft), its warnings, and that an admin must approve it in the web app (D133, D149) | read-only, stale, bad format (each error) |
+| `propose_skill` | name, files[{path, content}], summary, draft_revision | a draft of the skill (replacing any open draft), its warnings, and that an admin must approve it in the web app (D134, D149) | read-only, stale, bad format (each error) |
 
 Member administration is in the web app only, so an AI cannot be talked into granting access.
 Approving, sending back, rolling back and retiring a skill are in the web app only, for the skills bank's admins: no tool reaches them (D147).
@@ -175,14 +175,14 @@ Approving, sending back, rolling back and retiring a skill are in the web app on
 ## 10. Export
 The only backend is in beta, so a copy must exist outside Cloudflare.
 - MVP: manual only. An install admin uses "Download everything" (zip) in the web app; a one-hour, read-only clone link per bundle is also available. The app shows when the last download was, and reminds install admins after 7 days (D56–D59).
-- The zip holds a folder per bundle (pages, raw/, index, log), `manifest.json` (each bundle's name, description, owner, personal flag, members and roles) and the install's audit log. A bundle restores from it into a new bundle, as one change; roles come back for people who are members of the target install (D58). The skills bank restores only when the install has none, with every skill as a draft and nothing published (D136, D147).
+- The zip holds a folder per bundle (pages, raw/, index, log), `manifest.json` (each bundle's name, description, owner, personal flag, members and roles) and the install's audit log. A bundle restores from it into a new bundle, as one change; roles come back for people who are members of the target install (D58). The skills bank restores only when the install has none, with every skill as a draft and nothing published (D137, D147).
 - Download everything covers every bundle, personal ones included, like an eDiscovery export of all mailboxes. Each download is recorded in the install's audit log, and the app says so: on the download page and in every personal bundle's description (D37).
 - Agreed 4 December: manual for the pilot. The pilot is told plainly that the storage is in beta and that they own the backup. Do not tell customers their data is backed up.
 - **Condition of the second install:** an automatic nightly zip to R2 in the customer's account (30 daily copies, admins only: pages, raw text, member list, change log), with a tested restore. It protects against Artifacts failing, not against losing the Cloudflare account, so the manual download stays.
 
 ## 11. Design rules
 1. Pass a `principal` (type, id) into every call.
-2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89). An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach (D124). The skills bank has its own three actions: `readSkills` (every install member, D132), `draftSkills` (contributors and admins, with own role and read reach, D133) and `publishSkills` (its admins, in the web app only). Only they work there, and they work nowhere else; every other action refuses it (D134).
+2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89). An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach (D124). The skills bank has its own three actions: `readSkills` (every install member, D133), `draftSkills` (contributors and admins, with own role and read reach, D134) and `publishSkills` (its admins, in the web app only). Only they work there, and they work nowhere else; every other action refuses it (D135).
 3. Every change carries actor, on_behalf_of, trigger.
 4. Lock behind the coordination interface.
 5. `source_id` format fixed.

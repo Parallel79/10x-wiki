@@ -21,7 +21,7 @@ export interface StorageCapabilities {
 }
 
 /**
- * What a bundle is for (docs/SKILLS-BANK.md 6.1, D131). Absent: a memory
+ * What a bundle is for (docs/SKILLS-BANK.md 6.1, D132). Absent: a memory
  * bank. "skills": the install's skills bank. Set when the bundle is created,
  * never changed; storage keeps it and gives it back.
  */
@@ -40,7 +40,7 @@ export interface BundleInfo {
   readonly personal: boolean;
   /** ISO 8601. */
   readonly createdAt: string;
-  /** Absent for a memory bank (D131). */
+  /** Absent for a memory bank (D132). */
   readonly kind?: BundleKind;
 }
 
@@ -54,7 +54,7 @@ export interface NewBundle {
    * restored from a download (S7), so a personal bundle keeps its owner.
    */
   readonly owner?: string;
-  /** Set only by core, for the skills bank (D131). */
+  /** Set only by core, for the skills bank (D132). */
   readonly kind?: BundleKind;
 }
 
@@ -92,7 +92,7 @@ export const TRIGGERS: readonly Trigger[] = ["ai", "web", "scheduled", "obsidian
 /**
  * What a change is (spec 6, D85). Set by core only, never read from the
  * caller's summary: a save is "save" or "sync"; the others are made by core.
- * The skills bank's own (D134): a draft saved or discarded, a draft sent
+ * The skills bank's own (D135): a draft saved or discarded, a draft sent
  * back, a publish, a rollback and a retire.
  */
 export type ChangeKind = "save" | "sync" | "undo" | "remove" | "members" | "restore" | "draft" | "review" | "publish" | "rollback" | "retire";

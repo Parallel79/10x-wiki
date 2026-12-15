@@ -52,7 +52,7 @@ export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
 export { notePathProblem, SYNC_LIMITS, type SyncChange, type SyncFeed, type SyncNote, type SyncNoteState, type SyncReadResult, type SyncSaved, type SyncSaveInput, type SyncVault } from "./sync";
 export { NO_DESCRIPTION } from "./generated";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
-/** The skills bank (docs/SKILLS-BANK.md, D131–D138). */
+/** The skills bank (docs/SKILLS-BANK.md, D132–D138 and D146). */
 export { NOT_GIVEN, NO_SKILL, SKILLS_BANK_KEY, draftRevision, type DraftInput, type DraftSaved, type DraftSummary, type DraftView, type PublishedFile, type SkillList, type SkillSummary } from "./skills";
 export { WEB_ONLY, type ApproveInput, type Published, type RolledBack } from "./skills-publish";
 export { OVERLAP_THRESHOLD, OVERRIDE_PHRASES, skillWarnings, overlapping, words as skillWords, type SkillWarning, type WarningCode } from "./skill-warnings";
@@ -182,7 +182,7 @@ export interface Core {
   /** Install admins: choose the words, or null for the default. Recorded in the audit log first. */
   setTerms(principal: Principal, input: { one: string; many: string } | null): Promise<Terms>;
 
-  // ── The skills bank (docs/SKILLS-BANK.md; D131–D138) ──
+  // ── The skills bank (docs/SKILLS-BANK.md; D132–D138 and D146) ──
   /** Install admins: makes the install's one skills bank, with its first admin (default: the caller). */
   createSkillsBank(principal: Principal, input?: { firstAdmin?: string }): Promise<{ bundle: import("@10x-wiki/interfaces").BundleInfo; historyWritten: boolean }>;
   /** Published skills for every install member; open drafts' names for contributors and admins. */
@@ -215,7 +215,7 @@ export interface Core {
 }
 
 export function createCore(coreDeps: CoreDeps): Core {
-  // Which bundle is the skills bank (D138): read from settings once per core, like the terms. A failed read isn't kept.
+  // Which bundle is the skills bank (D146): read from settings once per core, like the terms. A failed read isn't kept.
   let bank: Promise<BundleId | null> | null = null;
   const settings = coreDeps.settings;
   const deps = {

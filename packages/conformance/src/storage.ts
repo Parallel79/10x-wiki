@@ -80,7 +80,7 @@ export function storageConformance(name: string, makeHarness: () => Promise<Stor
         expect((await s.listBundles(ctx)).find((b) => b.id === theirs.id)?.owner).toBe("bo@example.com");
       });
 
-      it("keeps a bundle's kind, and a memory bank has none (D131)", async () => {
+      it("keeps a bundle's kind, and a memory bank has none (D132)", async () => {
         const skills = await s.createBundle(ctx, { name: "Skills", description: "Approved skills", audience: "Everyone", kind: "skills" });
         expect(skills.kind).toBe("skills");
         const listed = await s.listBundles(ctx);
@@ -88,7 +88,7 @@ export function storageConformance(name: string, makeHarness: () => Promise<Stor
         expect(listed.find((b) => b.id === bundle)).not.toHaveProperty("kind");
       });
 
-      it("keeps the skills bank's change kinds (D134)", async () => {
+      it("keeps the skills bank's change kinds (D135)", async () => {
         for (const kind of ["draft", "review", "publish", "rollback", "retire"] as const) {
           await s.applyChange(ctx, bundle, { edits: [write(`${kind}.md`, kind)], meta: { ...meta(kind), kind } });
         }

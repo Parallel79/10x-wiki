@@ -16,9 +16,9 @@ sources:
 
 # 10x Wiki skills bank: spec and build plan
 
-*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and every answer and default in section 11 (D131–D136). Nothing is built; SK0s or SK1 is next. It builds on the brief in `docs/SKILL-REPO.md`, which records D-S1 to D-S4, agreed with Shahed on 14 December. Read it with the MVP spec (`docs/SPEC.md`) and the decisions log. Where this spec and the code disagree, the build agent stops and asks.*
+*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and every answer and default in section 11 (D132–D137). Nothing is built; SK0s or SK1 is next. It builds on the brief in `docs/SKILL-REPO.md`, which records D-S1 to D-S4, agreed with Shahed on 14 December. Read it with the MVP spec (`docs/SPEC.md`) and the decisions log. Where this spec and the code disagree, the build agent stops and asks.*
 
-*Section 4 has one place where current vendor docs contradict the brief: the Agent Skills frontmatter. D-S5 fixes it (D131).*
+*Section 4 has one place where current vendor docs contradict the brief: the Agent Skills frontmatter. D-S5 fixes it (D132).*
 
 ## 1. Why
 
@@ -75,7 +75,7 @@ An install can have one skills bank: a bundle created with `kind: "skills"`. It 
 | Can storage read an older version (for rollback)? | **No read-at-revision.** But `revertChange` with `skip` and `alsoApply` (D28), as undo uses it, undoes the latest publish exactly. Rollback is built on that (6.4). | `packages/interfaces/src/storage.ts`, D24, D28 |
 | Does Obsidian sync see every bundle? | **Yes.** `/api/sync/vaults` lists every bundle the person can read (D91). It must leave the skills bank out. | `packages/core/src/sync.ts:145`, D91 |
 | Does the download carry a bundle's kind? | **No.** `manifest.json` has name, description, audience, owner, personal and members. It gains `kind`. | `packages/core/src/export.ts:118` |
-| Decision numbers | D129 and D130 are on main (PR #26, merged 14 December). This work starts at **D131**. | `docs/DECISIONS.md` on main |
+| Decision numbers | D129 to D131 are on main, and connection reach has D139–D145. This work has **D132–D138** and **D146 onwards** (moved up by one on 15 December; see D147). | `docs/DECISIONS.md` on main |
 
 ## 5. Decisions (all accepted as recommended, 14 December 2026)
 
@@ -200,7 +200,7 @@ D-S1 says AI apps may propose drafts. A proposal writes a draft (a change in sto
 
 `BundleInfo` and `NewBundle` gain an optional `kind: "skills"`. Absent means a memory bank. Artifacts keeps it in the repo record (`{ v: 1, …, kind }`) and the memory adapter in its map. Conformance gets one new test: the kind round-trips through `listBundles`. That's a spec 2.2 change. A Drive adapter would keep it in the shared drive's properties.
 
-Install admins create the bank under Admin → Bundles, or the first time they open Skills. Core refuses a second one. As built (D138), Settings names the bank and creation holds a lock, so two can't both be the bank; a half-made one has no roles and is hidden from every list.
+Install admins create the bank under Admin → Bundles, or the first time they open Skills. Core refuses a second one. As built (D146), Settings names the bank and creation holds a lock, so two can't both be the bank; a half-made one has no roles and is hidden from every list.
 
 ```
 skills/<name>/SKILL.md              published: exactly the bytes approved
@@ -321,8 +321,8 @@ Three new tools and one changed text. No output schema on any of them (D76). The
 **`get_agent`** (SK6) works like `get_skill` for `agents/<name>.md`. Agents show in `list_skills` with "agent".
 
 **`brief`** gains one line when skills exist, placed after the bundles:
-- "Company skills (12): weekly-pipeline-review, board-pack, … Call list_skills before a task or question that may match one." ("or question" from SK0s, D137.)
-- SK4 also tests adding each skill's `use_when`, cut short, where the 2,000 bytes allow (D137).
+- "Company skills (12): weekly-pipeline-review, board-pack, … Call list_skills before a task or question that may match one." ("or question" from SK0s, D138.)
+- SK4 also tests adding each skill's `use_when`, cut short, where the 2,000 bytes allow (D138).
 - Names are listed alphabetically while there's room.
 - The shortening steps (D119, D128) first drop the names, leaving the count only, and only then shorten titles.
 - The skills bank isn't in the bundle list (D-S9).
@@ -407,12 +407,12 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 
 | Stage | Scope | Done when |
 |---|---|---|
-| SK0 | This spec; your answers to D-S5 to D-S12 and section 11; decisions D131 onwards in `docs/DECISIONS.md` | You approve. **Done 2026-12-14** (D131–D136) |
-| SK0s | **Throwaway spike (recommended), like S3d:** a scratch MCP server outside the repo with `list_skills` and `get_skill` over three fixed skills, run with `claude -p` (Sonnet 5.5 and Haiku 5.5) as in D102 and D119 | Picking rate recorded in the decision. Gate: the right skill fetched before acting in at least 8 of 10 matching requests, and never on 4 non-matching ones. If it fails, you decide on the export fallback before SK1. **Run 2026-12-14 (D137):** 18/20 matching on both models; non-matching clean 8/8 on Haiku, 7/8 on Sonnet (one fetch, not acted on). You accepted it as passed: MCP stays the route, with no export fallback |
-| SK1 | The `kind` in interfaces, both adapters and conformance; the layout; the format checks' errors (6.2); `saveDraft` and `discardDraft`; generated files; the new change kinds; D-S6's read rule; D-S9's refusals everywhere; SPEC 2.2, 3, 4, 7 and 11 updated | SKT1–SKT8, SKT15, SKT18 pass on both adapter sets. **Built 2026-12-14 (D138)** |
+| SK0 | This spec; your answers to D-S5 to D-S12 and section 11; decisions D132 onwards in `docs/DECISIONS.md` | You approve. **Done 2026-12-14** (D132–D137) |
+| SK0s | **Throwaway spike (recommended), like S3d:** a scratch MCP server outside the repo with `list_skills` and `get_skill` over three fixed skills, run with `claude -p` (Sonnet 5.5 and Haiku 5.5) as in D102 and D119 | Picking rate recorded in the decision. Gate: the right skill fetched before acting in at least 8 of 10 matching requests, and never on 4 non-matching ones. If it fails, you decide on the export fallback before SK1. **Run 2026-12-14 (D138):** 18/20 matching on both models; non-matching clean 8/8 on Haiku, 7/8 on Sonnet (one fetch, not acted on). You accepted it as passed: MCP stays the route, with no export fallback |
+| SK1 | The `kind` in interfaces, both adapters and conformance; the layout; the format checks' errors (6.2); `saveDraft` and `discardDraft`; generated files; the new change kinds; D-S6's read rule; D-S9's refusals everywhere; SPEC 2.2, 3, 4, 7 and 11 updated | SKT1–SKT8, SKT15, SKT18 pass on both adapter sets. **Built 2026-12-14 (D146)** |
 | SK2 | `approve`, `sendBack`, `rollback`, `retire`; versions and `CATALOG.md`; who drafted; the audit actions; export `kind` and D-S11's restore | SKT9–SKT14, SKT19 pass. **Built 2026-12-14 (D147)** |
 | SK3 | The warnings: overlap (threshold tuned), `reads`, `tests.md`, links, rule-override wording; skills health; usage counts and `Search.reads.counts` | SKT16, SKT17, SKT20, SKT21 pass. **Built 2026-12-14 (D148)** |
-| SK4 | MCP: `list_skills`, `get_skill`, `propose_skill`; the brief's line; D-S10's instructions; the conventions section; `llms-full.txt`; manual checks section 17 added | SKT22–SKT27 pass; the SK0s test repeated on the real surface, with more question-shaped requests, and recorded (D137). **Built 2026-12-14 (D149):** 28/28 matching and 12/12 non-matching on both models |
+| SK4 | MCP: `list_skills`, `get_skill`, `propose_skill`; the brief's line; D-S10's instructions; the conventions section; `llms-full.txt`; manual checks section 17 added | SKT22–SKT27 pass; the SK0s test repeated on the real surface, with more question-shaped requests, and recorded (D138). **Built 2026-12-14 (D149):** 28/28 matching and 12/12 non-matching on both models |
 | SK5 | Web app: the screens in 6.9, the diff, the role table row; user guide pages (`docs/guide/skills/`) | Web tests pass; screenshots at desktop and phone width; your live review on the test account. **Built 2026-12-15 (D150):** 7 web tests on both adapter sets; screenshots taken locally; live review open (manual checks 18) |
 | SK6 | Agents: layout, checks, `get_agent`, catalog and web | SKT28 passes. **Built 2026-12-15 (D151):** SKT28 passes on both adapter sets; an agent is `skills/<name>/AGENT.md`, not `agents/<name>.md` |
 | SK7 | Import pack; the Parallel79 founder and sales packs, in their own repo (D-S12), imported as drafts on the test install | SKT29 passes; every pack skill passes `skills-ref validate`. **Built 2026-12-15 (D152):** SKT29 passes on both adapter sets; the ten pack skills pass `skills-ref validate` and the bank's own checks with no warnings. The packs are in a local folder, not yet a repo; their repo, licence and the import on the test install wait for you |
@@ -500,10 +500,10 @@ They land with the stage that makes them true:
 
 ## 12. Decisions recorded (14 December 2026)
 
-- **D131:** the skills bank: D-S1 to D-S4 as agreed, D-S5's format, and the exception to SPEC 3 for the skills bank only.
-- **D132:** who reads and who sees drafts (D-S6), and who approves (D-S7).
-- **D133:** AI proposals and reach (D-S8).
-- **D134:** generic tools refuse the skills bank (D-S9).
-- **D135:** the server instructions' line (D-S10).
-- **D136:** restore as drafts (D-S11), and packs (D-S12).
-- The defaults in section 11 are in D131. SK0s, SK2, SK3 and SK4 add their measurements and anything that differs as built.
+- **D132:** the skills bank: D-S1 to D-S4 as agreed, D-S5's format, and the exception to SPEC 3 for the skills bank only.
+- **D133:** who reads and who sees drafts (D-S6), and who approves (D-S7).
+- **D134:** AI proposals and reach (D-S8).
+- **D135:** generic tools refuse the skills bank (D-S9).
+- **D136:** the server instructions' line (D-S10).
+- **D137:** restore as drafts (D-S11), and packs (D-S12).
+- The defaults in section 11 are in D132. SK0s, SK2, SK3 and SK4 add their measurements and anything that differs as built.

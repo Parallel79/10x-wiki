@@ -1,5 +1,5 @@
 /**
- * A skill's format and its checks (docs/SKILLS-BANK.md 6.2, D131).
+ * A skill's format and its checks (docs/SKILLS-BANK.md 6.2, D132).
  *
  * The Agent Skills format: SKILL.md opens with frontmatter holding only
  * name, description, license, compatibility and metadata (its reference
