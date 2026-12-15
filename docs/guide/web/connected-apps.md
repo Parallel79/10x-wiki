@@ -18,7 +18,7 @@ If you don't recognise an AI app, disconnect it.
 ## Change what it may reach
 Use this when your AI says it can only read a memory bank you can change. For example, one you made after you connected it.
 1. Press **Change** next to the AI app or Obsidian device.
-2. Under **It may read**, choose every memory bank you can read, or only the ones you tick.
+2. Under **It may read**, choose every memory bank you can read, or only the ones you tick. The skills bank, if there is one, is last in the list, marked "the company's skills: read only". Tick it to let the app use the company's skills.
 3. Under **It may change**, tick each memory bank it may save to. Only memory banks you can change yourself are listed.
 4. Press **Save**.
 

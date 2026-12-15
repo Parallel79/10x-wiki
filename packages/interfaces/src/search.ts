@@ -88,6 +88,12 @@ export interface ReadCounts {
   countRead(bundle: BundleId, path: string, day: string, keepFrom: string): Promise<void>;
   /** Paths read most on or after sinceDay, most first, then by path: at most limit. Paths only, no counts. */
   mostRead(bundle: BundleId, sinceDay: string, limit: number): Promise<string[]>;
+  /**
+   * Each path's reads on or after sinceDay, summed over the days, sorted by
+   * path (docs/SKILLS-BANK.md 6.8): for the skills bank's admins. Optional:
+   * without it, no counts are shown.
+   */
+  counts?(bundle: BundleId, sinceDay: string): Promise<{ path: string; count: number }[]>;
 }
 
 /** One source as core prepared it: hidden characters already marked, cut into passages. Search stores it as it is. */

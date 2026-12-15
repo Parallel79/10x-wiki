@@ -1,0 +1,22 @@
+# Check the skills bank's health
+
+**Who this is for:** admins of the skills bank, once a month or so.
+**Role needed:** Admin on the skills bank.
+
+## Steps
+1. Select **Skills → Health**.
+
+## What you should see
+Either "Nothing to look at", or a list of skills under these headings:
+- **Not used in 90 days:** no AI fetched it. Retire it, or make its "Use when" line match how people ask.
+- **Reads a memory bank that's gone:** its "Reads" names a memory bank that no longer exists. Edit it.
+- **Its owner has left:** its owner is no longer a member. Edit it and give it a new owner.
+- **Uses a skill that isn't published:** an agent names a skill that was retired or never published. Edit the agent, or publish the skill.
+- **Draft untouched for 30 days:** review it, send it back or discard it.
+- **Overlaps another skill:** two skills' "Use when" lines are alike, so an AI may pick the wrong one. Make them distinct, or merge them.
+
+The catalog also shows each skill's **Used (30 / 90 days)** count.
+
+## Good to know
+- Install admins see one more check under **Admin → Health**: that the 10x Wiki has one skills bank, and that it has an admin.
+- If this 10x Wiki keeps no usage counts, the page says "not used" isn't checked.

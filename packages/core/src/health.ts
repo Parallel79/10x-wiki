@@ -15,6 +15,7 @@ import { lastDownload, REMIND_AFTER_DAYS, type ExportDeps } from "./export";
 import { requireInstallAdmin } from "./members";
 import { W } from "./marks";
 import { isStuck, shownPath } from "./pages";
+import type { SkillsDeps } from "./skills";
 
 export type HealthStatus = "ok" | "warn" | "fail" | "skipped";
 
@@ -65,7 +66,7 @@ const DAY = 24 * 3600 * 1000;
 const RANK: Record<HealthStatus, number> = { ok: 0, skipped: 1, warn: 2, fail: 3 };
 const LATER = "If it keeps failing, Cloudflare may be having trouble: check cloudflarestatus.com, then try again later.";
 
-export async function health(deps: ExportDeps, principal: Principal, input: HealthInput): Promise<HealthReport> {
+export async function health(deps: ExportDeps & Pick<SkillsDeps, "skillsBank" | "settings">, principal: Principal, input: HealthInput): Promise<HealthReport> {
   const ctx = await requireInstallAdmin(deps, principal);
   const now = (deps.now ?? (() => new Date()))();
   let latest: string | null = null;
@@ -74,6 +75,7 @@ export async function health(deps: ExportDeps, principal: Principal, input: Heal
     { id: "storage", title: "Storage test save", run: () => storage(deps, ctx) },
     { id: "download", title: "Last download", run: () => download(deps, principal, now) },
     { id: "names", title: "File names", run: () => names(deps, ctx) },
+    ...(deps.skillsBank ? [{ id: "skills", title: "Skills bank", run: () => skillsBank(deps, ctx) }] : []),
     {
       id: "version",
       title: "Version",
@@ -143,6 +145,42 @@ async function names(deps: ExportDeps, ctx: CallContext): Promise<CheckResult> {
     fix: `${W.AOne} admin of each ${W.one} can delete them: open the file from the ${W.one}'s page list, then Delete.`,
     fixLink: { label: "Open the first", href: `/b/${encodeURIComponent(first.bundle.id)}/${first.path.split("/").map(encodeURIComponent).join("/")}` },
   };
+}
+
+/** The install's one skills bank (D133, D150): the settings name a bank that exists, no other bank is marked as one, and it has an admin. */
+async function skillsBank(deps: ExportDeps & Pick<SkillsDeps, "skillsBank">, ctx: CallContext): Promise<CheckResult> {
+  const named = await deps.skillsBank!(ctx);
+  const bundles = await deps.storage.listBundles(ctx);
+  const marked = bundles.filter((b) => b.kind === "skills");
+  const bank = named ? bundles.find((b) => b.id === named) : undefined;
+  const link = { label: "Open Skills", href: "/skills" };
+  if (!named && !marked.length) return { status: "ok", detail: "This 10x Wiki has no skills bank. Make one from Skills when your company wants to share skills." };
+  if (!named || !bank) {
+    return {
+      status: "fail",
+      detail: named ? "The settings name a skills bank that no longer exists, so nobody's AI gets company skills." : `${marked.map((b) => b.name).join(", ")} ${marked.length === 1 ? "is" : "are"} marked as a skills bank, but the settings name none, so nobody's AI gets company skills.`,
+      fix: "Ask Parallel79 for help: the settings must name the one skills bank.",
+    };
+  }
+  const others = marked.filter((b) => b.id !== bank.id);
+  if (others.length) {
+    return {
+      status: "warn",
+      detail: `${bank.name} is the skills bank. ${others.map((b) => b.name).join(", ")} ${others.length === 1 ? "is" : "are"} also marked as one and ${others.length === 1 ? "is" : "are"} not used.`,
+      fix: `Move anything worth keeping into ${bank.name} as drafts. Nothing reads the others.`,
+      fixLink: link,
+    };
+  }
+  const admins = (await deps.permissions.listMembers(ctx, bank.id)).filter((m) => m.role === "admin").length;
+  if (!admins) {
+    return {
+      status: "warn",
+      detail: `${bank.name} has no admin, so nobody can publish, roll back or retire a skill.`,
+      fix: "Give someone Admin on the skills bank.",
+      fixLink: { label: "Skills bank members", href: `/b/${encodeURIComponent(bank.id)}/members` },
+    };
+  }
+  return { status: "ok", detail: `${bank.name} is the skills bank, with ${admins} admin${admins === 1 ? "" : "s"}.`, fixLink: null };
 }
 
 export function version(current: string, latest: string | null, updateLink: string | null, fromGit = false): CheckResult {

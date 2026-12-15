@@ -21,7 +21,7 @@ import type {
   Storage,
   Trigger,
 } from "@10x-wiki/interfaces";
-import { authorise, bundleRoles } from "./authorise";
+import { authorise, bundleRoles, SKILLS_BANK_ONLY } from "./authorise";
 import { fileNameFor, newPageContent, setFrontmatterValue, splitPage } from "./edit";
 import { Refused, refusalFrom } from "./errors";
 import { appendLog, parseIndex, renderIndex, type IndexEntry } from "./generated";
@@ -31,6 +31,7 @@ import { countRead } from "./reads";
 import { clearSources, updateSources } from "./sources";
 import { callContext, type SessionDeps } from "./session";
 import { W } from "./marks";
+import { readSkillsGenerated, skillsGeneratedEdits } from "./skills-generated";
 
 export interface WikiDeps extends SessionDeps {
   storage: Storage;
@@ -126,6 +127,9 @@ export async function listBundles(deps: WikiDeps, principal: Principal): Promise
   try {
     let all = await deps.storage.listBundles(ctx);
     if (deps.storage.capabilities.createsBundles && deps.permissions.capabilities.managesMembers) all = await ensurePersonal(deps, ctx, all);
+    // The skills bank is never one of these: list_skills shows it (D135).
+    const bank = await skillsBankId(deps, ctx);
+    all = all.filter((b) => b.kind !== "skills" && b.id !== bank);
     const roles = await Promise.all(all.map((b) => bundleRoles(deps, ctx, b.id)));
     return all.flatMap((b, i) => {
       const { role, own } = roles[i]!;
@@ -249,6 +253,8 @@ export async function writeChange(deps: WikiDeps, ctx: CallContext, bundle: Bund
   // 3. The change set, with the regenerated index and log.
   const time = now(deps).toISOString();
   const generated = await readGenerated(deps, ctx, bundle);
+  // Only the skills functions write the skills bank (D135); authorise already refuses every caller of this.
+  if (generated.kind === "skills") throw new Refused("bad_format", SKILLS_BANK_ONLY);
   for (const e of edits) {
     if (!isPage(e.path)) continue;
     if ("delete" in e) generated.entries.delete(e.path);
@@ -317,6 +323,7 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
       if (target.paths.every((p) => skip.includes(p))) throw new Refused("bad_format", "That change only added sources, regenerated the index or recorded a membership change; there is nothing to undo.");
       const time = now(deps).toISOString();
       const generated = await readGenerated(deps, ctx, bundle);
+      if (generated.kind === "skills") throw new Refused("bad_format", SKILLS_BANK_ONLY);
       const before = new Map(target.pages.map((p) => [p.path, p]));
       const original = shownSummary(target.meta.summary);
       let restoredPages: { path: string; content: string | null }[] = [];
@@ -550,10 +557,18 @@ export async function recordMembership(deps: WikiDeps, ctx: CallContext, bundle:
   return deps.coordination
     .withBundleLock(bundle, async () => {
       const time = now(deps).toISOString();
+      const who = ctx.principal.email.split("@")[0]!;
       const generated = await readGenerated(deps, ctx, bundle);
-      const log = appendLog(generated.log?.content ?? null, generated.name, { kind: "members", summary: text, who: ctx.principal.email.split("@")[0]!, time, created: 0, changed: 0, deleted: 0, detail: "membership changed" });
-      const edits: PageEdit[] = [generatedEdit(LOG, log, generated.log)];
-      if (!generated.index) edits.push(generatedEdit(INDEX, renderIndex(generated.name, generated.entries), null));
+      let edits: PageEdit[];
+      if (generated.kind === "skills") {
+        // The skills bank keeps its own generated files at its root (SKILLS-BANK.md 6.1), and no memory/.
+        const g = await readSkillsGenerated(deps.storage, ctx, bundle);
+        edits = skillsGeneratedEdits(g, { kind: "members", summary: text, who, time, detail: "membership changed" });
+      } else {
+        const log = appendLog(generated.log?.content ?? null, generated.name, { kind: "members", summary: text, who, time, created: 0, changed: 0, deleted: 0, detail: "membership changed" });
+        edits = [generatedEdit(LOG, log, generated.log)];
+        if (!generated.index) edits.push(generatedEdit(INDEX, renderIndex(generated.name, generated.entries), null));
+      }
       const applied = await deps.storage.applyChange(ctx, bundle, {
         edits,
         meta: { actor: ctx.principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `members: ${text}`, kind: "members" },
@@ -633,6 +648,14 @@ async function ensurePersonal(deps: WikiDeps & { audit?: Audit }, ctx: CallConte
     });
     await deps.permissions.setRole(ctx, bundle.id, ctx.principal.email, "admin");
     return [...listed, bundle];
+  });
+}
+
+/** The install's skills bank, or null. Fails closed, as authorise does. */
+async function skillsBankId(deps: WikiDeps, ctx: CallContext): Promise<BundleId | null> {
+  if (!deps.skillsBank) return null;
+  return deps.skillsBank(ctx).catch(() => {
+    throw new Refused("unavailable", "10x Wiki can't read its settings right now. Try again in a minute.");
   });
 }
 
@@ -740,6 +763,8 @@ async function dropFiledCopies(deps: WikiDeps, ctx: CallContext, bundle: BundleI
 
 interface Generated {
   name: string;
+  /** The bundle's kind: "skills" for the skills bank, which takes none of the memory-bank files (D135). */
+  kind?: BundleInfo["kind"];
   index: { content: string; revision: Revision } | null;
   log: { content: string; revision: Revision } | null;
   entries: Map<string, IndexEntry>;
@@ -747,7 +772,9 @@ interface Generated {
 
 export async function readGenerated(deps: WikiDeps, ctx: CallContext, bundle: BundleId): Promise<Generated> {
   const [all, index, log] = await Promise.all([deps.storage.listBundles(ctx), deps.storage.read(ctx, bundle, INDEX), deps.storage.read(ctx, bundle, LOG)]);
-  const name = all.find((b) => b.id === bundle)?.name ?? "Bundle";
+  const info = all.find((b) => b.id === bundle);
+  const name = info?.name ?? "Bundle";
+  if (info?.kind === "skills") return { name, kind: info.kind, index, log, entries: new Map() };
   let entries = index ? parseIndex(index.content) : null;
   if (!entries) {
     // No index of ours yet (new bundle, or written by something else): build it from every page.

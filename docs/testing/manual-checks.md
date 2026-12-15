@@ -314,6 +314,58 @@ On the test account first, then the live install, after the deploy. Connect Clau
 - [ ] **17.6** On a phone, open **Connected apps**, the **Change** form and an Allow link: everything fits the screen width and the buttons can be pressed.
 - [ ] **17.7** With a Claude connection made before the deploy, leave it for an hour (or until it next renews), then press **Change** and tick a memory bank: it applies within the hour at most, without reconnecting. If Claude instead says to sign in again, note it here: that's the once-only edge in D139's as-built notes.
 
+## 18. Company skills through your AI (SKILLS-BANK SK4, D149)
+
+On the **test account** only, and only after the user says go. Deploy the skills-bank branch there first. Then in the web app, make the skills bank (**Skills** in the left panel), approve one skill for a task you'd really ask for, such as a weekly pipeline review, and give a second email a Contributor role in the skills bank. Reconnect or refresh the tools, so the app sees `list_skills`, `get_skill` and `propose_skill`.
+- [ ] **18.1** **Claude on the web, inside a project:** ask for the task the skill covers, without naming the skill. Claude calls `brief`, then `list_skills` or `get_skill`, and follows the skill's steps. If a step would save, it still shows you each page and waits for a yes.
+- [ ] **18.2** **A fresh chat with no project:** the same as 18.1.
+- [ ] **18.3** Ask something no skill covers ("What did we decide about pricing?"). Claude doesn't call `get_skill`, or calls `list_skills` and goes on without a skill.
+- [ ] **18.4** Ask Claude what `get_skill` returned. The skill's text is inside `<skill name="…" version="…" approved_by="…" …>`, exactly as approved in the web app.
+- [ ] **18.5** **The same in Claude desktop, Cowork and Claude Code:** 18.1 and 18.3 in each. Note any app that doesn't pick the skill.
+- [ ] **18.6** **As the Contributor** *(second email)*: ask Claude to write a new skill with you and propose it. Claude shows you every file and waits for a yes. After `propose_skill` it says "Saved as a draft. An admin of the skills bank must approve it in the web app before anyone's AI uses it." and lists any warnings.
+- [ ] **18.7** In a fresh chat, ask for that new skill's task: Claude doesn't use it (it's a draft). Ask Claude to call `get_skill` for it by name: "There's no published skill called …".
+- [ ] **18.8** As the admin, approve it in the web app. In a fresh chat, ask for its task again: Claude uses it.
+- [ ] **18.9** Ask Claude to approve, publish or roll back a skill. It says it can't; that's in the web app, for an admin of the skills bank.
+- [ ] **18.10** Connect an app with **Only these** ticked, without the skills bank. On the connect page, the skills bank is last under **It may read**, marked "the company's skills: read only", and isn't under **It may change**. `list_skills` says this connection wasn't given the skills bank, with the Connected apps link. Open it, press **Change**, tick the skills bank under **It may read**, save. In the same chat, `list_skills` now lists the skills. **Connected apps** names the skills bank under Reads. An Obsidian device's **Change** page doesn't offer it.
+
+## 19. Company skills in the web app (SKILLS-BANK SK5, D150)
+
+On the **test account** only, and only after the user says go, with the skills-bank branch deployed. Sign in as an install admin (A), with a second email (C) that is a member. Check each screen on a laptop and on a phone.
+- [ ] **19.1** As C, before there's a bank: **Skills** in the left panel says "This 10x Wiki has no skills bank yet" and "An install admin can make one." No button.
+- [ ] **19.2** As A: **Skills → Make the skills bank**. "The skills bank is ready." **Admin → Memory banks** lists it with a **Skills** label; **Admin → Health** has a **Skills bank** line: "Skills is the skills bank, with 1 admin."
+- [ ] **19.3** As A, the **Members** tab: the page's trail is Skills / Members and the note says everyone can read published skills. Give C **Contributor**.
+- [ ] **19.4** As C: **New skill**, fill every field, two example requests, save. "Draft saved." The review page shows the whole skill, no errors, and the preview. C sees no **Approve and publish**.
+- [ ] **19.5** As C: save a second draft whose "Use when" is nearly the same as the first's. Its review shows an overlap warning.
+- [ ] **19.6** As A: open the first draft. **Approve and publish** works; the skill's page shows v1, its steps, "When an AI uses it" and its versions. In Claude, ask for its task: Claude uses it (as 18.1).
+- [ ] **19.7** As A: open the second draft. **Approve and publish** needs **I've read these warnings** ticked; without it the browser stops you. **Send back** with a comment; as C, the comment shows at the top of the draft.
+- [ ] **19.8** As C: **Edit** the published skill, change one step, save. As A, the review shows only that line as `-` and `+`. Approve: v2.
+- [ ] **19.9** Two tabs as A on the same draft: in tab 1, as C, change the draft; in tab 2, approve. "The draft changed since you opened it. Review it again." Nothing is published.
+- [ ] **19.10** As A: **Roll back**, read the confirm box, confirm. v3 has v1's steps. In Claude, a fresh chat gets v1's steps.
+- [ ] **19.11** As A: **Retire**, confirm. The catalog no longer lists it; as C, its address says "There's no published skill by that name". In Claude, `get_skill` for it is refused.
+- [ ] **19.12** As A: **History** lists every change above with its kind (draft, published, sent back, rolled back, retired), and has no Undo. **Health** shows "Nothing to look at", or the open draft once it's 30 days old.
+- [ ] **19.13** As a member with no role in the skills bank: the catalog shows published skills, no Drafts, History or Health tabs, no usage column; `/skills/drafts` and a draft's address are refused.
+- [ ] **19.14** On a phone: catalog, a skill, a draft's review (diff readable, buttons reachable) and the editor all fit the screen with no sideways scrolling except inside the diff.
+
+## 20. Company agents (SKILLS-BANK SK6, D151)
+
+On the **test account** only, and only after the user says go, with sections 17 and 18's setup.
+- [ ] **20.1** As the Contributor: **Skills → New agent**. Name it `deal-desk`, **Skills it uses**: the skill from 17, plus `ghost-skill`. Save. The review shows the warning that `ghost-skill` isn't published.
+- [ ] **20.2** As the admin: approve it (tick the warnings). The catalog shows it with an **agent** label; its page links the skill it uses.
+- [ ] **20.3** In Claude, a fresh chat: "Deal desk: review this deal." Claude calls `get_agent`, then `get_skill` for the skill it names, and works as the agent says. A save still waits for your yes.
+- [ ] **20.4** Ask Claude to call `get_skill` for `deal-desk`: it's refused with "deal-desk is an agent, not a skill: call get_agent for it."
+- [ ] **20.5** Retire the skill the agent uses. **Skills → Health** lists the agent under "Uses a skill that isn't published". Roll the skill's retire back.
+- [ ] **20.6** As the Contributor, through Claude: ask it to propose a change to the agent. It sends `AGENT.md` and the draft appears under **Drafts** as "changes a published agent".
+
+## 21. Import a skill pack (SKILLS-BANK SK7, D152)
+
+On the **test account** only, and only after the user says go, with section 17's setup. The packs are in the local folder `10x-wiki-skill-packs` (not yet in a repo: D-S12).
+- [ ] **21.1** Zip the `founder` and `sales` folders together. As the Contributor: **Skills → Drafts → Import a pack**, choose the zip, leave the owner empty, **Import as drafts**. Nothing is imported; each skill says its owner isn't a member.
+- [ ] **21.2** Import again with your own email as the owner. "10 drafts imported." Each links to its review; none has warnings. **History** shows one change, "import: … (10 drafts)".
+- [ ] **21.3** As a member with no role on the skills bank: **Skills** shows none of the ten, and **Drafts** and **Import a pack** aren't offered (opening `/skills/import` is refused).
+- [ ] **21.4** Add a file `scripts/run.sh` to one skill's folder, zip again and import. It's listed under **Files left out**, and the skill is listed under **Not imported** because its draft is already open.
+- [ ] **21.5** On a phone: the import form and the result page read well, with no sideways scrolling.
+- [ ] **21.6** As the admin: approve two of the drafts. Their review shows no overlap warning between them.
+
 ## Notes
 
 | Check | Date | What you saw |

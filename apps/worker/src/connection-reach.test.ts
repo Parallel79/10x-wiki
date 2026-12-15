@@ -209,6 +209,33 @@ for (const [name, make] of adapters) {
       expect(JSON.stringify(entries[0])).not.toMatch(/Running|People|memory\//); // descriptions and paths: no content
     });
 
+    it("D156: the skills bank is a read-only choice: kept when ticked, never given change, named in the audit log; then list_skills works", async () => {
+      const i = await install(make);
+      const { bundle: bank } = await i.core.createSkillsBank(ana);
+      // Every member reads the bank, so it's a choice for bo too, last, and never to change: not even for its admin.
+      const choices = await i.core.reachChoices(bo);
+      expect(choices.map((c) => c.id)).toEqual(expect.arrayContaining([i.ops, i.team]));
+      expect(choices.filter((c) => c.skills).map((c) => c.id)).toEqual([bank.id]);
+      expect(choices.at(-1)).toEqual({ id: bank.id, name: bank.name, personal: false, writable: false, skills: true });
+      expect((await i.core.reachChoices(ana)).find((c) => c.skills)).toMatchObject({ id: bank.id, writable: false });
+      // A connection that only reads Ops is told to tick the bank under Change.
+      const { record } = await i.connect(bo, { read: [i.ops], write: [] }, "grant-bo-sk");
+      const before = await i.core.listSkills(await i.core.resume(record));
+      expect(before.notGiven).toMatch(/presses Change under Connected apps in the web app and, under "It may read" ticks the skills bank\.$/);
+      // Ticked to read and to change: read is kept, change is dropped.
+      const saved = await i.core.setConnectionReach(bo, "grant-bo-sk", { read: [i.ops, bank.id], write: [bank.id] });
+      expect(saved.reach).toEqual({ read: [i.ops, bank.id], write: [] });
+      const entries = (await i.audit.list({ principal: ana, credential: null })).entries;
+      expect(entries[0]).toMatchObject({ action: "connection_reach", reach: { read: { added: [{ id: bank.id, name: bank.name }], removed: [] }, write: { added: [], removed: [] } } });
+      // The app's next request reads the bank.
+      const after = await i.core.listSkills(await i.core.resume(record));
+      expect(after).toMatchObject({ bank: bank.id, role: "viewer", skills: [] });
+      expect(after.notGiven).toBeUndefined();
+      // Unticked again, it's gone.
+      await i.core.setConnectionReach(bo, "grant-bo-sk", { read: [i.ops], write: [] });
+      expect((await i.core.listSkills(await i.core.resume(record))).notGiven).toBeDefined();
+    });
+
     it("a connection made before it moves gets its row when changed, says it applies within the hour, and moving later keeps the change", async () => {
       const i = await install(make);
       const old = (await i.core.startSession(bo, { read: "all", write: [] })).record;
