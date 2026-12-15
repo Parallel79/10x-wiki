@@ -15,6 +15,11 @@ apps/worker/public/assets/copy.js
 apps/worker/public/assets/shell.js
 apps/worker/src/assets.generated.ts
 
+# Built by scripts/build-guide.mjs from docs/guide (D162)
+apps/worker/public/docs/
+apps/worker/public/llms.txt
+apps/worker/public/llms-full.txt
+
 # Packed by scripts/build-release.mjs
 apps/installer/src/release.generated.js
 apps/cli/src/release.generated.js

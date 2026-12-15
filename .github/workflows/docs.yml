@@ -22,6 +22,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
+          cache: npm
+      # The served guide's renderer needs markdown-it and esbuild (D162).
+      - run: npm ci
       # The description reaches the script as an environment variable, never
       # inside the command, so its text can't run as shell.
       - run: node scripts/check-docs.mjs "$BASE"

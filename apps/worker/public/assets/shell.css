@@ -328,3 +328,17 @@ html.shelled body { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   body, .top { transition: background-color .2s ease, border-color .2s ease; }
 }
+
+/* The user guide (D162, packages/surfaces/web/src/guide.ts): the app's shell, with the guide's menu in the left panel. */
+.guide-nav { padding: 4px 8px 16px; list-style: none; margin: 0; }
+.guide-nav ul { list-style: none; margin: 0; padding: 0; }
+.guide-nav .guide-sec + .guide-sec { margin-top: 12px; }
+.guide-nav .guide-sec > p { margin: 0; padding: 6px 8px 4px; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.guide-nav .row { padding-left: 8px; user-select: auto; }
+.guide-nav .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guide .guide-meta { margin: 6px 0 0; font-size: .85rem; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.guide .guide-meta a { display: inline-flex; align-items: center; gap: 4px; }
+.guide .guide-meta .icon { width: 14px; height: 14px; }
+.guide .prose img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+.guide .prose h2, .guide .prose h3 { scroll-margin-top: 72px; }
+.guide .prose [id] { scroll-margin-top: 72px; }
