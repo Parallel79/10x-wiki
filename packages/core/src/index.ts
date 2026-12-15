@@ -2,7 +2,7 @@
  * Core layer (spec 2.1). May import only @10x-wiki/interfaces and its own
  * files. Enforced by scripts/check-layers.mjs, which runs before every build.
  */
-import type { Audit, AuditPage, BundleId, BundleRole, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Reach, Search, SearchHit, SessionInfo, Settings, Storage } from "@10x-wiki/interfaces";
+import type { Audit, AuditPage, BundleId, BundleRole, CallContext, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Reach, Search, SearchHit, SessionInfo, Settings, Storage } from "@10x-wiki/interfaces";
 import { Refused } from "./errors";
 import { guide, TOPICS } from "./guides";
 import * as checkup from "./health-check";
@@ -16,6 +16,7 @@ import * as doctor from "./health";
 import * as connecting from "./connections";
 import * as syncing from "./sync";
 import * as sourcing from "./source-search";
+import * as skilling from "./skills";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
@@ -47,7 +48,13 @@ export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
 export { notePathProblem, SYNC_LIMITS, type SyncChange, type SyncFeed, type SyncNote, type SyncNoteState, type SyncReadResult, type SyncSaved, type SyncSaveInput, type SyncVault } from "./sync";
 export { NO_DESCRIPTION } from "./generated";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
-export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
+/** The skills bank (docs/SKILLS-BANK.md, D131–D138). */
+export { NOT_GIVEN, SKILLS_BANK_KEY, draftRevision, type DraftInput, type DraftSaved, type DraftSummary, type SkillList, type SkillSummary } from "./skills";
+export { readSkillMeta, skillProblems, REQUIRED_METADATA, TOP_KEYS, type SkillFile, type SkillMeta } from "./skill-format";
+export { CATALOG, DRAFTS_DIR, MAX_COMPATIBILITY, MAX_DESCRIPTION, MAX_NAME, MAX_SKILL_BYTES, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, MAX_SKILL_MD_BYTES, RESOLVER, REVIEW_FILE, SKILL_FILE, SKILLS_DIR, SKILLS_LOG, TESTS_FILE, draftDir, nameProblem, publishedDir } from "./skills-layout";
+export { parseCatalog, renderCatalog, renderResolver, type CatalogRow } from "./skills-generated";
+export { SKILLS_ACTIONS } from "./actions";
+export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleKind, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
   version: string;
@@ -165,9 +172,37 @@ export interface Core {
   terms(principal: Principal): Promise<Terms>;
   /** Install admins: choose the words, or null for the default. Recorded in the audit log first. */
   setTerms(principal: Principal, input: { one: string; many: string } | null): Promise<Terms>;
+
+  // ── The skills bank (docs/SKILLS-BANK.md; D131–D138) ──
+  /** Install admins: makes the install's one skills bank, with its first admin (default: the caller). */
+  createSkillsBank(principal: Principal, input?: { firstAdmin?: string }): Promise<{ bundle: import("@10x-wiki/interfaces").BundleInfo; historyWritten: boolean }>;
+  /** Published skills for every install member; open drafts' names for contributors and admins. */
+  listSkills(principal: Principal): Promise<skilling.SkillList>;
+  /** Contributors and admins: replaces one skill's draft. Format errors refuse it (6.2). */
+  saveDraft(principal: Principal, input: skilling.DraftInput, acting: Acting): Promise<skilling.DraftSaved>;
+  /** The draft's authors, or an admin of the bank: deletes a draft. */
+  discardDraft(principal: Principal, input: { name: string; draftRevision: string | null }, acting: Acting): Promise<skilling.DraftSaved>;
 }
 
-export function createCore(deps: CoreDeps): Core {
+export function createCore(coreDeps: CoreDeps): Core {
+  // Which bundle is the skills bank (D138): read from settings once per core, like the terms. A failed read isn't kept.
+  let bank: Promise<BundleId | null> | null = null;
+  const settings = coreDeps.settings;
+  const deps = {
+    ...coreDeps,
+    ...(settings
+      ? {
+          skillsBank: (ctx: CallContext) =>
+            (bank ??= settings.all(ctx).then(skilling.skillsBankOf, (error: unknown) => {
+              bank = null;
+              throw error;
+            })),
+          rememberSkillsBank: (id: BundleId) => {
+            bank = Promise.resolve(id);
+          },
+        }
+      : {}),
+  };
   // Core is made per request, so this is read at most once per request.
   let words: Promise<Terms> | null = null;
   const terms = (principal: Principal) => (words ??= loadTerms(deps.settings, { principal, credential: null }));
@@ -238,6 +273,10 @@ export function createCore(deps: CoreDeps): Core {
       words = Promise.resolve(chosen);
       return chosen;
     },
+    createSkillsBank: (principal, input) => skilling.createSkillsBank(deps, principal, input),
+    listSkills: (principal) => skilling.listSkills(deps, principal),
+    saveDraft: (principal, input, acting) => skilling.saveDraft(deps, principal, input, acting),
+    discardDraft: (principal, input, acting) => skilling.discardDraft(deps, principal, input, acting),
   };
   return withTerms(core, terms);
 }

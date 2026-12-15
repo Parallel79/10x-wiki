@@ -20,6 +20,14 @@ export interface StorageCapabilities {
   readonly clones: boolean;
 }
 
+/**
+ * What a bundle is for (docs/SKILLS-BANK.md 6.1, D131). Absent: a memory
+ * bank. "skills": the install's skills bank. Set when the bundle is created,
+ * never changed; storage keeps it and gives it back.
+ */
+export type BundleKind = "skills";
+export const BUNDLE_KINDS: readonly BundleKind[] = ["skills"];
+
 export interface BundleInfo {
   readonly id: BundleId;
   readonly name: string;
@@ -32,6 +40,8 @@ export interface BundleInfo {
   readonly personal: boolean;
   /** ISO 8601. */
   readonly createdAt: string;
+  /** Absent for a memory bank (D131). */
+  readonly kind?: BundleKind;
 }
 
 export interface NewBundle {
@@ -44,6 +54,8 @@ export interface NewBundle {
    * restored from a download (S7), so a personal bundle keeps its owner.
    */
   readonly owner?: string;
+  /** Set only by core, for the skills bank (D131). */
+  readonly kind?: BundleKind;
 }
 
 export interface Page {
@@ -80,9 +92,11 @@ export const TRIGGERS: readonly Trigger[] = ["ai", "web", "scheduled", "obsidian
 /**
  * What a change is (spec 6, D85). Set by core only, never read from the
  * caller's summary: a save is "save" or "sync"; the others are made by core.
+ * The skills bank's own (D134): a draft saved or discarded, a draft sent
+ * back, a publish, a rollback and a retire.
  */
-export type ChangeKind = "save" | "sync" | "undo" | "remove" | "members" | "restore";
-export const CHANGE_KINDS: readonly ChangeKind[] = ["save", "sync", "undo", "remove", "members", "restore"];
+export type ChangeKind = "save" | "sync" | "undo" | "remove" | "members" | "restore" | "draft" | "review" | "publish" | "rollback" | "retire";
+export const CHANGE_KINDS: readonly ChangeKind[] = ["save", "sync", "undo", "remove", "members", "restore", "draft", "review", "publish", "rollback", "retire"];
 
 /** Carried by every change (spec 6, design rule 11.3). */
 export interface ChangeMeta {

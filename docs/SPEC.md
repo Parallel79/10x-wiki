@@ -43,6 +43,8 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
 | Audit | record(ctx, entry), list(ctx, query) | Our member registry (append-only, same Durable Object) | Same (D50) |
 
+A bundle has an optional `kind` (`BundleInfo.kind`, `NewBundle.kind`): absent for a memory bank, `"skills"` for the install's one skills bank. It is set when the bundle is created and never changes; storage keeps it and gives it back (D131). `ChangeKind` also has the skills bank's own kinds: `draft`, `review`, `publish`, `rollback` and `retire` (D134). The Settings interface (D75) keeps which bundle is the skills bank, under the key `skills_bank` (D138).
+
 `ctx` is the caller's context, `{ principal, credential }`. Every Storage, Search and Permissions call takes it (decision D26). A backend with no identity of its own (Drive) acts as the caller with the credential, so it enforces its own access rules as well; the Artifacts adapter and our member registry use the principal and ignore the credential (null). `scope` is a bundle id or the whole install.
 
 ### 2.3 Contract rules
@@ -63,14 +65,14 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Web app is core, and edits | Replaces the exchange-only reader and approver for the MVP |
 | App ships inside each install | 10xwiki.com is the front door (docs, installer, updates); it never serves customer content |
 | Raw files may stay in Google Drive | The user's AI reads them with its own Drive connection; our server has no Drive integration in MVP |
-| Visible and reversible is enough | No approvals, proposals or `propose` tool |
+| Visible and reversible is enough | No approvals, proposals or `propose` tool. One exception: in the skills bank an admin approves every published skill, because a skill steers every agent (docs/SKILLS-BANK.md, D131) |
 | Meeting automation is a scheduled task in the user's AI | Runs as a person; up to about an hour's lag accepted |
 | No service identity in MVP | No server-side model or agent |
 | Personal bundle per user | One person's bundle. Company property, private like a work inbox: Exchange's rules for admin access apply (D37) |
 
 ## 4. Scope
 **In:** sign-in, bundle discovery, guide, search, read, save, changes, undo, web app (section 7), member administration, manual export, installer and doctor check, scheduled meeting filing.
-**Out:** Drive, GitHub and other adapters (interfaces only), approvals, comments, real-time co-editing, semantic search, health-check (added after the MVP: docs/HEALTH-CHECK.md), server-side agents, our own hosting.
+**Out:** Drive, GitHub and other adapters (interfaces only), approvals (except publishing a skill in the skills bank: docs/SKILLS-BANK.md, D131), comments, real-time co-editing, semantic search, health-check (added after the MVP: docs/HEALTH-CHECK.md), server-side agents, our own hosting.
 
 ## 5. Platform and identity
 - TypeScript on Cloudflare Workers, Durable Objects, Workers KV and Artifacts. Workers Paid plan.
@@ -129,7 +131,7 @@ Only core sets undo's options (paths to skip, edits to add in the same change); 
 - Saves use section 6, including the stale-revision refusal, shown in plain words without losing the person's text.
 - Every form that changes something checks its origin and a per-session token (D52). Buttons come from core's role table, which core also checks (D51).
 - Page content is untrusted: sanitise rendered HTML.
-- Not in MVP: co-editing, comments, approvals, chat.
+- Not in MVP: co-editing, comments, approvals, chat. The skills bank's approval screens are the one exception (docs/SKILLS-BANK.md 6.9, D131).
 
 ## 7.1 Web security requirements
 Page content is LLM-written from untrusted sources and may hold confidential knowledge.
@@ -173,7 +175,7 @@ The only backend is in beta, so a copy must exist outside Cloudflare.
 
 ## 11. Design rules
 1. Pass a `principal` (type, id) into every call.
-2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89). An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach (D124).
+2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89). An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach (D124). The skills bank has its own three actions: `readSkills` (every install member, D132), `draftSkills` (contributors and admins, with own role and read reach, D133) and `publishSkills` (its admins, in the web app only). Only they work there, and they work nowhere else; every other action refuses it (D134).
 3. Every change carries actor, on_behalf_of, trigger.
 4. Lock behind the coordination interface.
 5. `source_id` format fixed.

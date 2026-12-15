@@ -82,6 +82,7 @@ export class MemoryStorage implements Storage {
       owner: bundle.owner ?? ctx.principal.id,
       personal: bundle.personal ?? false,
       createdAt: new Date().toISOString(),
+      ...(bundle.kind ? { kind: bundle.kind } : {}),
     };
     this.bundles.set(info.id, { info, pages: new Map(), changes: [] });
     return info;

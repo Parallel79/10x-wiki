@@ -1749,3 +1749,53 @@ Brief: `docs/SKILL-REPO.md` (D-S1 to D-S4, agreed with Shahed on 14 December). S
     - repeat this test on the real surface, with this harness's requests plus more "question-shaped" ones.
 - **Cost:** 136 scored runs, $1.54. A first batch was discarded unscored, because a scoring script restarted the runner and mixed two runs under the same ids.
 - **Still a person's check:** Claude on the web, desktop, Cowork and Claude Code against a deployed install (manual checks, SK4 and SK5).
+
+## 2026-12-14 · Skills bank, stage SK1
+
+### D138. SK1 as built: Settings names the skills bank, drafts are checked strictly, the bank keeps its own generated files (2026-12-14) — spec 2.2, 3, 4, 7 and 11 change
+- **Which bundle is the skills bank.**
+  - Settings keeps its id under `skills_bank`. Core reads it once per core, so `authorise` knows the bank without listing bundles.
+  - The bundle's `kind` (D131) says the same in storage. Lists leave out both a bundle of kind `skills` and the one Settings names.
+  - **It fails closed:** if Settings can't be read, every bundle operation is refused as `unavailable`. Settings lives in the member registry, beside Permissions, so this adds no new way to fail.
+  - **Making the bank** holds the lock `install:skills`. The order is: the bundle (audited as `bundle_created`), then the Settings key, then its first admin.
+    - A failure before the key leaves a bundle with no roles, hidden from every list, that nobody can reach. The next try makes a fresh bank.
+    - A failure after the key leaves a bank with no admin. The next try finishes it instead of refusing.
+    - This replaces 6.1's "if two exist, core uses the oldest": two can't both be the bank. Admin → Health's check is still SK5's.
+  - **Its name:** "Skills", or the first of "Company skills", "Skills bank", "Skills 2", … that no bundle has.
+- **Drafts (6.2, 6.3).**
+  - Every error refuses a draft save, from an AI and from the web alike. The web takes hidden characters out first (D87), so a person isn't refused for them.
+  - **The frontmatter is read strictly, line by line.** Anything a YAML reader could read differently from us is refused with a reason:
+    - each key is one line, with a one-line value;
+    - quoted strings close at the end of their line;
+    - `metadata` is a block of one-line strings;
+    - a plain value must be quoted if it starts with a YAML indicator, holds `": "` or `" #"`, or looks like a number, date, boolean or null. That covers `name: 123`, `description: yes` and `when: 2026-12-14`: our reader keeps them as text, but a YAML reader doesn't, so the format's validator would refuse them. Writing SKT8 found this.
+  - **Files:** `SKILL.md`, `tests.md` and `references/<file>.md` only. `REVIEW.md` is written by core only (SK2), so a caller can't send it.
+  - **Names:** lowercase only (the format's rule), so two names that differ only in case can't happen.
+  - **`metadata.owner`** must be the email of an install member.
+  - **`draft_revision`** is a hash of the draft's paths and revisions. A save or discard naming an old one, or none when a draft is open, is refused as `stale`. It isn't a security check.
+  - **Proposing replaces the whole draft.** Core doesn't copy a published skill into a new draft: the web editor (SK5) fills its fields from the published skill.
+  - **Discard:** an admin of the bank, or someone who made a draft change since the draft was last discarded or published (for an AI's change, the person it acted for too). Core writes "discard:" summaries itself, and a caller's summary may not start with it.
+- **Generated files.**
+  - **`CATALOG.md`** has a table for people, plus one row per published skill as a JSON comment for core (with `<` and `>` escaped, so a row can't end its comment). It is patched in every change. If it is missing, isn't ours, or a row doesn't read back, it is rebuilt from `skills/` and the history:
+    - every `publish` or `rollback` adds a version;
+    - the last such change names the approver and the date.
+  - **`RESOLVER.md`** is made from the rows.
+  - **`log.md`** is at the bank's root, written by `appendLog`.
+  - Drafts are only in `log.md`, which only the History screen shows (SK5, contributors and admins). They are never in the catalog or the resolver.
+  - **A membership change** in the bank writes those three files, not `memory/index.md` or `memory/log.md`.
+  - The bank isn't put in the search index.
+- **Refusals.**
+  - Every generic operation on the bank is refused as `bad_format`, with words that send the AI to `list_skills` and `get_skill`.
+  - As a backstop behind `authorise`, `writeChange` and `undo` refuse a bundle of kind `skills`.
+  - Member management works on the bank as on any shared bundle.
+  - **Restoring a zip that holds a skills bank** stays refused until SK2 (D136), because the path checks refuse `skills/` and `drafts/`.
+- **Core's new calls:**
+  - `createSkillsBank` (install admins);
+  - `listSkills` (every member; drafts' names, revisions and "sent back" for contributors and admins; `notGiven` when the connection's reach leaves out the bank);
+  - `saveDraft` and `discardDraft`.
+
+  No MCP tool or web screen calls them yet: those are SK4 and SK5.
+- **Tests:**
+  - `packages/core/src/skill-format.test.ts` covers SKT7 and SKT8, with its own copy of the reference validator's rules and of YAML 1.1's typed values.
+  - `apps/worker/src/skills.test.ts` covers SKT1–SKT7, SKT15, SKT18 and drafts, on both adapter sets.
+  - Conformance checks the kind and the new change kinds on both adapters.

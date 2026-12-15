@@ -18,7 +18,7 @@ export interface IndexEntry {
 }
 
 /** One line of text that markdown shows as it is. */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text.replace(/\s+/g, " ").trim().replace(/([\\`*_[\]<>])/g, "\\$1");
 }
 function unplain(text: string): string {
