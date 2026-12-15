@@ -1,6 +1,6 @@
 # 10x Wiki user guide
 
-> 10x Wiki is a shared company memory, written by people and their AI apps, that runs in the company's own Cloudflare account. People see "memory banks" (an install may choose another word); the AI tools say "bundle". Storage (Cloudflare Artifacts) is in beta, and nothing is backed up automatically. Agents: read for-agents.md first.
+> 10x Wiki is a shared company memory, written by people and their AI apps, that runs in the company's own Cloudflare account. People see "memory banks" (an install may choose another word); the AI tools say "bundle". Nothing is backed up automatically. Agents: read for-agents.md first.
 
 ## For agents
 - [How to guide a person](for-agents.md): ask their role and AI app first, one step at a time, no secrets in chat, never say data is backed up.

@@ -1754,3 +1754,15 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
   - Known edge, once per existing connection: if an app retries the renewal that moves it with its previous refresh token, it has to connect again (D139).
   - Connected apps gains a Change button for each of the person's own apps; the new memory bank page offers to let the person's AI apps change it; refusals and `list_bundles`/`brief` link to the Allow page (D140–D145).
   - The MCP output schemas and the server instructions are unchanged (D76).
+
+## 2026-12-15 · Artifacts is no longer called beta
+
+### D154. The docs stop calling Artifacts beta; the backup warning stays (2026-12-15)
+- **Why:** Cloudflare's Artifacts overview, pricing and get-started pages no longer use the word "beta" (checked 2026-12-15; the pricing page had already dropped it on 2026-12-09, D101). They don't announce general availability either. The spec, the guide and the README still said "in beta".
+- **Spec:** section 5 now says Cloudflare no longer labels Artifacts as beta but hasn't announced general availability. Section 10's reason for a copy outside Cloudflare is now that Artifacts is the only backend and nothing copies it elsewhere. The 4 December agreement is kept, with a note that the storage was in beta then.
+- **Guide and README:** "in beta" is gone from the index, FAQ, glossary, security and privacy, for agents, what it costs, Download everything, `llms.txt` and the README. Every page keeps the warning that matters: nothing is backed up automatically, and the Download everything zip is the only copy outside Cloudflare. `llms-full.txt` is rebuilt with `scripts/build-guide-llms.mjs`. "Status: private beta" in the README is about 10x Wiki itself and stays.
+- **Not changed yet:**
+  - the app's own words, "The storage is in beta" on the Download everything page and banner and in Health's backup check (`packages/surfaces/web/src/export-views.ts`, `packages/core/src/health.ts`), which need a release;
+  - the architecture diagrams (`docs/architecture/2-runtime-storage`, `4plus1-4-physical`);
+  - `docs/user-guide/backing-up-and-restoring.md`, kept for reference;
+  - `docs/guide/STAGE1-INVENTORY.md`, a working note of how the guide was planned.
