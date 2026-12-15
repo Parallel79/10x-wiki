@@ -25,6 +25,12 @@ describe("health-check: the weekly scheduled report (H4)", () => {
     expect(weekly).toContain(fixPrompt("<bundle name>"));
     expect(g.length).toBeLessThan(6000); // read in full at the start of every check
   });
+
+  it("the guide covers a read-only connection and the findings with no step of their own (D157)", () => {
+    const g = guide("health-check")!;
+    expect(g).toContain("If list_bundles says this connection may only read the bundle, say so before drafting fixes.");
+    expect(g).toMatch(/\*\*Missing sources and format problems\*\* \(missing-source, bad-frontmatter, missing-field, long-description\)\. Say what each page lacks\. Never make up a source\./);
+  });
 });
 
 describe("raw/ search fallback in the guides (RAW-SEARCH.md R3, RS14)", () => {

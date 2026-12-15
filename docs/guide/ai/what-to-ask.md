@@ -19,14 +19,15 @@ You don't need to know the tools. Ask in plain words, and mention **10x Wiki** t
 | File notes, a transcript or a document | "File these meeting notes in Sales playbook." | `get_guide`, `save` | Contributor |
 | See what's new | "What changed in 10x Wiki this week?" | `changes` | Viewer |
 | Undo something | "Undo the last change you saved to Leadership." | `changes`, `undo` | Contributor |
+| Check a memory bank and fix it | "Run a health check on Leadership and help me fix what it finds." | `get_guide`, `health_check`, `read`, `save` | Viewer to check; Contributor to fix |
 | Follow a company skill | "Do the weekly pipeline review." | `list_skills`, `get_skill` | member |
 | Work as a company agent | "Deal desk: review this deal." | `list_skills`, `get_agent`, then `get_skill` | member |
 | Propose a company skill | "Help me write a skill for the board pack, and propose it." | `propose_skill` | Contributor on the skills bank |
 
-Each task has its own page: [Check the connection](check-the-connection.md) · [Find your memory banks](find-your-memory-banks.md) · [Ask a question](ask-a-question.md) · [Save from a conversation](save-from-a-conversation.md) · [Add a source](add-a-source.md) · [See what changed](see-what-changed.md) · [Undo with your AI](undo-with-your-ai.md) · [Use a company skill](../skills/use-a-company-skill.md) · [Propose a skill](../skills/propose-a-skill.md) · [Company agents](../skills/company-agents.md)
+Each task has its own page: [Check the connection](check-the-connection.md) · [Find your memory banks](find-your-memory-banks.md) · [Ask a question](ask-a-question.md) · [Save from a conversation](save-from-a-conversation.md) · [Add a source](add-a-source.md) · [See what changed](see-what-changed.md) · [Undo with your AI](undo-with-your-ai.md) · [Check a memory bank](check-a-memory-bank.md) · [Use a company skill](../skills/use-a-company-skill.md) · [Propose a skill](../skills/propose-a-skill.md) · [Company agents](../skills/company-agents.md)
 
 ## How your AI knows the rules
-10x Wiki gives every AI app the same written procedures through the `get_guide` tool: **conventions** (rules for every task), **query** (answering), **save** (filing a conversation), **sync** (adding a source) and **meeting** (filing a meeting). Your AI reads them before working, so every AI app files the same way. You can ask: "Read the 10x Wiki conventions guide first."
+10x Wiki gives every AI app the same written procedures through the `get_guide` tool: **conventions** (rules for every task), **query** (answering), **save** (filing a conversation), **sync** (adding a source), **meeting** (filing a meeting) and **health-check** (checking a memory bank and fixing what it finds). Your AI reads them before working, so every AI app files the same way. You can ask: "Read the 10x Wiki conventions guide first."
 
 The procedures tell your AI to:
 - answer only from the pages, and name the pages it used;

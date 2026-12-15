@@ -18,7 +18,7 @@
 - [Install 10x Wiki](install/install-10x-wiki.md): every way to install, and the installer page (not available yet).
 - [Set up sign-in](install/set-up-sign-in.md): how to finish setup on /setup with a Cloudflare token.
 - [Invite your first members](install/invite-your-first-members.md): what to do right after setup.
-- [Check health](install/check-health.md): how to see if sign-in, storage and downloads are working.
+- [Check health](install/check-health.md): how to see if sign-in, storage and downloads are working (the install's health; a memory bank's pages are checked in its Health tab).
 - [Repair sign-in](install/repair-sign-in.md): how to fix sign-in when health says it's broken.
 - [Brand the sign-in page](install/brand-the-sign-in-page.md): how to put your company's name and logo on Cloudflare's email-code page (optional; changes every Access app in the account).
 - [Update 10x Wiki](install/update-10x-wiki.md): how to move to a newer version: Sync fork for GitHub installs, the installer otherwise (not yet verified).
@@ -55,6 +55,7 @@
 - [Add a source](ai/add-a-source.md): how to file notes, a transcript or a document.
 - [See what changed](ai/see-what-changed.md): how to list recent changes.
 - [Undo with your AI](ai/undo-with-your-ai.md): how to reverse a change by asking.
+- [Check a memory bank](ai/check-a-memory-bank.md): the Health tab, having your AI fix what it finds, a weekly report, and when pages count as out of date.
 - [File a meeting](meetings/file-a-meeting.md): how to file a meeting's notes (by asking; scheduled filing is not built).
 
 ## Company skills
@@ -90,7 +91,7 @@
 - [Signing in](troubleshooting/signing-in.md): "isn't a member", "Sign-in is not set up yet", "Sign-in didn't work".
 - [Connecting your AI](troubleshooting/connecting-your-ai.md): consent page warnings, "Refused (not_signed_in)".
 - [Reading and access](troubleshooting/reading-and-access.md): "You don't have access…", "There's no page…", read-only.
-- [Saving and editing](troubleshooting/saving-and-editing.md): "Not saved…", stale saves, page format rules, duplicate sources.
+- [Saving and editing](troubleshooting/saving-and-editing.md): "Not saved…", stale saves, what a save checks in a page, duplicate sources.
 - [Undo](troubleshooting/undo.md): "Can't undo: later changes…", "already undone".
 - [Members and memory banks](troubleshooting/members-and-memory-banks.md): invite, role, last-admin and settings messages.
 - [Download and restore](troubleshooting/download-and-restore.md): download, clone link and restore zip messages.

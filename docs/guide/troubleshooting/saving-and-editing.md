@@ -56,19 +56,18 @@ Also: "Storage is not answering right now. Nothing was saved. Try again in a min
 - **Where:** after **Copy link**. Select the address in your browser's address bar and copy it.
 
 ## Page rules (web app and AI)
-These start "Nothing was saved. Fix these and save again:", followed by a list. In the web app they're about the title or description. From an AI, they mean the AI made a mistake, and should fix it and save again.
+These start "Nothing was saved. Fix these and save again:", followed by a list. From an AI, they mean the AI made a mistake, and should fix it and save again.
+
+A save checks only a page's path, size and characters. It doesn't refuse a page for missing properties (title, description, type, sources), a description over 200 characters, or a source that isn't there: plain Obsidian notes have none of those. A health check lists those problems instead ([Check a memory bank](../ai/check-a-memory-bank.md)).
 
 | Message | What to fix |
 |---|---|
-| "*path*: "title" is missing or empty." (or "type", "description") | Fill it in. |
-| "*path*: "description" is over 200 characters." | Shorten the description to 200 characters. |
-| "*path*: "sources" needs at least one entry." | (AI) cite at least one source. |
-| "*path*: source "…" must be a raw/ path, a memory/ page or session:YYYY-MM-DD." | (AI) fix the source. |
-| "*path*: "…" is generated and can't be a source." | (AI) cite a real page, not the index or log. |
-| "*path*: "origin" must be sync, save or query." | (AI) fix the origin. |
-| "*path*: a filed answer (origin: query) may cite only memory/ pages." | (AI) cite pages only. |
-| "*path*: "generated" needs by (/sync, /save or /health-check) and at (YYYY-MM-DD)." | (AI) fix it. |
-| "*path*: "aliases" must be a list of text." | (AI) fix it. |
+| "Nothing was saved. Give the page a title." (or "Give the page a one-line description.") | In the web app: fill it in. |
+| "*path*: holds *a character* (U+*code*), which people can't see. Write it again in plain text." | Remove the hidden character, or type that part again. |
+| "*path*: "title" must be one line of text, not a YAML block (> or \|): the lines below it don't show." (or "description", "type") | (AI) write it on one line. |
+| "*path*: a frontmatter line is over 2048 characters. Put long lists one item per line." | (AI) split the line. |
+| "*path*: images must be files in this memory bank, not web addresses (…). Link to the page instead: [what it shows](https://…)." | Link to the image's page instead of showing it. |
+| "*path*: holds a NUL character: it is a binary file, not a text note." / "…isn't valid Unicode text (a lone surrogate)…" | It isn't a text file. File a text version, or a summary with a link. |
 | "*path*: too large (*n* KB)." | A page is at most 256 KB, a source 5 MB. Split it, or file a summary with a link. |
 | "A save may hold at most 100 pages." | Save in smaller parts. |
 | "The save is too large in total (*n* MB)." | At most 20 MB per save. Save in smaller parts. |

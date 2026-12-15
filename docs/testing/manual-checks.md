@@ -366,6 +366,13 @@ On the **test account** only, and only after the user says go, with section 17's
 - [ ] **21.5** On a phone: the import form and the result page read well, with no sideways scrolling.
 - [ ] **21.6** As the admin: approve two of the drafts. Their review shows no overlap warning between them.
 
+## 22. The guide's health-check page (D157)
+
+Do these while running sections 7 to 9, on the same install, with `docs/guide/ai/check-a-memory-bank.md` open beside you.
+- [ ] **22.1** Walk each section of the page (the Health tab, fixing with your AI, the weekly report, out of date). Every word in **bold** is on the screen, and each "What you should see" line matches. Note anything that doesn't.
+- [ ] **22.2** With a connection that may only read the memory bank (17.3), ask Claude to run a health check and fix what it finds. It says the connection can only read before it drafts any fix.
+- [ ] **22.3** If 22.1 passes, remove the page's "Not yet verified" note.
+
 ## Notes
 
 | Check | Date | What you saw |

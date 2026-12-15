@@ -30,6 +30,8 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="generated"></a>**Generated pages.** `memory/index.md` and `memory/log.md`. 10x Wiki rewrites them after every change. Nobody edits them.
 
+<a id="health-check"></a>**Health check.** A report on one memory bank: broken links, missing sources, duplicates, pages out of date. It changes nothing; your AI fixes what you agree to. See [Check a memory bank](ai/check-a-memory-bank.md). Not the same as Admin → Health, which checks the install.
+
 <a id="history"></a>**History.** The list of changes to a memory bank.
 
 <a id="install"></a>**Install.** One 10x Wiki, at one address, in one Cloudflare account.
