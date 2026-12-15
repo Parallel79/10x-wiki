@@ -2268,3 +2268,22 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
   - The AI's health-check guide changes as D157 describes. Nobody needs to sign in again.
 - **Checked live before the release:** the skills bank runs on 10x-wiki from `main`. Manual checks 15 to 22 (raw/ search, D129, connection reach, the skills bank, the health-check docs) haven't been run yet. Shahed asked for the release before them, as for 0.4.0 (D131).
 - **claudia** takes this release when `stable` moves, as for 0.4.1 (D153).
+
+## 2026-12-15 · The user guide in the app (docs/DOCS-PLAN.md), stage 1
+
+### D161. The guide changes with what it describes; CI checks it (2026-12-15) — spec 12 and 13 change
+- **What:** the first stage of serving the user guide in every install (`docs/DOCS-PLAN.md`, on its own branch). Before the guide is served, keeping it true is made a rule with a check, so it doesn't drift further.
+  - `CLAUDE.md` and `AGENTS.md` (the same file) gain "Keep the guide current": a pull request that changes what a person or an AI sees or does updates the guide pages it makes untrue; if none become untrue, its description or decision says "Docs: none, because …"; every release decision has a "Docs:" line.
+  - `docs/RELEASING.md` gains step 0: read the decisions since the last release against the guide and fix what's stale. Step 1's release decision carries the "Docs:" line.
+- **The check:** `scripts/check-docs.mjs`, run by a workflow of its own, `.github/workflows/docs.yml`, so editing a pull request's description reruns it. It fails when:
+  1. `llms-full.txt` isn't what `scripts/build-guide-llms.mjs` builds now;
+  2. a page in `docs/guide` isn't in `llms.txt`, or `llms.txt` lists one that doesn't exist;
+  3. a link in the guide is broken: a page, an anchor (an `<a id>` or a heading's GitHub anchor), or an image; a link leaves `docs/guide` (installs will serve that folder only); an image is remote or has no alt text;
+  4. `VERSION` in `apps/worker/src/version.ts` changes and no new decision has a "Docs:" line, or the line doesn't match the guide pages changed since the last release's plain tag (it fails on a page left out, a page named that didn't change, and "none" when pages changed). `--docs-line` prints the right line;
+  5. on a pull request (not a push), a file in `packages/surfaces/*/src`, `packages/core/src`, or `apps/{worker,installer,cli}/src` changes (tests, measurements, `dev-screens.ts` and `version.ts` excepted), nothing in `docs/guide` changes, and neither the description nor a new decision says "Docs: none, because …". Shahed chose a hard fail over a warning.
+- **The working notes move out:** `docs/guide/VERIFICATION.md` and `STAGE1-INVENTORY.md` go to `docs/testing/guide/`. They were never guide pages; the build skipped them by their capital-letter names, which it no longer needs to. `FIX-PLAN.md` F24 names the new path.
+- **What the check found today:** nothing. The guide's 379 links, 36 with anchors, all resolve, and `llms-full.txt` is current. It checks links, not truth: the stale pages in `docs/DOCS-PLAN.md` section 1 are stage 5's.
+- **Why the description as well as a decision:** a small fix shouldn't need a decision only to say the guide is unaffected. A push to `main` skips check 5, because the description isn't there; the pull request was checked.
+- **Limits:** check 5 looks at paths, not meaning. It fails a refactor that changes nothing people see (one line fixes that), and passes a pull request that edits one guide page but leaves another untrue. Step 0 of a release is the backstop.
+- **Tests:** `scripts/test/check-docs.test.ts`: the real guide passes checks 1 to 3; each failure of checks 2 to 5 has a case that makes it fail; the forms of the "Docs:" line the log uses. Run against throwaway commits too: a release with no line, "none" without a reason, "none" with a changed page, the right line, a surface change with and without a reason in the description, a push, and a stale `llms-full.txt`.
+- **Docs:** none, because this changes how the guide is kept, not what it says.
