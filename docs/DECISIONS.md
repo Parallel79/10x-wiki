@@ -964,6 +964,31 @@ The plugin spec (5) puts the sync state in the plugin's data file. It is kept in
 - **Repository:** approved 2026-12-08. The plugin is public at `Parallel79/10x-wiki-obsidian`, with private vulnerability reporting turned on. Tag `0.1.0` built a draft release whose files match the local build byte for byte. No commercial licence notice, since there is no commercial build of the plugin.
 - **Not done yet:** publishing the draft, which a person does, and the stage O6 test: installing from BRAT on a clean Obsidian (manual check 5.24).
 
+## 2026-12-09 · Obsidian sync, stage O7 (a week on a copy of the Claudia vault)
+
+### D101. Before the week: a preflight, a rehearsal, and attachments counted (O7; 2026-12-09)
+Stage O7 is a week of real use (T9 full, T12). Three things were done first, so the live run tests the server rather than finding problems a script could have found.
+- **Preflight** (`scripts/obsidian-preflight.ts`): runs the server's own save checks on every note in a vault, locally, using core's path rules, size cap and page checks. It picks notes as the plugin does, and prints paths, counts and reasons, never note text. On the Claudia vault (3,519 notes Obsidian shows, 47,989 other files):
+  - all of it: 3,518 would upload, and 739 would be refused. 734 of those have images on the web, 4 are over 256 KB, and 1 ends in `.MD`. Every refused note is code documentation under `data/src` (`node_modules` READMEs and changelogs).
+  - with **Don't sync** `data/src/**`: 1,422 notes (8.6 MB) upload in about 72 saves, and none is refused.
+- **Rehearsal** (`test/rehearse.test.ts` in the plugin repo, run only when `REHEARSE_DIR` is set): the real engine against the fake 10x Wiki, on the real files.
+  - Device A previews, then uploads everything. Device B pairs an empty vault and downloads.
+  - Every note arrived byte for byte. Nothing but notes was sent, and a second pass with nothing changed made one request.
+  - With `data/src/**` excluded, the first pairing made 74 requests (72 saves) and the download made 16.
+  - The fake does not apply the server's page checks; the preflight covers those.
+- **Attachments are counted, not listed** (plugin fix). The state remembered every file that doesn't sync, so each is logged once (7.8). On the whole Claudia vault that is about 48,000 attachments: a 5.9 MB state file, written several times a pass, and a log filled with attachment lines.
+  - Now excluded and refused notes are still listed one by one, but attachments are one count, logged when it changes.
+  - The state file is now 0.68 MB for the whole vault and 0.49 MB without `data/src`. A test with 5,000 attachments keeps it under 5 KB.
+  - The preview lists attachments as before; its lists already stop at 300 entries.
+- **Operations (T12), what to expect.** Cloudflare's pricing pages were checked on 2026-12-09.
+  - Workers Paid includes 10,000 Artifacts operations a month. A push, pull, create or delete is one operation, 100 content reads are one, and 5 token operations are one.
+  - A sync save is one push, plus a write token (0.2), plus a few reads. A check for changes is a few reads.
+  - The first pairing of the Claudia copy is therefore about 90 operations.
+  - After that, the cost is mostly saves. An edit uploads about 5 seconds after typing stops, so a long writing session can make many saves. T12 measures this.
+  - The Artifacts pricing page no longer calls Artifacts a beta. `docs/guide/start-here/what-it-costs.md` still does; that is for the person who owns the guide.
+- **Update (2026-12-15):** H5's answer (a) also excludes `trash/**`, four backups of the vault. With `data/src/**` and `trash/**` excluded, the preflight finds 951 notes (6.1 MB) to upload in about 48 saves, none refused. Check 5.26 now uses both.
+- **The copy:** the notes only (3,520 Markdown files, 31 MB), with fresh `.obsidian` settings and Obsidian Sync switched off. No `.git`, `.claude` or `.cursor`, and no attachments: they never sync, and the 1.9 GB would not fit the disk comfortably.
+
 ## 2026-12-09 · Health-check, stage H0 (rules in the tools)
 
 Spec: `docs/HEALTH-CHECK.md`, section 11, stage H0. `docs/OBSIDIAN-SYNC.md`, which that spec names, isn't in this repository. The Obsidian sync spec lives in a private vault, and D90 to D100 record what was built from it; those decisions are what this stage was checked against. D101 is taken on the unmerged O7 branch, so this stage starts at D102.
@@ -1634,7 +1659,7 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
   - D129 on claudia (version `e39fefa6`): `list_bundles` and `brief` named the connection's limit on "test", through the Claudia connector.
   - The rest is live on 10x-wiki from `main` (`77550397`, then `c298738a`).
   - Manual checks 15 (raw/ search, test account) and 16 (D129) haven't been run yet. The user chose to release before them.
-- **Not fixed:** claudia's Git builds of `main` fail (build `f7b1d7fb`), so its production branch won't pick this up by itself. It already runs D129 from a deploy of the branch.
+- **claudia:** it deploys from `stable`, not `main`, so moving `stable` deployed this release there (version `7e0b0469`). Its red "Workers Builds" checks on `main`, such as build `f7b1d7fb`, were preview builds: a push to a branch other than a Worker's production branch runs `npx wrangler preview`, which fails because `wrangler.jsonc` has no `previews` block. They never deploy. 10x-wiki does the same on `stable`. Turning off builds for non-production branches on each Worker stops them. A `previews` block isn't the fix: each preview would need its own Durable Object and Artifacts namespaces, or it would use the real ones.
 
 ## 2026-12-14 · Skills bank (docs/SKILLS-BANK.md), stage SK0
 
@@ -2120,6 +2145,34 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
   - They're in a local folder beside the workspace, `10x-wiki-skill-packs`, not in this repo (D-S12). Making their Parallel79 repo, and its licence, are the user's to decide.
   - Their owner is `skills@parallel79.com`, a placeholder for the user to confirm. Importing gives a member as owner anyway.
 - **Tests:** SKT29 (`apps/worker/src/skills.test.ts`, both adapter sets) through core with a planted zip: refused files and skills, one change, nothing published, the owner override, an open draft kept. The web test (`web-skills.test.ts`) uploads a real zip made with `zipStream`; `web-export.test.ts` checks the 32 MB refusal on the import's path.
+
+## 2026-12-15 · Release 0.4.1
+
+### D153. 0.4.1-pilot: change what an AI app may reach without reconnecting (2026-12-15)
+- **What:** 0.4.1 carries everything merged since `v0.4.0`:
+  - connection reach: a connection's reach lives in the member registry and can be changed under Connected apps, at a new memory bank, or from the Allow link in the AI's refusals (D139–D145, PR #31);
+  - D131's corrected line on claudia's builds (PR #28).
+
+  The tags are `v0.4.1-pilot` and `v0.4.1`. The GitHub pre-release carries the installer file and `SHA256SUMS`, as for 0.4.0 (D131).
+- **Version:** a patch, `0.4.1`. It adds no MCP tool, setting or output field, so D120's reason for a minor doesn't apply. `VERSION` and the CLI package are `0.4.1`; the tag carries the label (D108).
+- **What changes on a live install:**
+  - The registry creates its `connection_reach` table on first use. New connections keep their reach there from the code exchange. Existing ones move at their next renewal, within an hour, with the same reach (D139). Nobody needs to sign in again.
+  - Known edge, once per existing connection: if an app retries the renewal that moves it with its previous refresh token, it has to connect again (D139).
+  - Connected apps gains a Change button for each of the person's own apps; the new memory bank page offers to let the person's AI apps change it; refusals and `list_bundles`/`brief` link to the Allow page (D140–D145).
+  - The MCP output schemas and the server instructions are unchanged (D76).
+
+## 2026-12-15 · Artifacts is no longer called beta
+
+### D154. The docs stop calling Artifacts beta; the backup warning stays (2026-12-15)
+- **Why:** Cloudflare's Artifacts overview, pricing and get-started pages no longer use the word "beta" (checked 2026-12-15; the pricing page had already dropped it on 2026-12-09, D101). They don't announce general availability either. The spec, the guide and the README still said "in beta".
+- **Spec:** section 5 now says Cloudflare no longer labels Artifacts as beta but hasn't announced general availability. Section 10's reason for a copy outside Cloudflare is now that Artifacts is the only backend and nothing copies it elsewhere. The 4 December agreement is kept, with a note that the storage was in beta then.
+- **Guide and README:** "in beta" is gone from the index, FAQ, glossary, security and privacy, for agents, what it costs, Download everything, `llms.txt` and the README. Every page keeps the warning that matters: nothing is backed up automatically, and the Download everything zip is the only copy outside Cloudflare. `llms-full.txt` is rebuilt with `scripts/build-guide-llms.mjs`. "Status: private beta" in the README is about 10x Wiki itself and stays.
+- **Not changed yet:**
+  - the app's own words, "The storage is in beta" on the Download everything page and banner and in Health's backup check (`packages/surfaces/web/src/export-views.ts`, `packages/core/src/health.ts`), which need a release;
+  - the architecture diagrams (`docs/architecture/2-runtime-storage`, `4plus1-4-physical`);
+  - `docs/user-guide/backing-up-and-restoring.md`, kept for reference;
+  - `docs/guide/STAGE1-INVENTORY.md`, a working note of how the guide was planned.
+- **Update (2026-12-15, follow-up PR):** the app now says "Nothing backs up the storage for you" where it said "The storage is in beta": Health's backup check, the home page reminder and the Download everything page. The two architecture diagrams, the reference page and a code comment in the Cloudflare API adapter no longer say beta either. Only `STAGE1-INVENTORY.md` keeps it, as a record. The 10x-wiki Worker gets the new wording when this merges to `main`; claudia gets it with the next release.
 
 ## 2026-12-15 · Skills bank meets connection reach (merging main)
 

@@ -5,7 +5,7 @@ Who can see what, where your data lives, and what is recorded. For everyone. Ins
 <a id="where-data-lives"></a>
 ## Where your data lives
 - 10x Wiki runs in **your company's own Cloudflare account**. Pages, sources, history, the member list and sign-in sessions are all stored there.
-- Pages and sources are stored in Cloudflare Artifacts, which is **in beta**.
+- Pages and sources are stored in Cloudflare Artifacts.
 - **Nobody backs it up for you.** The only copy outside Cloudflare is the zip an install admin makes with [Download everything](export/download-everything.md). Your company keeps that zip, and is responsible for it.
 - Whoever runs the Cloudflare account can change or delete anything in it directly, outside 10x Wiki. Keep that account's access tight.
 

@@ -20,8 +20,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 - **Everyone else**, who reads, searches and edits, on the web or through their AI.
 
 ## Status: read this first
-- **The storage is in beta.** 10x Wiki stores memory banks in Cloudflare Artifacts, which Cloudflare still calls beta.
-- **Nobody backs it up for you.** Your company downloads its own copy, by hand. [Download everything](export/download-everything.md) explains how. Keep that copy outside Cloudflare.
+- **Nobody backs it up for you.** 10x Wiki stores memory banks in Cloudflare Artifacts, and nothing copies them anywhere else. Your company downloads its own copy, by hand. [Download everything](export/download-everything.md) explains how. Keep that copy outside Cloudflare.
 - Features that are planned but not built are on [Coming later](coming-later.md). Steps that haven't been tried live yet are marked **Not yet verified**.
 
 ## Find what you need
