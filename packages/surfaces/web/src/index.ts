@@ -27,6 +27,7 @@ import { renderPage } from "./page-view";
 import { page, securityHeaders } from "./respond";
 import { logLines, PAGE_HISTORY, RECENT, rightPanel } from "./right";
 import { leftPanel, type Index, type TreeAt } from "./shell";
+import * as skills from "./skills";
 import * as views from "./views";
 
 export { views };
@@ -52,13 +53,14 @@ export function isWebPath(pathname: string): boolean {
     pathname === "/b" ||
     pathname.startsWith("/b/") ||
     pathname === "/admin" ||
-    pathname.startsWith("/admin/")
+    pathname.startsWith("/admin/") ||
+    skills.isSkillsPath(pathname)
   );
 }
 
 /** Paths that take a POST: the forms that change something. Everything else is GET only. */
 export function acceptsPost(pathname: string): boolean {
-  if (pathname === "/account/connections" || pathname === "/admin/connections" || pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/settings" || pathname === "/admin/download" || pathname === "/admin/health" || acceptsUpload(pathname)) return true;
+  if (pathname === "/account/connections" || pathname === "/admin/connections" || pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/settings" || pathname === "/admin/download" || pathname === "/admin/health" || skills.skillsPost(pathname) || acceptsUpload(pathname)) return true;
   const route = bundleRoute(pathname);
   return route !== null && route.action !== null && bundleActions.POST_ACTIONS.has(route.action);
 }
@@ -117,6 +119,7 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
     if (url.pathname === "/leave") return await leave(ctx);
     if (url.pathname === "/account/connections") return await connections.route(ctx, false);
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin.route(ctx);
+    if (skills.isSkillsPath(url.pathname)) return await skills.route(ctx);
     if (!route) return page(404, "Not found", views.notFound(), frame);
     if (route.action) return await bundleActions.route(ctx, route.bundle, route.action, route.path, (b) => (known = b));
     if (!route.path) return await bundleView(ctx, route.bundle);

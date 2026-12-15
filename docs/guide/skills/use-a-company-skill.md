@@ -28,5 +28,5 @@ A skill is a short set of steps your company wrote down and an admin approved. W
 ## If it didn't work
 - "Refused (not_found): There's no published skill called *name*. Call list_skills for the company's skills." The skill isn't published, or it was retired. Ask: "Which company skills are there?"
 - "This connection wasn't given the skills bank, so it can't list or read skills." When you connected the app, the skills bank wasn't ticked. Disconnect it under **Connected apps** in the web app, connect it again and tick the skills bank ([Reconnect](../connect/reconnect.md)).
-- "This 10x Wiki has no skills bank yet, so there are no company skills." An install admin hasn't made one.
+- "There is no skills bank yet, so there are no company skills." An install admin hasn't made one.
 - Your AI didn't use a skill that fits: ask "Check the company skills first." and tell the skill's owner, so they can make its "use when" line clearer.

@@ -56,10 +56,10 @@ export { WEB_ONLY, type ApproveInput, type Published, type RolledBack } from "./
 export { OVERLAP_THRESHOLD, OVERRIDE_PHRASES, skillWarnings, overlapping, words as skillWords, type SkillWarning, type WarningCode } from "./skill-warnings";
 export { SKILL_READ_DAYS, STALE_DRAFT_DAYS, type SkillUsage, type SkillsHealthCode, type SkillsHealthFinding, type SkillsHealthReport } from "./skills-health";
 export { lineDiff, MAX_DIFF_EDITS, type Diff, type DiffLine, type DiffOp } from "./skill-diff";
-export { readSkillMeta, skillProblems, REQUIRED_METADATA, TOP_KEYS, type SkillFile, type SkillMeta } from "./skill-format";
+export { composeSkill, readSkillMeta, skillFieldsOf, skillProblems, REQUIRED_METADATA, TOP_KEYS, type SkillFields, type SkillFile, type SkillMeta } from "./skill-format";
 export { CATALOG, DRAFTS_DIR, MAX_COMPATIBILITY, MAX_DESCRIPTION, MAX_NAME, MAX_SKILL_BYTES, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, MAX_SKILL_MD_BYTES, RESOLVER, REVIEW_FILE, SKILL_FILE, SKILLS_DIR, SKILLS_LOG, TESTS_FILE, draftDir, nameProblem, publishedDir } from "./skills-layout";
 export { parseCatalog, renderCatalog, renderResolver, skillVersions, type CatalogRow, type SkillVersion } from "./skills-generated";
-export { SKILLS_ACTIONS } from "./actions";
+export { SKILLS_ACTIONS, skillsActions, type SkillsActions } from "./actions";
 export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleKind, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
@@ -199,6 +199,8 @@ export interface Core {
   readDraft(principal: Principal, name: string): Promise<skilling.DraftView>;
   /** A skill's versions, newest first. */
   skillHistory(principal: Principal, name: string): Promise<import("./skills-generated").SkillVersion[]>;
+  /** The skills bank's changes, newest first: contributors and admins (6.9). */
+  skillsBankChanges(principal: Principal, limit?: number): Promise<{ changes: import("@10x-wiki/interfaces").ChangeRecord[]; more: boolean }>;
   // Web app only, admins of the skills bank (6.3). Core refuses any other trigger, an agent, or a connection's reach.
   approveSkill(principal: Principal, input: publishing.ApproveInput, acting: Acting): Promise<publishing.Published>;
   sendBackSkill(principal: Principal, input: { name: string; comment: string }, acting: Acting): Promise<{ changeId: ChangeId }>;
@@ -304,6 +306,7 @@ export function createCore(coreDeps: CoreDeps): Core {
     skillsHealth: (principal) => skillsHealth.skillsHealth(deps, principal),
     readDraft: (principal, name) => skilling.readDraft(deps, principal, name),
     skillHistory: (principal, name) => skilling.skillHistory(deps, principal, name),
+    skillsBankChanges: (principal, limit) => skilling.bankChanges(deps, principal, limit),
     approveSkill: (principal, input, acting) => publishing.approve(deps, principal, input, acting),
     sendBackSkill: (principal, input, acting) => publishing.sendBack(deps, principal, input, acting),
     rollbackSkill: (principal, input, acting) => publishing.rollback(deps, principal, input, acting),

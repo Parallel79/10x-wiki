@@ -246,6 +246,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 | Ask your AI to read or save | [What to ask your AI](ai/what-to-ask.md) |
 | Add people, give roles | [Invite someone](members/invite-someone.md), [Change a role](members/change-a-role.md) |
 | File a meeting | [File a meeting](meetings/file-a-meeting.md) |
+| Share how your company does things with everyone's AI | [Use a company skill](skills/use-a-company-skill.md), [Make the skills bank](skills/make-the-skills-bank.md), [Write a skill](skills/write-a-skill-in-the-web.md) |
 | Keep your own copy | [Download everything](export/download-everything.md) |
 | Fix a message you got | [Troubleshooting](troubleshooting/index.md) |
 | Know who can see what | [Security and privacy](security-and-privacy.md) |
@@ -266,6 +267,8 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 **Memory banks and members:** [Create a memory bank](members/create-a-memory-bank.md) · [Invite someone](members/invite-someone.md) · [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Personal memory banks](members/personal-memory-banks.md) · [Read the audit log](members/read-the-audit-log.md) · [Allow an AI app](members/allow-an-ai-app.md)
 
 **Meetings:** [File a meeting](meetings/file-a-meeting.md)
+
+**Company skills:** [Use a company skill](skills/use-a-company-skill.md) · [Propose a skill with your AI](skills/propose-a-skill.md) · [Make the skills bank](skills/make-the-skills-bank.md) · [Browse the company's skills](skills/browse-skills.md) · [Write a skill in the web app](skills/write-a-skill-in-the-web.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Check the skills bank's health](skills/check-skills-health.md)
 
 **Download and restore:** [Download everything](export/download-everything.md) · [Clone a memory bank](export/clone-a-memory-bank.md) · [Restore a memory bank](export/restore-a-memory-bank.md)
 
@@ -1957,7 +1960,7 @@ A skill is a short set of steps your company wrote down and an admin approved. W
 ## If it didn't work
 - "Refused (not_found): There's no published skill called *name*. Call list_skills for the company's skills." The skill isn't published, or it was retired. Ask: "Which company skills are there?"
 - "This connection wasn't given the skills bank, so it can't list or read skills." When you connected the app, the skills bank wasn't ticked. Disconnect it under **Connected apps** in the web app, connect it again and tick the skills bank ([Reconnect](../connect/reconnect.md)).
-- "This 10x Wiki has no skills bank yet, so there are no company skills." An install admin hasn't made one.
+- "There is no skills bank yet, so there are no company skills." An install admin hasn't made one.
 - Your AI didn't use a skill that fits: ask "Check the company skills first." and tell the skill's owner, so they can make its "use when" line clearer.
 
 === page: skills/propose-a-skill.md ===
@@ -1989,6 +1992,193 @@ To change your draft, ask your AI to change it and propose it again: the new dra
 - "Refused (bad_format): Nothing was saved. Fix these: …" Each line says what to fix. Ask your AI to fix them and propose again.
 - "Refused (stale): …" Someone changed the draft since your AI read it. Ask your AI to list the skills again and redo its change.
 - "Refused (read_only): …" or "(no_access)": you're a Viewer on the skills bank, or your connection only reads it. Ask the skills bank's admin for a Contributor role.
+
+=== page: skills/make-the-skills-bank.md ===
+
+# Make the skills bank
+
+**Who this is for:** install admins whose company wants to share approved procedures ("skills") with everyone's AI.
+**Role needed:** install admin, to make it. After that, its own admins run it.
+
+A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of wiki pages. Every member can read its published skills, with no role in it. Only people you give a role can write or publish.
+
+## Steps
+1. In the web app, select **Skills** in the left panel, under your memory banks.
+2. Select **Make the skills bank**. You become its first admin.
+3. Select **Members** (in the Skills tabs) and give people roles:
+   - **Contributor:** writes drafts, in the web app or through their AI. Their drafts wait for an admin.
+   - **Admin:** reviews drafts, publishes them, rolls back and retires skills.
+   - **Viewer**, or no role at all: reads published skills. Every member already can.
+
+## What you should see
+- "The skills bank is ready."
+- **Skills** shows the catalog, with no skills yet, and the tabs Drafts, History, Health and Members.
+- Under **Admin → Memory banks** (or your word for them), the skills bank is listed with a **Skills** label.
+- Under **Admin → Health**, the **Skills bank** check says which memory bank is the skills bank and how many admins it has.
+
+## Good to know
+- The skills bank is called "Skills", or "Company skills" if a memory bank already has that name.
+- An AI app reaches the skills bank only if its connection was given it ([Connected apps](../web/connected-apps.md)).
+- A download of everything includes the skills bank, drafts and all ([Download everything](../export/download-everything.md)).
+
+## If it didn't work
+- "This 10x Wiki already has a skills bank. An install has one only." Someone made it already. Ask its admins for a role, or find it under **Admin → Memory banks**.
+- "*email* isn't a member of this 10x Wiki yet. Invite them first, from People." The first admin must already be a member.
+- You don't see **Make the skills bank**: you're not an install admin. The page says "An install admin can make one."
+
+=== page: skills/browse-skills.md ===
+
+# Browse the company's skills
+
+**Who this is for:** anyone who wants to see which skills their company approved, and what each one does.
+**Role needed:** member. Every member of your 10x Wiki can read published skills.
+
+## Steps
+1. Select **Skills** in the left panel.
+2. The **Catalog** lists each published skill: its name, what it does, its version and when it was published.
+3. Select a skill's name to read it.
+
+## What you should see
+- The skill's steps, as a formatted page.
+- **When an AI uses it:** the requests it's for ("Use when"), the ones it isn't ("Not for"), the memory banks it reads, and its owner.
+- **Versions:** each publish, roll back and retire, who did it and when.
+- Its other files (examples, references) and **SKILL.md, exactly as approved**, each folded until you open it.
+
+If you're an admin of the skills bank, the catalog also shows **Used (30 / 90 days)**: how many times an AI fetched each skill.
+
+## Good to know
+- Drafts never show in the catalog. Only the skills bank's contributors and admins see drafts, under **Drafts**.
+- Your AI picks a skill by its "Use when" line. If it picks the wrong one, tell the skill's owner.
+- To use a skill, ask your AI for the task ([Use a company skill](use-a-company-skill.md)).
+
+## If it didn't work
+- "This 10x Wiki has no skills bank yet": an install admin hasn't made one ([Make the skills bank](make-the-skills-bank.md)).
+- "No skills are published yet": the bank exists, but no admin has approved a skill.
+- "There's no published skill by that name": it isn't published, or it was retired.
+
+=== page: skills/write-a-skill-in-the-web.md ===
+
+# Write a skill in the web app
+
+**Who this is for:** anyone who writes down how the company does something, so everyone's AI can follow it.
+**Role needed:** Contributor or Admin on the skills bank.
+
+What you write is a draft. Nobody's AI uses it until an admin of the skills bank approves it. To write one with your AI instead, see [Propose a skill with your AI](propose-a-skill.md).
+
+## Steps
+1. Select **Skills**, then **New skill**. To change a published skill, open it and select **Edit**.
+2. Fill in:
+   - **Name:** lowercase letters, digits and hyphens, such as `weekly-pipeline-review`. It can't change later.
+   - **What it does:** one or two sentences: what it does, and when to use it.
+   - **Use when:** the requests it's for. AIs read this line to pick a skill, so write it the way people ask.
+   - **Not for:** requests that sound alike but need something else.
+   - **Owner:** a member's email: who keeps it up to date.
+   - **Reads:** the memory banks it uses, comma-separated (optional).
+   - **The steps:** Markdown, kept exactly as you type it. Keep it under 500 lines.
+   - **Example requests (tests.md):** two or more, each a `##` heading, with what should happen.
+   - **Reference files** (optional): longer material the steps point to, in `references/`.
+3. Say what you changed, then select **Save draft**.
+
+## What you should see
+- "Draft saved. Nobody's AI uses it until an admin of the skills bank approves it."
+- The draft's review page: the whole skill (or, for a published skill, what changed), its checks, and a preview.
+- Under **Skills → Drafts**, your draft.
+
+## Good to know
+- A skill whose file can't be shown as fields opens as text instead. Edit it as text; the checks are the same.
+- If an admin sends your draft back, their comment shows at the top of the draft. Select **Edit**, fix it and save again.
+- **Discard** removes the draft. Its history keeps it.
+
+## If it didn't work
+- "Not saved. Fix these, then save again." Each line says what to fix. What you typed is kept.
+- "Not saved. Someone changed this draft since you opened it." Open the draft again and redo your change.
+- "Only a contributor or admin of the skills bank can write a skill." Ask the skills bank's admin for a Contributor role.
+
+=== page: skills/review-and-publish-a-skill.md ===
+
+# Review and publish a skill
+
+**Who this is for:** admins of the skills bank, who decide what everyone's AI follows.
+**Role needed:** Admin on the skills bank. Publishing is in the web app only: no AI can publish a skill.
+
+## Steps
+1. Select **Skills → Drafts**, then a draft.
+2. Read it:
+   - **Errors** must be fixed before it can be published. Send it back, or select **Edit** and fix it yourself.
+   - **Warnings** don't stop it, such as fewer than two example requests, or overlap with another skill's "Use when". Read each one.
+   - **Changes against the published version** (or **The whole skill**, for a new one): lines starting `+` are added, `-` removed.
+   - **Preview:** the skill as people will read it.
+3. Then either:
+   - **Approve and publish.** If there are warnings, tick **I've read these warnings** first.
+   - **Send back** with what should change. Its authors see your comment on the draft.
+
+## What you should see
+- After approving: the skill's page, "Every member's AI uses it from their next request.", and a new version under **Versions**.
+- After sending back: "Sent back. Its authors see your comment on the draft."
+
+## Good to know
+- Approve publishes exactly what you saw. If someone changed the draft after you opened it, approve is refused and you review again.
+- You may approve a draft you helped write. Its versions then say "drafted and approved by the same person".
+- Every publish is recorded in the skills bank's history and in the audit log.
+
+## If it didn't work
+- "The draft changed since you opened it. Review it again." Reload the draft, read the changes, approve again.
+- "Fix the errors first: a draft with errors can't be published." Send it back or edit it.
+- You don't see **Approve and publish**: you're a Contributor. Ask an admin of the skills bank.
+
+=== page: skills/roll-back-or-retire-a-skill.md ===
+
+# Roll back or retire a skill
+
+**Who this is for:** admins of the skills bank, when a published skill is wrong or no longer used.
+**Role needed:** Admin on the skills bank.
+
+- **Roll back** undoes the last publish and publishes what was there before, as a new version.
+- **Retire** takes the skill out of use. No AI gets it, and it leaves the catalog.
+
+Neither deletes anything: the skill's history keeps every version.
+
+## Steps
+1. Select **Skills**, then the skill.
+2. Select **Roll back** or **Retire**.
+3. Read what it will do, then confirm with **Roll back** or **Retire**, or select **Cancel**.
+
+## What you should see
+- After a roll back: the earlier steps, a new version under **Versions**, and "Every member's AI gets this version from their next request."
+- After retiring: the catalog, without it, and "Retired. No AI gets it any more. Its history keeps it, and Roll back brings it back."
+
+## Good to know
+- Roll back again to undo a roll back.
+- Rolling back a skill's only publish leaves nothing published, like retiring it.
+- To change a skill rather than undo it, select **Edit**: it makes a draft that you review and publish.
+
+## If it didn't work
+- You don't see **Roll back** or **Retire**: you're not an admin of the skills bank.
+- "There's no published skill by that name": it was retired already. Its history is under **Skills → History**.
+
+=== page: skills/check-skills-health.md ===
+
+# Check the skills bank's health
+
+**Who this is for:** admins of the skills bank, once a month or so.
+**Role needed:** Admin on the skills bank.
+
+## Steps
+1. Select **Skills → Health**.
+
+## What you should see
+Either "Nothing to look at", or a list of skills under these headings:
+- **Not used in 90 days:** no AI fetched it. Retire it, or make its "Use when" line match how people ask.
+- **Reads a memory bank that's gone:** its "Reads" names a memory bank that no longer exists. Edit it.
+- **Its owner has left:** its owner is no longer a member. Edit it and give it a new owner.
+- **Draft untouched for 30 days:** review it, send it back or discard it.
+- **Overlaps another skill:** two skills' "Use when" lines are alike, so an AI may pick the wrong one. Make them distinct, or merge them.
+
+The catalog also shows each skill's **Used (30 / 90 days)** count.
+
+## Good to know
+- Install admins see one more check under **Admin → Health**: that the 10x Wiki has one skills bank, and that it has an admin.
+- If this 10x Wiki keeps no usage counts, the page says "not used" isn't checked.
 
 === page: members/create-a-memory-bank.md ===
 

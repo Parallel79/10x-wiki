@@ -364,7 +364,7 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
 |---|---|---|
 | Catalog | everyone | published skills and agents: name, description, owner, version, published date; admins also see usage |
 | Skill | everyone | the rendered `SKILL.md` (sanitised, spec 7.1), its files, its versions; Edit (contributor: opens or makes the draft); Roll back and Retire (admin, with a confirm step) |
-| New skill / Edit draft | contributor, admin | fields for name, description, `use_when`, `dont_use_when`, owner, reads; a plain Markdown text box for the body and each file, with a preview; check results live on save |
+| New skill / Edit draft | contributor, admin | fields for name, description, `use_when`, `dont_use_when`, owner, reads; a plain Markdown text box for the body and each file; check results on save, and the preview on the review page (D150). A file whose frontmatter the fields can't show without loss opens as text |
 | Drafts | contributor, admin | open drafts with their state (errors, warnings, sent back) |
 | Review | admin | the diff against the published version (or the whole skill when new), the check results, the "I've read these warnings" tick, Approve, Send back with a comment, Discard |
 | History | contributor, admin | the bank's changes with kinds; no Undo button (rollback is per skill) |
@@ -413,7 +413,7 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 | SK2 | `approve`, `sendBack`, `rollback`, `retire`; versions and `CATALOG.md`; who drafted; the audit actions; export `kind` and D-S11's restore | SKT9–SKT14, SKT19 pass. **Built 2026-12-14 (D147)** |
 | SK3 | The warnings: overlap (threshold tuned), `reads`, `tests.md`, links, rule-override wording; skills health; usage counts and `Search.reads.counts` | SKT16, SKT17, SKT20, SKT21 pass. **Built 2026-12-14 (D148)** |
 | SK4 | MCP: `list_skills`, `get_skill`, `propose_skill`; the brief's line; D-S10's instructions; the conventions section; `llms-full.txt`; manual checks section 17 added | SKT22–SKT27 pass; the SK0s test repeated on the real surface, with more question-shaped requests, and recorded (D137). **Built 2026-12-14 (D149):** 28/28 matching and 12/12 non-matching on both models |
-| SK5 | Web app: the screens in 6.9, the diff, the role table row; user guide pages (`docs/guide/skills/`) | Web tests pass; screenshots at desktop and phone width; your live review on the test account |
+| SK5 | Web app: the screens in 6.9, the diff, the role table row; user guide pages (`docs/guide/skills/`) | Web tests pass; screenshots at desktop and phone width; your live review on the test account. **Built 2026-12-15 (D150):** 7 web tests on both adapter sets; screenshots taken locally; live review open (manual checks 18) |
 | SK6 | Agents: layout, checks, `get_agent`, catalog and web | SKT28 passes |
 | SK7 | Import pack; the Parallel79 founder and sales packs, in their own repo (D-S12), imported as drafts on the test install | SKT29 passes; every pack skill passes `skills-ref validate` |
 

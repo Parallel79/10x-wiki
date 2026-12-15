@@ -260,3 +260,76 @@ export function readSkillMeta(content: string): SkillMeta | null {
       .filter(Boolean),
   };
 }
+
+/**
+ * A SKILL.md as the web editor's fields (6.9): the frontmatter's values,
+ * the body below it, and any other key kept as it is. composeSkill writes
+ * them back. A file the strict reader can't read has no fields: the editor
+ * then shows the whole file in one text box.
+ */
+export interface SkillFields {
+  readonly name: string;
+  readonly description: string;
+  readonly useWhen: string;
+  readonly dontUseWhen: string;
+  readonly owner: string;
+  /** Memory bank names, comma-separated, as typed. */
+  readonly reads: string;
+  /** Everything after the frontmatter. */
+  readonly body: string;
+  /** license and compatibility, and any metadata key besides ours, kept as one-line text. */
+  readonly kept: { readonly top: Readonly<Record<string, string>>; readonly metadata: Readonly<Record<string, string>> };
+}
+
+const OURS = new Set(["use_when", "dont_use_when", "owner", "reads"]);
+
+const TOP = new Set(["name", "description", "license", "compatibility", "metadata"]);
+const oneLine = (v: unknown) => typeof v === "string" && !/[\r\n\u2028\u2029]/.test(v);
+
+/**
+ * The editor's fields, or null when the frontmatter can't be shown as fields
+ * without losing something: a key the fields don't show (such as
+ * allowed-tools), or a value that isn't one line of text. Then the editor
+ * shows the file as text (D150).
+ */
+export function skillFieldsOf(content: string): SkillFields | null {
+  const read = readFrontmatter(content);
+  if (!read) return null;
+  const data = read.data as Record<string, unknown>;
+  if (data.metadata !== undefined && (typeof data.metadata !== "object" || data.metadata === null || Array.isArray(data.metadata))) return null;
+  const meta = (data.metadata ?? {}) as Record<string, unknown>;
+  // Every line a plain "key: value" (metadata's two spaces in): a comment, a block value or a list would be lost.
+  const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content)?.[1] ?? "";
+  if (head.split(/\r?\n/).some((l) => !/^(?: {2})?[A-Za-z_][\w-]*:(?: .*)?$/.test(l))) return null;
+  if (Object.keys(data).some((k) => !TOP.has(k)) || Object.entries(data).some(([k, v]) => k !== "metadata" && !oneLine(v)) || Object.values(meta).some((v) => !oneLine(v))) return null;
+  const text = (v: unknown) => (typeof v === "string" ? v : v === undefined || v === null ? "" : String(v));
+  const top: Record<string, string> = {};
+  for (const k of ["license", "compatibility"]) if (data[k] !== undefined) top[k] = text(data[k]);
+  const metadata: Record<string, string> = {};
+  for (const [k, v] of Object.entries(meta)) if (!OURS.has(k)) metadata[k] = text(v);
+  return {
+    name: text(data.name),
+    description: text(data.description),
+    useWhen: text(meta.use_when),
+    dontUseWhen: text(meta.dont_use_when),
+    owner: text(meta.owner),
+    reads: text(meta.reads),
+    body: read.body.replace(/^\r?\n/, ""),
+    kept: { top, metadata },
+  };
+}
+
+/** One line of text, quoted so YAML and our reader agree (a JSON string is a YAML double-quoted one). */
+const quoted = (v: string) => JSON.stringify(v.replace(/[\r\n\u2028\u2029]+/g, " ").trim());
+
+/** SKILL.md from the editor's fields: every value quoted, ours under metadata, kept keys as they were. */
+export function composeSkill(f: SkillFields): string {
+  const name = f.name.trim();
+  const lines = ["---", `name: ${/^[a-z][a-z0-9-]*$/.test(name) ? name : quoted(name)}`, `description: ${quoted(f.description)}`];
+  for (const [k, v] of Object.entries(f.kept.top)) lines.push(`${k}: ${quoted(v)}`);
+  lines.push("metadata:", `  use_when: ${quoted(f.useWhen)}`, `  dont_use_when: ${quoted(f.dontUseWhen)}`, `  owner: ${quoted(f.owner)}`);
+  if (f.reads.trim()) lines.push(`  reads: ${quoted(f.reads)}`);
+  for (const [k, v] of Object.entries(f.kept.metadata)) lines.push(`  ${k}: ${quoted(v)}`);
+  lines.push("---", "");
+  return `${lines.join("\n")}\n${f.body.replace(/\r\n/g, "\n")}`;
+}

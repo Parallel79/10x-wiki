@@ -517,3 +517,36 @@ input[type=number] { font: inherit; color: inherit; background: var(--bg); borde
 .message.auth .choice input { margin-top: 0; accent-color: var(--primary); }
 .message.auth .note { margin: 4px 0 0; }
 .reach-list { list-style: none; margin: 0 0 4px; padding: 0 0 0 26px; }
+
+/* Skills (docs/SKILLS-BANK.md 6.9) */
+.table-wrap { overflow-x: auto; }
+.skills-table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+.skills-table th, .skills-table td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.skills-table thead th { font-size: .8rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.skills-table tbody th { font-weight: 600; white-space: nowrap; }
+.mono, textarea.mono { font-family: var(--mono); font-size: .9rem; }
+.skill-form fieldset { border: 0; padding: 0; margin: 0; }
+.ref-file { display: grid; gap: 6px; margin-bottom: 10px; }
+.skill-checks { margin: 8px 0 16px; padding-left: 1.2em; }
+.skill-checks li { margin: 4px 0; }
+.skill-checks.error li::marker { color: var(--danger); }
+.skill-checks.warn li::marker { color: var(--warn); }
+.lede + h2, .banner + h2 { margin-top: 20px; }
+.diff { border: 1px solid var(--border); border-radius: var(--radius); margin: 10px 0; }
+.diff summary { padding: 10px 14px; cursor: pointer; font-family: var(--mono); font-size: .9rem; display: flex; gap: 8px; align-items: center; }
+.diff pre, .skill-file pre, pre.review { margin: 0; padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: .85rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.diff pre { border-top: 1px solid var(--border); }
+.diff .d-add { display: block; background: #e8f5ec; color: #14532d; }
+.diff .d-del { display: block; background: #fdecec; color: #7f1d1d; }
+.diff .d-same { display: block; color: var(--muted); }
+.skill-file { border: 1px solid var(--border); border-radius: var(--radius); margin: 12px 0; }
+.skill-file summary { padding: 10px 14px; cursor: pointer; font-family: var(--mono); font-size: .9rem; }
+.preview { border: 1px dashed var(--border); border-radius: var(--radius); padding: 16px; }
+.panel.confirm { border-color: var(--warn); background: var(--warn-wash); margin-bottom: 16px; }
+form.inline { display: inline; }
+label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.changes.history li { display: block; }
+.left-skills { border-top: 1px solid var(--border); padding: 4px 8px; }
+.left-skills .row { display: flex; gap: 8px; align-items: center; text-decoration: none; color: var(--fg); padding: 6px 8px; border-radius: 8px; }
+.left-skills .row:hover { background: var(--secondary); }
+@media (max-width: 640px) { .skills-table td:nth-child(2), .skills-table th:nth-child(2) { display: none; } }

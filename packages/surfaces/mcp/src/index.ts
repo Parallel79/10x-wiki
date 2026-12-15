@@ -123,7 +123,7 @@ export function skillLine(s: SkillSummary): string {
 
 /** list_skills' text: the note, the skills, then open drafts and why there may be nothing. */
 export function skillsText(l: SkillList): string {
-  if (!l.bank) return "This 10x Wiki has no skills bank yet, so there are no company skills.";
+  if (!l.bank) return "There is no skills bank yet, so there are no company skills.";
   if (l.notGiven) return l.notGiven;
   const shown = l.skills.slice(0, LIST_SKILLS_MAX);
   const lines = [SKILL_NOTE, "", l.skills.length ? `Company skills (${l.skills.length}). Call get_skill with the name before acting on one:` : "No company skills are published yet."];

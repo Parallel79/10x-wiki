@@ -36,6 +36,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 | Ask your AI to read or save | [What to ask your AI](ai/what-to-ask.md) |
 | Add people, give roles | [Invite someone](members/invite-someone.md), [Change a role](members/change-a-role.md) |
 | File a meeting | [File a meeting](meetings/file-a-meeting.md) |
+| Share how your company does things with everyone's AI | [Use a company skill](skills/use-a-company-skill.md), [Make the skills bank](skills/make-the-skills-bank.md), [Write a skill](skills/write-a-skill-in-the-web.md) |
 | Keep your own copy | [Download everything](export/download-everything.md) |
 | Fix a message you got | [Troubleshooting](troubleshooting/index.md) |
 | Know who can see what | [Security and privacy](security-and-privacy.md) |
@@ -56,6 +57,8 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 **Memory banks and members:** [Create a memory bank](members/create-a-memory-bank.md) · [Invite someone](members/invite-someone.md) · [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Personal memory banks](members/personal-memory-banks.md) · [Read the audit log](members/read-the-audit-log.md) · [Allow an AI app](members/allow-an-ai-app.md)
 
 **Meetings:** [File a meeting](meetings/file-a-meeting.md)
+
+**Company skills:** [Use a company skill](skills/use-a-company-skill.md) · [Propose a skill with your AI](skills/propose-a-skill.md) · [Make the skills bank](skills/make-the-skills-bank.md) · [Browse the company's skills](skills/browse-skills.md) · [Write a skill in the web app](skills/write-a-skill-in-the-web.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Check the skills bank's health](skills/check-skills-health.md)
 
 **Download and restore:** [Download everything](export/download-everything.md) · [Clone a memory bank](export/clone-a-memory-bank.md) · [Restore a memory bank](export/restore-a-memory-bank.md)
 

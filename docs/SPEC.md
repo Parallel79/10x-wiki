@@ -127,6 +127,7 @@ Only core sets undo's options (paths to skip, edits to add in the same change); 
 - Invite members (copy a link; install admins only), set roles, remove, create bundle (install admins). Bundle admins give roles to existing install members on shared bundles; only install admins give roles on personal ones (D49).
 - Download everything, a one-hour read-only clone link per bundle, and restore a bundle from the zip into a new bundle (install admins; D56–D59).
 - Admin → Health, the doctor (install admins; D66); the version in the footer and the update notice (install admins; D67); first-run sign-in setup at `/setup` (D65).
+- The skills bank's screens under **Skills**: catalog, a skill, the editor, drafts, the review with its diff, history and health; Roll back and Retire with a confirm step (docs/SKILLS-BANK.md 6.9, D150).
 - Works at phone width. Parallel79 style.
 - Saves use section 6, including the stale-revision refusal, shown in plain words without losing the person's text.
 - Every form that changes something checks its origin and a per-session token (D52). Buttons come from core's role table, which core also checks (D51).

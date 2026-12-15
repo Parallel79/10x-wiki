@@ -382,6 +382,8 @@ export interface PublishedFile {
   readonly revision: Revision;
   /** The catalog's row: version, approver and date. */
   readonly skill: CatalogRow;
+  /** Every file of the published skill, relative to its folder, SKILL.md first. */
+  readonly files: readonly string[];
 }
 
 /** Same words for a draft-only, retired or unknown name, so a draft's existence isn't revealed (SKT23). */
@@ -404,7 +406,9 @@ export async function readSkill(deps: SkillsDeps, principal: Principal, name: st
     if (!page) throw new Refused("not_found", file === SKILL_FILE ? NO_SKILL(name) : `${name} has no file ${file}.`);
     // get_skill counts SKILL.md, by day, with no principal (6.8). A reference file isn't counted.
     if (options.count && file === SKILL_FILE) await countSkillRead(deps, bank, name);
-    return { name, file, content: page.content, revision: page.revision, skill };
+    const dir = publishedDir(name);
+    const files = (await deps.storage.list(ctx, bank, dir)).map((r) => r.path.slice(dir.length)).sort((a, b) => (a === SKILL_FILE ? -1 : b === SKILL_FILE ? 1 : a < b ? -1 : 1));
+    return { name, file, content: page.content, revision: page.revision, skill, files };
   } catch (error) {
     refusalFrom(error);
   }
@@ -468,6 +472,18 @@ export async function skillHistory(deps: SkillsDeps, principal: Principal, name:
   const { ctx } = await authorise(deps, principal, null, bank, "readSkills");
   if (nameProblem(name)) return [];
   return skillVersions(await bankHistory(deps.storage, ctx, bank).catch(refusalFrom), name).reverse();
+}
+
+/**
+ * The bank's changes, newest first, for the web app's History screen (6.9):
+ * contributors and admins, as for drafts. No undo: rollback is per skill.
+ */
+export async function bankChanges(deps: SkillsDeps, principal: Principal, limit = 100): Promise<{ changes: ChangeRecord[]; more: boolean }> {
+  const ctx0 = await callContext(deps, principal);
+  const bank = await requireBank(deps, ctx0);
+  const { ctx } = await authorise(deps, principal, null, bank, "draftSkills");
+  const page = await deps.storage.listChanges(ctx, bank, { limit: Math.min(Math.max(1, limit), 200) }).catch(refusalFrom);
+  return { changes: [...page.changes], more: page.cursor !== null && page.cursor !== undefined };
 }
 
 // ── Writing ───────────────────────────────────────────────────────────────

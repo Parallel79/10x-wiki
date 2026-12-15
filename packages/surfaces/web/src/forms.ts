@@ -341,9 +341,12 @@ export function membersView(m: MembersView): Html {
     ? html`<p class="note">These are the notes of ${b.owner}, who left. If that email is invited again, its new holder gets a new, empty personal ${W.one}, not this one. Only install admins give roles here, and every grant is recorded in the audit log.</p>`
     : b.personal
     ? html`<p class="note">This is ${b.owner}'s personal ${W.one}. Only install admins give roles here, every grant is recorded in the audit log, and the owner always keeps Admin.</p>`
+    : b.kind === "skills"
+    ? html`<p class="note">Everyone in this 10x Wiki can read published skills, whatever their role here. Contributors here write and propose drafts; admins here review, publish, roll back and retire skills. They must already be a member of this 10x Wiki.</p>`
     : html`<p class="note">They must already be a member of this 10x Wiki. To invite someone new, ask an install admin.</p>`;
+  const trail = b.kind === "skills" ? crumbs(["Skills", "/skills"], "Members") : crumbs([W.Many, "/"], m.can.read ? [b.name, bundleHref(b.id)] : b.name, "Members");
   return html`<main class="main">
-${crumbs([W.Many, "/"], m.can.read ? [b.name, bundleHref(b.id)] : b.name, "Members")}
+${trail}
 <h1>${b.name}</h1>
 ${bundleTabs(b.id, "members", m.can, undefined, m.members.length)}
 ${banner(m.done)}
@@ -422,7 +425,7 @@ export function bundlesView(v: BundlesView, now: Date): Html {
       : b.personal
       ? `Owner: ${b.owner.split("@")[0]} · giving anyone a role here is recorded in the audit log`
       : `${admins.length === 1 ? "Admin" : "Admins"}: ${who || "none"} · ${members} member${members === 1 ? "" : "s"} · created ${shortDate(b.createdAt, now)}`;
-    return html`<li><div><div class="name">${b.name}${b.personal ? html` <span class="chip personal">${former ? "Personal · left" : "Personal"}</span>` : ""}</div><div class="meta">${meta}</div></div><a class="btn small ghost" href="${bundleHref(b.id)}/members">${ICON.users}Members</a></li>`;
+    return html`<li><div><div class="name">${b.name}${b.personal ? html` <span class="chip personal">${former ? "Personal · left" : "Personal"}</span>` : ""}${b.kind === "skills" ? html` <span class="chip role">Skills</span>` : ""}</div><div class="meta">${meta}</div></div><a class="btn small ghost" href="${bundleHref(b.id)}/members">${ICON.users}Members</a></li>`;
   });
   return html`<main class="main">
 <div class="page-head"><div><h1>Admin</h1></div><a class="btn small" href="/admin/bundles/new">${ICON.plus}Create ${W.one}</a></div>

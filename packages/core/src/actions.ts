@@ -82,5 +82,19 @@ export function bundleActions(role: BundleRole | null, installRole: InstallRole 
   };
 }
 
+/** What a person may do in the skills bank, for the web app's buttons (6.7): the same table authorise checks. */
+export interface SkillsActions {
+  /** Read published skills: every install member (D132). */
+  readonly read: boolean;
+  /** See drafts, write and discard their own, see the bank's history. */
+  readonly draft: boolean;
+  /** Approve, send back, roll back and retire; see usage and the health check. */
+  readonly publish: boolean;
+}
+
+export function skillsActions(role: BundleRole | null, member: boolean): SkillsActions {
+  return { read: member, draft: roleAllows(role, "draftSkills"), publish: roleAllows(role, "publishSkills") };
+}
+
 /** Install-level actions: invite people, install roles, all bundles, create bundle, the audit log. */
 export const isInstallAdmin = (installRole: InstallRole | null): boolean => installRole === "admin";

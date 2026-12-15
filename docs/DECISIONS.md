@@ -1944,3 +1944,45 @@ Brief: `docs/SKILL-REPO.md` (D-S1 to D-S4, agreed with Shahed on 14 December). S
   - `packages/surfaces/mcp/src/tools.test.ts`: SKT22's block, SKT25's wording and length, SKT26 (≤ 2,000 bytes with 100 skills on both fixtures, the count always there, the levels in order) and SKT27's tool list.
   - `packages/core/src/guides.test.ts`: the conventions section, and its example passing the checks.
   - `apps/worker/src/skills.test.ts`: SKT22–SKT24 and SKT26 through the real MCP server on both adapter sets.
+
+### D150. SK5 as built: the skills screens, a fields editor that falls back to text, and the skills bank in Admin (2026-12-15) — spec 7 changes
+- **Where:** **Skills** in the left panel, under the memory banks, for every member. Addresses: `/skills` (catalog), `/skills/drafts`, `/skills/history`, `/skills/health`, `/skills/new`, `/skills/s/<name>` (a skill), `/skills/s/<name>/edit`, `/skills/s/<name>/draft` (the review). The tabs come from core's role table: `skillsActions(role, member)` gives read (every member), draft (contributor, admin) and publish (admin); core checks again on every action (D51).
+- **No bank:** the catalog says so. An install admin gets **Make the skills bank** (`createSkillsBank`, D138); everyone else is told an install admin can make one.
+- **The editor composes `SKILL.md` from fields.** The fields are name, what it does, use when, not for, owner and reads, and the body is a text box kept byte for byte. `tests.md` and `references/` files are text boxes too.
+  - Every value is written as a JSON string, which YAML reads as a double-quoted one. Line breaks in a value become spaces. A name in the house format stays bare.
+  - `license`, `compatibility` and any other `metadata` key are kept as they were.
+  - A file the editor wrote reads back into the same fields and is written out byte for byte.
+- **Text, not fields, when fields would lose something.** The editor shows the whole `SKILL.md` as text when:
+  - its frontmatter has a key the fields don't show (such as `allowed-tools`);
+  - a value isn't one line of text;
+  - a line isn't a plain `key: value` (a comment, a block value or a list).
+
+  Without this, editing an AI-written skill could silently drop those things. The checks are the same in both modes.
+- **The review page is for contributors too.**
+  - Everyone with a role sees the diff, the checks, the preview, and Edit and Discard.
+  - Only admins get **Approve and publish** and **Send back**. Contributors get "What happens next".
+  - The preview is on the review page, after saving, not live in the editor: the screens use no script.
+- **Approve is bound to what was shown.** The form carries each file's revision as shown (`rev:<path>`). Core refuses as stale if the draft moved on (D147).
+  - The warnings tick is a required checkbox in the form. Core refuses again without it.
+  - When the approver wrote part of the draft, the box says so. The version note records it (D147).
+- **The diff** is per file, from core's `lineDiff`: `+` and `-` lines, each file labelled new file, removed, changed, unchanged or replaced whole. Unchanged files are folded.
+- **Roll back and Retire** each go through a confirm box on the skill's page (`?confirm=…`). It says what will happen and that Roll back undoes it.
+- **History** lists the bank's changes (`skillsBankChanges`, contributors and admins) with their kinds and no Undo.
+- **Health** is SK3's skills health (admins of the bank).
+- **Usage:** the catalog's "Used (30 / 90 days)" column is for the bank's admins only.
+- **Drafts are never shown to someone without a role in the bank:**
+  - the draft pages, Drafts and History are refused;
+  - a skill with only a draft is "There's no published skill by that name".
+- **The skills bank in the rest of the app:**
+  - Its Members page has Skills in its trail and the note "Everyone in this 10x Wiki can read published skills, whatever their role here…".
+  - **Admin → Memory banks** labels it **Skills**.
+  - **Admin → Health** has a **Skills bank** check:
+    - ok with no bank, or one bank with an admin;
+    - warn when another memory bank is also marked as a skills bank, or the bank has no admin;
+    - fail when the settings name a bank that doesn't exist, or none while one is marked.
+  - Core already refuses to remove a bank's last admin, so "no admin" only happens underneath core.
+- **Found by the screenshots:** the skills screens' `.checks` list class was already used by Admin → Health and a bundle's Health tab. Each changed the other's look. The skills one is now `.skill-checks`.
+- **Screenshots:** `/__dev/skills` in the local screens entry (D54) makes the bank with a published skill, a change to it and an overlapping new draft. Screenshots were taken at desktop and phone width.
+- **Tests:**
+  - `apps/worker/src/web-skills.test.ts`, 7 tests on both adapter sets;
+  - the editor's fields and the fallback, in `skill-format.test.ts`.

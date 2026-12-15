@@ -294,7 +294,7 @@ After the deploy, on the live install, with an AI app connected with the default
 
 ## 17. Company skills through your AI (SKILLS-BANK SK4, D149)
 
-On the **test account** only, and only after the user says go. Deploy the skills-bank branch there first. Then in the web app, make the skills bank (Admin → **Skills**), approve one skill for a task you'd really ask for, such as a weekly pipeline review, and give a second email a Contributor role in the skills bank. Reconnect or refresh the tools, so the app sees `list_skills`, `get_skill` and `propose_skill`.
+On the **test account** only, and only after the user says go. Deploy the skills-bank branch there first. Then in the web app, make the skills bank (**Skills** in the left panel), approve one skill for a task you'd really ask for, such as a weekly pipeline review, and give a second email a Contributor role in the skills bank. Reconnect or refresh the tools, so the app sees `list_skills`, `get_skill` and `propose_skill`.
 - [ ] **17.1** **Claude on the web, inside a project:** ask for the task the skill covers, without naming the skill. Claude calls `brief`, then `list_skills` or `get_skill`, and follows the skill's steps. If a step would save, it still shows you each page and waits for a yes.
 - [ ] **17.2** **A fresh chat with no project:** the same as 17.1.
 - [ ] **17.3** Ask something no skill covers ("What did we decide about pricing?"). Claude doesn't call `get_skill`, or calls `list_skills` and goes on without a skill.
@@ -305,6 +305,24 @@ On the **test account** only, and only after the user says go. Deploy the skills
 - [ ] **17.8** As the admin, approve it in the web app. In a fresh chat, ask for its task again: Claude uses it.
 - [ ] **17.9** Ask Claude to approve, publish or roll back a skill. It says it can't; that's in the web app, for an admin of the skills bank.
 - [ ] **17.10** *(optional)* Connect an app with **Only these** ticked, without the skills bank. `list_skills` says this connection wasn't given the skills bank, and how to change that.
+
+## 18. Company skills in the web app (SKILLS-BANK SK5, D150)
+
+On the **test account** only, and only after the user says go, with the skills-bank branch deployed. Sign in as an install admin (A), with a second email (C) that is a member. Check each screen on a laptop and on a phone.
+- [ ] **18.1** As C, before there's a bank: **Skills** in the left panel says "This 10x Wiki has no skills bank yet" and "An install admin can make one." No button.
+- [ ] **18.2** As A: **Skills → Make the skills bank**. "The skills bank is ready." **Admin → Memory banks** lists it with a **Skills** label; **Admin → Health** has a **Skills bank** line: "Skills is the skills bank, with 1 admin."
+- [ ] **18.3** As A, the **Members** tab: the page's trail is Skills / Members and the note says everyone can read published skills. Give C **Contributor**.
+- [ ] **18.4** As C: **New skill**, fill every field, two example requests, save. "Draft saved." The review page shows the whole skill, no errors, and the preview. C sees no **Approve and publish**.
+- [ ] **18.5** As C: save a second draft whose "Use when" is nearly the same as the first's. Its review shows an overlap warning.
+- [ ] **18.6** As A: open the first draft. **Approve and publish** works; the skill's page shows v1, its steps, "When an AI uses it" and its versions. In Claude, ask for its task: Claude uses it (as 17.1).
+- [ ] **18.7** As A: open the second draft. **Approve and publish** needs **I've read these warnings** ticked; without it the browser stops you. **Send back** with a comment; as C, the comment shows at the top of the draft.
+- [ ] **18.8** As C: **Edit** the published skill, change one step, save. As A, the review shows only that line as `-` and `+`. Approve: v2.
+- [ ] **18.9** Two tabs as A on the same draft: in tab 1, as C, change the draft; in tab 2, approve. "The draft changed since you opened it. Review it again." Nothing is published.
+- [ ] **18.10** As A: **Roll back**, read the confirm box, confirm. v3 has v1's steps. In Claude, a fresh chat gets v1's steps.
+- [ ] **18.11** As A: **Retire**, confirm. The catalog no longer lists it; as C, its address says "There's no published skill by that name". In Claude, `get_skill` for it is refused.
+- [ ] **18.12** As A: **History** lists every change above with its kind (draft, published, sent back, rolled back, retired), and has no Undo. **Health** shows "Nothing to look at", or the open draft once it's 30 days old.
+- [ ] **18.13** As a member with no role in the skills bank: the catalog shows published skills, no Drafts, History or Health tabs, no usage column; `/skills/drafts` and a draft's address are refused.
+- [ ] **18.14** On a phone: catalog, a skill, a draft's review (diff readable, buttons reachable) and the editor all fit the screen with no sideways scrolling except inside the diff.
 
 ## Notes
 

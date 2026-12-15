@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFrontmatter } from "./frontmatter";
-import { readSkillMeta, skillProblems, type SkillFile } from "./skill-format";
+import { composeSkill, readSkillMeta, skillFieldsOf, skillProblems, type SkillFile } from "./skill-format";
 import { parseCatalog, renderCatalog, renderResolver, type CatalogRow } from "./skills-generated";
 import { draftRevision } from "./skills";
 import { nameProblem, skillFileProblem } from "./skills-layout";
@@ -243,5 +243,33 @@ describe("the catalog and resolver", () => {
     expect(draftRevision(a)).toBe(draftRevision([...a].reverse()));
     expect(draftRevision(a)).not.toBe(draftRevision([a[0]!, { ...a[1]!, revision: "r3" }]));
     expect(draftRevision(a)).not.toBe(draftRevision([a[0]!]));
+  });
+});
+
+describe("the web editor's fields (6.9)", () => {
+  const original = `---\nname: pipeline\ndescription: "Reviews the pipeline: weekly."\nlicense: "MIT"\nmetadata:\n  use_when: "Someone asks for a \\"pipeline\\" review."\n  dont_use_when: "One deal."\n  owner: "ana@example.com"\n  reads: "Sales, Customers"\n  team: "sales"\n---\n\n# Steps\n\n1. Read it.\n`;
+
+  it("reads a SKILL.md into fields and writes the same file back", () => {
+    const f = skillFieldsOf(original)!;
+    expect(f).toMatchObject({ name: "pipeline", description: "Reviews the pipeline: weekly.", useWhen: 'Someone asks for a "pipeline" review.', dontUseWhen: "One deal.", owner: "ana@example.com", reads: "Sales, Customers", body: "# Steps\n\n1. Read it.\n", kept: { top: { license: "MIT" }, metadata: { team: "sales" } } });
+    expect(composeSkill(f)).toBe(original);
+  });
+
+  it("what it writes passes the checks, whatever is typed in a field", () => {
+    const f = { ...skillFieldsOf(original)!, description: "yes", useWhen: 'Line one\nline two: "quoted" # not a comment', dontUseWhen: "- starts with a dash", owner: "ana@example.com", reads: "" };
+    const out = composeSkill(f);
+    expect(skillProblems("pipeline", [{ path: "SKILL.md", content: out }])).toEqual([]);
+    expect(readSkillMeta(out)).toMatchObject({ description: "yes", useWhen: 'Line one line two: "quoted" # not a comment', dontUseWhen: "- starts with a dash", reads: [] });
+  });
+
+  it("a file the strict reader can't read has no fields", () => {
+    expect(skillFieldsOf("no frontmatter")).toBeNull();
+  });
+
+  it("a file the fields would change is edited as text: another key, or a value that isn't one line", () => {
+    expect(skillFieldsOf(original.replace("license:", "allowed-tools: \"Read\"\nlicense:"))).toBeNull();
+    expect(skillFieldsOf(original.replace('description: "Reviews the pipeline: weekly."', "description: |\n  Reviews the pipeline.\n  Weekly."))).toBeNull();
+    expect(skillFieldsOf(original.replace('  team: "sales"', "  team:\n    - sales"))).toBeNull();
+    expect(skillFieldsOf(original.replace(/metadata:[\s\S]*?---/, "metadata: \"x\"\n---"))).toBeNull();
   });
 });
