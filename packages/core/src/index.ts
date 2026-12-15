@@ -28,7 +28,7 @@ import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInpu
 export { ping, type PingResult } from "./ping";
 export { Refused, type RefusalCode } from "./errors";
 export type { StartedSession, WhoAmI } from "./session";
-export type { ReachSaved, ReachWanted } from "./connections";
+export type { ReachChoice, ReachSaved, ReachWanted } from "./connections";
 export { TOPICS, aiRules, fixPrompt, weeklyCheckPrompt, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
@@ -175,6 +175,8 @@ export interface Core {
   connections(principal: Principal, member?: MemberId | null): Promise<SessionInfo[]>;
   /** Ends one session; an install admin may end a member's. */
   disconnect(principal: Principal, session: string, member?: MemberId | null): Promise<boolean>;
+  /** What the caller may give a connection: their bundles, and the skills bank for reading only (D154). */
+  reachChoices(principal: Principal): Promise<connecting.ReachChoice[]>;
   /** Changes what one of the caller's own connections may reach, within their role; audited (D139–D143). */
   setConnectionReach(principal: Principal, connection: string, wanted: connecting.ReachWanted): Promise<connecting.ReachSaved>;
   /** Lets one of the caller's own connections change one more bundle they can change (D140). */
@@ -311,6 +313,7 @@ export function createCore(coreDeps: CoreDeps): Core {
     setAppHost: (principal, host, allowed) => connecting.setAppHost(deps, principal, host, allowed),
     connections: (principal, member) => connecting.connections(deps, principal, member ?? null),
     disconnect: (principal, session, member) => connecting.disconnect(deps, principal, session, member ?? null),
+    reachChoices: (principal) => connecting.reachChoices(deps, principal),
     setConnectionReach: (principal, connection, wanted) => connecting.setConnectionReach(deps, principal, connection, wanted),
     allowBundle: (principal, connection, bundle) => connecting.allowBundle(deps, principal, connection, bundle),
     connectionsUrl: () => links.connectionsUrl(deps),

@@ -870,6 +870,29 @@ describe("what a connection may reach (F3; review AI-H1, AZ4)", () => {
     expect((await tool(access_token, "save", { bundle: b.wide, summary: "save: x", changes: [{ path: "memory/x.md", content: pageText("X", "x"), base_revision: null }] })).error).not.toBeNull();
   });
 
+  it("the skills bank is a read-only tick on the choice page: ticked, the app lists skills; ticked to change, it isn't changed (D154)", async () => {
+    const b = await bundles();
+    const core = services(env as Env, normalOptions).core;
+    const ana = { type: "person", id: "ana@example.com", email: "ana@example.com" } as const;
+    const { bundle: bank } = await core.createSkillsBank(ana);
+    const flow = await startSignIn();
+    const html = await (await flow.browser.get(`/callback?code=email:ana@example.com&state=${encodeURIComponent(flow.upstreamState)}`)).text();
+    const reads = [...html.matchAll(/name="read_bundle" value="([^"]+)"> <span>(.*?)<\/span><\/label>/g)].map((m) => [m[1]!.replace(/&#58;/g, ":"), m[2]]);
+    expect(reads.at(-1)).toEqual([bank.id, `${bank.name} <span class="small">(the company's skills: read only)</span>`]);
+    expect([...html.matchAll(/name="write" value="([^"]+)"/g)].map((m) => m[1]!.replace(/&#58;/g, ":"))).not.toContain(bank.id);
+    // Not ticked: list_skills says how to let it.
+    const without = await connect("ana@example.com", { read: "some", read_bundle: [b.board], write: [] });
+    expect((await tool(without.access_token, "list_skills")).data.not_given).toBe(
+      `This connection wasn't given the skills bank, so it can't list or read skills. To let it, the person opens ${ORIGIN}/account/connections, presses Change and under "It may read" ticks the skills bank.`,
+    );
+    // Ticked, and ticked to change too: it reads the bank, and change is dropped.
+    const ticked = await connect("ana@example.com", { read: "some", read_bundle: [b.board, bank.id], write: [bank.id] });
+    const listed = await tool(ticked.access_token, "list_skills");
+    expect(listed.error).toBeNull();
+    expect(listed.data.not_given).toBeUndefined();
+    expect((await registry().sessionKey("ana@example.com", ticked.access_token.split(":")[1]!))?.reach).toEqual({ read: [b.board, bank.id], write: [] });
+  });
+
   it("the choice page lists the person's bundles, ticks only their personal one for changing, and offers no change where they're a viewer", async () => {
     const b = await bundles();
     const flow = await startSignIn();

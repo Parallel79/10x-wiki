@@ -315,7 +315,7 @@ On the **test account** only, and only after the user says go. Deploy the skills
 - [ ] **18.7** In a fresh chat, ask for that new skill's task: Claude doesn't use it (it's a draft). Ask Claude to call `get_skill` for it by name: "There's no published skill called …".
 - [ ] **18.8** As the admin, approve it in the web app. In a fresh chat, ask for its task again: Claude uses it.
 - [ ] **18.9** Ask Claude to approve, publish or roll back a skill. It says it can't; that's in the web app, for an admin of the skills bank.
-- [ ] **18.10** *(optional)* Connect an app with **Only these** ticked, without the skills bank. `list_skills` says this connection wasn't given the skills bank, and how to change that.
+- [ ] **18.10** Connect an app with **Only these** ticked, without the skills bank. On the connect page, the skills bank is last under **It may read**, marked "the company's skills: read only", and isn't under **It may change**. `list_skills` says this connection wasn't given the skills bank, with the Connected apps link. Open it, press **Change**, tick the skills bank under **It may read**, save. In the same chat, `list_skills` now lists the skills. **Connected apps** names the skills bank under Reads. An Obsidian device's **Change** page doesn't offer it.
 
 ## 19. Company skills in the web app (SKILLS-BANK SK5, D150)
 

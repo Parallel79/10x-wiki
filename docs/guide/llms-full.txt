@@ -901,6 +901,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
 10. A 10x Wiki page asks "What may **claude.ai** reach?"
    - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
+     If your 10x Wiki has a skills bank, it's last in that list, marked "the company's skills: read only". Tick it if the app should use the company's skills. It's never under **It may change**: your AI only reads skills.
    - Under **It may change**, only your personal memory bank is ticked. Tick any other it may save to. It can change only memory banks where you're a contributor or admin.
    - Press **Connect**. You can change this later, without reconnecting: see [Connected apps](../web/connected-apps.md#change-what-it-may-reach).
 11. You return to Claude. The connector is listed under **Your plugins** as a **Custom connector**, with your 10x Wiki's address under its name.
@@ -956,6 +957,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 9. On Cloudflare's page, type your work email, then the code Cloudflare emails you.
 10. A 10x Wiki page asks "What may **chatgpt.com** reach?"
    - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
+     If your 10x Wiki has a skills bank, it's last in that list, marked "the company's skills: read only". Tick it if the app should use the company's skills. It's never under **It may change**: your AI only reads skills.
    - Under **It may change**, only your personal memory bank is ticked. Tick any other it may save to. It can change only memory banks where you're a contributor or admin.
    - Press **Connect**.
 11. You return to ChatGPT. In a chat, enable the 10x Wiki connector and ask: "Using 10x Wiki, who am I signed in as?"
@@ -1110,7 +1112,7 @@ If you don't recognise an AI app, disconnect it.
 ## Change what it may reach
 Use this when your AI says it can only read a memory bank you can change. For example, one you made after you connected it.
 1. Press **Change** next to the AI app or Obsidian device.
-2. Under **It may read**, choose every memory bank you can read, or only the ones you tick.
+2. Under **It may read**, choose every memory bank you can read, or only the ones you tick. The skills bank, if there is one, is last in the list, marked "the company's skills: read only". Tick it to let the app use the company's skills.
 3. Under **It may change**, tick each memory bank it may save to. Only memory banks you can change yourself are listed.
 4. Press **Save**.
 
@@ -1978,7 +1980,7 @@ A skill is a short set of steps your company wrote down and an admin approved. W
 
 ## If it didn't work
 - "Refused (not_found): There's no published skill called *name*. Call list_skills for the company's skills." The skill isn't published, or it was retired. Ask: "Which company skills are there?"
-- "This connection wasn't given the skills bank, so it can't list or read skills." When you connected the app, you chose **Only these** under **It may read**, and the skills bank isn't one you can tick. Press **Change** next to the app under [Connected apps](../web/connected-apps.md#change-what-it-may-reach), and under **It may read** choose every memory bank you can read. That includes the skills bank. You don't need to reconnect.
+- "This connection wasn't given the skills bank, so it can't list or read skills." When you connected the app, you chose **Only these** under **It may read** and didn't tick the skills bank. Press **Change** next to the app under [Connected apps](../web/connected-apps.md#change-what-it-may-reach) and tick the skills bank under **It may read**. You don't need to reconnect.
 - "There is no skills bank yet, so there are no company skills." An install admin hasn't made one.
 - Your AI didn't use a skill that fits: ask "Check the company skills first." and tell the skill's owner, so they can make its "use when" line clearer.
 

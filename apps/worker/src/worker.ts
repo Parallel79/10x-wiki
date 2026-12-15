@@ -567,15 +567,17 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
   if (!session) {
     // An AI app: next, what it may reach (F3). The approved request and who signed in
     // travel in a one-time, browser-bound transaction, as they did through sign-in.
-    const bundles = await core.listBundles(principal);
+    // The skills bank is a read-only tick for AI apps (D154); Obsidian never syncs it (D135).
+    const device = isDeviceRequest(original);
+    const choices = (await core.reachChoices(principal)).filter((c) => !(device && c.skills));
     const words = await core.terms(principal);
     const { state } = await oauth.beginUpstream(original, { data: { step: "reach", principal: { type: principal.type, id: principal.id, email: principal.email } } satisfies ReachData, headers });
     return reachPage({
-      host: isDeviceRequest(original) ? DEVICE_HOST : hostOf(original.redirectUri),
+      host: device ? DEVICE_HOST : hostOf(original.redirectUri),
       email: principal.email,
       one: words.one,
       many: words.many,
-      bundles: bundles.map((b) => ({ id: b.id, name: b.name, personal: b.personal, writable: b.role !== "viewer" })),
+      bundles: choices,
       action: `${REACH_ROUTE}?state=${encodeURIComponent(state)}`,
       redirectUri: original.redirectUri,
       headers,
@@ -627,9 +629,9 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
   let session: StartedSession;
   let reach: Reach;
   try {
-    const bundles = await core.listBundles(principal);
-    const readable = new Set(bundles.map((b) => b.id));
-    const writable = new Set(bundles.filter((b) => b.role !== "viewer").map((b) => b.id));
+    const choices = (await core.reachChoices(principal)).filter((c) => !(device && c.skills));
+    const readable = new Set(choices.map((b) => b.id));
+    const writable = new Set(choices.filter((b) => b.writable).map((b) => b.id));
     const write = [...new Set(form.getAll("write").map(String))].filter((id) => writable.has(id));
     const read: "all" | string[] = form.get("read") === "some" ? [...new Set([...form.getAll("read_bundle").map(String).filter((id) => readable.has(id)), ...write])] : "all";
     reach = { read, write };

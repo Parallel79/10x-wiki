@@ -27,7 +27,6 @@ import { AGENT_FILE, draftDir, DRAFTS_DIR, kindOf, mainFile, publishedDir, REVIE
 import type { Acting } from "./wiki";
 import { W } from "./marks";
 import { connectionsUrl, type ReachLinkDeps } from "./reach-links";
-import { fillTerms, loadTerms } from "./terms";
 
 /** The Settings key that names the install's skills bank (D146). */
 export const SKILLS_BANK_KEY = "skills_bank";
@@ -161,16 +160,24 @@ export interface SkillList {
 export const NOT_GIVEN = "This connection wasn't given the skills bank, so it can't list or read skills.";
 
 /**
- * How the person lets a connection read the skills bank. Connected apps lists
- * only memory banks, so it's "every one you can read", which includes the bank.
- * Not the Allow page (D145): that gives change, and reading is all it needs.
+ * How the person lets a connection read the skills bank: Change under
+ * Connected apps, where the bank is a read-only tick (D154). Not the Allow
+ * page (D145): that gives change, and reading is all the bank needs.
  */
-const notGiven = async (deps: SkillsDeps, ctx: CallContext) => {
+const notGiven = (deps: SkillsDeps) => {
   const list = connectionsUrl(deps);
-  const where = list ? `opens ${list}, presses Change` : "presses Change under Connected apps in the web app";
-  const how = `${NOT_GIVEN} To let it, the person ${where}, and under "It may read" chooses every ${W.one} they can read. That includes the skills bank.`;
-  return fillTerms(how, await loadTerms(deps.settings, ctx));
+  const where = list ? `opens ${list}, presses Change and` : "presses Change under Connected apps in the web app and,";
+  return `${NOT_GIVEN} To let it, the person ${where} under "It may read" ticks the skills bank.`;
 };
+
+/** The skills bank as a choice of what a connection may reach (D154): read only, for anyone who can read it. */
+export async function skillsBankChoice(deps: SkillsDeps, principal: Principal): Promise<{ id: BundleId; name: string } | null> {
+  const ctx = await callContext(deps, principal);
+  const bank = await bankOf(deps, ctx);
+  if (!bank || !(await bundleRoles(deps, ctx, bank)).role) return null;
+  const info = (await deps.storage.listBundles(ctx).catch(refusalFrom)).find((b) => b.id === bank);
+  return info ? { id: bank, name: info.name } : null;
+}
 
 const summaryOf = (r: CatalogRow): SkillSummary => ({ name: r.name, kind: r.kind, description: r.description, useWhen: r.useWhen, dontUseWhen: r.dontUseWhen, version: r.version, owner: r.owner, approvedBy: r.approvedBy, approvedAt: r.approvedAt, note: r.note });
 
@@ -181,7 +188,7 @@ export async function listSkills(deps: SkillsDeps, principal: Principal): Promis
   const bank = await bankOf(deps, ctx);
   if (!bank) return { bank: null, role: null, skills: [] };
   const { role, own } = await bundleRoles(deps, ctx, bank);
-  if (!role) return { bank, role: null, skills: [], notGiven: await notGiven(deps, ctx) };
+  if (!role) return { bank, role: null, skills: [], notGiven: notGiven(deps) };
   await authorise(deps, principal, null, bank, "readSkills");
   try {
     const g = await readSkillsGenerated(deps.storage, ctx, bank);

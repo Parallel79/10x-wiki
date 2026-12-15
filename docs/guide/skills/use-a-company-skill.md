@@ -27,6 +27,6 @@ A skill is a short set of steps your company wrote down and an admin approved. W
 
 ## If it didn't work
 - "Refused (not_found): There's no published skill called *name*. Call list_skills for the company's skills." The skill isn't published, or it was retired. Ask: "Which company skills are there?"
-- "This connection wasn't given the skills bank, so it can't list or read skills." When you connected the app, you chose **Only these** under **It may read**, and the skills bank isn't one you can tick. Press **Change** next to the app under [Connected apps](../web/connected-apps.md#change-what-it-may-reach), and under **It may read** choose every memory bank you can read. That includes the skills bank. You don't need to reconnect.
+- "This connection wasn't given the skills bank, so it can't list or read skills." When you connected the app, you chose **Only these** under **It may read** and didn't tick the skills bank. Press **Change** next to the app under [Connected apps](../web/connected-apps.md#change-what-it-may-reach) and tick the skills bank under **It may read**. You don't need to reconnect.
 - "There is no skills bank yet, so there are no company skills." An install admin hasn't made one.
 - Your AI didn't use a skill that fits: ask "Check the company skills first." and tell the skill's owner, so they can make its "use when" line clearer.
