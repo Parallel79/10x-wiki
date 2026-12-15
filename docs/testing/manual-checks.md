@@ -314,6 +314,13 @@ On the test account first, then the live install, after the deploy. Connect Clau
 - [ ] **17.6** On a phone, open **Connected apps**, the **Change** form and an Allow link: everything fits the screen width and the buttons can be pressed.
 - [ ] **17.7** With a Claude connection made before the deploy, leave it for an hour (or until it next renews), then press **Change** and tick a memory bank: it applies within the hour at most, without reconnecting. If Claude instead says to sign in again, note it here: that's the once-only edge in D139's as-built notes.
 
+## 18. The guide's health-check page (D157)
+
+Do these while running sections 7 to 9, on the same install, with `docs/guide/ai/check-a-memory-bank.md` open beside you.
+- [ ] **18.1** Walk each section of the page (the Health tab, fixing with your AI, the weekly report, out of date). Every word in **bold** is on the screen, and each "What you should see" line matches. Note anything that doesn't.
+- [ ] **18.2** With a connection that may only read the memory bank (17.3), ask Claude to run a health check and fix what it finds. It says the connection can only read before it drafts any fix.
+- [ ] **18.3** If 18.1 passes, remove the page's "Not yet verified" note.
+
 ## Notes
 
 | Check | Date | What you saw |

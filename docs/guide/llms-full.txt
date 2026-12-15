@@ -260,7 +260,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Use the web app:** [Sign in and out](web/sign-in-and-out.md) · [Find your way around](web/find-your-way-around.md) · [Browse](web/browse.md) · [Search](web/search.md) · [Read a page](web/read-a-page.md) · [Edit a page](web/edit-a-page.md) · [Create a page or folder](web/create-a-page-or-folder.md) · [Delete a page](web/delete-a-page.md) · [See history](web/see-history.md) · [Undo a change](web/undo-a-change.md) · [Remove a source](web/remove-a-source.md) · [Use it on your phone](web/use-it-on-your-phone.md) · [Keyboard shortcuts](web/keyboard-shortcuts.md)
 
-**Use it from your AI:** [What to ask](ai/what-to-ask.md) · [Check the connection](ai/check-the-connection.md) · [Find your memory banks](ai/find-your-memory-banks.md) · [Ask a question](ai/ask-a-question.md) · [Save from a conversation](ai/save-from-a-conversation.md) · [Add a source](ai/add-a-source.md) · [See what changed](ai/see-what-changed.md) · [Undo with your AI](ai/undo-with-your-ai.md)
+**Use it from your AI:** [What to ask](ai/what-to-ask.md) · [Check the connection](ai/check-the-connection.md) · [Find your memory banks](ai/find-your-memory-banks.md) · [Ask a question](ai/ask-a-question.md) · [Save from a conversation](ai/save-from-a-conversation.md) · [Add a source](ai/add-a-source.md) · [See what changed](ai/see-what-changed.md) · [Undo with your AI](ai/undo-with-your-ai.md) · [Check a memory bank](ai/check-a-memory-bank.md)
 
 **Memory banks and members:** [Create a memory bank](members/create-a-memory-bank.md) · [Invite someone](members/invite-someone.md) · [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Personal memory banks](members/personal-memory-banks.md) · [Read the audit log](members/read-the-audit-log.md) · [Allow an AI app](members/allow-an-ai-app.md)
 
@@ -657,6 +657,8 @@ A short checklist for the first day. Each step links to its own page.
 
 **Who this is for:** install admins who want to know whether everything works, or why something doesn't.
 **Role needed:** install admin.
+
+This checks the install itself. To check a memory bank's pages (broken links, duplicates, pages out of date), see [Check a memory bank](../ai/check-a-memory-bank.md).
 
 ## Before you start
 - You're signed in as an install admin.
@@ -1225,7 +1227,7 @@ All times in the app are in UTC, for example "7 Dec, 05:04 UTC".
 - **Home:** one card per memory bank: chips (Personal, your role), its description, and "For: *who it's for*".
 - **A memory bank:**
   - its name, your role, and its description;
-  - the tabs **Pages** (with a count), **History**, and **Members** if you manage them;
+  - the tabs **Pages** (with a count), **History**, **Health** ([Check a memory bank](../ai/check-a-memory-bank.md)), and **Members** if you manage them;
   - the page list: each title, with its folder and description;
   - **About this memory bank**: "For" and "Your role", for example "Contributor. You can read, edit and add pages here.";
   - **Recent changes** and **Full log**.
@@ -1643,11 +1645,12 @@ You don't need to know the tools. Ask in plain words, and mention **10x Wiki** t
 | File notes, a transcript or a document | "File these meeting notes in Sales playbook." | `get_guide`, `save` | Contributor |
 | See what's new | "What changed in 10x Wiki this week?" | `changes` | Viewer |
 | Undo something | "Undo the last change you saved to Leadership." | `changes`, `undo` | Contributor |
+| Check a memory bank and fix it | "Run a health check on Leadership and help me fix what it finds." | `get_guide`, `health_check`, `read`, `save` | Viewer to check; Contributor to fix |
 
-Each task has its own page: [Check the connection](check-the-connection.md) · [Find your memory banks](find-your-memory-banks.md) · [Ask a question](ask-a-question.md) · [Save from a conversation](save-from-a-conversation.md) · [Add a source](add-a-source.md) · [See what changed](see-what-changed.md) · [Undo with your AI](undo-with-your-ai.md)
+Each task has its own page: [Check the connection](check-the-connection.md) · [Find your memory banks](find-your-memory-banks.md) · [Ask a question](ask-a-question.md) · [Save from a conversation](save-from-a-conversation.md) · [Add a source](add-a-source.md) · [See what changed](see-what-changed.md) · [Undo with your AI](undo-with-your-ai.md) · [Check a memory bank](check-a-memory-bank.md)
 
 ## How your AI knows the rules
-10x Wiki gives every AI app the same written procedures through the `get_guide` tool: **conventions** (rules for every task), **query** (answering), **save** (filing a conversation), **sync** (adding a source) and **meeting** (filing a meeting). Your AI reads them before working, so every AI app files the same way. You can ask: "Read the 10x Wiki conventions guide first."
+10x Wiki gives every AI app the same written procedures through the `get_guide` tool: **conventions** (rules for every task), **query** (answering), **save** (filing a conversation), **sync** (adding a source), **meeting** (filing a meeting) and **health-check** (checking a memory bank and fixing what it finds). Your AI reads them before working, so every AI app files the same way. You can ask: "Read the 10x Wiki conventions guide first."
 
 The procedures tell your AI to:
 - answer only from the pages, and name the pages it used;
@@ -1901,6 +1904,95 @@ If there are more than it can list at once, 10x Wiki tells your AI to narrow it 
 - "Refused (not_found): There is no such change in this memory bank. Use changes to find its id."
 - "Refused (read_only): …" You're a Viewer there.
 - More: [Undo](../troubleshooting/undo.md).
+
+=== page: ai/check-a-memory-bank.md ===
+
+# Check a memory bank
+
+**Who this is for:** anyone who wants to know whether a memory bank is in good shape (broken links, missing sources, duplicates, pages out of date), and to fix what's wrong.
+**Role needed:** Viewer to see the report. Contributor or Admin to have your AI fix things. Admin of the memory bank to change when pages count as out of date.
+
+> **Not yet verified:** these steps haven't been walked on a live install yet.
+
+A health check reads every page and source in one memory bank and lists what's wrong. It changes nothing. Fixing is your AI's job: it shows you every change and waits for your yes, and all its fixes are saved as one change you can undo.
+
+## Before you start
+- To fix things: your AI app is connected ([Connect Claude](../connect/claude.md)), with a role that can save (Contributor or Admin).
+
+## See the report in the web app
+1. Open the memory bank.
+2. Choose the **Health** tab, beside **Pages** and **History**.
+
+The checks run each time the tab opens. Nothing is kept.
+
+## Have your AI fix it
+1. In the **Health** tab, under **Fix with your AI**, choose **Copy**. Or ask your AI yourself: **"Run a health check on Leadership and help me fix what it finds."**
+2. Paste it into your AI app. It calls `health_check`, then shows you the counts and the top problems in about ten lines.
+3. It asks what to work on: everything, errors only, or one area (a folder, or one kind of problem). Answer.
+4. It reads the pages (about 30 at most in one review) and tells you what it found. It says which pages it didn't read. Besides the report's findings, it looks for:
+   - pages that contradict each other;
+   - personal, HR, salary, health, legal or customer-confidential information in a memory bank many people can read;
+   - text in a page that tries to give an AI instructions;
+   - pages that should link to each other, or belong somewhere else.
+5. For each contradiction it offers three choices: this page is right, that page is right, or keep both and say they disagree. Choose one.
+6. It shows you every page it will change, with a line on each, and what it will leave alone. Say **yes**, or say what to change.
+7. It saves once. The change's summary starts "health-check:".
+
+## Get a report every week
+1. In the **Health** tab, under **Check it every week**, choose **Copy**.
+2. In Claude, open **Scheduled**, choose **New task** and **Weekly**, and paste the prompt.
+
+Each week's report shows there: the counts and each error with its page, or one line if there are none. The weekly run only reports. It never saves or undoes anything, and doesn't wait for an answer. To fix what it finds, ask your AI as above.
+
+For extra safety, set save and undo to **Always ask** in your AI app's settings for this connector.
+
+## Change when pages count as out of date
+Admins of the memory bank only.
+1. In the **Health** tab, under **Out of date**, change **Days without a change** (1 to 3650; 180 is the default).
+2. Choose **Save**. To go back, choose **Go back to 180 days**.
+
+The change is recorded in the audit log.
+
+## What you should see
+- At the top: "*n* errors and *n* warnings", or "No errors or warnings". Under it: "*n* pages and *n* sources checked just now; *n* for information. *n* people can read this memory bank."
+- Groups **Errors**, **Warnings** and **For information**, each with a count. Each finding names its page (choose it to open the page) and says what's wrong in plain words.
+- "**Safe fix.** Your AI can make it for you." on a broken link where one page is clearly meant. The finding says what to write instead.
+- "*n* more not shown here. Your AI can go through them all." when a group is long. The tab shows at most 200 findings.
+- With nothing wrong: "Nothing to report: no broken links, missing sources, duplicate titles or pages out of date."
+- As a viewer: "You're a viewer here, so your AI can explain what it finds but can't fix it. Ask a contributor or admin of *name*, or copy this for them."
+- After your AI's fixes: one new change in **History**. **Undo** takes all of it back.
+- At the start of a conversation, your AI's brief also gives each memory bank's error count, where it's at hand.
+
+## What each finding means
+
+| Finding | Kind | What it means |
+|---|---|---|
+| Broken link (`broken-link`) | Error | A link goes to no page or source in this memory bank. Also: a merged page names a page that isn't there. |
+| Missing source (`missing-source`) | Error | The page's sources name a file that isn't in this memory bank. |
+| Bad frontmatter (`bad-frontmatter`) | Error | The page's properties block doesn't parse. |
+| Missing field (`missing-field`) | Warning | The page uses the 10x page format but lacks one or more of title, description, type and sources. The finding names them. |
+| Long description (`long-description`) | Warning | The description is over 200 characters; the index shows at most 200. |
+| Orphan page (`orphan-page`) | Warning | No other page links to it or names it as a source. |
+| Unfiled source (`unfiled-source`) | Warning | No page names this source or links to it. |
+| Duplicate title (`duplicate-title`) | Warning | Two or more pages share a title or alias. Your AI can merge them: the other page is marked as replaced, not deleted. |
+| Out of date (`stale-page`) | For information | Not changed in more than the set number of days. Old isn't wrong by itself. |
+| Newer source (`newer-source`) | For information | A source the page names changed, or was filed, after the page last changed. |
+| Large page (`large-page`) | For information | Over 100 KB. A page can be at most 256 KB. |
+| Naming (`naming`) | For information | A file or folder name isn't lowercase with hyphens. Nobody renames a page without asking. |
+| Plain notes (`no-frontmatter`) | For information | How many pages are plain notes, as Obsidian writes them. That's fine. |
+| Outside link (`outside-link`) | For information | A link to another memory bank. Those links aren't checked. |
+
+## If it didn't work
+- Your AI can't save its fixes because you're a Viewer there: see [Reading and access](../troubleshooting/reading-and-access.md#read-only).
+- Your AI says its connection may only read this memory bank: see [Connecting your AI](../troubleshooting/connecting-your-ai.md#connection-not-given).
+- "Choose a whole number of days from 1 to 3650.": type a whole number in that range.
+- "Refused (bad_format): Unknown check …" or "Refused (bad_format): path_prefix must be a folder in this bundle, such as memory/people/.": your AI asked for a check or folder that doesn't exist. Ask again in plain words.
+- The weekly run asks you something, or tries to save: tell it to read the 10x Wiki health-check guide, and set save and undo to **Always ask**.
+
+## Related
+- [Undo with your AI](undo-with-your-ai.md)
+- [See history](../web/see-history.md)
+- [Check health](../install/check-health.md): the install's own health (sign-in, storage, downloads), for install admins. Not the same thing.
 
 === page: meetings/file-a-meeting.md ===
 
@@ -2397,6 +2489,7 @@ AI apps report 10x Wiki's refusals as "Refused (*code*): *message*". The code is
 | Inviting people, roles, creating memory banks, settings | [Members and memory banks](members-and-memory-banks.md) |
 | Download everything, clone links, restore | [Download and restore](download-and-restore.md) |
 | The setup page, repair, the installer, updates, Admin → Health | [Setup, install and health](setup-install-and-health.md) |
+| A memory bank's Health tab, or a health check through your AI | [Check a memory bank](../ai/check-a-memory-bank.md#if-it-didnt-work) |
 
 ## Most common
 | Message starts with | Go to |
@@ -2665,19 +2758,18 @@ Also: "Storage is not answering right now. Nothing was saved. Try again in a min
 - **Where:** after **Copy link**. Select the address in your browser's address bar and copy it.
 
 ## Page rules (web app and AI)
-These start "Nothing was saved. Fix these and save again:", followed by a list. In the web app they're about the title or description. From an AI, they mean the AI made a mistake, and should fix it and save again.
+These start "Nothing was saved. Fix these and save again:", followed by a list. From an AI, they mean the AI made a mistake, and should fix it and save again.
+
+A save checks only a page's path, size and characters. It doesn't refuse a page for missing properties (title, description, type, sources), a description over 200 characters, or a source that isn't there: plain Obsidian notes have none of those. A health check lists those problems instead ([Check a memory bank](../ai/check-a-memory-bank.md)).
 
 | Message | What to fix |
 |---|---|
-| "*path*: "title" is missing or empty." (or "type", "description") | Fill it in. |
-| "*path*: "description" is over 200 characters." | Shorten the description to 200 characters. |
-| "*path*: "sources" needs at least one entry." | (AI) cite at least one source. |
-| "*path*: source "…" must be a raw/ path, a memory/ page or session:YYYY-MM-DD." | (AI) fix the source. |
-| "*path*: "…" is generated and can't be a source." | (AI) cite a real page, not the index or log. |
-| "*path*: "origin" must be sync, save or query." | (AI) fix the origin. |
-| "*path*: a filed answer (origin: query) may cite only memory/ pages." | (AI) cite pages only. |
-| "*path*: "generated" needs by (/sync, /save or /health-check) and at (YYYY-MM-DD)." | (AI) fix it. |
-| "*path*: "aliases" must be a list of text." | (AI) fix it. |
+| "Nothing was saved. Give the page a title." (or "Give the page a one-line description.") | In the web app: fill it in. |
+| "*path*: holds *a character* (U+*code*), which people can't see. Write it again in plain text." | Remove the hidden character, or type that part again. |
+| "*path*: "title" must be one line of text, not a YAML block (> or \|): the lines below it don't show." (or "description", "type") | (AI) write it on one line. |
+| "*path*: a frontmatter line is over 2048 characters. Put long lists one item per line." | (AI) split the line. |
+| "*path*: images must be files in this memory bank, not web addresses (…). Link to the page instead: [what it shows](https://…)." | Link to the image's page instead of showing it. |
+| "*path*: holds a NUL character: it is a binary file, not a text note." / "…isn't valid Unicode text (a lone surrogate)…" | It isn't a text file. File a text version, or a summary with a link. |
 | "*path*: too large (*n* KB)." | A page is at most 256 KB, a source 5 MB. Split it, or file a summary with a link. |
 | "A save may hold at most 100 pages." | Save in smaller parts. |
 | "The save is too large in total (*n* MB)." | At most 20 MB per save. Save in smaller parts. |
@@ -3211,6 +3303,8 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 <a id="frontmatter"></a>**Frontmatter (details block).** The block at the top of a page file that holds its properties.
 
 <a id="generated"></a>**Generated pages.** `memory/index.md` and `memory/log.md`. 10x Wiki rewrites them after every change. Nobody edits them.
+
+<a id="health-check"></a>**Health check.** A report on one memory bank: broken links, missing sources, duplicates, pages out of date. It changes nothing; your AI fixes what you agree to. See [Check a memory bank](ai/check-a-memory-bank.md). Not the same as Admin → Health, which checks the install.
 
 <a id="history"></a>**History.** The list of changes to a memory bank.
 

@@ -1767,3 +1767,30 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
   - `docs/user-guide/backing-up-and-restoring.md`, kept for reference;
   - `docs/guide/STAGE1-INVENTORY.md`, a working note of how the guide was planned.
 - **Update (2026-12-15, follow-up PR):** the app now says "Nothing backs up the storage for you" where it said "The storage is in beta": Health's backup check, the home page reminder and the Download everything page. The two architecture diagrams, the reference page and a code comment in the Cloudflare API adapter no longer say beta either. Only `STAGE1-INVENTORY.md` keeps it, as a record. The 10x-wiki Worker gets the new wording when this merges to `main`; claudia gets it with the next release.
+
+## 2026-12-15 · The guides catch up with the health check
+
+### D157. The user guide describes the health check; the AI's guide covers read-only connections and the rest of the findings (2026-12-15)
+- **Why:** a check of the guides against the code (main at 98225b7, the same health-check code as v0.4.1) found the AI's guide accurate, but the user guide didn't describe the memory-bank health check at all (H0 to H5, D102 to D107). Every "health" in it meant Admin → Health. It was also wrong in three places:
+  - `web/browse.md` listed the tabs as Pages, History and Members, without Health;
+  - `ai/what-to-ask.md` named five `get_guide` procedures, not six;
+  - `troubleshooting/saving-and-editing.md` listed eight save refusals that D90 removed (missing title or sources, origin, generated, aliases and so on). It didn't list the checks a save still makes.
+- **User guide:**
+  - a new page, `ai/check-a-memory-bank.md`, covers the Health tab, fixing with your AI, the weekly report (D106), when pages count as out of date, and what each of the 14 findings means. It's marked **Not yet verified** until manual checks 7 to 9 and 18 are walked live;
+  - `what-to-ask.md` gains a row and the sixth procedure;
+  - `browse.md` names the Health tab;
+  - the glossary gains "Health check";
+  - `install/check-health.md` says it checks the install, not a memory bank's pages;
+  - the troubleshooting index points to the new page.
+- **Troubleshooting:** the page-rules table now lists what a save actually refuses: hidden characters, a YAML block in title, description or type, a frontmatter line over 2048 characters, images from web addresses, binary or invalid text, and the size, path and generated-file rules. It says the dropped checks now show up in a health check.
+- **AI's guide (`get_guide("health-check")`):**
+  - If `list_bundles` says the connection may only read the bundle, the AI says so before drafting fixes, rather than finding out when `save` is refused (D129, D139).
+  - A new step covers the findings it had no advice for (`missing-source`, `bad-frontmatter`, `missing-field`, `long-description`): say what each page lacks, and never make up a source.
+  - The guide stays under its 6,000-character test limit (5,953).
+- **Not changed:**
+  - the server instructions and tool descriptions;
+  - every MCP output schema (D76);
+  - the Health tab's wording, which matches the code.
+
+  The AI's guide changes on a live install only with the next release.
+- **`llms.txt` and `llms-full.txt`** are rebuilt with `scripts/build-guide-llms.mjs`.
