@@ -1634,7 +1634,7 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
   - D129 on claudia (version `e39fefa6`): `list_bundles` and `brief` named the connection's limit on "test", through the Claudia connector.
   - The rest is live on 10x-wiki from `main` (`77550397`, then `c298738a`).
   - Manual checks 15 (raw/ search, test account) and 16 (D129) haven't been run yet. The user chose to release before them.
-- **Not fixed:** claudia's Git builds of `main` fail (build `f7b1d7fb`), so its production branch won't pick this up by itself. It already runs D129 from a deploy of the branch.
+- **claudia:** it deploys from `stable`, not `main`, so moving `stable` deployed this release there (version `7e0b0469`). Its red "Workers Builds" checks on `main`, such as build `f7b1d7fb`, were preview builds: a push to a branch other than a Worker's production branch runs `npx wrangler preview`, which fails because `wrangler.jsonc` has no `previews` block. They never deploy. 10x-wiki does the same on `stable`. Turning off builds for non-production branches on each Worker stops them. A `previews` block isn't the fix: each preview would need its own Durable Object and Artifacts namespaces, or it would use the real ones.
 
 ## 2026-12-14 · Connection reach without reconnecting (docs/CONNECTION-REACH.md)
 
