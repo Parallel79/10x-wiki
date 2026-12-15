@@ -5,7 +5,7 @@
 Source text for the admin guide. It is for install admins. The decisions behind it are D56–D59 in `docs/DECISIONS.md`; the rules are in spec section 10.
 
 ## Why you need your own copy
-10x Wiki keeps bundles in Cloudflare's Artifacts storage, which is in beta. Nobody backs it up for you. A download every week is your copy outside Cloudflare.
+10x Wiki keeps bundles in Cloudflare's Artifacts storage. Nobody backs it up for you. A download every week is your copy outside Cloudflare.
 
 The home page reminds install admins when nobody has downloaded a copy for 7 days.
 

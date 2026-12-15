@@ -299,7 +299,7 @@
       "id": "artifacts",
       "type": "database",
       "label": "Artifacts namespace",
-      "sublabel": "beta · 1 git repo per bundle",
+      "sublabel": "1 git repo per bundle",
       "row": 2,
       "col": 4,
       "size": [

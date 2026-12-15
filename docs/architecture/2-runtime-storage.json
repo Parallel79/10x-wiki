@@ -358,7 +358,7 @@
       "type": "database",
       "label": "Artifacts repos",
       "sublabel": "per bundle · SOURCE OF TRUTH",
-      "explanation": "Source of truth for pages, raw/ sources, memory/index.md, memory/log.md and change history (one commit per change, metadata as trailers). Bundle details live in the repo description. Artifacts is in beta. A repo named doctor holds Health's test save.",
+      "explanation": "Source of truth for pages, raw/ sources, memory/index.md, memory/log.md and change history (one commit per change, metadata as trailers). Bundle details live in the repo description. A repo named doctor holds Health's test save.",
       "sources": [
         {
           "path": "packages/adapters/artifacts/src/storage.ts",

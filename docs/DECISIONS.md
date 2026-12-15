@@ -1766,3 +1766,4 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
   - the architecture diagrams (`docs/architecture/2-runtime-storage`, `4plus1-4-physical`);
   - `docs/user-guide/backing-up-and-restoring.md`, kept for reference;
   - `docs/guide/STAGE1-INVENTORY.md`, a working note of how the guide was planned.
+- **Update (2026-12-15, follow-up PR):** the app now says "Nothing backs up the storage for you" where it said "The storage is in beta": Health's backup check, the home page reminder and the Download everything page. The two architecture diagrams, the reference page and a code comment in the Cloudflare API adapter no longer say beta either. Only `STAGE1-INVENTORY.md` keeps it, as a record. The 10x-wiki Worker gets the new wording when this merges to `main`; claudia gets it with the next release.
