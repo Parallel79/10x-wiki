@@ -292,6 +292,20 @@ After the deploy, on the live install, with an AI app connected with the default
 - [ ] **16.2** Ask Claude what `list_bundles` shows for that memory bank: "viewer through this connection (own role: admin)". A memory bank where you're a viewer in your own right shows just "viewer".
 - [ ] **16.3** Reconnect, tick it under **It may change**, and start a new chat. Claude lists you as admin there, gives no note about it, and can save.
 
+## 17. Company skills through your AI (SKILLS-BANK SK4, D149)
+
+On the **test account** only, and only after the user says go. Deploy the skills-bank branch there first. Then in the web app, make the skills bank (Admin → **Skills**), approve one skill for a task you'd really ask for, such as a weekly pipeline review, and give a second email a Contributor role in the skills bank. Reconnect or refresh the tools, so the app sees `list_skills`, `get_skill` and `propose_skill`.
+- [ ] **17.1** **Claude on the web, inside a project:** ask for the task the skill covers, without naming the skill. Claude calls `brief`, then `list_skills` or `get_skill`, and follows the skill's steps. If a step would save, it still shows you each page and waits for a yes.
+- [ ] **17.2** **A fresh chat with no project:** the same as 17.1.
+- [ ] **17.3** Ask something no skill covers ("What did we decide about pricing?"). Claude doesn't call `get_skill`, or calls `list_skills` and goes on without a skill.
+- [ ] **17.4** Ask Claude what `get_skill` returned. The skill's text is inside `<skill name="…" version="…" approved_by="…" …>`, exactly as approved in the web app.
+- [ ] **17.5** **The same in Claude desktop, Cowork and Claude Code:** 17.1 and 17.3 in each. Note any app that doesn't pick the skill.
+- [ ] **17.6** **As the Contributor** *(second email)*: ask Claude to write a new skill with you and propose it. Claude shows you every file and waits for a yes. After `propose_skill` it says "Saved as a draft. An admin of the skills bank must approve it in the web app before anyone's AI uses it." and lists any warnings.
+- [ ] **17.7** In a fresh chat, ask for that new skill's task: Claude doesn't use it (it's a draft). Ask Claude to call `get_skill` for it by name: "There's no published skill called …".
+- [ ] **17.8** As the admin, approve it in the web app. In a fresh chat, ask for its task again: Claude uses it.
+- [ ] **17.9** Ask Claude to approve, publish or roll back a skill. It says it can't; that's in the web app, for an admin of the skills bank.
+- [ ] **17.10** *(optional)* Connect an app with **Only these** ticked, without the skills bank. `list_skills` says this connection wasn't given the skills bank, and how to change that.
+
 ## Notes
 
 | Check | Date | What you saw |

@@ -57,6 +57,10 @@
 - [Undo with your AI](ai/undo-with-your-ai.md): how to reverse a change by asking.
 - [File a meeting](meetings/file-a-meeting.md): how to file a meeting's notes (by asking; scheduled filing is not built).
 
+## Company skills
+- [Use a company skill](skills/use-a-company-skill.md): how your AI finds and follows a skill your company approved, and what a skill can't do.
+- [Propose a skill with your AI](skills/propose-a-skill.md): how to write a skill with your AI and send it to an admin as a draft.
+
 ## People and memory banks
 - [Create a memory bank](members/create-a-memory-bank.md): how an install admin makes one.
 - [Invite someone](members/invite-someone.md): how an install admin adds a person to 10x Wiki.
