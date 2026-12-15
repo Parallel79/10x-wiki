@@ -17,6 +17,8 @@ import * as connecting from "./connections";
 import * as syncing from "./sync";
 import * as sourcing from "./source-search";
 import * as skilling from "./skills";
+import * as publishing from "./skills-publish";
+import * as skillsHealth from "./skills-health";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
@@ -49,10 +51,14 @@ export { notePathProblem, SYNC_LIMITS, type SyncChange, type SyncFeed, type Sync
 export { NO_DESCRIPTION } from "./generated";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
 /** The skills bank (docs/SKILLS-BANK.md, D131–D138). */
-export { NOT_GIVEN, SKILLS_BANK_KEY, draftRevision, type DraftInput, type DraftSaved, type DraftSummary, type SkillList, type SkillSummary } from "./skills";
+export { NOT_GIVEN, NO_SKILL, SKILLS_BANK_KEY, draftRevision, type DraftInput, type DraftSaved, type DraftSummary, type DraftView, type PublishedFile, type SkillList, type SkillSummary } from "./skills";
+export { WEB_ONLY, type ApproveInput, type Published, type RolledBack } from "./skills-publish";
+export { OVERLAP_THRESHOLD, OVERRIDE_PHRASES, skillWarnings, overlapping, words as skillWords, type SkillWarning, type WarningCode } from "./skill-warnings";
+export { SKILL_READ_DAYS, STALE_DRAFT_DAYS, type SkillUsage, type SkillsHealthCode, type SkillsHealthFinding, type SkillsHealthReport } from "./skills-health";
+export { lineDiff, MAX_DIFF_EDITS, type Diff, type DiffLine, type DiffOp } from "./skill-diff";
 export { readSkillMeta, skillProblems, REQUIRED_METADATA, TOP_KEYS, type SkillFile, type SkillMeta } from "./skill-format";
 export { CATALOG, DRAFTS_DIR, MAX_COMPATIBILITY, MAX_DESCRIPTION, MAX_NAME, MAX_SKILL_BYTES, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, MAX_SKILL_MD_BYTES, RESOLVER, REVIEW_FILE, SKILL_FILE, SKILLS_DIR, SKILLS_LOG, TESTS_FILE, draftDir, nameProblem, publishedDir } from "./skills-layout";
-export { parseCatalog, renderCatalog, renderResolver, type CatalogRow } from "./skills-generated";
+export { parseCatalog, renderCatalog, renderResolver, skillVersions, type CatalogRow, type SkillVersion } from "./skills-generated";
 export { SKILLS_ACTIONS } from "./actions";
 export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleKind, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
@@ -182,6 +188,22 @@ export interface Core {
   saveDraft(principal: Principal, input: skilling.DraftInput, acting: Acting): Promise<skilling.DraftSaved>;
   /** The draft's authors, or an admin of the bank: deletes a draft. */
   discardDraft(principal: Principal, input: { name: string; draftRevision: string | null }, acting: Acting): Promise<skilling.DraftSaved>;
+  /** A published file of a skill, exactly as approved; never a draft. Every install member. */
+  /** With { count: true }, an AI fetching the skill (get_skill): counted by day, with no principal (6.8). */
+  readSkill(principal: Principal, name: string, file?: string, options?: { count?: boolean }): Promise<skilling.PublishedFile>;
+  /** The bank's admins: get_skill counts for the last 30 and 90 days. */
+  skillUsage(principal: Principal): Promise<skillsHealth.SkillUsage>;
+  /** The bank's admins: the skills health check (6.5). */
+  skillsHealth(principal: Principal): Promise<skillsHealth.SkillsHealthReport>;
+  /** One open draft, what it would replace, its checks and who wrote it: contributors and admins. */
+  readDraft(principal: Principal, name: string): Promise<skilling.DraftView>;
+  /** A skill's versions, newest first. */
+  skillHistory(principal: Principal, name: string): Promise<import("./skills-generated").SkillVersion[]>;
+  // Web app only, admins of the skills bank (6.3). Core refuses any other trigger, an agent, or a connection's reach.
+  approveSkill(principal: Principal, input: publishing.ApproveInput, acting: Acting): Promise<publishing.Published>;
+  sendBackSkill(principal: Principal, input: { name: string; comment: string }, acting: Acting): Promise<{ changeId: ChangeId }>;
+  rollbackSkill(principal: Principal, input: { name: string }, acting: Acting): Promise<publishing.RolledBack>;
+  retireSkill(principal: Principal, input: { name: string }, acting: Acting): Promise<{ changeId: ChangeId }>;
 }
 
 export function createCore(coreDeps: CoreDeps): Core {
@@ -277,6 +299,15 @@ export function createCore(coreDeps: CoreDeps): Core {
     listSkills: (principal) => skilling.listSkills(deps, principal),
     saveDraft: (principal, input, acting) => skilling.saveDraft(deps, principal, input, acting),
     discardDraft: (principal, input, acting) => skilling.discardDraft(deps, principal, input, acting),
+    readSkill: (principal, name, file, options) => skilling.readSkill(deps, principal, name, file, options),
+    skillUsage: (principal) => skillsHealth.skillUsage(deps, principal),
+    skillsHealth: (principal) => skillsHealth.skillsHealth(deps, principal),
+    readDraft: (principal, name) => skilling.readDraft(deps, principal, name),
+    skillHistory: (principal, name) => skilling.skillHistory(deps, principal, name),
+    approveSkill: (principal, input, acting) => publishing.approve(deps, principal, input, acting),
+    sendBackSkill: (principal, input, acting) => publishing.sendBack(deps, principal, input, acting),
+    rollbackSkill: (principal, input, acting) => publishing.rollback(deps, principal, input, acting),
+    retireSkill: (principal, input, acting) => publishing.retire(deps, principal, input, acting),
   };
   return withTerms(core, terms);
 }

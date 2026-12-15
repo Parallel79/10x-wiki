@@ -9,9 +9,9 @@
  * skills/ and the bank's history (its publish, rollback and retire changes).
  * RESOLVER.md is made from the rows. Drafts are in neither (SKT4).
  */
-import type { BundleId, CallContext, ChangeKind, ChangeRecord, PageEdit, Revision, Storage } from "@10x-wiki/interfaces";
+import type { BundleId, CallContext, ChangeId, ChangeKind, ChangeRecord, PageEdit, Revision, Storage } from "@10x-wiki/interfaces";
 import { appendLog, NOTE, plain } from "./generated";
-import { readSkillMeta } from "./skill-format";
+import { readSkillMeta, type SkillMeta } from "./skill-format";
 import { CATALOG, nameProblem, RESOLVER, SKILL_FILE, SKILLS_DIR, SKILLS_LOG, skillOf } from "./skills-layout";
 
 /** One published skill, as the catalog keeps it. status and version are never in the skill's own file (D131). */
@@ -27,6 +27,10 @@ export interface CatalogRow {
   readonly approvedBy: string;
   /** YYYY-MM-DD. */
   readonly approvedAt: string;
+  /** Who wrote the draft that was published, "through an AI app" where they used one (6.3). Empty after a rollback. */
+  readonly draftedBy: readonly string[];
+  /** What this version is: "v4: published", "v5: rollback to v3's content". */
+  readonly note: string;
 }
 
 const ROW = "<!-- 10x-skill ";
@@ -35,7 +39,7 @@ const PUBLISHING: readonly ChangeKind[] = ["publish", "rollback", "retire"];
 
 /** JSON that can't end the comment it sits in: no < or > (so no -->), and one line. */
 const rowJson = (r: CatalogRow) =>
-  JSON.stringify({ name: r.name, version: r.version, description: r.description, useWhen: r.useWhen, dontUseWhen: r.dontUseWhen, owner: r.owner, approvedBy: r.approvedBy, approvedAt: r.approvedAt })
+  JSON.stringify({ name: r.name, version: r.version, description: r.description, useWhen: r.useWhen, dontUseWhen: r.dontUseWhen, owner: r.owner, approvedBy: r.approvedBy, approvedAt: r.approvedAt, draftedBy: r.draftedBy, note: r.note })
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
     .replace(/\u2028/g, "\\u2028")
@@ -49,8 +53,8 @@ export function renderCatalog(bankName: string, rows: readonly CatalogRow[]): st
   const lines = [`# ${plain(bankName)}: catalog`, NOTE, "", "Every published skill. 10x Wiki keeps this file: it changes only when an admin publishes, rolls back or retires a skill.", ""];
   if (!sorted.length) lines.push("No skills are published yet.");
   else {
-    lines.push("| Skill | Version | Owner | Approved by | Approved |", "|---|---|---|---|---|");
-    for (const r of sorted) lines.push(`| ${cell(r.name)} | ${r.version} | ${cell(r.owner)} | ${cell(r.approvedBy)} | ${cell(r.approvedAt)} |`);
+    lines.push("| Skill | Version | Owner | Drafted by | Approved by | Approved |", "|---|---|---|---|---|---|");
+    for (const r of sorted) lines.push(`| ${cell(r.name)} | ${cell(r.note || `v${r.version}`)} | ${cell(r.owner)} | ${cell(r.draftedBy.join(", ") || "—")} | ${cell(r.approvedBy)} | ${cell(r.approvedAt)} |`);
   }
   lines.push("");
   for (const r of sorted) lines.push(`${ROW}${rowJson(r)}${ROW_END}`);
@@ -75,6 +79,8 @@ export function parseCatalog(content: string): CatalogRow[] | null {
     const fields = [r.name, r.description, r.useWhen, r.dontUseWhen, r.owner, r.approvedBy, r.approvedAt];
     if (!fields.every(str) || nameProblem(r.name as string) || !Number.isInteger(r.version) || (r.version as number) < 1) return null;
     if (rows.some((x) => x.name === r.name)) return null;
+    const draftedBy = r.draftedBy === undefined ? [] : r.draftedBy;
+    if (!Array.isArray(draftedBy) || !draftedBy.every(str) || (r.note !== undefined && !str(r.note))) return null;
     rows.push({
       name: r.name as string,
       version: r.version as number,
@@ -84,6 +90,8 @@ export function parseCatalog(content: string): CatalogRow[] | null {
       owner: r.owner as string,
       approvedBy: r.approvedBy as string,
       approvedAt: r.approvedAt as string,
+      draftedBy: draftedBy as string[],
+      note: (r.note as string | undefined) ?? "",
     });
   }
   return rows;
@@ -98,7 +106,7 @@ export function renderResolver(bankName: string, rows: readonly CatalogRow[]): s
 }
 
 /** Every change in the bank, oldest first. */
-async function history(storage: Storage, ctx: CallContext, bundle: BundleId): Promise<ChangeRecord[]> {
+export async function bankHistory(storage: Storage, ctx: CallContext, bundle: BundleId): Promise<ChangeRecord[]> {
   const out: ChangeRecord[] = [];
   let cursor: string | undefined;
   do {
@@ -109,22 +117,67 @@ async function history(storage: Storage, ctx: CallContext, bundle: BundleId): Pr
   return out;
 }
 
+/** One step in a published skill's life. */
+export interface SkillVersion {
+  /** The version this step made; null for a retire, which makes none. */
+  readonly version: number | null;
+  readonly kind: "publish" | "rollback" | "retire";
+  readonly change: ChangeId;
+  /** Which version's content is published after this step; null when nothing is. */
+  readonly content: number | null;
+  /** A principal id: an email for a person. */
+  readonly by: string;
+  /** ISO time. */
+  readonly at: string;
+  readonly note: string;
+}
+
+/**
+ * A skill's versions, from the bank's history, oldest first (6.3, 6.4). A
+ * publish makes a version with its own content; a rollback makes a version
+ * with the content from before the change it undid; a retire makes none,
+ * and leaves nothing published. Versions never go down.
+ */
+export function skillVersions(changes: readonly ChangeRecord[], name: string): SkillVersion[] {
+  const dir = `${SKILLS_DIR}${name}/`;
+  const before = new Map<ChangeId, number | null>();
+  const out: SkillVersion[] = [];
+  let version = 0;
+  let content: number | null = null;
+  for (const c of changes) {
+    const kind = c.meta.kind;
+    if (kind !== "publish" && kind !== "rollback" && kind !== "retire") continue;
+    if (!c.paths.some((p) => p.startsWith(dir))) continue;
+    before.set(c.id, content);
+    let note: string;
+    if (kind === "publish") {
+      content = ++version;
+      note = `v${version}: published`;
+    } else if (kind === "retire") {
+      note = `retired${content !== null ? ` (was v${version}, with v${content}'s content)` : ""}`;
+      content = null;
+    } else {
+      const was = content;
+      content = c.revertOf && before.has(c.revertOf) ? before.get(c.revertOf)! : null;
+      ++version;
+      note = content === null ? `v${version}: rolled back, so nothing is published` : was === null ? `v${version}: reinstated with v${content}'s content` : `v${version}: rollback to v${content}'s content`;
+    }
+    out.push({ version: kind === "retire" ? null : version, kind, change: c.id, content, by: c.meta.actor, at: c.meta.time, note });
+  }
+  return out;
+}
+
+/** The highest version a skill has had; 0 if never published. */
+export const lastVersion = (versions: readonly SkillVersion[]) => versions.reduce((n, v) => Math.max(n, v.version ?? 0), 0);
+
 /**
  * The catalog's rows from what is in skills/ now, with versions and approvers
  * from the bank's history (SKT15). Only skills functions write skills/, so a
- * skill there was put there by a publish, rollback or retire change.
+ * skill there was put there by a publish, rollback or retire change. Who
+ * drafted each version isn't rebuilt: the history and the audit log keep it.
  */
 export async function rebuildCatalog(storage: Storage, ctx: CallContext, bundle: BundleId): Promise<CatalogRow[]> {
-  const versions = new Map<string, number>();
-  const last = new Map<string, ChangeRecord>();
-  for (const c of await history(storage, ctx, bundle)) {
-    const kind = c.meta.kind;
-    if (!kind || !PUBLISHING.includes(kind)) continue;
-    for (const name of new Set(c.paths.map((p) => skillOf(p, SKILLS_DIR)).filter((n): n is string => n !== null))) {
-      if (kind !== "retire") versions.set(name, (versions.get(name) ?? 0) + 1);
-      last.set(name, c);
-    }
-  }
+  const changes = await bankHistory(storage, ctx, bundle);
   const rows: CatalogRow[] = [];
   for (const ref of await storage.list(ctx, bundle, SKILLS_DIR)) {
     const name = skillOf(ref.path, SKILLS_DIR);
@@ -132,19 +185,16 @@ export async function rebuildCatalog(storage: Storage, ctx: CallContext, bundle:
     const page = await storage.read(ctx, bundle, ref.path);
     const meta = page ? readSkillMeta(page.content) : null;
     if (!meta) continue;
-    const by = last.get(name);
-    rows.push({
-      name,
-      version: Math.max(versions.get(name) ?? 1, 1),
-      description: meta.description,
-      useWhen: meta.useWhen,
-      dontUseWhen: meta.dontUseWhen,
-      owner: meta.owner,
-      approvedBy: by?.meta.actor ?? "",
-      approvedAt: by?.meta.time.slice(0, 10) ?? "",
-    });
+    const versions = skillVersions(changes, name);
+    const last = versions[versions.length - 1];
+    rows.push(rowFor(name, meta, { version: Math.max(lastVersion(versions), 1), approvedBy: last?.by ?? "", approvedAt: last?.at.slice(0, 10) ?? "", draftedBy: [], note: last?.note ?? "" }));
   }
   return rows.sort(byName);
+}
+
+/** A catalog row from a SKILL.md's frontmatter and what the server keeps. */
+export function rowFor(name: string, meta: SkillMeta, kept: Pick<CatalogRow, "version" | "approvedBy" | "approvedAt" | "draftedBy" | "note">): CatalogRow {
+  return { name, description: meta.description, useWhen: meta.useWhen, dontUseWhen: meta.dontUseWhen, owner: meta.owner, ...kept };
 }
 
 export interface SkillsGenerated {

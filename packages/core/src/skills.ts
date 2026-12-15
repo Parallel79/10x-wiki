@@ -12,7 +12,7 @@
  * CATALOG.md, RESOLVER.md and log.md rewritten in the same change. No
  * generic function writes here: authorise refuses them (D134).
  */
-import { INSTALL, normaliseEmail, type BundleId, type BundleInfo, type BundleRole, type CallContext, type ChangeId, type ChangeKind, type PageEdit, type PageRef, type Principal, type Revision, type Settings } from "@10x-wiki/interfaces";
+import { INSTALL, normaliseEmail, type BundleId, type BundleInfo, type BundleRole, type CallContext, type ChangeId, type ChangeKind, type ChangeRecord, type PageEdit, type PageRef, type Principal, type Revision, type Settings, type Trigger } from "@10x-wiki/interfaces";
 import { roleAllows } from "./actions";
 import { authorise, bundleRoles } from "./authorise";
 import { Refused, refusalFrom } from "./errors";
@@ -20,15 +20,17 @@ import { audited, requireInstallAdmin, requireManagesMembers, setBundleRole, typ
 import { hiddenText, withoutHidden } from "./pages";
 import { callContext } from "./session";
 import { readSkillMeta, skillProblems, type SkillFile } from "./skill-format";
-import { readSkillsGenerated, skillsGeneratedEdits, type CatalogRow } from "./skills-generated";
-import { draftDir, DRAFTS_DIR, REVIEW_FILE, SKILL_FILE, skillOf, nameProblem, SKILLS_DIR } from "./skills-layout";
+import { skillWarnings, type SkillWarning, type WarningContext } from "./skill-warnings";
+import { countSkillRead } from "./skills-health";
+import { bankHistory, readSkillsGenerated, skillsGeneratedEdits, skillVersions, type CatalogRow, type SkillVersion } from "./skills-generated";
+import { draftDir, DRAFTS_DIR, publishedDir, REVIEW_FILE, SKILL_FILE, skillFileProblem, skillOf, nameProblem } from "./skills-layout";
 import type { Acting } from "./wiki";
 import { W } from "./marks";
 
 /** The Settings key that names the install's skills bank (D138). */
 export const SKILLS_BANK_KEY = "skills_bank";
 /** Held while the bank is made, so two install admins can't make two. */
-const MAKING = "install:skills";
+export const MAKING = "install:skills";
 
 export const SKILLS_BANK = {
   names: ["Skills", "Company skills", "Skills bank"],
@@ -44,7 +46,7 @@ export interface SkillsDeps extends MembersDeps {
 
 const now = (deps: SkillsDeps) => (deps.now ?? (() => new Date()))();
 const NO_BANK = "This 10x Wiki has no skills bank yet. An install admin can make one in the web app.";
-const UNAVAILABLE = "10x Wiki can't read its settings right now. Nothing was changed. Try again in a minute.";
+export const UNAVAILABLE = "10x Wiki can't read its settings right now. Nothing was changed. Try again in a minute.";
 
 /** The bank's id from the settings, or null. */
 export function skillsBankOf(settings: Readonly<Record<string, string>>): BundleId | null {
@@ -52,14 +54,14 @@ export function skillsBankOf(settings: Readonly<Record<string, string>>): Bundle
   return typeof id === "string" && id ? id : null;
 }
 
-async function bankOf(deps: SkillsDeps, ctx: CallContext): Promise<BundleId | null> {
+export async function bankOf(deps: SkillsDeps, ctx: CallContext): Promise<BundleId | null> {
   if (!deps.skillsBank) return null;
   return deps.skillsBank(ctx).catch(() => {
     throw new Refused("unavailable", UNAVAILABLE);
   });
 }
 
-async function requireBank(deps: SkillsDeps, ctx: CallContext): Promise<BundleId> {
+export async function requireBank(deps: SkillsDeps, ctx: CallContext): Promise<BundleId> {
   const bank = await bankOf(deps, ctx);
   if (!bank) throw new Refused("not_found", NO_BANK);
   return bank;
@@ -124,6 +126,8 @@ export interface SkillSummary {
   readonly owner: string;
   readonly approvedBy: string;
   readonly approvedAt: string;
+  /** What this version is: "v4: published", "v5: rollback to v3's content". */
+  readonly note: string;
 }
 
 export interface DraftSummary {
@@ -150,7 +154,7 @@ export interface SkillList {
 
 export const NOT_GIVEN = "This connection wasn't given the skills bank, so it can't list or read skills. To change that, the person disconnects this app under Connected apps in the web app, then connects it again and ticks the skills bank.";
 
-const summaryOf = (r: CatalogRow): SkillSummary => ({ ...r });
+const summaryOf = (r: CatalogRow): SkillSummary => ({ name: r.name, description: r.description, useWhen: r.useWhen, dontUseWhen: r.dontUseWhen, version: r.version, owner: r.owner, approvedBy: r.approvedBy, approvedAt: r.approvedAt, note: r.note });
 
 /** Published skills for every install member (D132); drafts' names for contributors and admins (D-S6). */
 export async function listSkills(deps: SkillsDeps, principal: Principal): Promise<SkillList> {
@@ -180,7 +184,7 @@ export async function listSkills(deps: SkillsDeps, principal: Principal): Promis
 }
 
 /** The files of each open draft, by skill name. */
-function draftsIn(refs: readonly PageRef[]): Map<string, PageRef[]> {
+export function draftsIn(refs: readonly PageRef[]): Map<string, PageRef[]> {
   const out = new Map<string, PageRef[]>();
   for (const ref of refs) {
     const name = skillOf(ref.path, DRAFTS_DIR);
@@ -231,11 +235,22 @@ export interface DraftSaved {
   readonly changeId: ChangeId | null;
   readonly draftRevision: string | null;
   readonly revisions: Readonly<Record<string, Revision | null>>;
+  /** The checks' warnings (SK3): they don't refuse a draft; an admin reads them before approving. */
+  readonly warnings: readonly SkillWarning[];
+}
+
+/** What a draft's warnings compare it with: the published skills and the memory banks' names. */
+export async function warningContext(deps: SkillsDeps, ctx: CallContext, bank: BundleId, rows?: readonly CatalogRow[]): Promise<WarningContext> {
+  const [published, bundles] = await Promise.all([rows ?? readSkillsGenerated(deps.storage, ctx, bank).then((g) => g.rows), deps.storage.listBundles(ctx)]);
+  return {
+    published: published.map((r) => ({ name: r.name, useWhen: r.useWhen, description: r.description })),
+    memoryBanks: bundles.filter((b) => !b.personal && b.kind !== "skills" && b.id !== bank).map((b) => b.name),
+  };
 }
 
 const MAX_SUMMARY = 300;
 /** Summaries only core writes in the bank's history. */
-const DISCARD = "discard:";
+export const DISCARD = "discard:";
 
 /**
  * Saves a draft of one skill, replacing the draft that was there (D133:
@@ -283,14 +298,15 @@ export async function saveDraft(deps: SkillsDeps, principal: Principal, input: D
       const sent = new Set(files.map((f) => f.path));
       // REVIEW.md stays until an admin's next review: it's their comment, not the author's file.
       for (const [rel, ref] of kept) if (!sent.has(rel) && rel !== REVIEW_FILE) edits.push({ path: ref.path, delete: true, baseRevision: ref.revision });
-      if (!edits.length) return { name, changeId: null, draftRevision: draftRevision(current), revisions: {} };
+      const warnings = skillWarnings(name, files, await warningContext(deps, ctx, bank));
+      if (!edits.length) return { name, changeId: null, draftRevision: draftRevision(current), revisions: {}, warnings };
       const applied = await writeSkillsChange(deps, ctx, bank, edits, { kind: "draft", summary, acting, detail: `draft of ${name}${current.length ? " changed" : " started"}` });
-      return { name, changeId: applied.changeId, draftRevision: draftRevision(await deps.storage.list(ctx, bank, dir)), revisions: applied.revisions };
+      return { name, changeId: applied.changeId, draftRevision: draftRevision(await deps.storage.list(ctx, bank, dir)), revisions: applied.revisions, warnings };
     })
     .catch(refusalFrom);
 }
 
-function requireRevision(current: readonly PageRef[], given: string | null, name: string) {
+export function requireRevision(current: readonly PageRef[], given: string | null, name: string) {
   const now = draftRevision(current);
   if (now === given) return;
   if (now === null) throw new Refused("stale", `There's no open draft of ${name} now: it was approved or discarded. Call list_skills, then start again without a draft revision.`, [draftDir(name)]);
@@ -323,7 +339,7 @@ export async function discardDraft(deps: SkillsDeps, principal: Principal, input
       }
       const edits: PageEdit[] = current.map((r) => ({ path: r.path, delete: true, baseRevision: r.revision }));
       const applied = await writeSkillsChange(deps, ctx, bank, edits, { kind: "draft", summary: `${DISCARD} ${name}`, acting, detail: `draft of ${name} discarded` });
-      return { name, changeId: applied.changeId, draftRevision: null, revisions: applied.revisions };
+      return { name, changeId: applied.changeId, draftRevision: null, revisions: applied.revisions, warnings: [] };
     })
     .catch(refusalFrom);
 }
@@ -331,27 +347,127 @@ export async function discardDraft(deps: SkillsDeps, principal: Principal, input
 /**
  * Who wrote the open draft of a skill: everyone who made a draft change to
  * it since it was last discarded or published (for an AI's change, the
- * person it acted for too).
+ * person it acted for too). Each with how: "through an AI app" if any of
+ * their changes came that way.
  */
-async function draftAuthors(deps: SkillsDeps, ctx: CallContext, bank: BundleId, name: string): Promise<Set<string>> {
+export function draftWriters(changes: readonly ChangeRecord[], name: string): Map<string, Set<Trigger>> {
   const dir = draftDir(name);
-  const published = `${SKILLS_DIR}${name}/`;
-  let authors = new Set<string>();
-  let cursor: string | undefined;
-  do {
-    const page = await deps.storage.listChanges(ctx, bank, { limit: 200, ...(cursor ? { cursor } : {}) });
-    for (const c of page.changes) {
-      if (!c.paths.some((p) => p.startsWith(dir))) continue;
-      const ended = (c.meta.kind === "draft" && c.meta.summary.startsWith(DISCARD)) || (c.meta.kind === "publish" && c.paths.some((p) => p.startsWith(published)));
-      if (ended) authors = new Set();
-      else if (c.meta.kind === "draft") {
-        authors.add(c.meta.actor);
-        if (c.meta.onBehalfOf) authors.add(c.meta.onBehalfOf);
-      }
+  const published = publishedDir(name);
+  let writers = new Map<string, Set<Trigger>>();
+  const add = (who: string, trigger: Trigger) => writers.set(who, (writers.get(who) ?? new Set()).add(trigger));
+  for (const c of changes) {
+    if (!c.paths.some((p) => p.startsWith(dir))) continue;
+    const ended = (c.meta.kind === "draft" && c.meta.summary.startsWith(DISCARD)) || (c.meta.kind === "publish" && c.paths.some((p) => p.startsWith(published)));
+    if (ended) writers = new Map();
+    else if (c.meta.kind === "draft") {
+      add(c.meta.actor, c.meta.trigger);
+      if (c.meta.onBehalfOf) add(c.meta.onBehalfOf, c.meta.trigger);
     }
-    cursor = page.cursor ?? undefined;
-  } while (cursor);
-  return authors;
+  }
+  return writers;
+}
+
+async function draftAuthors(deps: SkillsDeps, ctx: CallContext, bank: BundleId, name: string): Promise<Set<string>> {
+  return new Set(draftWriters(await bankHistory(deps.storage, ctx, bank), name).keys());
+}
+
+// ── Reading one skill ─────────────────────────────────────────────────────
+
+export interface PublishedFile {
+  readonly name: string;
+  /** Its path in the skill: SKILL.md, tests.md or references/<file>.md. */
+  readonly file: string;
+  /** Exactly the bytes an admin approved (SKT12). */
+  readonly content: string;
+  readonly revision: Revision;
+  /** The catalog's row: version, approver and date. */
+  readonly skill: CatalogRow;
+}
+
+/** Same words for a draft-only, retired or unknown name, so a draft's existence isn't revealed (SKT23). */
+export const NO_SKILL = (name: string) => `There's no published skill called ${name}. Call list_skills for the company's skills.`;
+
+/** A published file of a skill, for every install member (D132). Never a draft. */
+export async function readSkill(deps: SkillsDeps, principal: Principal, name: string, file: string = SKILL_FILE, options: { count?: boolean } = {}): Promise<PublishedFile> {
+  const ctx0 = await callContext(deps, principal);
+  if (!(await deps.permissions.isMember(ctx0))) throw new Refused("not_a_member", `${principal.email} is not a member of this 10x Wiki.`);
+  const bank = await requireBank(deps, ctx0);
+  const { ctx } = await authorise(deps, principal, null, bank, "readSkills");
+  if (nameProblem(name)) throw new Refused("not_found", NO_SKILL(String(name).slice(0, 80)));
+  const bad = skillFileProblem(file);
+  if (bad) throw new Refused("bad_format", bad);
+  try {
+    const g = await readSkillsGenerated(deps.storage, ctx, bank);
+    const skill = g.rows.find((r) => r.name === name);
+    if (!skill) throw new Refused("not_found", NO_SKILL(name));
+    const page = await deps.storage.read(ctx, bank, `${publishedDir(name)}${file}`);
+    if (!page) throw new Refused("not_found", file === SKILL_FILE ? NO_SKILL(name) : `${name} has no file ${file}.`);
+    // get_skill counts SKILL.md, by day, with no principal (6.8). A reference file isn't counted.
+    if (options.count && file === SKILL_FILE) await countSkillRead(deps, bank, name);
+    return { name, file, content: page.content, revision: page.revision, skill };
+  } catch (error) {
+    refusalFrom(error);
+  }
+}
+
+export interface DraftView {
+  readonly name: string;
+  readonly draftRevision: string;
+  /** Path in the skill → content and revision. Pass the revisions back to approve (SKT11). */
+  readonly files: readonly { readonly path: string; readonly content: string; readonly revision: Revision }[];
+  /** The last "send back" comment, if any. */
+  readonly review: string | null;
+  /** The published files it would replace; empty for a new skill. */
+  readonly published: readonly SkillFile[];
+  /** The checks' errors, as at save. */
+  readonly errors: readonly string[];
+  /** The checks' warnings (SK3): an admin ticks "I've read these" to approve. */
+  readonly warnings: readonly SkillWarning[];
+  /** Who wrote it since it was last started. */
+  readonly writers: readonly string[];
+}
+
+/** One open draft with what it would replace and its checks: contributors and admins (D132). */
+export async function readDraft(deps: SkillsDeps, principal: Principal, name: string): Promise<DraftView> {
+  const ctx0 = await callContext(deps, principal);
+  const bank = await requireBank(deps, ctx0);
+  const { ctx } = await authorise(deps, principal, null, bank, "draftSkills");
+  if (nameProblem(name)) throw new Refused("not_found", `There's no open draft of ${String(name).slice(0, 80)}.`);
+  try {
+    const dir = draftDir(name);
+    const refs = await deps.storage.list(ctx, bank, dir);
+    if (!refs.length) throw new Refused("not_found", `There's no open draft of ${name}.`);
+    const files: { path: string; content: string; revision: Revision }[] = [];
+    let review: string | null = null;
+    for (const ref of refs) {
+      const page = await deps.storage.read(ctx, bank, ref.path);
+      if (!page) continue;
+      const rel = ref.path.slice(dir.length);
+      if (rel === REVIEW_FILE) review = page.content;
+      else files.push({ path: rel, content: page.content, revision: page.revision });
+    }
+    const pub = publishedDir(name);
+    const published: SkillFile[] = [];
+    for (const ref of await deps.storage.list(ctx, bank, pub)) {
+      const page = await deps.storage.read(ctx, bank, ref.path);
+      if (page) published.push({ path: ref.path.slice(pub.length), content: page.content });
+    }
+    const writers = [...draftWriters(await bankHistory(deps.storage, ctx, bank), name).keys()].sort();
+    const warnings = skillWarnings(name, files, await warningContext(deps, ctx, bank));
+    return { name, draftRevision: draftRevision(refs)!, files, review, published, errors: skillProblems(name, files), warnings, writers };
+  } catch (error) {
+    refusalFrom(error);
+  }
+}
+
+/** A skill's versions, newest first (6.3), for every install member. */
+export async function skillHistory(deps: SkillsDeps, principal: Principal, name: string): Promise<SkillVersion[]> {
+  const ctx0 = await callContext(deps, principal);
+  if (!(await deps.permissions.isMember(ctx0))) throw new Refused("not_a_member", `${principal.email} is not a member of this 10x Wiki.`);
+  const bank = await requireBank(deps, ctx0);
+  const { ctx } = await authorise(deps, principal, null, bank, "readSkills");
+  if (nameProblem(name)) return [];
+  return skillVersions(await bankHistory(deps.storage, ctx, bank).catch(refusalFrom), name).reverse();
 }
 
 // ── Writing ───────────────────────────────────────────────────────────────

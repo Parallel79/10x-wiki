@@ -207,6 +207,8 @@ describe("the catalog and resolver", () => {
     owner: "ana@example.com",
     approvedBy: "sam@example.com",
     approvedAt: "2026-12-20",
+    draftedBy: ["ana@example.com (through an AI app)"],
+    note: "v1: published",
     ...o,
   });
 

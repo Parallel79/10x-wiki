@@ -39,7 +39,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export (streamed, D56), cloneAccess (D57), selfTest (the doctor's test save, D66) | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
 | Permissions | isMember(ctx), roleFor(ctx, scope), setRole(ctx, scope, email, role), removeMember(ctx, scope, member), listMembers(ctx, scope) | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
-| Search | index(change), query(ctx, text, bundles), notes(ctx, bundle) (health-check's per-file facts, D103); optional sources: index, files, format, query (raw/ text in passages, D126) | Our own rebuildable index | Drive full-text, or our index; native search keeps no notes, so core reads storage, and no sources, so none are searched |
+| Search | index(change), query(ctx, text, bundles), notes(ctx, bundle) (health-check's per-file facts, D103); reads: countRead, mostRead, optional counts (each path's reads since a day, for skills usage, D148); optional sources: index, files, format, query (raw/ text in passages, D126) | Our own rebuildable index | Drive full-text, or our index; native search keeps no notes, so core reads storage, and no sources, so none are searched |
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
 | Audit | record(ctx, entry), list(ctx, query) | Our member registry (append-only, same Durable Object) | Same (D50) |
 
@@ -93,7 +93,7 @@ A bundle has an optional `kind` (`BundleInfo.kind`, `NewBundle.kind`): absent fo
 - Install admins manage the install, its members and its bundles, but have no access to bundle content by default (D31). They reach a bundle's content only by giving someone a role on it (themselves included) or through the full export.
   - Shared bundles: every membership change shows in that bundle's change history, visible to its members, and in the install's audit log.
   - Personal bundles follow Exchange's rules for a work inbox (D37). An install admin may give any member a role on one, or export it. Each grant or export is recorded in the install's audit log, which install admins can read. The owner is not notified one by one; the bundle says so in its description instead. Changes made with that access appear in the bundle's history under the person who made them, like any change.
-  - The install's audit log records membership changes, role grants and exports. Like change history, it is visibility, not tamper-proof.
+  - The install's audit log records membership changes, role grants and exports, and every skill published, rolled back or retired (D147). Like change history, it is visibility, not tamper-proof.
 - Repo tokens never leave the Worker, except a short-lived read token an admin requests for export.
 
 ### Scheduled (unattended) connections
@@ -157,6 +157,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 | `brief` | none | for the caller only: each bundle they can read (name, description, role, and their own role where the connection's reach lowers it (D129), page count, health-check errors where known) and the 10 pages changed last across them (path, title, when, by whom); then up to 3 pages read most in each over the last 30 days, paths only and never counts (docs/RAW-SEARCH.md 6.10, D128); text only, under about 2 KB, no page content (D119) | not a member |
 
 Member administration is in the web app only, so an AI cannot be talked into granting access.
+Approving, sending back, rolling back and retiring a skill are in the web app only, for the skills bank's admins: no tool reaches them (D147).
 
 - Multi-bundle: preview the split with each audience, then one `save` per bundle.
 - `source_id`: `meeting:<calendar event id>:<instance start>`; `rec:<recorder>:<recording id>`; `doc:<Drive file id or content hash>`.
@@ -168,7 +169,7 @@ Member administration is in the web app only, so an AI cannot be talked into gra
 ## 10. Export
 The only backend is in beta, so a copy must exist outside Cloudflare.
 - MVP: manual only. An install admin uses "Download everything" (zip) in the web app; a one-hour, read-only clone link per bundle is also available. The app shows when the last download was, and reminds install admins after 7 days (D56–D59).
-- The zip holds a folder per bundle (pages, raw/, index, log), `manifest.json` (each bundle's name, description, owner, personal flag, members and roles) and the install's audit log. A bundle restores from it into a new bundle, as one change; roles come back for people who are members of the target install (D58).
+- The zip holds a folder per bundle (pages, raw/, index, log), `manifest.json` (each bundle's name, description, owner, personal flag, members and roles) and the install's audit log. A bundle restores from it into a new bundle, as one change; roles come back for people who are members of the target install (D58). The skills bank restores only when the install has none, with every skill as a draft and nothing published (D136, D147).
 - Download everything covers every bundle, personal ones included, like an eDiscovery export of all mailboxes. Each download is recorded in the install's audit log, and the app says so: on the download page and in every personal bundle's description (D37).
 - Agreed 4 December: manual for the pilot. The pilot is told plainly that the storage is in beta and that they own the backup. Do not tell customers their data is backed up.
 - **Condition of the second install:** an automatic nightly zip to R2 in the customer's account (30 daily copies, admins only: pages, raw text, member list, change log), with a tested restore. It protects against Artifacts failing, not against losing the Cloudflare account, so the manual download stays.

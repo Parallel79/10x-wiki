@@ -539,6 +539,12 @@ export function auditLine(e: AuditEntry): Html {
       return html`${actor} let AI apps at <strong>${e.subject ?? ""}</strong> connect${failed}`;
     case "app_host_removed":
       return html`${actor} stopped AI apps at <strong>${e.subject ?? ""}</strong> connecting${failed}`;
+    case "skill_published":
+      return html`${actor} published the skill <strong>${e.detail ?? ""}</strong>${failed}`;
+    case "skill_rolled_back":
+      return html`${actor} rolled back the skill <strong>${e.detail ?? ""}</strong>${failed}`;
+    case "skill_retired":
+      return html`${actor} retired the skill <strong>${e.detail ?? ""}</strong>${failed}`;
     default:
       return html`${actor}: ${e.action}`;
   }

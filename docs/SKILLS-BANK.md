@@ -270,7 +270,7 @@ Rollback calls `storage.revertChange` on the skill's latest `publish`, `rollback
 
 D24's rule makes it safe: the skill's files are still at that change's "after", because only skills functions write them.
 
-Rolling back twice steps back twice. Rolling back a retire reinstates the skill. Rolling back a rollback re-applies the version it undid. "Republish any older version" in one step would need a read-at-revision in Storage. That's out of v1 (section 10).
+Rolling back a retire reinstates the skill. Rolling back a rollback re-applies the version it undid, so rolling back twice returns to where it started (SKT13). Built that way in SK2 (D147); this paragraph used to say "rolling back twice steps back twice", which contradicted SKT13. "Republish any older version" in one step would need a read-at-revision in Storage. That's out of v1 (section 10).
 
 ### 6.5 Overlap and the skills health check
 
@@ -410,8 +410,8 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 | SK0 | This spec; your answers to D-S5 to D-S12 and section 11; decisions D131 onwards in `docs/DECISIONS.md` | You approve. **Done 2026-12-14** (D131–D136) |
 | SK0s | **Throwaway spike (recommended), like S3d:** a scratch MCP server outside the repo with `list_skills` and `get_skill` over three fixed skills, run with `claude -p` (Sonnet 5.5 and Haiku 5.5) as in D102 and D119 | Picking rate recorded in the decision. Gate: the right skill fetched before acting in at least 8 of 10 matching requests, and never on 4 non-matching ones. If it fails, you decide on the export fallback before SK1. **Run 2026-12-14 (D137):** 18/20 matching on both models; non-matching clean 8/8 on Haiku, 7/8 on Sonnet (one fetch, not acted on). You accepted it as passed: MCP stays the route, with no export fallback |
 | SK1 | The `kind` in interfaces, both adapters and conformance; the layout; the format checks' errors (6.2); `saveDraft` and `discardDraft`; generated files; the new change kinds; D-S6's read rule; D-S9's refusals everywhere; SPEC 2.2, 3, 4, 7 and 11 updated | SKT1–SKT8, SKT15, SKT18 pass on both adapter sets. **Built 2026-12-14 (D138)** |
-| SK2 | `approve`, `sendBack`, `rollback`, `retire`; versions and `CATALOG.md`; who drafted; the audit actions; export `kind` and D-S11's restore | SKT9–SKT14, SKT19 pass |
-| SK3 | The warnings: overlap (threshold tuned), `reads`, `tests.md`, links, rule-override wording; skills health; usage counts and `Search.reads.counts` | SKT16, SKT17, SKT20, SKT21 pass |
+| SK2 | `approve`, `sendBack`, `rollback`, `retire`; versions and `CATALOG.md`; who drafted; the audit actions; export `kind` and D-S11's restore | SKT9–SKT14, SKT19 pass. **Built 2026-12-14 (D147)** |
+| SK3 | The warnings: overlap (threshold tuned), `reads`, `tests.md`, links, rule-override wording; skills health; usage counts and `Search.reads.counts` | SKT16, SKT17, SKT20, SKT21 pass. **Built 2026-12-14 (D148)** |
 | SK4 | MCP: `list_skills`, `get_skill`, `propose_skill`; the brief's line; D-S10's instructions; the conventions section; `llms-full.txt`; manual checks section 17 added | SKT22–SKT27 pass; the SK0s test repeated on the real surface, with more question-shaped requests, and recorded (D137) |
 | SK5 | Web app: the screens in 6.9, the diff, the role table row; user guide pages (`docs/guide/skills/`) | Web tests pass; screenshots at desktop and phone width; your live review on the test account |
 | SK6 | Agents: layout, checks, `get_agent`, catalog and web | SKT28 passes |
@@ -439,7 +439,7 @@ On both adapter sets unless noted: in-memory, and Artifacts (local simulator) wi
 | SKT14 | Retire | A retired skill leaves `list_skills`, `RESOLVER.md`, `CATALOG.md` and the brief; `get_skill` gives `not_found`; rollback reinstates it |
 | SKT15 | Generated files | Never written by a caller; rebuilt from history when missing |
 | SKT16 | Overlap | Two skills with near-identical `use_when` warn, naming each other; the "Claudia" pair warns; two unrelated skills don't |
-| SKT17 | Hostile input | Every skills parser and the diff, on full-size hostile files, stay inside the 200 ms budget (the `pages.test.ts` pattern) |
+| SKT17 | Hostile input | Every skills parser and the diff, on full-size hostile files, stay inside the time budget (the `pages.test.ts` pattern: best of three, 1 s; D148) |
 | SKT18 | Reach | A connection whose read reach leaves out the bank gets nothing and is told why; a default connection lists and gets skills; a contributor on a default connection can propose (D-S8) |
 | SKT19 | Restore | A restored skills bank has every skill as a draft and nothing published (D-S11); restore is refused when a skills bank exists |
 | SKT20 | Usage | `get_skill` counts by day with no principal; counts show to skills-bank admins only; a failed count doesn't fail the call |

@@ -1799,3 +1799,98 @@ Brief: `docs/SKILL-REPO.md` (D-S1 to D-S4, agreed with Shahed on 14 December). S
   - `packages/core/src/skill-format.test.ts` covers SKT7 and SKT8, with its own copy of the reference validator's rules and of YAML 1.1's typed values.
   - `apps/worker/src/skills.test.ts` covers SKT1–SKT7, SKT15, SKT18 and drafts, on both adapter sets.
   - Conformance checks the kind and the new change kinds on both adapters.
+
+## 2026-12-14 · Skills bank, stage SK2
+
+### D147. SK2 as built: versions come from the history, a rollback undoes the latest change, a restored bank is all drafts (2026-12-14) — spec 2.2, 10 and the audit log change
+- **Numbering.** D139–D145 are taken on the connection-reach branch, and D146 is where D138 lands when the branches meet. Skills-bank decisions from SK2 on start at D147.
+- **Publishing is web only, in core (6.3, SKT10).**
+  - `approve`, `sendBack`, `rollback` and `retire` refuse as `read_only` any principal with a reach, any agent acting for someone, and any trigger but `web`.
+  - Then they check `publishSkills`, which only the bank's admins have. A contributor is refused as for any action they lack (SKT9).
+- **Approve is bound to what was reviewed (SKT11).**
+  - The admin's form sends each draft file's revision as they saw it (`REVIEW.md` aside).
+  - Under the bank's lock, any file added, removed or changed since then refuses the approve as `stale`.
+  - The format checks run again; an error refuses it.
+  - **Warnings need a tick.** If the draft has warnings (D148), approve is refused until the form says the admin has read them ("I've read these"). They still publish: warnings never block.
+  - It writes the draft's files into `skills/<name>/` byte for byte (SKT12), deletes published files the draft dropped, and deletes the draft folder, `REVIEW.md` included, all in one `publish` change.
+  - A draft identical to what is published is refused: "Discard it instead."
+- **Versions are worked out from the bank's history, not stored as state.**
+  - Each `publish` or `rollback` of a skill adds one; a `retire` adds none. Numbers never go down.
+  - A rollback's content is that of the version before the change it undid, so the catalog can say "v3: rollback to v1's content", "v5: reinstated with v4's content" or "v2: rolled back, so nothing is published".
+  - `CATALOG.md`'s rows (D138) gain `draftedBy` and `note`. Older rows read as empty. A rebuild from history fills the note but leaves `draftedBy` empty: who drafted is worked out only at approve.
+- **Who drafted (6.3).**
+  - At approve, core reads the bank's draft changes to that skill since its last publish, rollback or retire, and records their distinct actors. An AI's change counts for the person it acted for, marked "(through an AI app)".
+  - The result says `selfApproved` when the approver is one of them. That is allowed (D132); the web app (SK5) shows it.
+- **Rollback (6.4).**
+  - It uses `storage.revertChange` on the skill's latest `publish`, `rollback` or `retire` change. It skips every path outside `skills/<name>/`, so it never brings back a draft or another skill, and writes the regenerated files in the same change.
+  - **Rolling back a rollback re-applies what it undid** (SKT13: v1, v2, rollback serves v1 as v3, rolling back again serves v2 as v4).
+    - Spec 6.4's line "Rolling back twice steps back twice" contradicts that. This build follows SKT13 and the next sentence of 6.4. The spec now says so.
+    - Stepping back to an older version needs "republish any older version", which stays out of v1.
+  - Rolling back a skill's only publish leaves nothing published, as a new version.
+  - D24 makes this safe: only skills functions write `skills/`, so the skill's files are still at that change's "after".
+- **Send back** writes `REVIEW.md` in the draft ("Sent back by … on …", then the comment). It is a `review` change, not audited. The comment's hidden characters are taken out, and it is capped at 4,000 characters.
+- **Retire** deletes `skills/<name>/` as a `retire` change. Its row leaves the catalog, so it leaves `list_skills`, the resolver and the brief. `get_skill` gives `not_found` (SKT14).
+- **The audit log (6.3, D50).**
+  - `skill_published`, `skill_rolled_back` and `skill_retired` are written before the change, like every audited action.
+  - `NewAuditEntry` gains an optional `detail` (an interfaces change): the skill and version, such as "weekly-pipeline-review v2". The web's audit page shows it.
+- **Export and restore (6.10, D-S11, SKT19).**
+  - `manifest.json` gives each bundle's `kind`, so a skills bank is known as one in a download.
+  - **A skills bank restores only when the install has none.** It is made the way `createSkillsBank` makes one: under the same lock, audited as a restore, then Settings, then roles.
+  - **Every skill comes back as a draft.**
+    - The zip's draft wins over its published copy of the same skill. Its `REVIEW.md` comes back too.
+    - Nothing is published, so the catalog and resolver are empty until an admin approves each one.
+    - The zip's generated files (`CATALOG.md`, `RESOLVER.md`, `log.md`) are dropped and rebuilt. Any other path outside `skills/` and `drafts/skills/` refuses the restore, as for a memory bank.
+  - Roles come back as for any bundle (D58). The person restoring gets no role from the restore itself.
+- **Core's new calls:**
+  - `approveSkill`, `sendBackSkill`, `rollbackSkill` and `retireSkill` (web only);
+  - `readSkill` (published skills only; a draft-only name gives `not_found`, the same as an unknown one);
+  - `readDraft` (contributors and admins: files, revisions, review, the published copy, errors, warnings and who wrote it);
+  - `skillHistory` (versions, newest first).
+
+  The MCP tools and web screens that call them are SK4 and SK5.
+- **Tests.** `apps/worker/src/skills.test.ts` adds SKT9–SKT14 and SKT19, on both adapter sets. Each test there has a 300-second limit: the Artifacts simulator takes about a second a change.
+
+## 2026-12-14 · Skills bank, stage SK3
+
+### D148. SK3 as built: warnings with a tick at approve, overlap at 0.5, usage kept 90 days in the bank (2026-12-14) — spec 2.2 changes
+- **Warnings (6.2, 6.5)** are worked out on every draft save and at approve, never stored. A draft save returns them with its errors, and a draft with errors gets no warnings.
+  - `long`: `SKILL.md` over 500 lines.
+  - `reads`: `metadata.reads` names a memory bank the install doesn't have. Case doesn't matter. Personal banks and the skills bank don't count.
+  - `tests`: no `tests.md`, or fewer than two example requests (`##` headings) in it.
+  - `overlap`: see below.
+  - `links`: a link to an outside address, in a Markdown link or bare, in any of the skill's files. Wiki links and relative links don't count.
+  - `override`: wording that asks the AI to go around the person or the rules ("without asking", "don't show the person", "ignore the rules", "skip confirmation", "even if the person says no", and 16 more). It is a list of phrases, deterministic as SPEC 3 asks, and an admin reads the skill anyway.
+- **Overlap.**
+  - A draft's `use_when` is compared with each published skill's `use_when` and `description`, not with itself.
+  - Words are folded for case and accents. Common words and words under two letters go, and plain `-s`, `-ing` and `-ed` endings are trimmed. The score is the Jaccard index of the two word sets.
+  - **The threshold stays at 0.5.** Scores on the test pairs:
+
+    | Pair | Score |
+    |---|---|
+    | "pipeline review or a forecast check", worded twice | 0.80 |
+    | "Someone asks about the company" / "Use when someone asks about the company" | 1.00 |
+    | "Someone asks about the company" / "Somebody asks what our company does" | 1.00 |
+    | "about the company or what we do" / "has a question about our company" (the hardest "Claudia" pair) | 0.50 |
+    | "pipeline review" / "deal review" | 0.33 |
+    | weekly sales pipeline review / monthly board pack from the sales numbers | 0.22 |
+    | pipeline review / refund reply, board pack | 0.00 |
+
+    The hardest Claudia pair is exactly at the line. A higher threshold would miss it, and a lower one would start to catch "pipeline review / deal review". SK7 checks it again on the founder and sales packs.
+- **Skills health** (`skillsHealth`, the bank's admins, computed on request with no scheduler):
+  - published skills not fetched in 90 days;
+  - `reads` naming a bank that's gone;
+  - owners who are no longer install members;
+  - drafts untouched for 30 days;
+  - published pairs that overlap, each pair reported once.
+- **Usage counts (6.8, SKT20).**
+  - `get_skill` (SK4) counts a read of `skills/<name>/SKILL.md` by day, with no principal, through the existing `Search.reads.countRead`, kept 90 days.
+  - A failed count never fails the read.
+  - `Search.reads` gains an optional `counts(bundle, sinceDay)`: each path's reads since a day, summed. It is on both adapters and in conformance. SPEC 2.2 now lists `reads`.
+  - `skillUsage` gives each published skill's reads in the last 30 and 90 days, to the bank's admins only. Without `counts`, it says counts aren't kept.
+- **The review diff** (`lineDiff`, for SK5) is a Myers line diff.
+  - It trims the common start and end first.
+  - Past 1,000 edits, or 4 million steps of work, it shows the file as replaced whole, so a hostile pair of files can't use up the Worker's time.
+- **The time budget is 1 second, not the spec's 200 ms (SKT17).** It follows the `pages.test.ts` pattern from the storage security fixes (review ST1): best of three runs, on full-size hostile files. That test moved from 250 ms to 1 s after a busy CI runner stretched a linear parser past 250 ms; 1 s is still about 100 times below what a quadratic parser takes. That covers the frontmatter reader, the format checks, the warnings, the catalog's reader and writer with 200 rows, and the diff.
+- **Tests.**
+  - `packages/core/src/skill-warnings.test.ts` covers SKT16, each warning, the diff and SKT17.
+  - `apps/worker/src/skills.test.ts` adds SKT20, SKT21 and the warnings' round trip through a draft save and approve, on both adapter sets.

@@ -40,7 +40,13 @@ export type AuditAction =
   /** An AI app address allowed to connect (F4). subject: the host. */
   | "app_host_added"
   /** An AI app address no longer allowed (F4). subject: the host. */
-  | "app_host_removed";
+  | "app_host_removed"
+  /** A skill published in the skills bank (docs/SKILLS-BANK.md 6.3). detail: the skill and its version. */
+  | "skill_published"
+  /** A skill rolled back to what it was before its last publish, rollback or retire. detail: the skill and its new version. */
+  | "skill_rolled_back"
+  /** A skill taken out of use. detail: the skill. */
+  | "skill_retired";
 
 export interface NewAuditEntry {
   readonly action: AuditAction;
@@ -56,6 +62,8 @@ export interface NewAuditEntry {
   readonly personal: boolean;
   /** The role given, where there is one. */
   readonly role: Role | null;
+  /** What it was about, in a few words, where the fields above don't say it: a skill and its version. */
+  readonly detail?: string;
   /**
    * Null for a change, written before it is made so nothing goes unrecorded.
    * If that change then fails, a second entry with the same action names the

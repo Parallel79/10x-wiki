@@ -150,6 +150,14 @@ export class SearchIndex extends DurableObject<unknown> {
       .map((r) => r.path);
   }
 
+  /** Each path's reads since sinceDay, summed, by path (SKILLS-BANK.md 6.8). */
+  readCounts(sinceDay: string): { path: string; count: number }[] {
+    return this.ctx.storage.sql
+      .exec<{ path: string; count: number }>("SELECT path, SUM(n) AS count FROM reads WHERE day >= ? GROUP BY path ORDER BY path", sinceDay)
+      .toArray()
+      .map((r) => ({ path: r.path, count: Number(r.count) }));
+  }
+
   /** The format of the last rebuild (D43), or null. */
   format(): number | null {
     const row = this.ctx.storage.sql.exec<{ v: string | null }>("SELECT v FROM state WHERE k = 'format'").toArray()[0];
@@ -200,6 +208,14 @@ export function durableSearch(namespace: DurableObjectNamespace<SearchIndex>): S
         const rows = (await stub(bundle).mostRead(sinceDay, limit)) as string[];
         try {
           return [...rows];
+        } finally {
+          release(rows);
+        }
+      },
+      async counts(bundle, sinceDay) {
+        const rows = (await stub(bundle).readCounts(sinceDay)) as { path: string; count: number }[];
+        try {
+          return rows.map((r) => ({ path: r.path, count: r.count }));
         } finally {
           release(rows);
         }
