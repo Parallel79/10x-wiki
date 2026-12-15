@@ -1647,3 +1647,13 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
   - `ping` and `whoami` were missing from the tool table; any note is a page (D90).
 - **Why:** decisions D71 to D118 marked as spec changes, and the Obsidian sync work, had not reached the spec. A reader of SPEC.md couldn't tell what was built.
 - **What would change it:** nothing; the rule that keeps it current is D133.
+
+### D133. The spec changes in the same pull request as the decision; CI checks it (2026-12-14)
+- **What:** `CLAUDE.md` and `AGENTS.md` (the same text, for every agent and worktree) gain "Keep the spec current". A decision that changes the design names the file in its heading ("— spec 6 change", "— UI-SPEC change", "— HEALTH-CHECK.md change") and edits it in the same pull request.
+- **The check:** `scripts/check-spec.mjs`, a new CI job `spec`. It compares with the pull request's base (or the commit before a push; for a new branch, the merge base with `main`) and fails when:
+  - a decision the change adds says it changes a spec file that the change doesn't edit;
+  - a decision number the change adds is already in the log. Licensing phase 1's own D1 to D4 are the only numbers allowed twice.
+- **Why numbers, not placeholders:** each worktree takes the next free number when it starts. When two collide, CI tells whichever runs against the newer base to renumber. A `D-next` placeholder would need a renumbering step at every merge; collisions are rare and the fix is one search-and-replace.
+- **Limits:** the check reads headings only. A change that alters the design without saying so in a decision passes; the instruction to check SPEC.md before a pull request covers that. A pull request whose CI ran before another merged isn't checked again until it's updated; the push to `main` runs the check again and reports a collision there.
+- **Tests:** `scripts/test/check-spec.test.ts`: the markers the log already uses (D50 to D129 are found, "follows spec 2.1" isn't), the real log passes, a missing spec edit, UI-SPEC, a number collision.
+- **What would change it:** spec changes the heading check keeps missing; then a stricter rule, such as any change under `packages/` that touches an interface needs SPEC.md.
