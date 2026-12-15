@@ -10,7 +10,7 @@ aliases: ["10x Wiki spec", "10x Brain MCP spec v0.2", "10x Wiki spec v0.3"]
 sources:
   - resource: "session:2026-12-04"
   - resource: "session:2026-12-14"
-  - resource: "docs/DECISIONS.md (D1 to D132)"
+  - resource: "docs/DECISIONS.md (D1 to D131, and D158)"
   - resource: "outputs/10x-brain/2026-12-04-artifacts-paper-spike.md"
   - resource: "outputs/10x-brain/archive/2026-12-04-mcp-mvp-design-spec.md"
 ---

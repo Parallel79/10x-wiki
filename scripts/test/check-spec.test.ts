@@ -1,6 +1,6 @@
 /**
  * The spec moves with the decisions that change it, and decision numbers
- * don't collide between worktrees (D133).
+ * don't collide between worktrees (D159).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

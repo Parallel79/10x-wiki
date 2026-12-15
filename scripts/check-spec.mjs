@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Keeps docs/SPEC.md current (D133). Two checks on the decisions a change adds:
+// Keeps docs/SPEC.md current (D159). Two checks on the decisions a change adds:
 //
 // 1. A decision whose heading says it changes a spec ("— spec 2.2 change",
 //    "— UI-SPEC change", "— HEALTH-CHECK.md change") must change that file in
@@ -61,7 +61,7 @@ export function problems(before, after, changed) {
   for (const h of added) {
     const target = specTarget(h.title);
     if (target && !touched.has(target)) {
-      found.push(`${h.id} says it changes ${target}, but this change doesn't edit ${target}. Edit it in the same pull request (D133).`);
+      found.push(`${h.id} says it changes ${target}, but this change doesn't edit ${target}. Edit it in the same pull request (D159).`);
     }
   }
 
@@ -69,7 +69,7 @@ export function problems(before, after, changed) {
   for (const h of headings(after)) count.set(h.id, (count.get(h.id) ?? 0) + 1);
   for (const h of added) {
     if (count.get(h.id) > 1 && !KNOWN_REPEATS.has(h.id)) {
-      found.push(`${h.id} is used more than once in ${DECISIONS}. Another branch took that number first: renumber yours to the next free one (D133).`);
+      found.push(`${h.id} is used more than once in ${DECISIONS}. Another branch took that number first: renumber yours to the next free one (D159).`);
     }
   }
   return [...new Set(found)];

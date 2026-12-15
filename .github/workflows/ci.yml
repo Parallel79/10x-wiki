@@ -33,7 +33,7 @@ jobs:
       - run: reuse lint
 
   # The spec moves with the decisions that change it, and decision numbers
-  # don't collide between worktrees (D133). Needs history to compare with the
+  # don't collide between worktrees (D159). Needs history to compare with the
   # base, so it has its own checkout; no npm install.
   spec:
     runs-on: ubuntu-latest
