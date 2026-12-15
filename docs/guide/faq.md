@@ -2,7 +2,7 @@
 
 <a id="is-it-backed-up"></a>
 ### Is my data backed up?
-No, not automatically. Your data is in your company's Cloudflare account, in storage that is in beta. The only copy outside Cloudflare is the zip an install admin makes with [Download everything](export/download-everything.md). Your company keeps it. Once a week is a good habit.
+No, not automatically. Your data is in your company's Cloudflare account. The only copy outside Cloudflare is the zip an install admin makes with [Download everything](export/download-everything.md). Your company keeps it. Once a week is a good habit.
 
 <a id="can-admins-read"></a>
 ### Can admins read my pages?

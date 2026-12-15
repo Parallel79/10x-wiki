@@ -261,7 +261,7 @@ export class CloudflareApi {
     await this.gone(() => this.call("DELETE", `/accounts/${seg(account)}/access/identity_providers/${seg(idp)}`));
   }
 
-  // ── Artifacts (REST API, open beta) ───────────────────────────────────
+  // ── Artifacts (REST API) ──────────────────────────────────────────────
 
   /** The repos in a namespace; none if the namespace doesn't exist (yet). */
   async artifactRepos(account: string, namespace: string): Promise<ArtifactRepo[]> {

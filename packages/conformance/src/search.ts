@@ -282,6 +282,24 @@ export function searchConformance(name: string, makeHarness: () => Promise<Searc
       expect(await s.reads.mostRead(A, "2026-01-01", 10)).toEqual(["memory/new.md"]);
     });
 
+    it("gives each path's reads since a day, summed, by path (SKILLS-BANK.md 6.8)", async () => {
+      if (!s.reads?.counts) return; // optional: without it, admins see no counts
+      await count(A, "skills/b/SKILL.md", "2026-12-10", 2);
+      await count(A, "skills/b/SKILL.md", "2026-12-12", 3);
+      await count(A, "skills/a/SKILL.md", "2026-12-12");
+      await count(A, "skills/c/SKILL.md", "2026-11-01", 4);
+      await count(B, "skills/a/SKILL.md", "2026-12-12", 7);
+      expect(await s.reads.counts(A, "2026-12-01")).toEqual([
+        { path: "skills/a/SKILL.md", count: 1 },
+        { path: "skills/b/SKILL.md", count: 5 },
+      ]);
+      expect(await s.reads.counts(A, "2026-12-11")).toEqual([
+        { path: "skills/a/SKILL.md", count: 1 },
+        { path: "skills/b/SKILL.md", count: 3 },
+      ]);
+      expect(await s.reads.counts("test:none", "2026-01-01")).toEqual([]);
+    });
+
     it("a page delete drops its counts; a replace (rebuild) keeps them", async () => {
       if (!s.reads) return;
       await count(A, "memory/a.md", "2026-12-12", 2);

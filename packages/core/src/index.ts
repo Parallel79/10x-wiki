@@ -2,26 +2,33 @@
  * Core layer (spec 2.1). May import only @10x-wiki/interfaces and its own
  * files. Enforced by scripts/check-layers.mjs, which runs before every build.
  */
-import type { Audit, AuditPage, BundleId, BundleRole, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Reach, Search, SearchHit, SessionInfo, Settings, Storage } from "@10x-wiki/interfaces";
+import type { Audit, AuditPage, BundleId, BundleRole, CallContext, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Reach, Search, SearchHit, SessionInfo, Settings, Storage } from "@10x-wiki/interfaces";
 import { Refused } from "./errors";
 import { guide, TOPICS } from "./guides";
 import * as checkup from "./health-check";
 import * as briefing from "./brief";
 import { ping, type PingResult } from "./ping";
-import { admit, authenticate, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
+import { admit, authenticate, moveConnection, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
 import * as members from "./members";
 import * as wiki from "./wiki";
 import * as exporting from "./export";
 import * as doctor from "./health";
 import * as connecting from "./connections";
+import * as links from "./reach-links";
 import * as syncing from "./sync";
 import * as sourcing from "./source-search";
+import * as skilling from "./skills";
+import * as publishing from "./skills-publish";
+import * as skillsHealth from "./skills-health";
+import * as skillsImport from "./skills-import";
+import type { SkillKind } from "./skills-layout";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
 export { ping, type PingResult } from "./ping";
 export { Refused, type RefusalCode } from "./errors";
 export type { StartedSession, WhoAmI } from "./session";
+export type { ReachChoice, ReachSaved, ReachWanted } from "./connections";
 export { TOPICS, aiRules, fixPrompt, weeklyCheckPrompt, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
@@ -47,7 +54,18 @@ export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
 export { notePathProblem, SYNC_LIMITS, type SyncChange, type SyncFeed, type SyncNote, type SyncNoteState, type SyncReadResult, type SyncSaved, type SyncSaveInput, type SyncVault } from "./sync";
 export { NO_DESCRIPTION } from "./generated";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
-export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
+/** The skills bank (docs/SKILLS-BANK.md, D132–D138 and D146). */
+export { NOT_GIVEN, NO_SKILL, SKILLS_BANK_KEY, draftRevision, type DraftInput, type DraftSaved, type DraftSummary, type DraftView, type PublishedFile, type SkillList, type SkillSummary } from "./skills";
+export { WEB_ONLY, type ApproveInput, type Published, type RolledBack } from "./skills-publish";
+export { OVERLAP_THRESHOLD, OVERRIDE_PHRASES, skillWarnings, overlapping, words as skillWords, type SkillWarning, type WarningCode } from "./skill-warnings";
+export { MAX_PACK_FILES, MAX_PACK_SKILLS, packFolders, withOwner, type ImportInput, type ImportResult, type ImportedSkill } from "./skills-import";
+export { SKILL_READ_DAYS, STALE_DRAFT_DAYS, type SkillUsage, type SkillsHealthCode, type SkillsHealthFinding, type SkillsHealthReport } from "./skills-health";
+export { lineDiff, MAX_DIFF_EDITS, type Diff, type DiffLine, type DiffOp } from "./skill-diff";
+export { composeSkill, readSkillMeta, skillFieldsOf, skillProblems, REQUIRED_METADATA, TOP_KEYS, type SkillFields, type SkillFile, type SkillMeta } from "./skill-format";
+export { CATALOG, DRAFTS_DIR, MAX_COMPATIBILITY, MAX_DESCRIPTION, MAX_NAME, MAX_SKILL_BYTES, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, MAX_SKILL_MD_BYTES, RESOLVER, REVIEW_FILE, SKILL_FILE, AGENT_FILE, SKILLS_DIR, SKILLS_LOG, TESTS_FILE, draftDir, kindOf, mainFile, nameProblem, publishedDir, type SkillKind } from "./skills-layout";
+export { parseCatalog, renderCatalog, renderResolver, skillVersions, type CatalogRow, type SkillVersion } from "./skills-generated";
+export { SKILLS_ACTIONS, skillsActions, type SkillsActions } from "./actions";
+export type { AuditAction, AuditEntry, AuditPage, ReachChange, ReachChangeItem, BundleId, BundleInfo, BundleKind, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
   version: string;
@@ -64,6 +82,8 @@ export interface CoreDeps {
   now?: () => Date;
   /** For tests: how much one source search may catch up per bundle (RAW-SEARCH.md 6.5). */
   sourceCatchUp?: { bytes: number; ms: number };
+  /** The install's web address, such as https://wiki.example.com, for the links in the AI's texts (D145). */
+  webUrl?: string;
 }
 
 /** What surfaces may call. Built once per request by the host. */
@@ -73,6 +93,12 @@ export interface Core {
   /** Sign-in, last step: admits a member and returns the record their session keeps (F12). */
   startSession(principal: Principal, reach?: Reach): Promise<StartedSession>;
   resume(sessionRecord: unknown): Promise<Principal>;
+  /**
+   * Moves a connection's scope from its session record into the member
+   * registry (D139). Returns the record to keep from now on, or null when
+   * there's nothing to move.
+   */
+  moveConnection(sessionRecord: unknown, connection: string): Promise<Record<string, unknown> | null>;
   authenticate(sessionRecord: unknown): Promise<Principal>;
   whoami(principal: Principal): WhoAmI;
 
@@ -149,6 +175,16 @@ export interface Core {
   connections(principal: Principal, member?: MemberId | null): Promise<SessionInfo[]>;
   /** Ends one session; an install admin may end a member's. */
   disconnect(principal: Principal, session: string, member?: MemberId | null): Promise<boolean>;
+  /** What the caller may give a connection: their bundles, and the skills bank for reading only (D156). */
+  reachChoices(principal: Principal): Promise<connecting.ReachChoice[]>;
+  /** Changes what one of the caller's own connections may reach, within their role; audited (D139–D143). */
+  setConnectionReach(principal: Principal, connection: string, wanted: connecting.ReachWanted): Promise<connecting.ReachSaved>;
+  /** Lets one of the caller's own connections change one more bundle they can change (D140). */
+  allowBundle(principal: Principal, connection: string, bundle: BundleId): Promise<connecting.ReachSaved>;
+  /** Connected apps in the web app, or null when the host gave no web address (D145). */
+  connectionsUrl(): string | null;
+  /** The Allow page for this connection and bundle, or null when there isn't one to name (D145). */
+  allowUrl(principal: Principal, bundle: BundleId): string | null;
   /** Ends every session the person holds, at once (a new session key, F12); an install admin may do it for a member. */
   signOutEverywhere(principal: Principal, member?: MemberId | null): Promise<number>;
 
@@ -165,9 +201,58 @@ export interface Core {
   terms(principal: Principal): Promise<Terms>;
   /** Install admins: choose the words, or null for the default. Recorded in the audit log first. */
   setTerms(principal: Principal, input: { one: string; many: string } | null): Promise<Terms>;
+
+  // ── The skills bank (docs/SKILLS-BANK.md; D132–D138 and D146) ──
+  /** Install admins: makes the install's one skills bank, with its first admin (default: the caller). */
+  createSkillsBank(principal: Principal, input?: { firstAdmin?: string }): Promise<{ bundle: import("@10x-wiki/interfaces").BundleInfo; historyWritten: boolean }>;
+  /** Published skills for every install member; open drafts' names for contributors and admins. */
+  listSkills(principal: Principal): Promise<skilling.SkillList>;
+  /** Contributors and admins: replaces one skill's draft. Format errors refuse it (6.2). */
+  saveDraft(principal: Principal, input: skilling.DraftInput, acting: Acting): Promise<skilling.DraftSaved>;
+  /** The draft's authors, or an admin of the bank: deletes a draft. */
+  discardDraft(principal: Principal, input: { name: string; draftRevision: string | null }, acting: Acting): Promise<skilling.DraftSaved>;
+  /** A zip of skill folders, as drafts in one change (SK7, D152). */
+  importSkills(principal: Principal, archive: exporting.RestoreArchive, input: skillsImport.ImportInput, acting: Acting): Promise<skillsImport.ImportResult>;
+  /** A published file of a skill, exactly as approved; never a draft. Every install member. */
+  /** With { count: true }, an AI fetching the skill (get_skill): counted by day, with no principal (6.8). */
+  /** A published skill's or agent's file (SK6: kind refuses the other kind, naming its tool). */
+  readSkill(principal: Principal, name: string, file?: string, options?: { count?: boolean; kind?: SkillKind }): Promise<skilling.PublishedFile>;
+  /** The bank's admins: get_skill counts for the last 30 and 90 days. */
+  skillUsage(principal: Principal): Promise<skillsHealth.SkillUsage>;
+  /** The bank's admins: the skills health check (6.5). */
+  skillsHealth(principal: Principal): Promise<skillsHealth.SkillsHealthReport>;
+  /** One open draft, what it would replace, its checks and who wrote it: contributors and admins. */
+  readDraft(principal: Principal, name: string): Promise<skilling.DraftView>;
+  /** A skill's versions, newest first. */
+  skillHistory(principal: Principal, name: string): Promise<import("./skills-generated").SkillVersion[]>;
+  /** The skills bank's changes, newest first: contributors and admins (6.9). */
+  skillsBankChanges(principal: Principal, limit?: number): Promise<{ changes: import("@10x-wiki/interfaces").ChangeRecord[]; more: boolean }>;
+  // Web app only, admins of the skills bank (6.3). Core refuses any other trigger, an agent, or a connection's reach.
+  approveSkill(principal: Principal, input: publishing.ApproveInput, acting: Acting): Promise<publishing.Published>;
+  sendBackSkill(principal: Principal, input: { name: string; comment: string }, acting: Acting): Promise<{ changeId: ChangeId }>;
+  rollbackSkill(principal: Principal, input: { name: string }, acting: Acting): Promise<publishing.RolledBack>;
+  retireSkill(principal: Principal, input: { name: string }, acting: Acting): Promise<{ changeId: ChangeId }>;
 }
 
-export function createCore(deps: CoreDeps): Core {
+export function createCore(coreDeps: CoreDeps): Core {
+  // Which bundle is the skills bank (D146): read from settings once per core, like the terms. A failed read isn't kept.
+  let bank: Promise<BundleId | null> | null = null;
+  const settings = coreDeps.settings;
+  const deps = {
+    ...coreDeps,
+    ...(settings
+      ? {
+          skillsBank: (ctx: CallContext) =>
+            (bank ??= settings.all(ctx).then(skilling.skillsBankOf, (error: unknown) => {
+              bank = null;
+              throw error;
+            })),
+          rememberSkillsBank: (id: BundleId) => {
+            bank = Promise.resolve(id);
+          },
+        }
+      : {}),
+  };
   // Core is made per request, so this is read at most once per request.
   let words: Promise<Terms> | null = null;
   const terms = (principal: Principal) => (words ??= loadTerms(deps.settings, { principal, credential: null }));
@@ -176,6 +261,7 @@ export function createCore(deps: CoreDeps): Core {
     admit: (principal) => admit(deps, principal),
     startSession: (principal, reach) => startSession(deps, principal, reach),
     resume: (record) => resume(deps, record),
+    moveConnection: (record, connection) => moveConnection(deps, record, connection),
     authenticate: (record) => authenticate(deps, record),
     whoami,
     listBundles: (principal) => wiki.listBundles(deps, principal),
@@ -227,6 +313,11 @@ export function createCore(deps: CoreDeps): Core {
     setAppHost: (principal, host, allowed) => connecting.setAppHost(deps, principal, host, allowed),
     connections: (principal, member) => connecting.connections(deps, principal, member ?? null),
     disconnect: (principal, session, member) => connecting.disconnect(deps, principal, session, member ?? null),
+    reachChoices: (principal) => connecting.reachChoices(deps, principal),
+    setConnectionReach: (principal, connection, wanted) => connecting.setConnectionReach(deps, principal, connection, wanted),
+    allowBundle: (principal, connection, bundle) => connecting.allowBundle(deps, principal, connection, bundle),
+    connectionsUrl: () => links.connectionsUrl(deps),
+    allowUrl: (principal, bundle) => links.allowUrl(deps, principal, bundle),
     signOutEverywhere: (principal, member) => connecting.signOutEverywhere(deps, principal, member ?? null),
     syncVaults: (principal) => syncing.vaults(deps, principal),
     syncChanges: (principal, bundle, since) => syncing.changes(deps, principal, bundle, since),
@@ -238,6 +329,21 @@ export function createCore(deps: CoreDeps): Core {
       words = Promise.resolve(chosen);
       return chosen;
     },
+    createSkillsBank: (principal, input) => skilling.createSkillsBank(deps, principal, input),
+    listSkills: (principal) => skilling.listSkills(deps, principal),
+    saveDraft: (principal, input, acting) => skilling.saveDraft(deps, principal, input, acting),
+    discardDraft: (principal, input, acting) => skilling.discardDraft(deps, principal, input, acting),
+    importSkills: (principal, archive, input, acting) => skillsImport.importPack(deps, principal, archive, input, acting),
+    readSkill: (principal, name, file, options) => skilling.readSkill(deps, principal, name, file, options),
+    skillUsage: (principal) => skillsHealth.skillUsage(deps, principal),
+    skillsHealth: (principal) => skillsHealth.skillsHealth(deps, principal),
+    readDraft: (principal, name) => skilling.readDraft(deps, principal, name),
+    skillHistory: (principal, name) => skilling.skillHistory(deps, principal, name),
+    skillsBankChanges: (principal, limit) => skilling.bankChanges(deps, principal, limit),
+    approveSkill: (principal, input, acting) => publishing.approve(deps, principal, input, acting),
+    sendBackSkill: (principal, input, acting) => publishing.sendBack(deps, principal, input, acting),
+    rollbackSkill: (principal, input, acting) => publishing.rollback(deps, principal, input, acting),
+    retireSkill: (principal, input, acting) => publishing.retire(deps, principal, input, acting),
   };
   return withTerms(core, terms);
 }

@@ -27,7 +27,7 @@ export const isRaw = (path: string) => path.startsWith("raw/");
  * other spellings of the same name are refused, so a page can't pass for
  * another one in the tree, index or History.
  */
-function shapeProblem(path: string): string | null {
+export function shapeProblem(path: string): string | null {
   if (path.length === 0 || path.length > 300) return "A path must be 1 to 300 characters.";
   if (/[\\\u0000-\u001f\u007f]/.test(path)) return "A path may not contain backslashes or control characters.";
   if (/[\p{Cf}\p{Zl}\p{Zp}]|(?! )\p{Zs}/u.test(path)) return "A path may not contain invisible characters, or spaces other than a plain space.";

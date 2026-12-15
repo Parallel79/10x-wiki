@@ -32,6 +32,14 @@ export class MemorySearch implements Search {
       }
       return [...totals].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, Math.max(0, limit)).map(([path]) => path);
     },
+    counts: async (bundle, sinceDay) => {
+      const totals = new Map<string, number>();
+      for (const [k, n] of this.readsBy.get(bundle) ?? []) {
+        const i = k.indexOf("\n");
+        if (k.slice(i + 1) >= sinceDay) totals.set(k.slice(0, i), (totals.get(k.slice(0, i)) ?? 0) + n);
+      }
+      return [...totals].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([path, count]) => ({ path, count }));
+    },
   };
 
   /** For tests (RS16): every row kept, as path, day and count. */
