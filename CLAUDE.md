@@ -12,3 +12,7 @@ Read docs/SPEC.md and docs/PLAN.md before any work.
 - Merging to main deploys the live 10x-wiki Worker; claudia deploys only from stable (a release). Red "Workers Builds" checks on PRs are failing preview builds, not deploys.
 - Wrangler's sign-in gets 403 on the Workers Builds API. For build logs or settings, ask the user to open the dashboard.
 - HT1 (health-check.test.ts) and the linear-time test (markdown.test.ts) can time out under full-suite load. Rerun the full suite; never loosen their limits.
+- PRs target main. The default branch is stable, which holds releases only, so always pass the base explicitly.
+- Never tell a user to delete a live Worker or clear its Build command (it must stay `npm run build`). Deleting a Worker wipes its members, roles and audit log.
+- Releases follow docs/RELEASING.md.
+- Core text holds word marks such as `\u0001one\u0001`. Tests assert the mark, not the display word.
