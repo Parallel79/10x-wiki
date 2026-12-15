@@ -321,7 +321,8 @@ Three new tools and one changed text. No output schema on any of them (D76). The
 **`get_agent`** (SK6) works like `get_skill` for `agents/<name>.md`. Agents show in `list_skills` with "agent".
 
 **`brief`** gains one line when skills exist, placed after the bundles:
-- "Company skills (12): weekly-pipeline-review, board-pack, … Call list_skills before a task that may match one."
+- "Company skills (12): weekly-pipeline-review, board-pack, … Call list_skills before a task or question that may match one." ("or question" from SK0s, D137.)
+- SK4 also tests adding each skill's `use_when`, cut short, where the 2,000 bytes allow (D137).
 - Names are listed alphabetically while there's room.
 - The shortening steps (D119, D128) first drop the names, leaving the count only, and only then shorten titles.
 - The skills bank isn't in the bundle list (D-S9).
@@ -407,11 +408,11 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 | Stage | Scope | Done when |
 |---|---|---|
 | SK0 | This spec; your answers to D-S5 to D-S12 and section 11; decisions D131 onwards in `docs/DECISIONS.md` | You approve. **Done 2026-12-14** (D131–D136) |
-| SK0s | **Throwaway spike (recommended), like S3d:** a scratch MCP server outside the repo with `list_skills` and `get_skill` over three fixed skills, run with `claude -p` (Sonnet 5.5 and Haiku 5.5) as in D102 and D119 | Picking rate recorded in the decision. Gate: the right skill fetched before acting in at least 8 of 10 matching requests, and never on 4 non-matching ones. If it fails, you decide on the export fallback before SK1 |
+| SK0s | **Throwaway spike (recommended), like S3d:** a scratch MCP server outside the repo with `list_skills` and `get_skill` over three fixed skills, run with `claude -p` (Sonnet 5.5 and Haiku 5.5) as in D102 and D119 | Picking rate recorded in the decision. Gate: the right skill fetched before acting in at least 8 of 10 matching requests, and never on 4 non-matching ones. If it fails, you decide on the export fallback before SK1. **Run 2026-12-14 (D137):** 18/20 matching on both models; non-matching clean 8/8 on Haiku, 7/8 on Sonnet (one fetch, not acted on). You accepted it as passed: MCP stays the route, with no export fallback |
 | SK1 | The `kind` in interfaces, both adapters and conformance; the layout; the format checks' errors (6.2); `saveDraft` and `discardDraft`; generated files; the new change kinds; D-S6's read rule; D-S9's refusals everywhere; SPEC 2.2, 3, 4, 7 and 11 updated | SKT1–SKT8, SKT15, SKT18 pass on both adapter sets |
 | SK2 | `approve`, `sendBack`, `rollback`, `retire`; versions and `CATALOG.md`; who drafted; the audit actions; export `kind` and D-S11's restore | SKT9–SKT14, SKT19 pass |
 | SK3 | The warnings: overlap (threshold tuned), `reads`, `tests.md`, links, rule-override wording; skills health; usage counts and `Search.reads.counts` | SKT16, SKT17, SKT20, SKT21 pass |
-| SK4 | MCP: `list_skills`, `get_skill`, `propose_skill`; the brief's line; D-S10's instructions; the conventions section; `llms-full.txt`; manual checks section 17 added | SKT22–SKT27 pass; the SK0s test repeated on the real surface and recorded |
+| SK4 | MCP: `list_skills`, `get_skill`, `propose_skill`; the brief's line; D-S10's instructions; the conventions section; `llms-full.txt`; manual checks section 17 added | SKT22–SKT27 pass; the SK0s test repeated on the real surface, with more question-shaped requests, and recorded (D137) |
 | SK5 | Web app: the screens in 6.9, the diff, the role table row; user guide pages (`docs/guide/skills/`) | Web tests pass; screenshots at desktop and phone width; your live review on the test account |
 | SK6 | Agents: layout, checks, `get_agent`, catalog and web | SKT28 passes |
 | SK7 | Import pack; the Parallel79 founder and sales packs, in their own repo (D-S12), imported as drafts on the test install | SKT29 passes; every pack skill passes `skills-ref validate` |

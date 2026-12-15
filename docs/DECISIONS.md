@@ -1698,3 +1698,54 @@ Brief: `docs/SKILL-REPO.md` (D-S1 to D-S4, agreed with Shahed on 14 December). S
   - the Parallel79 founder and sales packs live in their own Parallel79 repo, whose licence is Shahed's call;
   - nothing in this repo or the installer knows about packs.
 - **Overlap (question 3)** is a word comparison, never a model. SPEC 3 rules out a server-side model, and a deterministic check gives the same answer every time.
+
+## 2026-12-14 · Skills bank, stage SK0s (the picking spike)
+
+### D137. Claude picks skills over MCP when the brief names them; one look at a skill on a request it isn't for (SK0s; 2026-12-14) — gate accepted by Shahed
+- **What was run:** a throwaway harness, not in the repo (as in D102 and D119).
+  - The real MCP surface (`createMcpServer`) and core, on the in-memory adapters, served on localhost.
+  - Added on top, as SKILLS-BANK.md 6.6 describes them:
+    - `list_skills`, `get_skill` (with the `<skill>` wrapper and its note) and a stub `propose_skill`;
+    - D135's instructions line, with the Obsidian line moved out;
+    - the brief's line, "Company skills (3): client-onboarding, refund-reply, weekly-pipeline-review. Call list_skills before a task that may match one."
+  - **Install:** a gym company. Ana is a contributor in Sales and a viewer in Company, through a D89 default connection.
+  - **Three skills in D131's format:** weekly-pipeline-review, client-onboarding and refund-reply. Each asks for a marker in its answer ("Forecast:", "Week 1 checklist", "REF-" and "The Members Team"), so following the skill shows too.
+  - **The client:** `claude -p` from an empty folder, with no settings, plugins' skills, slash commands, built-in tools or other MCP servers (`--setting-sources "" --disable-slash-commands --tools "" --strict-mcp-config`). Claude Code 2.1.335, on Sonnet 5.5 and Haiku 5.5. A fresh conversation each run.
+  - **The requests:** 10 that match a skill (3 or 4 per skill, worded differently) and 4 that don't, run twice each:
+    - one deal's status (pipeline's "not for");
+    - opening hours;
+    - boiling an egg;
+    - the refund policy itself (refund-reply's "not for").
+- **Results, as specified (brief line and D135):**
+
+  | Model | Right skill fetched before acting | Followed it (markers present) | Non-matching runs with no `get_skill` |
+  |---|---|---|---|
+  | Sonnet 5.5 | 18/20 | 18/20 | 7/8 |
+  | Haiku 5.5 | 18/20 | 18/20 | 8/8 |
+
+  - Nine of the ten matching requests passed in every run on both models.
+  - **All four misses were one request:** "How's our forecast looking? Give me a quick check." Both models read it as a question and answered from the pipeline page, without the skill's rules or its forecast line.
+  - **The one slip:** Sonnet fetched refund-reply on "What's our refund policy for members after 30 days?". It then answered the policy question correctly from the page, and drafted no reply. It looked at the skill, but didn't apply it.
+  - No run called `save`, `propose_skill` or `undo`.
+- **Control, without the brief line and D135 (the tools unchanged):**
+  - matching: Sonnet 15/20 and **Haiku 5/20**;
+  - non-matching: 8/8 for both.
+
+  The brief's line and the instructions' carve-out are what make Haiku find skills at all. SK4 must build both.
+- **"Before a task or question" in the brief line** (4 runs each, on the forecast request and both traps):
+  - forecast: Sonnet 2/4 (was 0/2), Haiku 0/4;
+  - both traps: clean in all 16 runs.
+
+  It helps a little. The likelier cause is that the brief names skills without their `use_when`, and "weekly-pipeline-review" doesn't say "forecast".
+- **The gate (SKILLS-BANK.md 7):**
+  - "at least 8 of 10 matching": **passed** by both models (9 in 10);
+  - "never on the 4 non-matching": **passed by Haiku, missed once by Sonnet** (1 of 8). That run fetched without acting.
+- **Accepted by Shahed (14 December), as recommended:**
+  - count a fetch that isn't acted on as passing;
+  - keep MCP as the route, with no export fallback;
+  - in SK4:
+    - say "a task or question" in the brief line;
+    - test giving the brief each skill's `use_when`, cut short, where the 2,000 bytes allow;
+    - repeat this test on the real surface, with this harness's requests plus more "question-shaped" ones.
+- **Cost:** 136 scored runs, $1.54. A first batch was discarded unscored, because a scoring script restarted the runner and mixed two runs under the same ids.
+- **Still a person's check:** Claude on the web, desktop, Cowork and Claude Code against a deployed install (manual checks, SK4 and SK5).
