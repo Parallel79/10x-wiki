@@ -122,7 +122,7 @@ async function storage(deps: ExportDeps, ctx: CallContext): Promise<CheckResult>
 async function download(deps: ExportDeps, principal: Principal, now: Date): Promise<CheckResult> {
   const last = await lastDownload(deps, principal).catch(refusalFrom);
   const link = { label: "Download everything", href: "/admin/download" };
-  if (!last) return { status: "warn", detail: "Nobody has downloaded a copy of everything yet. The storage is in beta, so this is your only copy outside Cloudflare.", fix: "Download everything now, and keep the zip somewhere safe.", fixLink: link };
+  if (!last) return { status: "warn", detail: "Nobody has downloaded a copy of everything yet. Nothing backs up the storage for you, so a download is the only copy outside Cloudflare.", fix: "Download everything now, and keep the zip somewhere safe.", fixLink: link };
   const days = Math.floor((now.getTime() - Date.parse(last.time)) / DAY);
   const when = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
   if (days >= REMIND_AFTER_DAYS) return { status: "warn", detail: `The last download was ${when}, by ${last.by}.`, fix: "Download everything now. Once a week is a good habit.", fixLink: link };

@@ -19,7 +19,7 @@ function ago(iso: string, now: Date): string {
 /** The home page's reminder for install admins. */
 export function reminderBanner(r: DownloadReminder, now: Date): Html {
   const title = r.last ? `Nobody has downloaded a copy of everything for ${r.days} days` : "Nobody has downloaded a copy of everything yet";
-  return html`<div class="banner warn" role="status">${ICON.alert}<div><strong>${title}</strong><p>The storage is in beta, so keep your own copy outside Cloudflare.${r.last ? html` The last one was ${when(r.last.time, now)}.` : ""}</p><p><a href="/admin/download">Download everything</a></p></div></div>`;
+  return html`<div class="banner warn" role="status">${ICON.alert}<div><strong>${title}</strong><p>Nothing backs up the storage for you, so keep your own copy outside Cloudflare.${r.last ? html` The last one was ${when(r.last.time, now)}.` : ""}</p><p><a href="/admin/download">Download everything</a></p></div></div>`;
 }
 
 export interface DownloadView {
@@ -43,7 +43,7 @@ ${banner(v.done)}
 <h2>Download everything</h2>
 <p>A zip of every ${W.one}, with its pages, sources, index and log; who belongs to each one, with their roles; and the install's audit log.</p>
 <div class="notice">${ICON.shield}<div><p><strong>It includes personal ${W.many}.</strong> Like an export of every mailbox, it holds everyone's personal notes. Each personal ${W.one} tells its owner that an install admin can download it.</p><p><strong>Each download is recorded in the audit log</strong>, with your name and the time.</p></div></div>
-<p>The storage is in beta, so this download is your copy outside Cloudflare. Keep it somewhere safe; it may hold confidential notes.</p>
+<p>Nothing backs up the storage for you, so this download is your copy outside Cloudflare. Keep it somewhere safe; it may hold confidential notes.</p>
 ${last}
 <form method="post" action="/admin/download">${csrfField(v.csrf)}<input type="hidden" name="do" value="download"><button class="btn" type="submit">${ICON.download}Download everything (zip)</button></form>
 </section>
