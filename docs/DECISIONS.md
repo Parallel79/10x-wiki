@@ -1603,3 +1603,14 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
 - **Not done (your call, from the investigation):** an "and any I can change later" option for writes, or changing a connection's reach without reconnecting. Either weakens or reworks D89.
 - **Beside D124:** searching sources already checks the person's own role together with the connection's read reach. This decision only explains, to the AI, the same gap for saving.
 - **What changes on a live install:** after a deploy, an app's tool list and its text change. Nobody needs to sign in again.
+
+## 2026-12-14 · The deploy and dev scripts work again
+
+### D130. `npm run deploy` and `npm run dev` start wrangler at the repo root (2026-12-14)
+- **What was wrong:** D114 said `npm run dev` and `npm run deploy` still worked after Q1, with the Worker package passing `-c ../../wrangler.jsonc`. They didn't. Wrangler runs `build.command` in the directory it was started in, not the config's, and `build.cwd` is read the same way. Started in `apps/worker`, the build looked for `apps/worker/scripts/worker-name.mjs`, and every dev and deploy stopped before uploading. Cloudflare's Git builds were never affected: they run `npx wrangler deploy` at the root.
+- **What changes:** the Worker package's `dev` and `deploy` scripts are `cd ../.. && wrangler dev` and `cd ../.. && wrangler deploy`. So `npm run deploy` at the root (README), `npm run deploy -w @10x-wiki/worker` and `npm run dev` all work.
+- **Also:** the Worker's entry no longer exports `VERSION`. Local workerd takes every named export of the entry for a handler, and `wrangler dev` wouldn't start ("Incorrect type for map entry 'VERSION'"). Nothing imported it, and the release script reads `apps/worker/src/version.ts`. Deployed Workers didn't mind it, so nothing changes live.
+- **Checked:**
+  - `npm run deploy -w @10x-wiki/worker -- --dry-run` runs the build command and lists every binding.
+  - `npm run dev` serves pages locally.
+  - A test in `scripts/test/root-config.test.ts` holds both scripts to the repo root.

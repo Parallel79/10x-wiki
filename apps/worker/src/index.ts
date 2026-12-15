@@ -17,9 +17,9 @@ export { MemberRegistry } from "@10x-wiki/adapter-member-registry";
 export { ChangeIndex } from "@10x-wiki/adapter-artifacts";
 export { BundleLock, DeviceLimit, SearchIndex } from "@10x-wiki/adapter-durable-objects";
 
+// Not exported: local workerd (wrangler dev) takes every named export of the entry
+// for a handler and won't start ("Incorrect type for map entry 'VERSION'").
 import { VERSION } from "./version";
-
-export { VERSION };
 
 export default createWorker({
   version: VERSION,
