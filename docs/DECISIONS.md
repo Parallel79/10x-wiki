@@ -2247,3 +2247,24 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Limits:** the check reads headings only. A change that alters the design without saying so in a decision passes; the instruction to check SPEC.md before a pull request covers that. A pull request whose CI ran before another merged isn't checked again until it's updated; the push to `main` runs the check again and reports a collision there.
 - **Tests:** `scripts/test/check-spec.test.ts`: the markers the log already uses (D50 to D129 are found, "follows spec 2.1" isn't), the real log passes, a missing spec edit, UI-SPEC, a number collision.
 - **What would change it:** spec changes the heading check keeps missing; then a stricter rule, such as any change under `packages/` that touches an interface needs SPEC.md.
+
+## 2026-12-15 · Release 0.5.0
+
+### D160. 0.5.0-pilot: the skills bank, and a spec kept current (2026-12-15) — spec 4 change
+- **What:** 0.5.0 carries everything merged since `v0.4.1`:
+  - the skills bank: company skills and agents that any member's AI app can read, contributors draft and an admin approves, with the web screens, skill packs to import, and the read-only tick on the connect page and under Change (D132–D138, D146–D152, D155, D156; PR #39);
+  - the docs, the app and the diagrams stop calling Artifacts beta (D154; PRs #37, #38);
+  - the user guide describes the memory-bank health check, and the AI's health-check guide covers read-only connections and the rest of the findings (D157; PR #40);
+  - `docs/SPEC.md` describes the release as built (D158; PR #29), and a CI check keeps it current (D159; PR #30);
+  - the Obsidian sync O7 preparation: a preflight script and manual checks 5.25 to 5.29 (PR #35); and rules for `CLAUDE.md` (PRs #34, #36).
+
+  The tags are `v0.5.0-pilot` and `v0.5.0`. The GitHub pre-release carries the installer file and `SHA256SUMS`, as for 0.4.1 (D153).
+- **Version:** a minor, `0.5.0`. It adds four MCP tools (`list_skills`, `get_skill`, `get_agent`, `propose_skill`), as D120 did for `brief`, and Shahed asked for 0.5.0 as a bigger release. `VERSION` and the CLI package are `0.5.0`; the tag carries the label (D108). The spec's version line and scope now say 0.5.0 is built.
+- **What changes on a live install:**
+  - Nothing is made by itself: an install has no skills bank until an install admin makes one under Skills in the web app (D146, D150). Until then `list_skills` says there is none, and the brief has no skills line.
+  - AI apps see the four new tools after they reconnect or refresh their tool list. None declares an output schema, and no existing schema changes (D76).
+  - The server instructions change one line: only `get_skill` and `get_agent` return instructions, company-approved, never overriding the person or these rules (D136, D149, D151). The rule on plain Obsidian notes' format moves to `save`'s description and the conventions guide (D149).
+  - The member registry's Settings gains the `skills_bank` key when the bank is made (D146). Connections that read every memory bank can read it; one set to "Only these" needs the skills bank ticked under Change (D156).
+  - The AI's health-check guide changes as D157 describes. Nobody needs to sign in again.
+- **Checked live before the release:** the skills bank runs on 10x-wiki from `main`. Manual checks 15 to 22 (raw/ search, D129, connection reach, the skills bank, the health-check docs) haven't been run yet. Shahed asked for the release before them, as for 0.4.0 (D131).
+- **claudia** takes this release when `stable` moves, as for 0.4.1 (D153).

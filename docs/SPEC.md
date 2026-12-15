@@ -1,7 +1,7 @@
 ---
 type: reference
 title: "10x Wiki: design spec"
-description: "Current design of 10x Wiki as of release 0.4.1 and main after it: a remote MCP server, web app and Obsidian sync API in the customer's Cloudflare account on Artifacts, built to take other storage backends."
+description: "Current design of 10x Wiki as of release 0.5.0: a remote MCP server, web app and Obsidian sync API in the customer's Cloudflare account on Artifacts, built to take other storage backends."
 tags: [project, active, decision]
 generated:
   by: "executive"
@@ -11,14 +11,14 @@ sources:
   - resource: "session:2026-12-04"
   - resource: "session:2026-12-14"
   - resource: "session:2026-12-15"
-  - resource: "docs/DECISIONS.md (D1 to D158)"
+  - resource: "docs/DECISIONS.md (D1 to D160)"
   - resource: "outputs/10x-brain/2026-12-04-artifacts-paper-spike.md"
   - resource: "outputs/10x-brain/archive/2026-12-04-mcp-mvp-design-spec.md"
 ---
 
 # 10x Wiki: design spec
 
-*v0.3, 15 December 2026 (first written 14 December for 0.4.0). Describes release **0.4.1-pilot** as built, and what main has added since: the skills bank, not yet released. Replaces v0.2 (4 December, the MVP design before anything was built) and v0.1 (Google Cloud and Drive).*
+*v0.3, 15 December 2026 (first written 14 December for 0.4.0). Describes release **0.5.0-pilot** as built (D160). Replaces v0.2 (4 December, the MVP design before anything was built) and v0.1 (Google Cloud and Drive).*
 
 **How to read this file.** This spec says what 10x Wiki is now. `docs/DECISIONS.md` says why, and what was tried and dropped; each statement here cites the decision that set it. Section numbers are stable, because decisions cite them ("spec 2.2 change"). When a decision changes the design, it changes this file in the same pull request.
 
@@ -102,7 +102,7 @@ These still hold.
 | Personal bundle per user | One person's bundle. Company property, private like a work inbox: Exchange's rules for admin access apply (D37) |
 
 ## 4. Scope
-**Built (0.4.1, and on main since):** sign-in, connections with reach and allowed AI apps (D89), changing a connection's reach without reconnecting (D139 to D145), bundle discovery, `brief` (D119), guides, page search, source search in raw/ (D124 to D127), read, save, changes, undo, health-check with the Health tab and weekly report (`docs/HEALTH-CHECK.md`), web app (section 7), member administration, install word for bundles (D75), manual export and restore, install from GitHub with `/setup` and the doctor (section 5), the Obsidian sync API and device sign-in (section 8.1), scheduled meeting filing (through the guides). On main since 0.4.1, not yet released: the skills bank, company skills and agents that an admin approves (`docs/SKILLS-BANK.md`, D132 to D138, D146 to D152, D155, D156).
+**Built (0.5.0):** sign-in, connections with reach and allowed AI apps (D89), changing a connection's reach without reconnecting (D139 to D145), bundle discovery, `brief` (D119), guides, page search, source search in raw/ (D124 to D127), read, save, changes, undo, health-check with the Health tab and weekly report (`docs/HEALTH-CHECK.md`), web app (section 7), member administration, install word for bundles (D75), manual export and restore, install from GitHub with `/setup` and the doctor (section 5), the Obsidian sync API and device sign-in (section 8.1), scheduled meeting filing (through the guides). The skills bank: company skills and agents that an admin approves (`docs/SKILLS-BANK.md`, D132 to D138, D146 to D152, D155, D156).
 
 **Not built:** Drive, GitHub and other adapters (interfaces only), approvals (except publishing a skill in the skills bank, D132), comments, real-time co-editing, semantic search, server-side agents (an agent in the skills bank is instructions only; nothing schedules or runs it, D151), our own hosting, attachments (images, PDF) in sync, source search in the web app (D127), automatic backup (section 10).
 
