@@ -46,6 +46,8 @@ export interface BriefBundle {
   /** At most BRIEF_DESCRIPTION characters. */
   readonly description: string;
   readonly role: BundleRole;
+  /** The person's own role, only where the connection's scope lowers it (D129). */
+  readonly ownRole?: BundleRole;
   /** Pages in memory/, without the generated index and log. */
   readonly pages: number;
   /** Health-check errors (HEALTH-CHECK.md 5), or null when the notes aren't at hand. */
@@ -113,6 +115,7 @@ export async function brief(deps: WikiDeps, principal: Principal): Promise<Brief
         name: oneLine(b.name, BRIEF_DESCRIPTION),
         description: oneLine(b.description, BRIEF_DESCRIPTION),
         role: b.role,
+        ...(b.ownRole ? { ownRole: b.ownRole } : {}),
         pages: facts[i]!.pages,
         healthErrors: facts[i]!.healthErrors,
         mostRead: read[i]!.filter((path) => facts[i]!.paths.has(path) && !recent.some((p) => p.bundle === b.id && p.path === path)).slice(0, BRIEF_MOST_READ),

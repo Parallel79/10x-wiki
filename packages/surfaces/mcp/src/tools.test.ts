@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { Refused, type Core } from "@10x-wiki/core";
-import { BRIEF_BYTES, BRIEF_NOTE, briefText, createMcpServer, REPORT_NOTE, SOURCE_NOTE, UNTRUSTED_NOTE } from "./index";
+import { BRIEF_BYTES, BRIEF_NOTE, BRIEF_REACH_NOTE, briefText, createMcpServer, REPORT_NOTE, SOURCE_NOTE, UNTRUSTED_NOTE } from "./index";
 
 // Exercises the real MCP request path: initialize, tools/list, tools/call.
 // Uses the protocol library's own web-standard handler, not the Cloudflare host.
@@ -272,6 +272,21 @@ describe("brief (D119)", () => {
     // The usual install keeps titles whole; the busy one has them shortened to fit.
     expect((await call(usualBrief)).content[0].text).toContain('"Person 3, sales lead"');
     expect(bytes(briefText(busyBrief as never, words))).toBeLessThanOrEqual(BRIEF_BYTES);
+  });
+
+  it("where the connection only reads a bundle the person can change, says so, and that a higher role won't help (D129)", async () => {
+    const capped = (b: typeof usualBrief | typeof busyBrief) => ({ ...b, bundles: b.bundles.map((x) => (x.role === "viewer" ? x : { ...x, role: "viewer", ownRole: x.role })) });
+    const text: string = (await call(capped(usualBrief))).content[0].text;
+    expect(text).toContain("- Operations (artifacts:b-0000000000000001): viewer (own: admin), 412 pages");
+    expect(text).toContain("- Sales and partnerships (artifacts:b-0000000000000002): viewer (own: contributor), 1280 pages");
+    expect(text).toContain("- Leadership team (artifacts:b-0000000000000003): viewer, 96 pages"); // their own role: nothing to say
+    expect(text.split("\n")).toContain(BRIEF_REACH_NOTE);
+    expect(BRIEF_REACH_NOTE).toContain("A higher role won't help");
+    expect(BRIEF_REACH_NOTE).toContain("Connected apps");
+    // Nothing capped: no note at all.
+    expect((await call(usualBrief)).content[0].text).not.toContain(BRIEF_REACH_NOTE);
+    // Every bundle capped on a busy install still fits.
+    expect(bytes(briefText(capped(busyBrief) as never, words))).toBeLessThanOrEqual(BRIEF_BYTES);
   });
 
   it("says each bundle, then the pages changed last with who changed them, then to read only the index pages the question needs", async () => {

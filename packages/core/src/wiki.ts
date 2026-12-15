@@ -21,7 +21,7 @@ import type {
   Storage,
   Trigger,
 } from "@10x-wiki/interfaces";
-import { authorise, bundleRole } from "./authorise";
+import { authorise, bundleRoles } from "./authorise";
 import { fileNameFor, newPageContent, setFrontmatterValue, splitPage } from "./edit";
 import { Refused, refusalFrom } from "./errors";
 import { appendLog, parseIndex, renderIndex, type IndexEntry } from "./generated";
@@ -79,7 +79,10 @@ export interface BundleSummary {
   readonly audience: string;
   readonly owner: string;
   readonly personal: boolean;
+  /** What the caller may do here: their role, within their connection's scope. */
   readonly role: BundleRole;
+  /** Their own role, only where the connection's scope lowers it (D129). */
+  readonly ownRole?: BundleRole;
 }
 
 export interface PageEditInput {
@@ -121,8 +124,11 @@ export async function listBundles(deps: WikiDeps, principal: Principal): Promise
   try {
     let all = await deps.storage.listBundles(ctx);
     if (deps.storage.capabilities.createsBundles && deps.permissions.capabilities.managesMembers) all = await ensurePersonal(deps, ctx, all);
-    const roles = await Promise.all(all.map((b) => bundleRole(deps, ctx, b.id)));
-    return all.flatMap((b, i) => (roles[i] ? [summary(b, roles[i]!)] : []));
+    const roles = await Promise.all(all.map((b) => bundleRoles(deps, ctx, b.id)));
+    return all.flatMap((b, i) => {
+      const { role, own } = roles[i]!;
+      return role ? [{ ...summary(b, role), ...(own ? { ownRole: own } : {}) }] : [];
+    });
   } catch (error) {
     refusalFrom(error);
   }

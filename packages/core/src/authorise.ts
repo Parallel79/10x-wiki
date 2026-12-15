@@ -61,8 +61,19 @@ async function ownRole(deps: SessionDeps & { storage?: { readonly backend: strin
 
 /** The caller's effective role in a bundle, or null: their own (or the overlap with onBehalfOf), within their connection's scope. */
 export async function bundleRole(deps: SessionDeps & { storage?: { readonly backend: string } }, ctx: CallContext, bundle: BundleId, onBehalfOf: Principal | null = null): Promise<BundleRole | null> {
-  const role = withinReach(await ownRole(deps, ctx, bundle, onBehalfOf), ctx.principal.reach, bundle);
-  return withinReach(role, onBehalfOf?.reach, bundle);
+  return (await bundleRoles(deps, ctx, bundle, onBehalfOf)).role;
+}
+
+/**
+ * The caller's effective role, as bundleRole, and their own role before the
+ * connection's scope (D129): `own` only where the scope lowers a role it
+ * leaves readable, so a connection can say why it may only read. A bundle
+ * outside the scope stays null, and says nothing.
+ */
+export async function bundleRoles(deps: SessionDeps & { storage?: { readonly backend: string } }, ctx: CallContext, bundle: BundleId, onBehalfOf: Principal | null = null): Promise<{ role: BundleRole | null; own?: BundleRole }> {
+  const own = await ownRole(deps, ctx, bundle, onBehalfOf);
+  const role = withinReach(withinReach(own, ctx.principal.reach, bundle), onBehalfOf?.reach, bundle);
+  return role && own && RANK[role] < RANK[own] ? { role, own } : { role };
 }
 
 export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf: Principal | null, bundle: BundleId, action: Action): Promise<Authorised> {
