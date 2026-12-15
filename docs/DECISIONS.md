@@ -1614,3 +1614,24 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
   - `npm run deploy -w @10x-wiki/worker -- --dry-run` runs the build command and lists every binding.
   - `npm run dev` serves pages locally.
   - A test in `scripts/test/root-config.test.ts` holds both scripts to the repo root.
+
+## 2026-12-14 · Release 0.4.0
+
+### D131. 0.4.0-pilot: searching sources in raw/, and why an AI app may only read (2026-12-14)
+- **What:** 0.4.0 carries everything merged since `v0.3.1`:
+  - searching sources in raw/: the `search_sources` MCP tool, read counts, and the brief's most-read line (D124–D128, PR #25);
+  - `list_bundles` and `brief` say when the connection, not the person's role, keeps an AI app to reading (D129, PR #26);
+  - `npm run deploy` and `npm run dev` work again (D130, PR #26).
+
+  The tags are `v0.4.0-pilot` and `v0.4.0`. The GitHub pre-release carries the installer file and `SHA256SUMS`, as for 0.3.1 (D123).
+- **Version:** a minor, `0.4.0`, because it adds a tool, as D120 did for `brief`. `VERSION` and the CLI package are `0.4.0`; the tag carries the label (D108).
+- **What changes on a live install:**
+  - AI apps see `search_sources` after they reconnect or refresh their tool list.
+  - Where a connection may only read a memory bank the person can change, `list_bundles` and `brief` now say so and how to fix it.
+  - Sources already filed in raw/ are indexed for `search_sources` as searches catch up (D126). Pages read from now on are counted for the brief's most-read line, with no one recorded (D128).
+  - The server instructions and every tool's output schema are unchanged (D76). Nobody needs to sign in again.
+- **Checked live before the release:**
+  - D129 on claudia (version `e39fefa6`): `list_bundles` and `brief` named the connection's limit on "test", through the Claudia connector.
+  - The rest is live on 10x-wiki from `main` (`77550397`, then `c298738a`).
+  - Manual checks 15 (raw/ search, test account) and 16 (D129) haven't been run yet. The user chose to release before them.
+- **Not fixed:** claudia's Git builds of `main` fail (build `f7b1d7fb`), so its production branch won't pick this up by itself. It already runs D129 from a deploy of the branch.
