@@ -20,6 +20,7 @@
 import { DurableObject } from "cloudflare:workers";
 import {
   AdapterError,
+  CONNECTION_REACH_DAYS,
   INSTALL,
   type Audit,
   type AuditEntry,
@@ -28,8 +29,10 @@ import {
   normaliseEmail,
   roleFits,
   type CallContext,
+  type ConnectionReach,
   type Member,
   type Permissions,
+  type Reach,
   type Role,
   type Scope,
   type Settings,
@@ -66,6 +69,16 @@ export class MemberRegistry extends DurableObject<unknown> {
         actor TEXT NOT NULL,
         entry TEXT NOT NULL
       );
+      -- Each connection's reach (D139), keyed by its OAuth grant id. read and write
+      -- hold "all" or a JSON list of bundle ids. updated is Unix milliseconds.
+      CREATE TABLE IF NOT EXISTS connection_reach (
+        grant TEXT PRIMARY KEY,
+        member TEXT NOT NULL,
+        read TEXT NOT NULL,
+        write TEXT NOT NULL,
+        updated INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS connection_reach_member ON connection_reach (member);
     `);
     // S2 created members without id and install_role. Add them in place; S2's
     // only members came from INSTALL_ADMINS, so they become admins.
@@ -136,22 +149,65 @@ export class MemberRegistry extends DurableObject<unknown> {
     if (scope !== INSTALL) return sql.exec("DELETE FROM bundle_roles WHERE bundle = ? AND email = ?", scope, email).rowsWritten > 0;
     this.ctx.storage.transactionSync(() => {
       sql.exec("DELETE FROM bundle_roles WHERE email = ?", email);
+      sql.exec("DELETE FROM connection_reach WHERE member = ?", id);
       sql.exec("DELETE FROM members WHERE email = ?", email);
     });
     return true;
   }
 
-  /** The member's id and session key, making the key on first ask; null for someone who isn't a member (F12). */
-  sessionKey(email: string): { member: string; key: string } | null {
+  /**
+   * The member's id and session key, making the key on first ask; null for
+   * someone who isn't a member (F12). With a connection id, also its reach
+   * (D139): null unless one is kept for it under this member.
+   */
+  sessionKey(email: string, connection?: string): { member: string; key: string; reach?: Reach | null } | null {
     const who = normaliseEmail(email);
     if (!who) return null;
     const sql = this.ctx.storage.sql;
     const row = sql.exec<{ id: string; session_key: string | null }>("SELECT id, session_key FROM members WHERE email = ?", who).toArray()[0];
     if (!row) return null;
-    if (row.session_key) return { member: row.id, key: row.session_key };
-    const key = newKey();
-    sql.exec("UPDATE members SET session_key = ? WHERE email = ?", key, who);
-    return { member: row.id, key };
+    let key = row.session_key;
+    if (!key) {
+      key = newKey();
+      sql.exec("UPDATE members SET session_key = ? WHERE email = ?", key, who);
+    }
+    if (connection === undefined) return { member: row.id, key };
+    const kept = sql.exec<{ read: string; write: string }>("SELECT read, write FROM connection_reach WHERE grant = ? AND member = ?", connection, row.id).toArray()[0];
+    return { member: row.id, key, reach: kept ? parseReach(kept.read, kept.write) : null };
+  }
+
+  /** Keeps a connection's reach (D139); prunes reaches not written for CONNECTION_REACH_DAYS. Returns whether it wrote. */
+  setConnectionReach(connection: string, member: string, read: string, write: string, ifAbsent: boolean): boolean {
+    const sql = this.ctx.storage.sql;
+    const now = Date.now();
+    return this.ctx.storage.transactionSync(() => {
+      sql.exec("DELETE FROM connection_reach WHERE updated < ?", now - CONNECTION_REACH_DAYS * 86_400_000);
+      if (ifAbsent) return sql.exec("INSERT OR IGNORE INTO connection_reach (grant, member, read, write, updated) VALUES (?, ?, ?, ?, ?)", connection, member, read, write, now).rowsWritten > 0;
+      sql.exec(
+        "INSERT INTO connection_reach (grant, member, read, write, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT (grant) DO UPDATE SET member = excluded.member, read = excluded.read, write = excluded.write, updated = excluded.updated",
+        connection,
+        member,
+        read,
+        write,
+        now,
+      );
+      return true;
+    });
+  }
+
+  connectionReaches(member: string): ConnectionReach[] {
+    return this.ctx.storage.sql
+      .exec<{ grant: string; read: string; write: string; updated: number }>("SELECT grant, read, write, updated FROM connection_reach WHERE member = ?", member)
+      .toArray()
+      .map((r) => ({ connection: r.grant, reach: parseReach(r.read, r.write), updated: new Date(r.updated).toISOString() }));
+  }
+
+  dropConnectionReach(connection: string): boolean {
+    return this.ctx.storage.sql.exec("DELETE FROM connection_reach WHERE grant = ?", connection).rowsWritten > 0;
+  }
+
+  dropMemberConnections(member: string): number {
+    return this.ctx.storage.sql.exec("DELETE FROM connection_reach WHERE member = ?", member).rowsWritten;
   }
 
   /** A new session key: every session made with the old one stops working. */
@@ -237,6 +293,25 @@ export class MemberRegistry extends DurableObject<unknown> {
   }
 }
 
+/** "all", or a JSON list of bundle ids: as kept in connection_reach. */
+const storeIds = (ids: Reach["read"]): string => (ids === "all" ? "all" : JSON.stringify([...ids]));
+
+/** A kept reach. One that can't be read reaches nothing, never everything (D139). */
+function parseReach(read: string, write: string): Reach {
+  const ids = (v: string): "all" | string[] | null => {
+    if (v === "all") return "all";
+    try {
+      const list = JSON.parse(v) as unknown;
+      return Array.isArray(list) && list.every((x) => typeof x === "string") ? (list as string[]) : null;
+    } catch {
+      return null;
+    }
+  };
+  const r = ids(read);
+  const w = ids(write);
+  return r && w ? { read: r, write: w } : { read: [], write: [] };
+}
+
 /** Opaque member id (rule 2): random, never derived from the email. */
 function newId(): string {
   return crypto.randomUUID();
@@ -274,15 +349,29 @@ export function registryPermissions(namespace: DurableObjectNamespace<MemberRegi
       }
     },
     removeMember: async (_ctx: CallContext, scope: Scope, id: string) => registry().removeMember(scope, id),
-    sessionKey: async (ctx: CallContext) => {
-      const found = (await registry().sessionKey(ctx.principal.email)) as { member: string; key: string } | null;
+    sessionKey: async (ctx: CallContext, connection?: string) => {
+      const found = (await registry().sessionKey(ctx.principal.email, connection)) as { member: string; key: string; reach?: Reach | null } | null;
       try {
-        return found ? { member: found.member, key: found.key } : null;
+        if (!found) return null;
+        if (connection === undefined) return { member: found.member, key: found.key };
+        return { member: found.member, key: found.key, reach: found.reach ? copyReach(found.reach) : null };
       } finally {
         release(found);
       }
     },
     renewSessionKey: async (_ctx: CallContext, id: string) => registry().renewSessionKey(id),
+    setConnectionReach: async (_ctx: CallContext, connection: string, member: string, reach: Reach, options: { ifAbsent?: boolean } = {}) =>
+      registry().setConnectionReach(connection, member, storeIds(reach.read), storeIds(reach.write), options.ifAbsent === true),
+    connectionReaches: async (_ctx: CallContext, member: string) => {
+      const kept = (await registry().connectionReaches(member)) as ConnectionReach[];
+      try {
+        return kept.map((k) => ({ connection: k.connection, reach: copyReach(k.reach), updated: k.updated }));
+      } finally {
+        release(kept);
+      }
+    },
+    dropConnectionReach: async (_ctx: CallContext, connection: string) => registry().dropConnectionReach(connection),
+    dropMemberConnections: async (_ctx: CallContext, member: string) => registry().dropMemberConnections(member),
     listMembers: async (_ctx: CallContext, scope: Scope) => {
       const members = (await registry().listMembers(scope)) as Member[];
       try {
@@ -334,6 +423,8 @@ export function registryAudit(namespace: DurableObjectNamespace<MemberRegistry>)
     },
   };
 }
+
+const copyReach = (r: Reach): Reach => ({ read: r.read === "all" ? "all" : [...r.read], write: r.write === "all" ? "all" : [...r.write] });
 
 /** A Durable Object's RPC result holds resources until disposed; plain copies are kept instead. */
 function release(value: unknown): void {

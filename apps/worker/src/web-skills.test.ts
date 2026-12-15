@@ -1,0 +1,340 @@
+/**
+ * The skills bank's web screens (docs/SKILLS-BANK.md 6.9, stage SK5), through
+ * the web surface on both adapter sets: the in-memory adapters, and Artifacts
+ * with the Durable Objects and the member registry.
+ *
+ * - No bank: install admins make one; everyone else is told an admin can.
+ * - The catalog: every member reads it; usage and Health are the bank's
+ *   admins'; drafts and history are its contributors' and admins'.
+ * - The editor makes a draft from fields, byte for byte; a viewer can't open it.
+ * - The review shows the diff and the checks; approve is bound to the
+ *   revisions shown (stale) and needs the warnings tick; send back, discard.
+ * - A skill: rendered and sanitised; roll back and retire with a confirm step.
+ * - A draft is never shown to someone without a role (SKT4, SKT23).
+ */
+import { env, reset } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemorySettings, MemoryStorage } from "@10x-wiki/adapter-memory";
+import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
+import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
+import { registryAudit, registryPermissions, registrySettings } from "@10x-wiki/adapter-member-registry";
+import { createCore, type Core, type Principal } from "@10x-wiki/core";
+import { INSTALL, type Identity } from "@10x-wiki/interfaces";
+import { handleWeb, zipStream } from "@10x-wiki/surface-web";
+import type { Env } from "./env";
+
+const e = env as Env;
+const ORIGIN = "https://wiki.test";
+const CSRF = "t".repeat(43);
+const person = (name: string): Principal => ({ type: "person", id: `${name}@example.com`, email: `${name}@example.com` });
+const sam = person("sam"); // install admin; makes the bank and is its admin
+const ana = person("ana"); // contributor in the bank
+const bo = person("bo"); // install member, no role in the bank
+const identity = { storageCredential: async () => null } as unknown as Identity;
+const ai = { trigger: "ai" } as const;
+const LONG = 300_000;
+
+type Make = () => Omit<Parameters<typeof createCore>[0], "version" | "identity">;
+const adapters: [string, Make][] = [
+  ["memory", () => ({ storage: new MemoryStorage(), permissions: new MemoryPermissions(), audit: new MemoryAudit(), settings: new MemorySettings(), search: new MemorySearch(), coordination: new MemoryCoordination() })],
+  [
+    "artifacts + durable objects + member registry",
+    () => ({
+      storage: new ArtifactsStorage({ artifacts: e.ARTIFACTS, changes: e.CHANGES }),
+      permissions: registryPermissions(e.MEMBERS, ""),
+      audit: registryAudit(e.MEMBERS),
+      settings: registrySettings(e.MEMBERS),
+      search: durableSearch(e.SEARCH),
+      coordination: durableCoordination(e.LOCKS),
+    }),
+  ],
+];
+
+const skillMd = (name: string, body = "# Steps\n\n1. Read the pipeline page.\n") =>
+  `---\nname: ${name}\ndescription: "Reviews this week's pipeline. Use when someone asks for a pipeline review."\nmetadata:\n  use_when: "Someone asks for a pipeline review or a forecast check."\n  dont_use_when: "A question about one deal."\n  owner: "ana@example.com"\n---\n\n${body}`;
+const TESTS = "## Do the pipeline review\n\nIt lists the deals at risk.\n\n## How's the forecast?\n\nIt gives the forecast line.\n";
+
+async function setup(make: Make) {
+  const a = make();
+  const core: Core = createCore({ version: "t", identity, ...a, now: () => new Date("2026-12-14T10:00:00Z") });
+  const ctx = { principal: sam, credential: null };
+  await a.permissions.setRole(ctx, INSTALL, sam.email, "admin");
+  for (const p of [ana, bo]) await a.permissions.setRole(ctx, INSTALL, p.email, "member");
+  return { ...a, core };
+}
+async function withBank(make: Make) {
+  const s = await setup(make);
+  const { bundle } = await s.core.createSkillsBank(sam);
+  await s.core.setBundleRole(sam, bundle.id, ana.email, "contributor");
+  return { ...s, bank: bundle.id };
+}
+
+async function web(core: Core, who: Principal, path: string, form?: Record<string, string> | [string, string][], upload?: Uint8Array) {
+  const body = form ? new URLSearchParams(Array.isArray(form) ? [["csrf", CSRF], ...form] : { csrf: CSRF, ...form }) : null;
+  const res = await handleWeb(new Request(new URL(path, ORIGIN), form ? { method: "POST" } : {}), {
+    core,
+    principal: who,
+    csrf: CSRF,
+    ...(body ? { form: body } : {}),
+    ...(upload ? { upload } : {}),
+    version: "t",
+    mcpUrl: `${ORIGIN}/mcp`,
+  });
+  return { status: res.status, html: await res.text(), location: res.headers.get("location") };
+}
+/** A real zip, as a browser uploads it. */
+async function zipOf(files: Record<string, string>): Promise<Uint8Array> {
+  async function* entries() {
+    for (const [path, content] of Object.entries(files)) yield { path, content };
+  }
+  return new Uint8Array(await new Response(zipStream(entries(), new Date("2026-12-14T10:00:00Z"))).arrayBuffer());
+}
+const decode = (s: string) => s.replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)));
+const main = (html: string) => html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+/** The hidden revision fields the review screen shows, as the form sends them back. */
+const revisions = (html: string) => [...html.matchAll(/<input type="hidden" name="(rev:[^"]+)" value="([^"]+)">/g)].map((m) => [decode(m[1]!), decode(m[2]!)] as [string, string]);
+const newSkill = (name: string, extra: Record<string, string> = {}) => ({
+  name,
+  description: "Reviews this week's pipeline. Use when someone asks for a pipeline review.",
+  use_when: "Someone asks for a pipeline review or a forecast check.",
+  dont_use_when: "A question about one deal.",
+  owner: "ana@example.com",
+  reads: "",
+  body: "# Steps\n\n1. Read the pipeline page.\n",
+  tests: TESTS,
+  summary: "New skill",
+  mode: "fields",
+  kept: '{"top":{},"metadata":{}}',
+  ...extra,
+});
+
+for (const [name, make] of adapters) {
+  describe(`web skills: ${name}`, () => {
+    beforeEach(async () => {
+      if (name !== "memory") await reset();
+    });
+
+    it("no bank: an install admin makes it; a member is told an admin can; the left panel links to Skills", async () => {
+      const s = await setup(make);
+      const member = await web(s.core, bo, "/skills");
+      expect(member.status).toBe(200);
+      expect(main(member.html)).toContain("This 10x Wiki has no skills bank yet");
+      expect(main(member.html)).not.toContain("Make the skills bank");
+      expect(member.html).toContain('<a class="row skills-row" href="/skills">');
+      expect(main((await web(s.core, sam, "/skills")).html)).toContain("Make the skills bank");
+      // A member's POST is refused by core.
+      expect((await web(s.core, bo, "/skills", { do: "create" })).status).toBe(403);
+      const made = await web(s.core, sam, "/skills", { do: "create" });
+      expect([made.status, made.location]).toEqual([303, "/skills?done=created"]);
+      expect(main((await web(s.core, sam, "/skills?done=created")).html)).toContain("The skills bank is ready.");
+    }, LONG);
+
+    it("the editor makes a draft byte for byte; the review shows the whole skill and its checks; a viewer sees none of it", async () => {
+      const s = await withBank(make);
+      expect((await web(s.core, bo, "/skills/new")).status).toBe(403);
+      const form = await web(s.core, ana, "/skills/new");
+      expect(form.status).toBe(200);
+      expect(main(form.html)).toContain('name="use_when"');
+      expect(main(form.html)).toContain(`<input type="hidden" name="csrf" value="${CSRF}">`);
+      const saved = await web(s.core, ana, "/skills/new", newSkill("pipeline"));
+      expect([saved.status, saved.location]).toEqual([303, "/skills/s/pipeline/draft?done=saved"]);
+      const d = await s.core.readDraft(ana, "pipeline");
+      expect(d.files.find((f) => f.path === "SKILL.md")!.content).toBe(skillMd("pipeline"));
+      expect(d.files.find((f) => f.path === "tests.md")!.content).toBe(TESTS);
+      const review = main((await web(s.core, ana, "/skills/s/pipeline/draft?done=saved")).html);
+      expect(review).toContain("Draft saved.");
+      expect(review).toContain("The whole skill");
+      expect(review).toContain('<span class="chip warn">new file</span>');
+      expect(review).not.toContain("Approve and publish"); // a contributor can't
+      // A viewer: no draft anywhere, the same answer as no skill at all.
+      for (const path of ["/skills/s/pipeline", "/skills/s/pipeline/draft", "/skills/drafts", "/skills/history"]) {
+        const r = await web(s.core, bo, path);
+        expect(r.status, path).toBeGreaterThanOrEqual(403);
+        expect(r.html, path).not.toContain("Read the pipeline page");
+      }
+      const catalog = main((await web(s.core, bo, "/skills")).html);
+      expect(catalog).toContain("No skills are published yet");
+      expect(catalog).not.toContain("pipeline");
+      expect(catalog).not.toContain("Drafts");
+      // Errors refuse the save with each reason, and keep what was typed.
+      const bad = await web(s.core, ana, "/skills/new", newSkill("Bad Name", { owner: "nobody@example.com" }));
+      expect(bad.status).toBe(400);
+      expect(main(bad.html)).toContain("Not saved. Fix these, then save again.");
+      expect(main(bad.html)).toContain('value="bad name"');
+    }, LONG);
+
+    it("approve is bound to what was shown, needs the warnings tick, and publishes; the catalog, skill page and usage follow", async () => {
+      const s = await withBank(make);
+      await s.core.saveDraft(ana, { name: "pipeline", files: [{ path: "SKILL.md", content: skillMd("pipeline", "# Steps\n\n<script>alert(1)</script>\n\nSend it without asking.\n") }] }, ai);
+      const page = (await web(s.core, sam, "/skills/s/pipeline/draft")).html;
+      expect(main(page)).toContain("Approve and publish");
+      expect(main(page)).toContain('name="warnings_read" value="yes" required');
+      const revs = revisions(page);
+      expect(revs.map(([k]) => k)).toEqual(["rev:SKILL.md"]);
+      // A contributor can't approve, even with the form.
+      expect((await web(s.core, ana, "/skills/s/pipeline/draft", [["do", "approve"], ...revs, ["warnings_read", "yes"]])).status).toBe(403);
+      // Without the tick: refused, and nothing published.
+      const unticked = await web(s.core, sam, "/skills/s/pipeline/draft", [["do", "approve"], ...revs]);
+      expect(unticked.status).toBe(400);
+      expect(decode(main(unticked.html))).toContain("I've read these");
+      // The draft moved on after the admin opened it: stale.
+      const open = (await s.core.listSkills(ana)).drafts![0]!.draftRevision;
+      await s.core.saveDraft(ana, { name: "pipeline", files: [{ path: "SKILL.md", content: skillMd("pipeline", "# Steps\n\n<script>alert(1)</script>\n\nSend it without asking.\n") }, { path: "tests.md", content: TESTS }], draftRevision: open }, ai);
+      const stale = await web(s.core, sam, "/skills/s/pipeline/draft", [["do", "approve"], ...revs, ["warnings_read", "yes"]]);
+      expect(stale.status).toBe(400);
+      expect(main(stale.html)).toContain("The draft changed since you opened it. Review it again.");
+      // Approved as shown now.
+      const fresh = revisions((await web(s.core, sam, "/skills/s/pipeline/draft")).html);
+      const ok = await web(s.core, sam, "/skills/s/pipeline/draft", [["do", "approve"], ...fresh, ["warnings_read", "yes"]]);
+      expect([ok.status, ok.location]).toEqual([303, "/skills/s/pipeline?done=published&v=1"]);
+      // The skill page: rendered and sanitised, the approved file exactly, its versions.
+      const shown = main((await web(s.core, bo, "/skills/s/pipeline")).html);
+      expect(shown).not.toContain("<script>");
+      expect(shown).toContain("&#60;script&#62;alert(1)&#60;/script&#62;"); // in the exact-file view, escaped
+      expect(shown).toContain("v1: published");
+      expect(shown).not.toContain("Roll back"); // a viewer
+      // The catalog: everyone sees it; usage only for the bank's admins.
+      expect(main((await web(s.core, bo, "/skills")).html)).toContain('<a href="/skills/s/pipeline">pipeline</a>');
+      expect(main((await web(s.core, bo, "/skills")).html)).not.toContain("Used (30 / 90 days)");
+      await s.core.readSkill(bo, "pipeline", "SKILL.md", { count: true });
+      const admin = main((await web(s.core, sam, "/skills")).html);
+      expect(admin).toContain("Used (30 / 90 days)");
+      expect(admin).toContain("<td>1 / 1</td>");
+      expect(admin).toContain('href="/skills/health"');
+    }, LONG);
+
+    it("send back shows the comment to the author; discard; history lists every change with its kind and no undo", async () => {
+      const s = await withBank(make);
+      await s.core.saveDraft(ana, { name: "pipeline", files: [{ path: "SKILL.md", content: skillMd("pipeline") }, { path: "tests.md", content: TESTS }] }, ai);
+      const sent = await web(s.core, sam, "/skills/s/pipeline/draft", { do: "send_back", comment: "Say which page to read <b>first</b>." });
+      expect([sent.status, sent.location]).toEqual([303, "/skills/s/pipeline/draft?done=sent"]);
+      const theirs = main((await web(s.core, ana, "/skills/s/pipeline/draft")).html);
+      expect(theirs).toContain("Sent back");
+      expect(theirs).toContain("Say which page to read &#60;b&#62;first&#60;/b&#62;.");
+      const history = main((await web(s.core, ana, "/skills/history")).html);
+      expect(history).toContain("sent back");
+      expect(history).toContain("draft");
+      expect(history).not.toMatch(/>Undo</);
+      const rev = (await s.core.listSkills(ana)).drafts![0]!.draftRevision;
+      const gone = await web(s.core, ana, "/skills/s/pipeline/draft", { do: "discard", draft_revision: rev });
+      expect([gone.status, gone.location]).toEqual([303, "/skills?done=discarded"]);
+      expect((await s.core.listSkills(ana)).drafts).toEqual([]);
+    }, LONG);
+
+    it("roll back and retire ask first, then act; a retired skill is gone for everyone; edit starts from the published files", async () => {
+      const s = await withBank(make);
+      const publish = async (body: string) => {
+        const open = (await s.core.listSkills(ana)).drafts?.find((d) => d.name === "pipeline");
+        await s.core.saveDraft(ana, { name: "pipeline", files: [{ path: "SKILL.md", content: skillMd("pipeline", body) }, { path: "tests.md", content: TESTS }], draftRevision: open?.draftRevision ?? null }, ai);
+        const d = await s.core.readDraft(sam, "pipeline");
+        await s.core.approveSkill(sam, { name: "pipeline", reviewed: Object.fromEntries(d.files.map((f) => [f.path, f.revision])), warningsRead: true }, { trigger: "web" });
+      };
+      await publish("# One\n");
+      await publish("# Two\n");
+      // Edit starts from what's published, as fields.
+      const edit = main((await web(s.core, ana, "/skills/s/pipeline/edit")).html);
+      expect(edit).toContain('name="use_when" value="Someone asks for a pipeline review or a forecast check."');
+      expect(edit).toContain("# Two");
+      const confirm = main((await web(s.core, sam, "/skills/s/pipeline?confirm=rollback")).html);
+      expect(confirm).toContain("Roll back pipeline?");
+      expect(confirm).toContain('<input type="hidden" name="do" value="rollback">');
+      expect(main((await web(s.core, ana, "/skills/s/pipeline?confirm=rollback")).html)).not.toContain("Roll back pipeline?"); // a contributor
+      const back = await web(s.core, sam, "/skills/s/pipeline", { do: "rollback" });
+      expect([back.status, back.location]).toEqual([303, "/skills/s/pipeline?done=rolledback&v=3"]);
+      expect((await s.core.readSkill(bo, "pipeline")).content).toContain("# One");
+      expect((await web(s.core, ana, "/skills/s/pipeline", { do: "retire" })).status).toBe(403);
+      const retired = await web(s.core, sam, "/skills/s/pipeline", { do: "retire" });
+      expect([retired.status, retired.location]).toEqual([303, "/skills?done=retired"]);
+      expect((await web(s.core, bo, "/skills/s/pipeline")).status).toBe(404);
+      expect(main((await web(s.core, bo, "/skills")).html)).not.toContain("/skills/s/pipeline");
+    }, LONG);
+
+    it("the bank's members page, Admin → Bundles and Admin → Health name it as the skills bank", async () => {
+      const s = await setup(make);
+      const doctor = { host: [], latestVersion: async () => null, updateLink: null };
+      expect((await s.core.health(sam, doctor)).items.find((i) => i.id === "skills")).toMatchObject({ status: "ok", detail: expect.stringContaining("no skills bank") });
+      const { bundle } = await s.core.createSkillsBank(sam);
+      const members = main((await web(s.core, sam, `/b/${encodeURIComponent(bundle.id)}/members`)).html);
+      expect(members).toContain('<a href="/skills">Skills</a>');
+      expect(members).toContain("Everyone in this 10x Wiki can read published skills");
+      expect(main((await web(s.core, sam, "/admin/bundles")).html)).toContain('Skills <span class="chip role">Skills</span>');
+      expect((await s.core.health(sam, doctor)).items.find((i) => i.id === "skills")).toMatchObject({ status: "ok", detail: "Skills is the skills bank, with 1 admin." });
+      // Its only admin's role gone underneath core (core itself refuses to remove the last admin): nobody can publish.
+      await s.permissions.setRole({ principal: sam, credential: null }, bundle.id, sam.email, "viewer");
+      expect((await s.core.health(sam, doctor)).items.find((i) => i.id === "skills")).toMatchObject({ status: "warn", fixLink: { href: `/b/${encodeURIComponent(bundle.id)}/members` } });
+    }, LONG);
+
+    it("agents (SK6): New agent makes AGENT.md from fields with its skills; the catalog and its page mark it and link the skills", async () => {
+      const s = await withBank(make);
+      await s.core.saveDraft(ana, { name: "pipeline", files: [{ path: "SKILL.md", content: skillMd("pipeline") }, { path: "tests.md", content: TESTS }] }, ai);
+      await s.core.approveSkill(sam, { name: "pipeline", reviewed: Object.fromEntries((await s.core.readDraft(sam, "pipeline")).files.map((f) => [f.path, f.revision])), warningsRead: true }, { trigger: "web" });
+      const form = main((await web(s.core, ana, "/skills/new?kind=agent")).html);
+      expect(form).toContain("<h1>New agent</h1>");
+      expect(form).toContain('name="skills"');
+      expect(form).toContain('<input type="hidden" name="kind" value="agent">');
+      const saved = await web(s.core, ana, "/skills/new", newSkill("deal-desk", { kind: "agent", skills: "pipeline", body: "# Purpose\n\nPrice deals.\n" }));
+      expect([saved.status, saved.location]).toEqual([303, "/skills/s/deal-desk/draft?done=saved"]);
+      const d = await s.core.readDraft(ana, "deal-desk");
+      expect(d.files.map((f) => f.path).sort()).toEqual(["AGENT.md", "tests.md"]);
+      expect(d.files.find((f) => f.path === "AGENT.md")!.content).toContain('  skills: "pipeline"\n---\n\n# Purpose');
+      const review = main((await web(s.core, sam, "/skills/s/deal-desk/draft")).html);
+      expect(review).toContain('<span class="chip">new agent</span>');
+      expect(review).toContain("The whole agent");
+      const ok = await web(s.core, sam, "/skills/s/deal-desk/draft", [["do", "approve"], ...revisions((await web(s.core, sam, "/skills/s/deal-desk/draft")).html), ["warnings_read", "yes"]]);
+      expect(ok.status).toBe(303);
+      expect(main((await web(s.core, bo, "/skills")).html)).toContain('<a href="/skills/s/deal-desk">deal-desk</a> <span class="chip">agent</span>');
+      const shown = main((await web(s.core, bo, "/skills/s/deal-desk")).html);
+      expect(shown).toContain('<strong>Skills it uses:</strong> <a href="/skills/s/pipeline">pipeline</a>');
+      expect(shown).toContain("AGENT.md, exactly as approved");
+      // Edit keeps it an agent.
+      expect(main((await web(s.core, ana, "/skills/s/deal-desk/edit")).html)).toContain('<input type="hidden" name="kind" value="agent">');
+    }, LONG);
+
+    it("health is the bank's admins'; others are refused", async () => {
+      const s = await withBank(make);
+      const r = await web(s.core, sam, "/skills/health");
+      expect(r.status).toBe(200);
+      expect(main(r.html)).toContain("Nothing to look at");
+      expect((await web(s.core, ana, "/skills/health")).status).toBe(403);
+      expect((await web(s.core, bo, "/skills/health")).status).toBe(403);
+    }, LONG);
+
+    it("import a pack (SK7, SKT29): a contributor uploads a zip; each skill arrives as a draft; refused skills and files are listed; nothing is published", async () => {
+      const s = await withBank(make);
+      expect((await web(s.core, bo, "/skills/import")).status).toBe(403);
+      const form = await web(s.core, ana, "/skills/import");
+      expect(form.status).toBe(200);
+      expect(main(form.html)).toContain('enctype="multipart/form-data"');
+      expect(main(form.html)).toContain('name="owner"');
+      expect(main((await web(s.core, ana, "/skills/drafts")).html)).toContain('href="/skills/import"');
+      // No file, and a file that isn't a zip.
+      expect(main((await web(s.core, ana, "/skills/import", {})).html)).toContain("Choose the zip file to import.");
+      const notZip = await web(s.core, ana, "/skills/import", {}, new TextEncoder().encode("not a zip"));
+      expect(notZip.status).toBe(400);
+      expect(main(notZip.html)).toContain("Nothing was imported.");
+      const zip = await zipOf({
+        "pack/pipeline/SKILL.md": skillMd("pipeline"),
+        "pack/pipeline/tests.md": TESTS,
+        "pack/pipeline/run.sh": "echo hi\n",
+        "pack/forecast/SKILL.md": skillMd("forecast").replace('owner: "ana@example.com"', 'owner: "<b>x</b>@elsewhere.example"'),
+      });
+      const done = await web(s.core, ana, "/skills/import", { zip_name: "founder.zip" }, zip);
+      expect(done.status).toBe(200);
+      const shown = main(done.html);
+      expect(shown).toContain("1 draft imported.");
+      expect(shown).toMatch(/Drafts <span class="count">1<\/span>/); // counted after the import
+      expect(shown).toContain('href="/skills/s/pipeline/draft"');
+      expect(shown).toContain("Not imported");
+      expect(shown).toContain("pack/forecast");
+      expect(shown).not.toContain("<b>x</b>"); // escaped, like everything from a zip
+      expect(shown).toContain("<code>pack/pipeline/run.sh</code>");
+      expect((await s.core.readDraft(ana, "pipeline")).files.map((f) => [f.path, f.content])).toEqual([["SKILL.md", skillMd("pipeline")], ["tests.md", TESTS]]);
+      expect((await s.core.listSkills(bo)).skills).toEqual([]);
+      // The same zip again: pipeline's draft is open now, so nothing new.
+      const again = main((await web(s.core, ana, "/skills/import", { zip_name: "founder.zip", owner: "ana@example.com" }, zip)).html);
+      expect(again).toContain("1 draft imported."); // forecast, now owned by ana
+      expect(again).toContain("A draft of pipeline is already open.");
+      expect((await s.core.skillsBankChanges(sam)).changes.map((c) => c.meta.summary).filter((x) => x.startsWith("import:"))).toEqual(["import: founder.zip (1 draft)", "import: founder.zip (1 draft)"]);
+    }, LONG);
+  });
+}

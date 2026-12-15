@@ -16,7 +16,7 @@
 - **Home:** one card per memory bank: chips (Personal, your role), its description, and "For: *who it's for*".
 - **A memory bank:**
   - its name, your role, and its description;
-  - the tabs **Pages** (with a count), **History**, and **Members** if you manage them;
+  - the tabs **Pages** (with a count), **History**, **Health** ([Check a memory bank](../ai/check-a-memory-bank.md)), and **Members** if you manage them;
   - the page list: each title, with its folder and description;
   - **About this memory bank**: "For" and "Your role", for example "Contributor. You can read, edit and add pages here.";
   - **Recent changes** and **Full log**.

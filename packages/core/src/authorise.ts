@@ -8,12 +8,17 @@
  * An agent acting for a person gets the overlap of the two (rule 11.2).
  * A connection's reach caps the role for actions that change something; an
  * action that changes nothing needs only read reach (D124).
+ *
+ * The skills bank (D132–D135): every install member reads it without a role
+ * (D133); only the skills actions work there, and only there (D135), so no
+ * generic read, save, undo or search reaches a skill or a draft.
  */
 import { INSTALL, type BundleId, type BundleRole, type CallContext, type Principal, type Reach, type Role } from "@10x-wiki/interfaces";
-import { READ_ONLY_ACTIONS, ROLE_RANK as RANK, roleAllows, type BundleAction } from "./actions";
+import { READ_REACH_ACTIONS, ROLE_RANK as RANK, roleAllows, SKILLS_ACTIONS, type BundleAction } from "./actions";
 import { Refused } from "./errors";
 import { callContext, type SessionDeps } from "./session";
 import { W } from "./marks";
+import { letItHint, type ReachLinkDeps } from "./reach-links";
 
 /** The actions and the roles that allow them are one table, in actions.ts. */
 export type Action = BundleAction;
@@ -49,12 +54,32 @@ export function withinReach(role: BundleRole | null, reach: Reach | undefined, b
   return reads ? "viewer" : null;
 }
 
+/** Whether this bundle is the install's skills bank (D132). Fails closed: a lookup that throws refuses. */
+export async function isSkillsBank(deps: SessionDeps, ctx: CallContext, bundle: BundleId): Promise<boolean> {
+  if (!deps.skillsBank) return false;
+  const bank = await deps.skillsBank(ctx).catch(() => {
+    throw new Refused("unavailable", "10x Wiki can't read its settings right now. Nothing was changed. Try again in a minute.");
+  });
+  return bank !== null && bank === bundle;
+}
+
+/**
+ * A person's role: the one they hold, or viewer in the skills bank for any
+ * install member who holds none there (D133).
+ */
+async function heldRole(deps: SessionDeps, ctx: CallContext, bundle: BundleId, skills: boolean): Promise<BundleRole | null> {
+  const held = asBundleRole(await deps.permissions.roleFor(ctx, bundle));
+  if (held || !skills) return held;
+  return (await deps.permissions.isMember(ctx)) ? "viewer" : null;
+}
+
 /** The caller's role in a bundle, ignoring any connection scope. With onBehalfOf, the lower of the two. */
 async function ownRole(deps: SessionDeps & { storage?: { readonly backend: string } }, ctx: CallContext, bundle: BundleId, onBehalfOf: Principal | null): Promise<BundleRole | null> {
   if (!isBundleId(bundle, deps.storage?.backend)) return null;
-  const own = asBundleRole(await deps.permissions.roleFor(ctx, bundle));
+  const skills = await isSkillsBank(deps, ctx, bundle);
+  const own = await heldRole(deps, ctx, bundle, skills);
   if (!own || !onBehalfOf || onBehalfOf.id === ctx.principal.id) return own;
-  const theirs = asBundleRole(await deps.permissions.roleFor(await callContext(deps, onBehalfOf), bundle));
+  const theirs = await heldRole(deps, await callContext(deps, onBehalfOf), bundle, skills);
   if (!theirs) return null;
   return RANK[own] <= RANK[theirs] ? own : theirs;
 }
@@ -76,21 +101,30 @@ export async function bundleRoles(deps: SessionDeps & { storage?: { readonly bac
   return role && own && RANK[role] < RANK[own] ? { role, own } : { role };
 }
 
-export async function authorise(deps: SessionDeps, caller: Principal, onBehalfOf: Principal | null, bundle: BundleId, action: Action): Promise<Authorised> {
+export async function authorise(deps: SessionDeps & ReachLinkDeps, caller: Principal, onBehalfOf: Principal | null, bundle: BundleId, action: Action): Promise<Authorised> {
   const ctx = await callContext(deps, caller);
   const own = await ownRole(deps, ctx, bundle, onBehalfOf);
   const role = withinReach(withinReach(own, caller.reach, bundle), onBehalfOf?.reach, bundle);
   // Same words whether the bundle exists or not, and, for a connection, whether
   // the person has a role there or not: a refusal must not reveal either.
-  if (!role) throw new Refused("no_access", caller.reach || onBehalfOf?.reach ? OUTSIDE_REACH : `You don't have access to that ${W.one}, or it doesn't exist.`);
-  // An action that changes nothing needs only read reach, and the person's own role (D124).
-  if (READ_ONLY_ACTIONS.includes(action) ? !roleAllows(own, action) : !roleAllows(role, action)) {
+  if (!role) throw new Refused("no_access", caller.reach || onBehalfOf?.reach ? `${OUTSIDE_REACH} ${letItHint(deps, caller, null)}` : `You don't have access to that ${W.one}, or it doesn't exist.`);
+  // The skills bank takes only the skills actions, and they work nowhere else (D135).
+  const skills = await isSkillsBank(deps, ctx, bundle);
+  if (skills !== SKILLS_ACTIONS.includes(action)) throw new Refused("bad_format", skills ? SKILLS_BANK_ONLY : NOT_SKILLS_BANK);
+  // An action that changes nothing needs only read reach, and the person's own role (D124). So does drafting a skill (D134).
+  if (READ_REACH_ACTIONS.includes(action) ? !roleAllows(own, action) : !roleAllows(role, action)) {
     if (action === "searchSources") throw new Refused("no_access", `Searching this ${W.one}'s sources needs a contributor or admin role. Its pages can still be read.`);
-    if (roleAllows(own, action)) throw new Refused("read_only", `This connection can read this ${W.one} but not change it. ${CHANGE_REACH}`);
+    if (action === "draftSkills") throw new Refused("read_only", "Drafting a skill needs a contributor or admin role in the skills bank. Ask one of its admins.");
+    if (action === "publishSkills") throw new Refused("read_only", "Only the skills bank's admins can do that.");
+    // The Allow link for this connection and bundle (D145): a page where the person confirms, never a grant by itself.
+    if (roleAllows(own, action)) throw new Refused("read_only", `This connection can read this ${W.one} but not change it. ${letItHint(deps, caller, bundle)}`);
     throw new Refused("read_only", action === "write" ? `You can read this ${W.one} but not change it. Ask its admin to make you a contributor.` : `Only the ${W.one}'s admins can do that.`);
   }
   return { ctx, role };
 }
 
-const CHANGE_REACH = `To change what it can reach, the person disconnects it under Connected apps in the web app, then connects it again and ticks this ${W.one}.`;
-const OUTSIDE_REACH = `You don't have access to that ${W.one}, or it doesn't exist, or this connection wasn't given it. ${CHANGE_REACH}`;
+/** Every generic tool's answer in the skills bank (D135). It names the bank, which every member can see anyway. */
+export const SKILLS_BANK_ONLY = `This is the company's skills bank, not ${W.aOne}. Use list_skills and get_skill for its skills.`;
+const NOT_SKILLS_BANK = "Skills live in the skills bank only.";
+
+const OUTSIDE_REACH = `You don't have access to that ${W.one}, or it doesn't exist, or this connection wasn't given it.`;

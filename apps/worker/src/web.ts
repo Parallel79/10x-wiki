@@ -207,8 +207,11 @@ export async function readUpload(
   let file: Uint8Array | null = null;
   for (const p of parts) {
     if (p.filename !== null) {
-      if (p.name === fileField && file === null) file = p.body;
-    } else form.append(p.name, new TextDecoder().decode(p.body));
+      if (p.name === fileField && file === null) {
+        file = p.body;
+        form.set(`${fileField}_name`, p.filename.slice(0, 200));
+      }
+    } else if (p.name !== `${fileField}_name`) form.append(p.name, new TextDecoder().decode(p.body));
   }
   if (!sameToken(form.get("csrf") ?? "", token)) return { refused: "token" };
   return { form, file };

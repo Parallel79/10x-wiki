@@ -12,6 +12,11 @@ export interface PermissionsHarness {
    * the backend needs (Drive: their Google token). Default: credential null.
    */
   contextFor?: (email: string) => CallContext;
+  /**
+   * Optional. Makes every connection reach kept so far this many days older,
+   * to see old ones pruned (D139, CRT7). Without it, that test is skipped.
+   */
+  passDays?: (days: number) => Promise<void>;
 }
 
 const plainContext = (email: string): CallContext => ({
@@ -28,8 +33,10 @@ export function permissionsConformance(name: string, makeHarness: () => Promise<
     let person: (email: string) => CallContext;
     /** The admin making member changes. */
     let by: CallContext;
+    let passDays: PermissionsHarness["passDays"];
     beforeEach(async () => {
       const h = await makeHarness();
+      passDays = h.passDays;
       p = h.permissions;
       person = h.contextFor ?? plainContext;
       by = person("admin@example.com");
@@ -190,6 +197,92 @@ export function permissionsConformance(name: string, makeHarness: () => Promise<
         const after = await p.sessionKey(person("cy@example.com"));
         expect(after?.key).not.toBe(before?.key);
         expect(after?.member).not.toBe(before?.member);
+      });
+
+      describe("connection reach (D139, CRT8)", () => {
+        const some = { read: ["test:bundle-a", "test:bundle-b"], write: ["test:bundle-a"] } as const;
+        const all = { read: "all", write: [] } as const;
+
+        it("keeps a connection's reach and returns it with the session key, only to its own member", async () => {
+          const cy = await p.setRole(by, INSTALL, "cy@example.com", "member");
+          const dee = await p.setRole(by, INSTALL, "dee@example.com", "member");
+          const plain = await p.sessionKey(person("cy@example.com"));
+          expect(plain).not.toHaveProperty("reach");
+          expect((await p.sessionKey(person("cy@example.com"), "grant-1"))?.reach).toBeNull();
+          expect(await p.setConnectionReach(by, "grant-1", cy.id, some)).toBe(true);
+          const found = await p.sessionKey(person("cy@example.com"), "grant-1");
+          expect(found).toEqual({ member: cy.id, key: plain!.key, reach: some });
+          // Another member asking with that connection id gets nothing.
+          expect((await p.sessionKey(person("dee@example.com"), "grant-1"))?.reach).toBeNull();
+          expect((await p.sessionKey(person("dee@example.com"), "grant-1"))?.member).toBe(dee.id);
+          expect(await p.sessionKey(person("nobody@example.com"), "grant-1")).toBeNull();
+        });
+
+        it("replaces a reach, or with ifAbsent keeps the one already there", async () => {
+          const cy = await p.setRole(by, INSTALL, "cy@example.com", "member");
+          expect(await p.setConnectionReach(by, "grant-1", cy.id, some, { ifAbsent: true })).toBe(true);
+          expect(await p.setConnectionReach(by, "grant-1", cy.id, all, { ifAbsent: true })).toBe(false);
+          expect((await p.sessionKey(person("cy@example.com"), "grant-1"))?.reach).toEqual(some);
+          expect(await p.setConnectionReach(by, "grant-1", cy.id, all)).toBe(true);
+          expect((await p.sessionKey(person("cy@example.com"), "grant-1"))?.reach).toEqual(all);
+        });
+
+        it("lists a member's connections only", async () => {
+          const cy = await p.setRole(by, INSTALL, "cy@example.com", "member");
+          const dee = await p.setRole(by, INSTALL, "dee@example.com", "member");
+          await p.setConnectionReach(by, "grant-1", cy.id, some);
+          await p.setConnectionReach(by, "grant-2", cy.id, all);
+          await p.setConnectionReach(by, "grant-3", dee.id, all);
+          const listed = (await p.connectionReaches(by, cy.id)).sort((a, b) => (a.connection < b.connection ? -1 : 1));
+          expect(listed.map((c) => [c.connection, c.reach])).toEqual([
+            ["grant-1", some],
+            ["grant-2", all],
+          ]);
+          for (const c of listed) expect(Number.isNaN(Date.parse(c.updated))).toBe(false);
+          expect(await p.connectionReaches(by, "no-such-member")).toEqual([]);
+        });
+
+        it("drops one connection, or all of a member's", async () => {
+          const cy = await p.setRole(by, INSTALL, "cy@example.com", "member");
+          const dee = await p.setRole(by, INSTALL, "dee@example.com", "member");
+          await p.setConnectionReach(by, "grant-1", cy.id, some);
+          await p.setConnectionReach(by, "grant-2", cy.id, all);
+          await p.setConnectionReach(by, "grant-3", dee.id, all);
+          expect(await p.dropConnectionReach(by, "grant-1")).toBe(true);
+          expect(await p.dropConnectionReach(by, "grant-1")).toBe(false);
+          expect((await p.sessionKey(person("cy@example.com"), "grant-1"))?.reach).toBeNull();
+          expect(await p.dropMemberConnections(by, cy.id)).toBe(1);
+          expect(await p.dropMemberConnections(by, cy.id)).toBe(0);
+          expect(await p.connectionReaches(by, cy.id)).toEqual([]);
+          expect((await p.connectionReaches(by, dee.id)).map((c) => c.connection)).toEqual(["grant-3"]);
+        });
+
+        it("prunes reaches not written for 31 days whenever a reach is written; the live ones stay (CRT7)", async (t) => {
+          if (!passDays) return t.skip();
+          const cy = await p.setRole(by, INSTALL, "cy@example.com", "member");
+          await p.setConnectionReach(by, "grant-old", cy.id, some);
+          await passDays(20);
+          await p.setConnectionReach(by, "grant-live", cy.id, some);
+          await passDays(12); // grant-old is now 32 days old, grant-live 12
+          // Reading never prunes.
+          expect((await p.connectionReaches(by, cy.id)).map((c) => c.connection).sort()).toEqual(["grant-live", "grant-old"]);
+          await p.setConnectionReach(by, "grant-new", cy.id, all);
+          expect((await p.connectionReaches(by, cy.id)).map((c) => c.connection).sort()).toEqual(["grant-live", "grant-new"]);
+          expect((await p.sessionKey(person("cy@example.com"), "grant-old"))?.reach).toBeNull();
+        });
+
+        it("forgets a member's connections when they are removed from the install, not from a bundle", async () => {
+          const cy = await p.setRole(by, INSTALL, "cy@example.com", "member");
+          await p.setRole(by, A, "cy@example.com", "contributor");
+          await p.setConnectionReach(by, "grant-1", cy.id, some);
+          await p.removeMember(by, A, cy.id);
+          expect(await p.connectionReaches(by, cy.id)).toHaveLength(1);
+          await p.removeMember(by, INSTALL, cy.id);
+          expect(await p.connectionReaches(by, cy.id)).toEqual([]);
+          const again = await p.setRole(by, INSTALL, "cy@example.com", "member");
+          expect((await p.sessionKey(person("cy@example.com"), "grant-1"))?.reach).toBeNull();
+          expect(again.id).not.toBe(cy.id);
+        });
       });
     });
   });

@@ -216,6 +216,18 @@ describe("S7 web: download, clone link, restore", () => {
     expect(await res.text()).toContain("That zip is larger than 32 MB");
   });
 
+  it("a skill pack upload over 32 MB is refused the same way, in the import's words (SK7)", async () => {
+    await seed();
+    const browser = await signIn(ana.email);
+    const token = tokenIn(await (await browser.get("/admin/restore")).text());
+    const up = multipart({ csrf: token }, new Uint8Array(16));
+    const res = await browser.post("/skills/import", up.body, { origin: ORIGIN, "content-type": up.type, "content-length": String(32 * 1024 * 1024 + 1) });
+    expect(res.status).toBe(413);
+    const text = await res.text();
+    expect(text).toContain("Nothing was imported.");
+    expect(text).toContain('href="/skills/import"');
+  });
+
   it("the clone link is shown once, with its expiry; the token isn't kept in the page's address or the audit log", async () => {
     const s = await seed();
     const browser = await signIn(ana.email);

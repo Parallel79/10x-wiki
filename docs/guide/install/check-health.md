@@ -3,6 +3,8 @@
 **Who this is for:** install admins who want to know whether everything works, or why something doesn't.
 **Role needed:** install admin.
 
+This checks the install itself. To check a memory bank's pages (broken links, duplicates, pages out of date), see [Check a memory bank](../ai/check-a-memory-bank.md).
+
 ## Before you start
 - You're signed in as an install admin.
 - For the deeper sign-in check only: sign-in to the Cloudflare account that runs this 10x Wiki.

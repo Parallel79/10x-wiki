@@ -8,7 +8,7 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="admin"></a>**Admin.** Either an install admin (manages people, memory banks and the install) or a memory bank's Admin (manages that memory bank's members and sources). They are separate roles.
 
-<a id="artifacts"></a>**Artifacts.** The Cloudflare storage that holds pages, sources and history. In beta.
+<a id="artifacts"></a>**Artifacts.** The Cloudflare storage that holds pages, sources and history.
 
 <a id="audit-log"></a>**Audit log.** The install's record of membership, download, restore and setting changes. Install admins read it.
 
@@ -29,6 +29,8 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 <a id="frontmatter"></a>**Frontmatter (details block).** The block at the top of a page file that holds its properties.
 
 <a id="generated"></a>**Generated pages.** `memory/index.md` and `memory/log.md`. 10x Wiki rewrites them after every change. Nobody edits them.
+
+<a id="health-check"></a>**Health check.** A report on one memory bank: broken links, missing sources, duplicates, pages out of date. It changes nothing; your AI fixes what you agree to. See [Check a memory bank](ai/check-a-memory-bank.md). Not the same as Admin → Health, which checks the install.
 
 <a id="history"></a>**History.** The list of changes to a memory bank.
 

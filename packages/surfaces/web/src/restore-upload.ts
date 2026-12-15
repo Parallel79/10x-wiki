@@ -22,3 +22,9 @@ export function openUpload(bytes: Uint8Array | null): { archive: RestoreArchive 
     return { problem: "This file isn't a zip, or it's damaged." };
   }
 }
+
+/** A skill pack's zip (SK7): the same reader, with its own words. Core decides what to unpack. */
+export function openPack(bytes: Uint8Array | null): { archive: RestoreArchive } | { problem: string } {
+  if (!bytes || bytes.length === 0) return { problem: "Choose the zip file to import." };
+  return openUpload(bytes);
+}

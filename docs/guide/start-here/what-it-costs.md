@@ -10,7 +10,7 @@
 - On the free Workers plan, 10x Wiki stops working each day once a daily limit is reached.
 
 ## Storage (Cloudflare Artifacts)
-- Memory banks are stored in Cloudflare Artifacts. It needs Workers Paid, and it is **in beta**.
+- Memory banks are stored in Cloudflare Artifacts. It needs Workers Paid.
 - Each month includes **10,000 operations** and **1 GB** of storage.
 - Over that: **US$0.15 per 1,000 operations** and **US$0.50 per extra GB a month**.
 - Every save, every undo and every download uses operations. Reading pages uses fewer: Cloudflare counts 100 binding reads as one operation.

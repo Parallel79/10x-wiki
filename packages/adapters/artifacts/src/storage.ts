@@ -20,7 +20,9 @@ import {
   type AppliedChange,
   type BundleExport,
   type BundleId,
+  BUNDLE_KINDS,
   type BundleInfo,
+  type BundleKind,
   type ChangeDetail,
   type ChangeId,
   type ChangeMeta,
@@ -87,6 +89,8 @@ interface BundleRecord {
   readonly owner: string;
   readonly personal: boolean;
   readonly createdAt: string;
+  /** Absent for a memory bank; "skills" for the skills bank (D132). Older code ignores it. */
+  readonly kind?: BundleKind;
 }
 
 export class ArtifactsStorage implements Storage {
@@ -124,6 +128,7 @@ export class ArtifactsStorage implements Storage {
       owner: bundle.owner ?? ctx.principal.id,
       personal: bundle.personal ?? false,
       createdAt: new Date().toISOString(),
+      ...(bundle.kind ? { kind: bundle.kind } : {}),
     };
     const name = `b-${randomHex(8)}`;
     release(await this.options.artifacts.create(name, { description: JSON.stringify(record), setDefaultBranch: BRANCH }).catch(unavailable));
@@ -696,6 +701,7 @@ function bundleInfo(name: string, description: string | null): BundleInfo | null
       owner: r.owner ?? "",
       personal: r.personal === true,
       createdAt: r.createdAt ?? "",
+      ...(typeof r.kind === "string" && (BUNDLE_KINDS as readonly string[]).includes(r.kind) ? { kind: r.kind } : {}),
     };
   } catch {
     return null;

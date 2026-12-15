@@ -17,7 +17,7 @@ One shared memory your team's AI can read and write, stored as plain Markdown fi
 <!-- TODO: hero screenshot or short GIF of the web app (a memory bank, a page, its history).
      None exists in the repo or on 10xwiki.com yet. Do not use a mock-up. -->
 
-> **Status: private beta.** Releases are pilot pre-releases. Storage (Cloudflare Artifacts) is in beta. Backups are manual: an admin presses **Download everything** and keeps the zip.
+> **Status: private beta.** Releases are pilot pre-releases. Backups are manual: an admin presses **Download everything** and keeps the zip.
 >
 > We never host your data or hold your keys.
 
@@ -72,7 +72,7 @@ What ships today:
 |---|---|
 | Memory banks | One per subject, such as "Sales playbook". Pages (the wiki) plus sources (the notes and transcripts they came from). A personal memory bank for every member, hidden from other members. |
 | Web app | Browse, search, read, edit, create and delete pages. History and undo. Works on a phone. |
-| Your AI | MCP tools: `brief`, `list_bundles`, `search`, `search_sources`, `read`, `save`, `changes`, `undo`, `health_check`, `get_guide`, `whoami`, `ping`. Your AI acts as you and never does more than your role allows. |
+| Your AI | MCP tools: `brief`, `list_bundles`, `search`, `search_sources`, `read`, `save`, `changes`, `undo`, `health_check`, `get_guide`, `list_skills`, `get_skill`, `get_agent`, `propose_skill`, `whoami`, `ping`. Your AI acts as you and never does more than your role allows. |
 | Access | Install roles (member, admin) and memory bank roles (viewer, contributor, admin). Choose which memory banks each AI app may read or change. |
 | Sign-in | One-time code by email through Cloudflare Access. No passwords. Brand the sign-in page. |
 | Records | History per memory bank and page. An audit log of invites, roles, downloads and restores. |

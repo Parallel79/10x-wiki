@@ -149,7 +149,8 @@ export function createWorker(options: HostOptions): ExportedHandler<Env> {
   };
 }
 
-export function services(env: Env, options: HostOptions): { core: Core; identity: Identity } {
+/** `origin`, where it's known, is the install's web address: core puts it in the links the AI's texts carry (D145). */
+export function services(env: Env, options: HostOptions, origin?: string): { core: Core; identity: Identity } {
   const permissions = registryPermissions(env.MEMBERS, env.INSTALL_ADMINS);
   // Grants are kept under the member id, so ending them needs the person to still be a member.
   // Removal ends them first; after that their session key is gone, which refuses any left (F12).
@@ -172,6 +173,7 @@ export function services(env: Env, options: HostOptions): { core: Core; identity
     coordination: durableCoordination(env.LOCKS),
     audit: registryAudit(env.MEMBERS),
     settings: registrySettings(env.MEMBERS),
+    ...(origin ? { webUrl: origin } : {}),
   });
   return { core, identity };
 }
@@ -201,7 +203,7 @@ function buildProvider(origin: string, options: HostOptions): OAuthProvider<Env>
     requiredScopes: [SCOPE],
     resourceMetadata: { resource, authorization_servers: [origin] },
     accessTokenTTL: options.accessTokenTTL ?? 3600,
-    tokenExchangeCallback: ({ grantType, props, env }) => checkGrant(grantType, props, env, options),
+    tokenExchangeCallback: ({ grantType, props, env, grantId }) => checkGrant(grantType, props, env, options, grantId),
     // Log the failed check only: never tokens, never request content (spec 7.1).
     onError: ({ code, internal }) => {
       console.warn(JSON.stringify({ event: "oauth_error", code, reason: internal?.reason }));
@@ -215,13 +217,23 @@ function buildProvider(origin: string, options: HostOptions): OAuthProvider<Env>
  * approved, goes through core.resume: someone removed from the install
  * cannot renew. It fails closed, so a grant type the library adds later is
  * checked too (security review ID6). Throwing invalid_grant makes the library
- * revoke the grant with its tokens. Returns nothing, so the library never
+ * revoke the grant with its tokens.
+ *
+ * Then, at the code exchange and at a renewal, a connection whose scope is
+ * still in its props moves it into the member registry under the grant's id
+ * (D139), and the grant keeps the new props from then on. That is the only
+ * thing it returns: never allowCrossClientExchange, so the library never
  * allows a cross-client token exchange.
  */
-export async function checkGrant(grantType: string, props: unknown, env: Env, options: HostOptions): Promise<void> {
-  if (grantType === "authorization_code") return; // the sign-in itself checked membership
+export async function checkGrant(grantType: string, props: unknown, env: Env, options: HostOptions, grantId?: string): Promise<{ newProps: Record<string, unknown> } | undefined> {
   try {
-    await services(env, options).core.resume(props);
+    const { core } = services(env, options);
+    // The sign-in itself checked membership for the code it approved.
+    if (grantType !== "authorization_code") await core.resume(props);
+    // Only these two keep newProps with the grant.
+    if (grantId === undefined || (grantType !== "authorization_code" && grantType !== "refresh_token")) return undefined;
+    const moved = await core.moveConnection(props, grantId);
+    return moved ? { newProps: moved } : undefined;
   } catch (error) {
     if (error instanceof Refused) throw new OAuthError("invalid_grant", { description: error.message });
     if (error instanceof NotConfigured) {
@@ -241,7 +253,7 @@ async function mcp(
   let core: Core;
   let principal: Principal;
   try {
-    core = services(env, options).core;
+    core = services(env, options, new URL(resource).origin).core;
     // A web app session is for the browser only (D39); a device's is for the sync API (D92).
     if (isWebProps(ctx.props)) throw new Refused("not_signed_in", "This token is the web app's. Connect your AI app to sign in.");
     if (isDeviceProps(ctx.props)) throw new Refused("not_signed_in", "This token is an Obsidian device's. Connect your AI app to sign in.");
@@ -427,14 +439,19 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       console.warn(JSON.stringify({ event: "web_form_refused", code: read.refused }));
       if (read.refused === "size" && acceptsUpload(url.pathname)) {
         const mb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
-        return webPage(413, "Zip too large", views.message({ icon: "alert", warn: true, title: `That zip is larger than ${mb} MB`, lines: ["Nothing was restored. A restore takes a zip of up to " + mb + " MB. Make a zip of just the one folder you want, under bundles/, and manifest.json, and restore that."], actions: [{ label: "Back to Restore", href: "/admin/restore", ghost: true }] }), pageFrame(env, options, { email: String(session.props.email ?? "") }));
+        const restoring = url.pathname === "/admin/restore";
+        const lines = restoring
+          ? ["Nothing was restored. A restore takes a zip of up to " + mb + " MB. Make a zip of just the one folder you want, under bundles/, and manifest.json, and restore that."]
+          : ["Nothing was imported. A pack's zip can be up to " + mb + " MB. Import its skills in parts, a few folders per zip."];
+        const back = restoring ? { label: "Back to Restore", href: "/admin/restore", ghost: true } : { label: "Back to Import", href: url.pathname, ghost: true };
+        return webPage(413, "Zip too large", views.message({ icon: "alert", warn: true, title: `That zip is larger than ${mb} MB`, lines, actions: [back] }), pageFrame(env, options, { email: String(session.props.email ?? "") }));
       }
       return webPage(read.refused === "size" ? 413 : 403, "Form not sent", views.formExpired(), pageFrame(env, options, { email: String(session.props.email ?? "") }));
     }
     form = read.form;
     if ("file" in read) upload = read.file as Uint8Array | null;
   }
-  const { core } = services(env, options);
+  const { core } = services(env, options, origin);
   const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
   const notMember = (email: string) =>
     webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin), offer(env, options)), pageFrame(env, options), new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
@@ -550,15 +567,17 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
   if (!session) {
     // An AI app: next, what it may reach (F3). The approved request and who signed in
     // travel in a one-time, browser-bound transaction, as they did through sign-in.
-    const bundles = await core.listBundles(principal);
+    // The skills bank is a read-only tick for AI apps (D156); Obsidian never syncs it (D135).
+    const device = isDeviceRequest(original);
+    const choices = (await core.reachChoices(principal)).filter((c) => !(device && c.skills));
     const words = await core.terms(principal);
     const { state } = await oauth.beginUpstream(original, { data: { step: "reach", principal: { type: principal.type, id: principal.id, email: principal.email } } satisfies ReachData, headers });
     return reachPage({
-      host: isDeviceRequest(original) ? DEVICE_HOST : hostOf(original.redirectUri),
+      host: device ? DEVICE_HOST : hostOf(original.redirectUri),
       email: principal.email,
       one: words.one,
       many: words.many,
-      bundles: bundles.map((b) => ({ id: b.id, name: b.name, personal: b.personal, writable: b.role !== "viewer" })),
+      bundles: choices,
       action: `${REACH_ROUTE}?state=${encodeURIComponent(state)}`,
       redirectUri: original.redirectUri,
       headers,
@@ -610,9 +629,9 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
   let session: StartedSession;
   let reach: Reach;
   try {
-    const bundles = await core.listBundles(principal);
-    const readable = new Set(bundles.map((b) => b.id));
-    const writable = new Set(bundles.filter((b) => b.role !== "viewer").map((b) => b.id));
+    const choices = (await core.reachChoices(principal)).filter((c) => !(device && c.skills));
+    const readable = new Set(choices.map((b) => b.id));
+    const writable = new Set(choices.filter((b) => b.writable).map((b) => b.id));
     const write = [...new Set(form.getAll("write").map(String))].filter((id) => writable.has(id));
     const read: "all" | string[] = form.get("read") === "some" ? [...new Set([...form.getAll("read_bundle").map(String).filter((id) => readable.has(id)), ...write])] : "all";
     reach = { read, write };
