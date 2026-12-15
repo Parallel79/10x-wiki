@@ -174,6 +174,27 @@ export async function setConnectionReach(deps: Deps, principal: Principal, conne
   return { reach: next, applies, changed: true };
 }
 
+/**
+ * Lets one of the caller's own connections change one more bundle (D140):
+ * the New memory bank box and the Allow page. Adds it to write, and to read
+ * when read is a list. Refused, with the same words as for someone else's
+ * connection, when the person can't change that bundle themselves.
+ */
+export async function allowBundle(deps: Deps, principal: Principal, connection: string, bundle: string): Promise<ReachSaved> {
+  if (principal.reach !== undefined) throw new Refused("no_access", "Only the person can change what an app may reach, in the web app.");
+  const session = (await connections(deps, principal)).find((s) => s.id === connection && s.kind !== "web");
+  const mine = await listBundles(deps, { type: principal.type, id: principal.id, email: principal.email });
+  const target = mine.find((b) => b.id === bundle);
+  if (!session?.reach || !target || target.role === "viewer") throw new Refused("not_found", NOT_YOURS);
+  const now = session.reach;
+  // A reach kept as "every bundle" for changing already covers it.
+  if (now.write === "all") return { reach: now, applies: "next_request", changed: false };
+  return setConnectionReach(deps, principal, connection, {
+    read: now.read === "all" ? "all" : [...now.read, bundle],
+    write: [...now.write, bundle],
+  });
+}
+
 /** What changed between two reaches, by bundle, or null if nothing did. An unknown "before" counts as nothing. */
 function reachChange(before: Reach | null, after: Reach, names: ReadonlyMap<string, string>): ReachChange | null {
   const item = (id: string): ReachChangeItem => ({ id, name: names.get(id) ?? null });

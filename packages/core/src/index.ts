@@ -158,6 +158,8 @@ export interface Core {
   disconnect(principal: Principal, session: string, member?: MemberId | null): Promise<boolean>;
   /** Changes what one of the caller's own connections may reach, within their role; audited (D139–D143). */
   setConnectionReach(principal: Principal, connection: string, wanted: connecting.ReachWanted): Promise<connecting.ReachSaved>;
+  /** Lets one of the caller's own connections change one more bundle they can change (D140). */
+  allowBundle(principal: Principal, connection: string, bundle: BundleId): Promise<connecting.ReachSaved>;
   /** Ends every session the person holds, at once (a new session key, F12); an install admin may do it for a member. */
   signOutEverywhere(principal: Principal, member?: MemberId | null): Promise<number>;
 
@@ -238,6 +240,7 @@ export function createCore(deps: CoreDeps): Core {
     connections: (principal, member) => connecting.connections(deps, principal, member ?? null),
     disconnect: (principal, session, member) => connecting.disconnect(deps, principal, session, member ?? null),
     setConnectionReach: (principal, connection, wanted) => connecting.setConnectionReach(deps, principal, connection, wanted),
+    allowBundle: (principal, connection, bundle) => connecting.allowBundle(deps, principal, connection, bundle),
     signOutEverywhere: (principal, member) => connecting.signOutEverywhere(deps, principal, member ?? null),
     syncVaults: (principal) => syncing.vaults(deps, principal),
     syncChanges: (principal, bundle, since) => syncing.changes(deps, principal, bundle, since),

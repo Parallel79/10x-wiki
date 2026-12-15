@@ -439,9 +439,26 @@ export interface NewBundleForm {
   readonly firstAdmin: string;
   readonly csrf: string;
   readonly problem?: Banner | null;
+  /** The creator's AI app connections, for "Let your AI apps change it" (D141). Shown only while they are the first admin. */
+  readonly apps?: readonly { readonly id: string; readonly host: string; readonly app: string; readonly created: string }[];
+  /** Which of them are ticked: all of them, unless the form came back with the person's own choice. */
+  readonly ticked?: ReadonlySet<string> | null;
+  /** The creator's email, to show the box only when they are the first admin. */
+  readonly creator?: string;
 }
 
-export function newBundleView(f: NewBundleForm): Html {
+/** "Let your AI apps change it" (D141): the creator's AI apps, ticked, when they are the first admin. */
+function appsBox(f: NewBundleForm, now: Date): Html | "" {
+  if (!f.apps?.length || !f.creator || f.firstAdmin.trim().toLowerCase() !== f.creator.toLowerCase()) return "";
+  const box = (a: NonNullable<NewBundleForm["apps"]>[number]) =>
+    html`<label class="choice"><input type="checkbox" name="connection" value="${a.id}"${f.ticked && !f.ticked.has(a.id) ? "" : trusted(" checked")}> <span><strong>${a.host}</strong> <small>calls itself ${a.app}; connected ${shortDate(a.created, now)}</small></span></label>`;
+  return html`<fieldset class="choices"><legend>Let your AI apps change it</legend><input type="hidden" name="apps_offered" value="1">
+${f.apps.map(box)}
+<p class="hint">They save as you. You can change this later under Connected apps.</p>
+</fieldset>`;
+}
+
+export function newBundleView(f: NewBundleForm, now: Date = new Date()): Html {
   return html`<main class="main">
 ${crumbs(["Admin", "/admin/people"], [W.Many, "/admin/bundles"], "Create")}
 <h1>Create ${W.one}</h1>
@@ -451,6 +468,7 @@ ${banner(f.problem)}
 <label class="field"><span class="label">What goes in it</span><input type="text" name="description" value="${f.description}" required maxlength="200" placeholder="Roadmap, specs and product decisions."></label>
 <label class="field"><span class="label">Who it's for</span><input type="text" name="audience" value="${f.audience}" required maxlength="120" placeholder="Product and engineering"></label>
 <label class="field"><span class="label">First admin</span><input type="email" name="first_admin" value="${f.firstAdmin}" required><span class="hint">Admins manage its members. As an install admin you can't read ${W.aOne} unless you give yourself a role, and that is recorded in the audit log.</span></label>
+${appsBox(f, now)}
 <div class="form-actions"><button class="btn" type="submit">Create ${W.one}</button><a class="btn ghost" href="/admin/bundles">Cancel</a></div>
 </form>
 </main>`;

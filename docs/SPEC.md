@@ -123,7 +123,7 @@ Only core sets undo's options (paths to skip, edits to add in the same change); 
 - Remove a filed source from raw/ (bundle admins; logged, undoable, kept in history; D36).
 - The install's audit log (install admins).
 - Connected apps: each person's AI apps, Obsidian devices and web sign-ins. They change what an app or device may reach, disconnect one, or sign out everywhere. Install admins see and disconnect anyone's, but don't change their reach (F4, D140, D142).
-- Invite members (copy a link; install admins only), set roles, remove, create bundle (install admins). Bundle admins give roles to existing install members on shared bundles; only install admins give roles on personal ones (D49).
+- Invite members (copy a link; install admins only), set roles, remove, create bundle (install admins; a creator who names themselves first admin can let their AI apps change it, ticked by default, D141). Bundle admins give roles to existing install members on shared bundles; only install admins give roles on personal ones (D49).
 - Download everything, a one-hour read-only clone link per bundle, and restore a bundle from the zip into a new bundle (install admins; D56–D59).
 - Admin → Health, the doctor (install admins; D66); the version in the footer and the update notice (install admins; D67); first-run sign-in setup at `/setup` (D65).
 - Works at phone width. Parallel79 style.

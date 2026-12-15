@@ -126,15 +126,27 @@ async function bundles(ctx: Ctx): Promise<Response> {
 async function newBundle(ctx: Ctx): Promise<Response> {
   const { app } = ctx;
   requireAdmin(ctx);
-  if (!ctx.post) return page(200, `Create ${W.one}`, forms.newBundleView({ name: "", description: "", audience: "", firstAdmin: app.principal.email, csrf: app.csrf }), ctx.frame);
+  // The creator's AI apps, for "Let your AI apps change it" (D141). Obsidian devices sync a folder: not offered.
+  const apps = (await app.core.connections(app.principal).catch(() => [])).filter((s) => s.kind === "app" && s.reach !== null);
+  const creator = app.principal.email;
+  if (!ctx.post) return page(200, `Create ${W.one}`, forms.newBundleView({ name: "", description: "", audience: "", firstAdmin: creator, csrf: app.csrf, apps, creator }, ctx.now), ctx.frame);
   const input = { name: field(ctx, "name", 80), description: field(ctx, "description", 300), audience: field(ctx, "audience", 120), firstAdmin: field(ctx, "first_admin", 320) };
+  const offered = field(ctx, "apps_offered", 2) === "1";
+  const ticked = new Set(ctx.form.getAll("connection").slice(0, 100).map((v) => String(v).slice(0, 200)));
   try {
     const made = await app.core.createBundle(app.principal, input);
+    // Only when they made themselves its first admin: the box is theirs to tick, and the bundle theirs to change.
+    if (offered && input.firstAdmin.trim().toLowerCase() === creator.toLowerCase()) {
+      for (const connection of ticked) {
+        // The bundle exists either way: an app that can't be given it is left as it was, and the log says why.
+        await app.core.allowBundle(app.principal, connection, made.bundle.id).catch((error) => app.log?.({ event: "new_bundle_app_failed", code: error instanceof Refused ? error.code : "unknown" }));
+      }
+    }
     return redirect(`${bundleHref(made.bundle.id)}/members?done=created`);
   } catch (error) {
     if (!(error instanceof Refused) || !["bad_format", "unavailable"].includes(error.code)) throw error;
     const problem: views.Banner = { kind: "warn", title: "Not created.", lines: error.message.split("\n").map((l) => l.replace(/^- /, "")).filter(Boolean) };
-    return page(error.code === "unavailable" ? 503 : 400, `Create ${W.one}`, forms.newBundleView({ ...input, csrf: app.csrf, problem }), ctx.frame);
+    return page(error.code === "unavailable" ? 503 : 400, `Create ${W.one}`, forms.newBundleView({ ...input, csrf: app.csrf, problem, apps, creator, ticked: offered ? ticked : null }, ctx.now), ctx.frame);
   }
 }
 

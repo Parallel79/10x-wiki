@@ -226,6 +226,26 @@ for (const [name, make] of adapters) {
       await expect(i.core.setConnectionReach(bo, "grant-pre-f3", { read: "all", write: [] })).rejects.toMatchObject({ code: "bad_format" });
     });
 
+    it("allowBundle adds one bundle to changing, and to reading when that's a list; refused where the person can't change it", async () => {
+      const i = await install(make);
+      await i.permissions.setRole({ principal: bo, credential: null }, i.team, ana.email, "viewer");
+      await i.permissions.setRole({ principal: bo, credential: null }, i.ops, ana.email, "contributor");
+      const { record } = await i.connect(ana, { read: [], write: [] }, "grant-ana-1");
+      expect((await i.core.allowBundle(ana, "grant-ana-1", i.ops)).reach).toEqual({ read: [i.ops], write: [i.ops] });
+      await expect(save(i.core, await i.core.authenticate(record), i.ops)).resolves.toBeDefined();
+      const refusals = await Promise.all([
+        i.core.allowBundle(ana, "grant-ana-1", i.team).catch((e) => e), // a viewer there
+        i.core.allowBundle(ana, "grant-ana-1", "artifacts:b-nowhere").catch((e) => e),
+        i.core.allowBundle(ana, "grant-never-made", i.ops).catch((e) => e),
+        i.core.allowBundle(bo, "grant-ana-1", i.ops).catch((e) => e), // someone else's
+      ]);
+      for (const r of refusals) expect(r).toMatchObject({ code: "not_found", message: "That connection isn't one of yours, or it has ended." });
+      expect(await i.reachOf(ana, "grant-ana-1")).toEqual({ read: [i.ops], write: [i.ops] });
+      const { record: all } = await i.connect(ana, { read: "all", write: [] }, "grant-ana-2");
+      expect((await i.core.allowBundle(ana, "grant-ana-2", i.ops)).reach).toEqual({ read: "all", write: [i.ops] });
+      await expect(i.core.allowBundle(await i.core.authenticate(all), "grant-ana-2", i.ops)).rejects.toMatchObject({ code: "no_access" });
+    });
+
     it("Connected apps shows the reach kept in the registry", async () => {
       const i = await install(make);
       await i.connect(bo, { read: "all", write: [] }, "grant-bo-1");

@@ -1673,6 +1673,11 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 ### D141. On New memory bank, the person's AI apps are ticked (D-C2; 2026-12-14)
 - **What:** the box shows only when the creator names themselves as first admin. It lists their AI app connections, ticked. Obsidian devices aren't listed.
 - **Why:** the box is in plain sight as they create, and the memory bank starts empty. Unticked would bring back the surprise.
+- **As built in CR3 (2026-12-14):**
+  - **Core:** `core.allowBundle(principal, connection, bundle)` adds one bundle to `write`, and to `read` when that is a list, through `setConnectionReach`. So it is capped by role and audited like any change. It refuses, with the words for someone else's connection, when the person can't change that bundle. The Allow page (CR4) uses it too.
+  - **The box:** the form lists the creator's AI app connections whose reach was chosen (not web sign-ins or Obsidian devices), ticked. A hidden `apps_offered` field tells "none ticked" apart from a form without the box.
+  - **When it applies:** only when the first admin typed is the creator. Re-shown after a refusal, the box keeps the person's ticks, and is hidden if they named someone else. Without JavaScript, changing the first admin field doesn't hide it, but the server ignores it then.
+  - **Failures:** the memory bank is made either way. An app that can't be given it is left as it was, and the log records `new_bundle_app_failed` with the refusal code only.
 
 ### D142. Install admins can't change someone else's reach (D-C3; 2026-12-14)
 - **What:** install admins keep Disconnect for anyone (F4). Only the person widens or narrows their own app.

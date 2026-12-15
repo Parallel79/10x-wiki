@@ -511,6 +511,52 @@ describe("changing what a connection may reach (D139–D143; CONNECTION-REACH CR
   });
 });
 
+describe("New memory bank: let your AI apps change it (D141; CONNECTION-REACH CR3)", () => {
+  const page = (title: string) => `---\ntype: decision\ntitle: "${title}"\ndescription: "${title}."\nsources:\n  - session:2026-12-14\norigin: save\ngenerated: { by: "/save", at: "2026-12-14" }\n---\n\n${title}.\n`;
+  const save = (token: string, bundle: string) => tool(token, "save", { bundle, summary: "save: note", changes: [{ path: "memory/note.md", content: page("Note"), base_revision: null }] });
+  const grantOf = (token: string) => token.split(":")[1]!;
+  const made = async (browser: Browser, name: string, fields: Record<string, string | string[]>) => {
+    const res = await browser.submit("/admin/bundles/new", "/admin/bundles/new", { name, description: `${name}.`, audience: "Us", ...fields });
+    expect(res.status, await res.clone().text()).toBe(303);
+    return decodeURIComponent(res.headers.get("location")!.match(/\/b\/([^/]+)\/members/)![1]!);
+  };
+
+  it("CRT15: the box lists the creator's AI apps, ticked; ticked, an app connected before saves there at once", async () => {
+    const app = await connect("ana@example.com");
+    const { browser } = await webSignIn("ana@example.com");
+    const form = await (await browser.get("/admin/bundles/new")).text();
+    expect(form).toContain("<legend>Let your AI apps change it</legend>");
+    expect(form).toContain(`name="connection" value="${grantOf(app.access_token)}" checked`);
+    expect(form).toContain("<strong>client.test</strong>");
+    const bundle = await made(browser, "Test", { first_admin: "ana@example.com", apps_offered: "1", connection: grantOf(app.access_token) });
+    expect((await save(app.access_token, bundle)).error).toBeNull();
+    const audit = await (await browser.get("/admin/audit")).text();
+    expect(audit).toContain("changed what <strong>client.test</strong> may reach: may now change Test");
+  });
+
+  it("CRT16: unticked, the app can read the new bundle but not change it", async () => {
+    const app = await connect("ana@example.com");
+    const { browser } = await webSignIn("ana@example.com");
+    const bundle = await made(browser, "Test", { first_admin: "ana@example.com", apps_offered: "1" });
+    const listed = (await tool(app.access_token, "list_bundles")).data.bundles.find((b: { id: string }) => b.id === bundle);
+    expect(listed.my_role).toBe("viewer");
+    expect((await save(app.access_token, bundle)).error).toMatch(/read_only/);
+  });
+
+  it("CRT17: with someone else as first admin there's no box, and the creator's apps are unchanged even if one is sent", async () => {
+    const app = await connect("ana@example.com");
+    await registry().setRole("ana@example.com", INSTALL, "bo@example.com", "member");
+    const { browser } = await webSignIn("ana@example.com");
+    const refused = await browser.submit("/admin/bundles/new", "/admin/bundles/new", { name: "", description: "x", audience: "x", first_admin: "bo@example.com", apps_offered: "1", connection: grantOf(app.access_token) });
+    expect(refused.status).toBe(400);
+    expect(await refused.text()).not.toContain("Let your AI apps change it");
+    const before = (await registry().sessionKey("ana@example.com", grantOf(app.access_token)))!.reach;
+    const bundle = await made(browser, "Theirs", { first_admin: "bo@example.com", apps_offered: "1", connection: grantOf(app.access_token) });
+    expect((await registry().sessionKey("ana@example.com", grantOf(app.access_token)))!.reach).toEqual(before);
+    expect((await save(app.access_token, bundle)).error).not.toBeNull();
+  });
+});
+
 describe("signing out of the identity provider too (D44)", () => {
   beforeEach(() => {
     worker = remembering;
