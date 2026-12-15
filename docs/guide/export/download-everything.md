@@ -3,7 +3,7 @@
 **Who this is for:** install admins keeping the company's own copy of 10x Wiki.
 **Role needed:** install admin.
 
-> **This is your company's only copy outside Cloudflare.** The storage (Cloudflare Artifacts) is in beta. Nothing downloads or copies your data automatically. Your company owns this download and is responsible for making it and keeping it safe. An automatic nightly copy is planned ([Coming later](../coming-later.md)), not built.
+> **This is your company's only copy outside Cloudflare.** Nothing downloads or copies your data automatically. Your company owns this download and is responsible for making it and keeping it safe. An automatic nightly copy is planned ([Coming later](../coming-later.md)), not built.
 
 ## How often
 - **At least once a week.** Health says "Once a week is a good habit." If nobody has downloaded for 7 days, install admins see a reminder on the home page, and **Health → Last download** says **Needs attention**.

@@ -8,7 +8,7 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="admin"></a>**Admin.** Either an install admin (manages people, memory banks and the install) or a memory bank's Admin (manages that memory bank's members and sources). They are separate roles.
 
-<a id="artifacts"></a>**Artifacts.** The Cloudflare storage that holds pages, sources and history. In beta.
+<a id="artifacts"></a>**Artifacts.** The Cloudflare storage that holds pages, sources and history.
 
 <a id="audit-log"></a>**Audit log.** The install's record of membership, download, restore and setting changes. Install admins read it.
 

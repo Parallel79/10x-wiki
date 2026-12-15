@@ -17,7 +17,7 @@ One shared memory your team's AI can read and write, stored as plain Markdown fi
 <!-- TODO: hero screenshot or short GIF of the web app (a memory bank, a page, its history).
      None exists in the repo or on 10xwiki.com yet. Do not use a mock-up. -->
 
-> **Status: private beta.** Releases are pilot pre-releases. Storage (Cloudflare Artifacts) is in beta. Backups are manual: an admin presses **Download everything** and keeps the zip.
+> **Status: private beta.** Releases are pilot pre-releases. Backups are manual: an admin presses **Download everything** and keeps the zip.
 >
 > We never host your data or hold your keys.
 

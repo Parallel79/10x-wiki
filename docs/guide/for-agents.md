@@ -37,7 +37,7 @@ Instead, tell them exactly where to type it: "Paste the token into the **Cloudfl
 
 <a id="never-backed-up"></a>
 ## 5. Never say their data is backed up
-- Nothing is backed up automatically. The storage (Cloudflare Artifacts) is in beta.
+- Nothing is backed up automatically.
 - The only copy outside Cloudflare is a zip an install admin downloads with **Download everything**. The company keeps it.
 - Say "you can download a copy", never "it's backed up" or "it's safe". See [Download everything](export/download-everything.md).
 
