@@ -240,7 +240,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 |---|---|
 | Know what it costs and what you need | [What it costs](start-here/what-it-costs.md), [Before you begin](start-here/before-you-begin.md) |
 | Understand the words | [Concepts](concepts.md), [Glossary](glossary.md) |
-| Install it, or finish setting it up | [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md), [Install with your agent](install-with-your-agent.md) (not available yet) |
+| Install it, or finish setting it up | [Install from GitHub](install/install-from-github.md), [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md), [Install with your agent](install-with-your-agent.md) (not available yet) |
 | Connect your AI app | [Claude](connect/claude.md), [ChatGPT](connect/chatgpt.md), [Other AI apps](connect/other-mcp-clients.md) |
 | Use the web app | [Find your way around](web/find-your-way-around.md) |
 | Ask your AI to read or save | [What to ask your AI](ai/what-to-ask.md) |
@@ -255,7 +255,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Start here:** [What it costs](start-here/what-it-costs.md) · [Before you begin](start-here/before-you-begin.md) · [Concepts](concepts.md)
 
-**Install and set up (install admins):** [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
+**Install and set up (install admins):** [Install from GitHub](install/install-from-github.md) · [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
 
 **Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md) · [Connected apps](web/connected-apps.md)
 
@@ -453,6 +453,61 @@ A zip of everything in the install, made by an install admin when they choose. I
 - [Glossary](glossary.md)
 - [Security and privacy](security-and-privacy.md)
 
+=== page: install/install-from-github.md ===
+
+# Install from GitHub
+
+**Who this is for:** the person who installs 10x Wiki for their company, without the installer. You become its first install admin.
+**Role needed:** owner or admin of the company's Cloudflare account, and a GitHub account.
+
+You make your own copy of the 10x Wiki repository on GitHub (a fork), and Cloudflare builds and runs it. Updates come from GitHub's **Sync fork** button, and Cloudflare rebuilds by itself.
+
+> **Not yet verified:** no install this way has been timed from start to finish yet. The goal is under 20 minutes.
+
+## Before you start
+- A Cloudflare account on the **Workers Paid** plan. See [What it costs](../start-here/what-it-costs.md).
+- A GitHub account.
+- An email address you can open now. You'll sign in with it.
+- **Moving an install you already have?** Don't delete its Worker to make a new one. Deleting a Worker deletes its member list, roles, connected apps and audit log; only the memory banks survive. Connect the existing Worker instead: in Cloudflare, open it, then **Settings** → **Build** → **Connect**, and choose your fork.
+
+## Steps
+**On GitHub**
+1. Open `github.com/Parallel79/10x-wiki` and press **Fork**.
+2. Keep **Copy the `stable` branch only** ticked, and press **Create fork**. `stable` only ever holds released versions.
+
+**In Cloudflare**
+
+3. Go to **Workers & Pages** → **Create** → **Import a repository**.
+4. The first time, Cloudflare asks to connect to GitHub. Allow it, for your fork only if you like.
+5. Choose your fork.
+6. On "Set up your application":
+   - **Project name:** `10x-wiki`, or another name. Use lower-case letters, digits and dashes. It becomes the first part of your address: `name.your-account.workers.dev`.
+   - **Build command:** keep `npm run build`. It gives this install its own storage, named after the Worker.
+   - **Deploy command:** keep `npx wrangler deploy`.
+   - **Enable Preview builds:** turn it **off**. 10x Wiki doesn't support preview builds yet.
+   - **Protect with Cloudflare Access:** leave it **off**. 10x Wiki sets up its own sign-in in step 8. This switch would also block your AI apps.
+7. Press **Deploy**, and wait for the build to finish. It takes a minute or two.
+8. Open your new address. You see **Sign-in is not set up yet**. Follow [Set up sign-in](set-up-sign-in.md).
+
+## What you should see
+- The build log in Cloudflare ends with **Success** and lists `env.ARTIFACTS (name)`, where *name* is your Worker's name.
+- With a name other than `10x-wiki`, the log says: Worker name: "*name*" (from Cloudflare's build). The memory banks' storage is "*name*" too.
+- After [Set up sign-in](set-up-sign-in.md), you see "Your memory banks" and **Admin** in the account menu.
+- **Admin → Health → Version** says Cloudflare builds it from your copy of the repository on GitHub. See [Update 10x Wiki](update-10x-wiki.md).
+
+## If it didn't work
+- **"This Worker is deployed as "*name*", but its storage (the Artifacts namespace) is "10x-wiki"."** The build command was cleared. In the Worker's **Settings** → **Build**, set **Build command** to `npm run build`, then **Retry build**. The deploy stops on purpose: without it, this install would share another install's memory banks.
+- **"a namespace with this account ID and title already exists"** A Worker with the same name was deleted, and its sign-in storage (`name-oauth-kv`) was left behind. Delete that store under **Storage & databases** → **Workers KV**, then **Retry build**. You lose only the old install's sign-ins and AI connections. Its memory banks are elsewhere and survive.
+- **"Your Wrangler configuration needs a `previews` block"** Preview builds are on. Turn them off under **Settings** → **Build**. Your live install isn't affected: this was a build of another branch.
+- **"The Cloudflare application detection logic has been run in the root of a workspace"** Your fork is older than 0.2.2. On GitHub, press **Sync fork**, then **Retry build**.
+- **Cloudflare says the name is already taken.** Choose another name. Or, if it's your own install, connect that Worker as in "Before you start", rather than deleting it.
+- More: [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).
+
+## Next
+- [Set up sign-in](set-up-sign-in.md), if you haven't yet
+- [Invite your first members](invite-your-first-members.md)
+- [Update 10x Wiki](update-10x-wiki.md): Sync fork, when a new version is out
+
 === page: install/install-10x-wiki.md ===
 
 # Install 10x Wiki
@@ -460,9 +515,9 @@ A zip of everything in the install, made by an install admin when they choose. I
 **Who this is for:** the person who installs 10x Wiki for their company. You become its first install admin.
 **Role needed:** owner or admin of the company's Cloudflare account.
 
-> **Not available yet.** The installer page described below is built, but Parallel79 hasn't put it online yet (decision D62). Until it is, 10x Wiki is deployed in one of two ways:
-> - Parallel79 deploys it into your Cloudflare account with you. Then you finish with [Set up sign-in](set-up-sign-in.md).
-> - A technical person deploys it with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the 10x Wiki repository (the repository is private: ask Parallel79 for access). Then you finish with [Set up sign-in](set-up-sign-in.md).
+> **Available now: [Install from GitHub](install-from-github.md).** Fork the repository, import it into Cloudflare and keep the defaults, then [Set up sign-in](set-up-sign-in.md). Updates come from GitHub's Sync fork (D118).
+>
+> **Not available yet:** the installer page described below. It's built, but Parallel79 hasn't put it online yet (decision D62). A technical person can also deploy with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the repository, then finish with [Set up sign-in](set-up-sign-in.md).
 >
 > **Also not available yet:** installing with a coding agent (such as Claude Code) that runs `npx 10x-wiki install` on your computer. It's built, but the package isn't published yet (D77). See [Install 10x Wiki with your agent](../install-with-your-agent.md).
 >
@@ -520,7 +575,7 @@ The installer page shows every step on one page, numbered.
 
 # Set up sign-in
 
-**Who this is for:** the person finishing an install that was deployed without the installer page (by Parallel79, or with `wrangler`).
+**Who this is for:** the person finishing an install that was deployed without the installer page ([from GitHub](install-from-github.md), by Parallel79, or with `wrangler`).
 **Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki. No 10x Wiki role is needed: nobody can sign in yet.
 
 This sets up the emailed-code sign-in in your Cloudflare account and makes you the first install admin. It takes about five minutes.
@@ -563,6 +618,7 @@ The token is used for this setup only. It is never stored.
 ## Next
 - [Invite your first members](invite-your-first-members.md)
 - [Check health](check-health.md)
+- Optional: [Brand Cloudflare's sign-in page](brand-the-sign-in-page.md) with your company's name and logo.
 
 === page: install/invite-your-first-members.md ===
 
@@ -635,7 +691,7 @@ Each line shows **Working**, **Needs attention**, **Broken** or **Not checked**,
 | Member list | "The member list answers: *n* members, *n* install admin(s)." |
 | Storage test save | "Storage saved a test file and gave it back." |
 | Last download | "The last download was *when*, by *who*." It's **Needs attention** if nobody has downloaded for 7 days or more. |
-| Version | "This is version *n*, the newest." On an install not deployed by the installer, it says it can't look up newer versions; that's **Not checked**, not a problem. |
+| Version | "This is version *n*, the newest." On an install not deployed by the installer, it says it can't look up newer versions; that's **Not checked**, not a problem. On an install Cloudflare builds from GitHub, it says so, and to update with Sync fork. |
 
 The deeper check adds lines for: the token, "Sign-in app in Cloudflare", "Return address after sign-in", "What sign-in asks for", "PKCE", "Client secret required", "Login methods", "Straight to the email code", and the Workers plan.
 
@@ -679,6 +735,53 @@ Repair replaces only 10x Wiki's own sign-in app in Cloudflare. It never changes 
 - "That token can't see this 10x Wiki in Cloudflare." Make the token in the account that runs this 10x Wiki.
 - More: [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).
 
+=== page: install/brand-the-sign-in-page.md ===
+
+# Brand Cloudflare's sign-in page
+
+**Who this is for:** an install admin who wants the email-code page to show your company's name and logo. This is optional: sign-in works the same without it.
+**Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki. No 10x Wiki role is needed.
+
+When someone signs in, there is one page 10x Wiki doesn't draw. It's the page where they type their email and the code Cloudflare emails them. Its address ends in `.cloudflareaccess.com`. Cloudflare lets you change its name, logo, colours, header and footer. 10x Wiki never changes it for you.
+
+> **This changes every app in your Cloudflare account.** The look is set once for your whole Cloudflare Zero Trust organization. Every app behind Cloudflare Access in that account gets the same sign-in page, not just 10x Wiki. If your account has other apps, choose words and a logo that fit all of them.
+
+> **Not yet verified:** Cloudflare's documentation doesn't say which Zero Trust plans include this. If the page below isn't offered on your plan, skip this guide.
+
+## Before you start
+- Sign-in to the Cloudflare account that runs this 10x Wiki.
+- Your logo at a public `https://` address, such as the one on your company's website. Cloudflare asks for the logo's address, not a file. A PNG with a transparent background works best.
+  - Don't use an address on your 10x Wiki. It refuses to show its images on other sites, so the logo wouldn't appear.
+
+## Steps
+1. Open the Cloudflare dashboard and go to **Zero Trust**.
+2. Go to **Reusable components** → **Custom pages**. Cloudflare moves its menus from time to time: if you can't find it, search the dashboard for "Custom pages".
+3. Next to **Access login page**, choose **Manage**.
+4. Fill in what you want to change. The preview card shows the result as you type.
+   - **Organization name:** your company's name.
+   - **Logo:** your logo's `https://` address.
+   - **Header** and **footer:** a short line each, or leave them empty. For example, header "Sign in to Acme's 10x Wiki", footer "Trouble signing in? Ask Sam."
+   - **Background colour:** to match 10x Wiki, use its teal, `#2e7a7f`. If your account has other apps, your company's own colour may fit better.
+5. Press **Save**.
+6. Sign out of 10x Wiki and sign in again to see it.
+
+## What you should see
+- After **Continue** on 10x Wiki's own pages, the email-code page shows your name, logo, header, footer and colour.
+- 10x Wiki's own pages ("Connect *address* to your 10x Wiki?", "What may *address* reach?" and the web app) don't change: they already show 10x Wiki's look.
+- Sign-in works exactly as before. Nobody is signed out.
+
+## If it didn't work
+- **The logo doesn't show.** Open its address in a private browser window. If it doesn't load there, it isn't public. If it's on your 10x Wiki, move it to another site.
+- **You can't find Custom pages, or can't save.** Your plan may not include it (see the note above). Sign-in still works without it.
+- **The page changed for other apps too.** That's expected: see the note at the top. Change the words to fit every app, or put the old values back.
+
+## Going further
+On paid Zero Trust plans, Cloudflare also lets you write a whole sign-in page in HTML for one app only. 10x Wiki doesn't need it, and this guide doesn't cover it. Cloudflare's documentation is under "Access custom pages".
+
+## Next
+- [Check health](check-health.md)
+- [Repair sign-in](repair-sign-in.md): repairing never changes this page.
+
 === page: install/update-10x-wiki.md ===
 
 # Update 10x Wiki
@@ -686,8 +789,21 @@ Repair replaces only 10x Wiki's own sign-in app in Cloudflare. It never changes 
 **Who this is for:** install admins, when a newer version is out.
 **Role needed:** install admin, and owner or admin of the Cloudflare account that runs this 10x Wiki.
 
+## If Cloudflare builds it from GitHub
+For an install made with [Install from GitHub](install-from-github.md). **Admin → Health → Version** says: "Cloudflare builds it from your copy of the 10x Wiki repository on GitHub."
+
+1. On GitHub, open your fork. When a new version is out, it says the branch is behind `Parallel79/10x-wiki:stable`.
+2. Press **Sync fork**, then **Update branch**.
+3. Wait a minute or two. Cloudflare builds and deploys it by itself. You can follow it in the Worker's **Deployments** tab.
+
+**What you should see:** the footer of every page shows the new version. Your memory banks, members, roles and settings are unchanged, and nobody was signed out.
+
+> **Not yet verified:** no Sync fork update has been run live yet (manual check 12.5). Health can't yet tell you a newer version is out; GitHub's "behind" message does.
+
+## If the installer made it
+
 > **Not one click yet.** Each update needs a Cloudflare token that you make and paste (decision D67).
-> **Only for installs made by the installer page**, which isn't online yet ([Install 10x Wiki](install-10x-wiki.md)). An install deployed with `wrangler` is updated the same way it was deployed: Health says "Update it the way it was deployed (wrangler deploy from the repository)."
+> **Only for installs made by the installer page**, which isn't online yet ([Install 10x Wiki](install-10x-wiki.md)). An install deployed with `wrangler` from a computer is updated the same way it was deployed: Health says "Update it the way it was deployed (wrangler deploy from the repository)."
 > **Not yet verified:** no update has been run live yet.
 
 ## Before you start
@@ -776,14 +892,14 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 3. Press **Add** (top right of the list), then choose **Add custom connector**.
 4. Paste your 10x Wiki's AI address, ending in `/mcp`, into **Server URL**.
 5. Press **Continue**.
-6. A 10x Wiki page opens: "Send access to your 10x Wiki to **claude.ai**?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
+6. A 10x Wiki page opens: "Connect **claude.ai** to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
 7. Check the address in bold is **claude.ai** or **claude.com**. The name the app gives itself doesn't count: any app can call itself Claude. Then press **Continue**.
 8. On Cloudflare's page, type your work email and press the button to get a code.
 9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
 10. A 10x Wiki page asks "What may **claude.ai** reach?"
    - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
    - Under **It may change**, only your personal memory bank is ticked. Tick any other it may save to. It can change only memory banks where you're a contributor or admin.
-   - Press **Connect**.
+   - Press **Connect**. You can change this later, without reconnecting: see [Connected apps](../web/connected-apps.md#change-what-it-may-reach).
 11. You return to Claude. The connector is listed under **Your plugins** as a **Custom connector**, with your 10x Wiki's address under its name.
 12. In a new chat, ask: "Using 10x Wiki, who am I signed in as?"
 
@@ -797,7 +913,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 
 ## What you should see
 - Claude tells you the email you're signed in with (the `whoami` tool).
-- Asking "What memory banks can I see in 10x Wiki?" lists them, with your role in each. A memory bank Claude may only read shows as viewer, whatever your own role.
+- Asking "What memory banks can I see in 10x Wiki?" lists them, with your role in each. A memory bank Claude may only read shows as viewer, whatever your own role, and Claude gives you a link to allow it.
 - In the web app, the account menu → **Connected apps** lists Claude, with what it may reach. See [Connected apps](../web/connected-apps.md).
 - In the web app, nothing changes. Connecting an AI doesn't sign you in or out there.
 
@@ -831,7 +947,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 4. Name it `10x Wiki`.
 5. Paste your 10x Wiki's AI address, ending in `/mcp`.
 6. For authentication, choose **OAuth**.
-7. Save it, then choose to connect. A 10x Wiki page opens: "Send access to your 10x Wiki to **chatgpt.com**?"
+7. Save it, then choose to connect. A 10x Wiki page opens: "Connect **chatgpt.com** to your 10x Wiki?"
    - Check the address in bold is **chatgpt.com**. The name the app gives itself doesn't count: any app can call itself ChatGPT.
 8. Press **Continue**.
 9. On Cloudflare's page, type your work email, then the code Cloudflare emails you.
@@ -874,7 +990,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 1. In your AI app, find where you add a remote MCP server or custom connector.
 2. Enter the address `https://<your 10x Wiki>/mcp`.
 3. Choose OAuth as the sign-in method, if asked.
-4. Connect. The page "Send access to your 10x Wiki to *address*?" opens.
+4. Connect. The page "Connect *address* to your 10x Wiki?" opens.
    - The address in bold is where the app sends your access. Continue only if it's the app you just started connecting from.
    - "This app can't connect to this 10x Wiki" means an install admin hasn't allowed that address. Ask one to [allow it](../members/allow-an-ai-app.md). Desktop and command-line apps, such as Claude Code, need `localhost` allowed.
    - "This sends access to an app on your computer." appears for desktop and command-line apps. Continue only if you just started connecting from it.
@@ -908,8 +1024,9 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 - **After you were removed and added back.** Removing someone ends all their connections at once.
 - **After you signed out everywhere,** or an install admin signed you out everywhere. See [Connected apps](../web/connected-apps.md).
 - **After the security update of December 2026.** Everyone connects again once.
-- **To change what it may reach.** What an app may read and change is chosen when it connects.
 - **After an install admin repaired sign-in.** People already connected usually stay connected. Reconnect if your app reports a sign-in error.
+
+You don't need to reconnect to change what an app may reach. Press **Change** under [Connected apps](../web/connected-apps.md#change-what-it-may-reach).
 
 ## Before you start
 - Your work email, for the code.
@@ -918,7 +1035,7 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 1. Open your AI app's connector settings, for example Claude's **Plugins** → **Your plugins**.
 2. Find the 10x Wiki connector.
 3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
-4. On "Send access to your 10x Wiki to *address*?", check the address, then press **Continue**.
+4. On "Connect *address* to your 10x Wiki?", check the address, then press **Continue**.
 5. Type your email, then the code Cloudflare emails you.
 6. Choose what it may read and change, then press **Connect**.
 7. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
@@ -972,10 +1089,10 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 
 # Connected apps
 
-**Who this is for:** any member who wants to see what's signed in as them, or end it.
-**Role needed:** member of this 10x Wiki. Install admins can do this for anyone.
+**Who this is for:** any member who wants to see what's signed in as them, change what an AI app may reach, or end a connection.
+**Role needed:** member of this 10x Wiki. Install admins can see and disconnect anyone's connections, but not change what they may reach.
 
-Every AI app you connect, and every browser you sign in to the web app with, is a connection. Each AI app can do only what you chose when you connected it.
+Every AI app you connect, every Obsidian device you sign in, and every browser you sign in to the web app with, is a connection. Each AI app can do only what you chose for it. You choose when you connect it, and you can change it here at any time.
 
 ## See your connections
 1. Open the account menu (your initial, top right) → **Connected apps**.
@@ -986,6 +1103,17 @@ Every AI app you connect, and every browser you sign in to the web app with, is 
 3. **Signed in to the web app** lists each browser signed in as you.
 
 If you don't recognise an AI app, disconnect it.
+
+## Change what it may reach
+Use this when your AI says it can only read a memory bank you can change. For example, one you made after you connected it.
+1. Press **Change** next to the AI app or Obsidian device.
+2. Under **It may read**, choose every memory bank you can read, or only the ones you tick.
+3. Under **It may change**, tick each memory bank it may save to. Only memory banks you can change yourself are listed.
+4. Press **Save**.
+
+What you should see: **Saved.** "It applies to the app's next request." You don't need to disconnect or reconnect. The first time, an app connected before this was possible may say "It applies within the hour" instead.
+
+Your AI may also give you a link when it's refused. It opens a page that asks "Let *app* … change *memory bank*?". Press **Allow** to let it, or **Cancel**. The link only works for you, and only for a memory bank you can change. Each change is recorded in the audit log.
 
 ## Disconnect one
 1. Press **Disconnect** next to it (**Sign out** for a browser).
@@ -1003,10 +1131,16 @@ Use this if you lost a phone or laptop, or think someone else got access.
 2. Press **Apps** next to the person.
 3. You see their connections, and can disconnect one or sign them out everywhere. They stay a member.
 
+Only the person can change what their apps may reach. There's no **Change** button here.
+
 To take away everything, [remove them](../members/remove-someone-from-10x-wiki.md) instead: that ends every connection too.
 
 ## If it didn't work
 - "Already gone.": that connection had already ended.
+- "Not changed. That connection isn't one of yours, or it has ended.": it was disconnected, or it's someone else's.
+- "That link doesn't work for you": the link from your AI is for another person's app, for a connection that has ended, or for a memory bank you can't change. Press **Change** under **Connected apps** instead.
+- "This connection was made before you could choose what it reaches.": disconnect it and connect it again.
+- A memory bank you ticked isn't listed when you look again: you can only read it now, so your app can't change it either. Ask its admin for a contributor role.
 - An AI app still answers after you disconnected it: start a new chat. If it still answers, sign out everywhere.
 
 === page: web/find-your-way-around.md ===
@@ -1126,7 +1260,7 @@ All times in the app are in UTC, for example "7 Dec, 05:04 UTC".
 - With no results: "No pages match "*words*"". "Every word must match. Try fewer words, or word starts: "price" finds "pricing"."
 
 ## Good to know
-- Search looks in each page's title, description, text and "also called" names. Title matches rank first. It doesn't search other properties, or sources in raw/.
+- Search looks in each page's title, description, text and "also called" names. Title matches rank first. It doesn't search other properties, or sources in raw/. Your AI can search sources: see [Ask a question](../ai/ask-a-question.md).
 - Every word you type must be on the page. Fewer words find more.
 - A page saved a moment ago is usually found at once. Rarely, search lags behind a save for a while.
 
@@ -1505,7 +1639,7 @@ You don't need to know the tools. Ask in plain words, and mention **10x Wiki** t
 |---|---|---|---|
 | Check it's connected | "Is 10x Wiki working? Who am I signed in as?" | `ping`, `whoami` | member |
 | See your memory banks | "Which 10x Wiki memory banks can I use, and what's my role?" | `list_bundles` | member |
-| Ask a question | "What did we decide about pricing? Check the Leadership memory bank." | `get_guide`, `search`, `read` | Viewer |
+| Ask a question | "What did we decide about pricing? Check the Leadership memory bank." | `get_guide`, `search`, `read`, `search_sources` | Viewer (searching sources: Contributor) |
 | Save what was decided | "Save what we just agreed about onboarding to Leadership." | `get_guide`, `read`, `save` | Contributor |
 | File notes, a transcript or a document | "File these meeting notes in Sales playbook." | `get_guide`, `save` | Contributor |
 | See what's new | "What changed in 10x Wiki this week?" | `changes` | Viewer |
@@ -1594,7 +1728,7 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
 # Ask a question
 
 **Who this is for:** anyone who wants an answer from what the company already knows.
-**Role needed:** Viewer, Contributor or Admin on the memory bank.
+**Role needed:** Viewer, Contributor or Admin on the memory bank. Searching its sources too needs Contributor or Admin.
 
 ## Before you start
 - Your AI app is connected.
@@ -1607,22 +1741,35 @@ See [Connecting your AI](../troubleshooting/connecting-your-ai.md).
    - "Read the onboarding page in Leadership and give me the steps."
 2. Read the answer and the pages it cites.
 3. If the answer drew on two or more pages, your AI asks whether to file the answer as a page. Say yes only if it's worth keeping (that needs Contributor).
+4. If the answer came from a source rather than a page, your AI asks: "Do you want me to file this as a page?" Say yes if it's right and worth keeping. Check it against the source first: nobody has reviewed sources.
 
 ## What you should see
 - An answer in plain words, naming each page it used by title and path.
 - If pages disagree, it says so and cites both.
-- If the memory bank doesn't cover it, it says so (for example "The Leadership memory bank doesn't say"), and suggests what source would answer it.
+- If no page answers it but a source does, the answer says so, for example: "No page says this yet. From an unreviewed source, raw/2026-12-03-pricing-call.md in Sales: …". It names the source's raw/ path, and offers to file the answer as a page.
+- If a page and a source disagree, it gives the page's answer, says the source differs, and cites both.
+- If neither the pages nor the sources cover it, it says so (for example "The Leadership memory bank doesn't say"), and suggests what source would answer it.
+- As a Viewer, your AI can't search the memory bank's sources. It says so, for example "its sources weren't searched: that needs a contributor". It can still read a source you name by its path.
 
-Your AI follows the **query** procedure from `get_guide`: it reads the index first, reads only the pages it needs, and adds nothing from outside the pages.
+Your AI follows the **query** procedure from `get_guide`. It works in this order:
+1. It reads the index first.
+2. It reads only the pages it needs.
+3. Only when the pages don't answer, it searches the sources (the transcripts, notes and documents in raw/ that pages were written from).
+4. It adds nothing from outside the pages and sources.
+
+A source is what was filed, not what was agreed. That's why an answer from one is labelled unreviewed.
 
 ## Tools it uses
 - `search`: finds pages by words; every word must match; up to 50 results.
 - `read`: reads one page or source, with its revision.
+- `search_sources`: searches the text of sources in raw/, for when the pages don't answer. It returns short passages, never whole files: 10 results unless the AI asks for up to 20, at most 3 from one source. Contributor or Admin only.
 - `list_bundles` and `get_guide`.
 
 ## If it didn't work
 - "Refused (no_access): You don't have access to that memory bank, or it doesn't exist." You have no role on it. Ask its admin.
 - "Refused (not_found): There is no page *path* in this memory bank. Read memory/index.md for the list." The AI guessed a path. Ask it to read the index first.
+- "Refused (no_access): Searching this memory bank's sources needs a contributor or admin role. Its pages can still be read." You're a Viewer there. The answer can only come from its pages. Ask its admin if you need more.
+- "*n* sources in … aren't searchable yet." A big sync or a restore is still being caught up. Ask again in a minute.
 - More: [Reading and access](../troubleshooting/reading-and-access.md).
 
 === page: ai/save-from-a-conversation.md ===
@@ -1811,15 +1958,18 @@ If there are more than it can list at once, 10x Wiki tells your AI to narrow it 
 3. In **What goes in it**, type one line, such as "Roadmap, specs and product decisions."
 4. In **Who it's for**, type who should use it, such as "Product and engineering".
 5. In **First admin**, type the email of the person who will manage its members. It can be you.
-6. Press **Create memory bank**.
+6. If you're the first admin, **Let your AI apps change it** lists the AI apps you've connected, all ticked. Untick any that shouldn't save there.
+7. Press **Create memory bank**.
 
 ## What you should see
 - The banner **Memory bank created.** "Its first admin is below. Add more people here." The memory bank's **Members** tab opens.
 - It's listed in **Admin → Memory banks**, with its admin, member count and creation date.
-- The audit log records "*you* created memory bank *name*".
+- The audit log records "*you* created memory bank *name*", and for each AI app you left ticked, "*you* changed what *app* may reach: may now change *name*".
+- Your ticked AI apps can save there from their next request, without reconnecting.
 
 ## Good to know
 - **If you made someone else the first admin, you have no role on it,** so you can't read it, and it isn't in your own list. That's by design. You can still manage its members. If you give yourself a role, it's recorded in the audit log and in the memory bank's history.
+- Obsidian devices aren't listed in **Let your AI apps change it**. To let one sync a new memory bank, press **Change** next to it under [Connected apps](../web/connected-apps.md#change-what-it-may-reach).
 - There's no screen yet to rename a memory bank, change its description, or delete it.
 
 ## If it didn't work
@@ -2326,7 +2476,7 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 
 <a id="consent-not-verified"></a>
 ### "It calls itself *name*. Any app can choose that name, so it proves nothing."
-- **Where:** on "Send access to your 10x Wiki to *address*?".
+- **Where:** on "Connect *address* to your 10x Wiki?", in small print above the buttons.
 - **Why:** the app registered itself. Its name is what it chose. The address in bold is where your access really goes.
 - **Fix:** continue only if you just started connecting from that app, and the address is the one you expect (for example claude.ai or chatgpt.com). If not, press **Cancel**.
 
@@ -2363,9 +2513,10 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 - **Fix:** an install admin follows [Set up sign-in](../install/set-up-sign-in.md).
 
 <a id="connection-not-given"></a>
-### "Refused (no_access): … or this connection wasn't given it." / "Refused (read_only): This connection can read this memory bank but not change it."
-- **Why:** you chose what this AI app may reach when you connected it, and this memory bank wasn't one it may read, or change.
-- **Fix:** [reconnect](../connect/reconnect.md) and tick it. Or use the web app.
+### "Refused (no_access): … or this connection wasn't given it." / "Refused (read_only): This connection can read this memory bank but not change it." / Your AI says it's only a viewer where you're a contributor or admin
+- **Why:** you chose what this AI app may reach when you connected it, and this memory bank wasn't one it may read, or change. A memory bank made after you connected, or one you got a role on since, isn't one it may change until you allow it, even if you're its admin.
+- **What your AI sees:** its list of memory banks shows "viewer through this connection (own role: admin)" there. A higher role won't help, so don't ask an admin for one.
+- **Fix:** open the link your AI gives you, which ends in `/allow?bundle=…`, and press **Allow**. Or, under [Connected apps](../web/connected-apps.md#change-what-it-may-reach), press **Change** next to the app and tick it under **It may change**. Its next try works; you don't need to reconnect.
 
 <a id="sign-in-ended"></a>
 ### "Refused (not_signed_in): This sign-in has ended. Sign in again."
@@ -2414,6 +2565,12 @@ For example: "You're a Viewer in *memory bank*, so you can read here but not cha
 ### "You can read this memory bank but not change it. Ask its admin to make you a contributor."
 - **Why:** you (or your AI) tried to save or undo as a Viewer.
 - **Fix:** ask the memory bank's admin to make you a Contributor.
+
+<a id="sources-need-contributor"></a>
+### "Searching this memory bank's sources needs a contributor or admin role. Its pages can still be read."
+From an AI, after "Refused (no_access): ".
+- **Why:** you're a Viewer on that memory bank. Searching the sources in raw/ needs Contributor or Admin. (An AI connection set to read only doesn't cause this: your own role is what counts.)
+- **Fix:** the AI can still answer from the pages, and read a source you name by its path. If you need source search, ask the memory bank's admin to make you a Contributor.
 
 ### "Only the memory bank's admins can do that."
 - **Why:** removing a source or managing members needs the Admin role on that memory bank.
@@ -2817,6 +2974,7 @@ Also: "This Cloudflare account hasn't turned on Zero Trust yet. …"
 | Version | "Version *n* is out." | [Update](../install/update-10x-wiki.md). |
 | Version | "It wasn't deployed by the installer, so it can't look up newer versions." | Not a fault. Update it the way it was deployed. |
 | Version | "The newest version couldn't be looked up just now." | "Try again later. Nothing is wrong with this 10x Wiki." |
+| Version | "Cloudflare builds it from your copy of the 10x Wiki repository on GitHub." | Not a fault. Update with Sync fork on GitHub: [Update](../install/update-10x-wiki.md). |
 | Any | "This check got no answer within 8 seconds." / "This check couldn't run." | **Check again**. If it lasts, check cloudflarestatus.com. |
 
 ### The deeper sign-in check
@@ -2881,6 +3039,7 @@ A personal memory bank is like a work inbox: private from other members, but it 
 ## What is recorded
 - **History:** every change to a memory bank, with who made it, when, and how (from an AI, from the web, or a membership change). See [See history](web/see-history.md).
 - **Audit log:** every invite, role change, removal, memory bank creation, download, clone link, restore and setting change. Install admins read it in **Admin → Audit log**. It's kept for the life of the install.
+- **Page reads:** how many times each page was opened on each day, for the last 30 days. It's counted when you open a page on the web, or your AI reads it. It never records who read it or at what time. Your AI's brief uses it to name a memory bank's most-read pages, with no numbers.
 - History and the audit log are a record for people to read. They are **not tamper-proof**: someone with the Cloudflare account could change them.
 
 <a id="removal-isnt-erasure"></a>
@@ -2926,6 +3085,8 @@ The numbers 10x Wiki enforces. When you hit one, you get a message that names it
 | Limit | Value |
 |---|---|
 | Search results | 50 |
+| Source search results (your AI) | 10, or up to 20 if it asks; at most 3 from one source; each passage shown at most 400 characters |
+| Source search, how much of a source | the first 5 million characters; the result says when a source is longer |
 | History shown | the latest 100 changes |
 | Audit log | 50 lines per page, with **Older** to see more |
 | Items per folder in the left panel | 300 |

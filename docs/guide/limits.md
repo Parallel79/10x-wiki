@@ -18,6 +18,8 @@ The numbers 10x Wiki enforces. When you hit one, you get a message that names it
 | Limit | Value |
 |---|---|
 | Search results | 50 |
+| Source search results (your AI) | 10, or up to 20 if it asks; at most 3 from one source; each passage shown at most 400 characters |
+| Source search, how much of a source | the first 5 million characters; the result says when a source is longer |
 | History shown | the latest 100 changes |
 | Audit log | 50 lines per page, with **Older** to see more |
 | Items per folder in the left panel | 300 |

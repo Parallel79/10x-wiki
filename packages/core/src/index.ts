@@ -5,24 +5,38 @@
 import type { Audit, AuditPage, BundleId, BundleRole, ChangeId, Coordination, Identity, InstallRole, MemberId, Permissions, Principal, Reach, Search, SearchHit, SessionInfo, Settings, Storage } from "@10x-wiki/interfaces";
 import { Refused } from "./errors";
 import { guide, TOPICS } from "./guides";
+import * as checkup from "./health-check";
+import * as briefing from "./brief";
 import { ping, type PingResult } from "./ping";
-import { admit, authenticate, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
+import { admit, authenticate, moveConnection, resume, startSession, whoami, type StartedSession, type WhoAmI } from "./session";
 import * as members from "./members";
 import * as wiki from "./wiki";
 import * as exporting from "./export";
 import * as doctor from "./health";
 import * as connecting from "./connections";
+import * as links from "./reach-links";
 import * as syncing from "./sync";
+import * as sourcing from "./source-search";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
 export { ping, type PingResult } from "./ping";
 export { Refused, type RefusalCode } from "./errors";
 export type { StartedSession, WhoAmI } from "./session";
-export { TOPICS, type Topic } from "./guides";
+export type { ReachSaved, ReachWanted } from "./connections";
+export { TOPICS, aiRules, fixPrompt, weeklyCheckPrompt, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
-export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT } from "./pages";
+export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT, utf8Length } from "./pages";
+/** Source search (RAW-SEARCH.md, D124–D126). */
+export { MAX_SOURCE_RESULTS, MAX_SOURCE_SNIPPET, MAX_SOURCE_TITLE, PER_SOURCE, SOURCE_FORMAT, SOURCE_RESULTS } from "./sources";
+export type { SourceResult, SourceResults } from "./source-search";
+export { BRIEF_DESCRIPTION, BRIEF_RECENT, BRIEF_TITLE, oneLine, type Brief, type BriefBundle, type BriefPage } from "./brief";
+export { BRIEF_MOST_READ, READ_DAYS } from "./reads";
+export type { ReadOptions } from "./wiki";
+export { DEFAULT_STALE_DAYS, HEALTH_CODES, LARGE_PAGE_BYTES, LONG_DESCRIPTION, MAX_FINDINGS, MAX_STALE_DAYS, SEVERITY, type Finding, type HealthCode, type HealthCheckQuery, type HealthCheckReport, type RelinkFix, type Severity } from "./health-check";
+/** The one link parser (D94, D103): the web app renders with it, health-check reads links with it. */
+export { isAttachment, newScan, pageLinks, parseWikilink, resolvePath, wikilinkAt, wikilinkPath, withoutCode, type PageLinks, type Wikilink, type WikilinkScan } from "./links";
 export { appendLog, parseIndex, renderIndex, NOTE as GENERATED_NOTE, type IndexEntry, type LogEntry } from "./generated";
 export { MAX_DEVICE_LABEL, deviceLabel, PERSONAL, SOURCE_ID, changeKind, type SourceRemoved, type Acting, type BundleSummary, type ChangesQuery, type PageEditInput, type SaveInput, type Saved, type EditPageInput, type CreatePageInput } from "./wiki";
 /** The one table of what each role may do (S6): core's checks and the surfaces' buttons. */
@@ -35,7 +49,7 @@ export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
 export { notePathProblem, SYNC_LIMITS, type SyncChange, type SyncFeed, type SyncNote, type SyncNoteState, type SyncReadResult, type SyncSaved, type SyncSaveInput, type SyncVault } from "./sync";
 export { NO_DESCRIPTION } from "./generated";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
-export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
+export type { AuditAction, AuditEntry, AuditPage, ReachChange, ReachChangeItem, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
   version: string;
@@ -50,6 +64,10 @@ export interface CoreDeps {
   settings?: Settings;
   /** For tests. */
   now?: () => Date;
+  /** For tests: how much one source search may catch up per bundle (RAW-SEARCH.md 6.5). */
+  sourceCatchUp?: { bytes: number; ms: number };
+  /** The install's web address, such as https://wiki.example.com, for the links in the AI's texts (D145). */
+  webUrl?: string;
 }
 
 /** What surfaces may call. Built once per request by the host. */
@@ -59,6 +77,12 @@ export interface Core {
   /** Sign-in, last step: admits a member and returns the record their session keeps (F12). */
   startSession(principal: Principal, reach?: Reach): Promise<StartedSession>;
   resume(sessionRecord: unknown): Promise<Principal>;
+  /**
+   * Moves a connection's scope from its session record into the member
+   * registry (D139). Returns the record to keep from now on, or null when
+   * there's nothing to move.
+   */
+  moveConnection(sessionRecord: unknown, connection: string): Promise<Record<string, unknown> | null>;
   authenticate(sessionRecord: unknown): Promise<Principal>;
   whoami(principal: Principal): WhoAmI;
 
@@ -66,7 +90,10 @@ export interface Core {
   listBundles(principal: Principal): Promise<BundleSummary[]>;
   guide(topic: string): string;
   search(principal: Principal, text: string, bundles?: readonly BundleId[], limit?: number): Promise<SearchHit[]>;
-  read(principal: Principal, bundle: BundleId, path: string): ReturnType<typeof wiki.read>;
+  /** Text of raw/ sources, when the pages don't answer: contributors and admins, read reach (D124). Snippets only. */
+  searchSources(principal: Principal, text: string, bundles?: readonly BundleId[], limit?: number): Promise<sourcing.SourceResults>;
+  /** With { count: true }, a person reading the page: counted for the brief (RAW-SEARCH.md 6.10). */
+  read(principal: Principal, bundle: BundleId, path: string, options?: wiki.ReadOptions): ReturnType<typeof wiki.read>;
   /** A bundle's name, audience and member count, for saying who will read a change (F3). */
   audience(principal: Principal, bundle: BundleId): Promise<{ name: string; audience: string; members: number }>;
   save(principal: Principal, input: SaveInput, acting: Acting): Promise<Saved>;
@@ -78,6 +105,12 @@ export interface Core {
   citedBy(principal: Principal, bundle: BundleId, path: string): Promise<string[]>;
   /** Admins: rebuild a bundle's search index from storage. Returns pages indexed. */
   rebuildSearch(principal: Principal, bundle: BundleId): Promise<number>;
+  /** Health-check (H1, D103): read-only checks of one bundle. Anyone who can read it (H-D3). */
+  healthCheck(principal: Principal, bundle: BundleId, query?: checkup.HealthCheckQuery): Promise<checkup.HealthCheckReport>;
+  /** The brief (D119): the person's readable bundles, the pages changed last across them, and health errors. Read-only. */
+  brief(principal: Principal): Promise<briefing.Brief>;
+  /** The bundle's stale threshold in days (H-Q2). Bundle admins set it; null goes back to 180. */
+  setStaleDays(principal: Principal, bundle: BundleId, days: number | null): Promise<number>;
 
   // ── Web app only (S6). Never exposed through MCP (spec 8). ──
   /** Saves a page edited in the web app; null when nothing changed. Frontmatter comes from storage. */
@@ -126,6 +159,14 @@ export interface Core {
   connections(principal: Principal, member?: MemberId | null): Promise<SessionInfo[]>;
   /** Ends one session; an install admin may end a member's. */
   disconnect(principal: Principal, session: string, member?: MemberId | null): Promise<boolean>;
+  /** Changes what one of the caller's own connections may reach, within their role; audited (D139–D143). */
+  setConnectionReach(principal: Principal, connection: string, wanted: connecting.ReachWanted): Promise<connecting.ReachSaved>;
+  /** Lets one of the caller's own connections change one more bundle they can change (D140). */
+  allowBundle(principal: Principal, connection: string, bundle: BundleId): Promise<connecting.ReachSaved>;
+  /** Connected apps in the web app, or null when the host gave no web address (D145). */
+  connectionsUrl(): string | null;
+  /** The Allow page for this connection and bundle, or null when there isn't one to name (D145). */
+  allowUrl(principal: Principal, bundle: BundleId): string | null;
   /** Ends every session the person holds, at once (a new session key, F12); an install admin may do it for a member. */
   signOutEverywhere(principal: Principal, member?: MemberId | null): Promise<number>;
 
@@ -153,6 +194,7 @@ export function createCore(deps: CoreDeps): Core {
     admit: (principal) => admit(deps, principal),
     startSession: (principal, reach) => startSession(deps, principal, reach),
     resume: (record) => resume(deps, record),
+    moveConnection: (record, connection) => moveConnection(deps, record, connection),
     authenticate: (record) => authenticate(deps, record),
     whoami,
     listBundles: (principal) => wiki.listBundles(deps, principal),
@@ -162,7 +204,8 @@ export function createCore(deps: CoreDeps): Core {
       return text;
     },
     search: (principal, text, bundles, limit) => wiki.search(deps, principal, text, bundles, limit),
-    read: (principal, bundle, path) => wiki.read(deps, principal, bundle, path),
+    searchSources: (principal, text, bundles, limit) => sourcing.searchSources(deps, principal, text, bundles, limit),
+    read: (principal, bundle, path, options) => wiki.read(deps, principal, bundle, path, options),
     audience: (principal, bundle) => wiki.audience(deps, principal, bundle),
     save: (principal, input, acting) => wiki.save(deps, principal, input, acting),
     changes: (principal, query) => wiki.changes(deps, principal, query),
@@ -170,6 +213,12 @@ export function createCore(deps: CoreDeps): Core {
     removeSource: (principal, bundle, path, acting) => wiki.removeSource(deps, principal, bundle, path, acting),
     citedBy: (principal, bundle, path) => wiki.citedBy(deps, principal, bundle, path),
     rebuildSearch: (principal, bundle) => wiki.rebuildSearch(deps, principal, bundle),
+    healthCheck: async (principal, bundle, query) => {
+      const [report, words] = await Promise.all([checkup.healthCheck(deps, principal, bundle, query), terms(principal)]);
+      return { ...report, findings: report.findings.map((f) => ({ ...f, message: fillTerms(f.message, words) })) };
+    },
+    brief: (principal) => briefing.brief(deps, principal),
+    setStaleDays: (principal, bundle, days) => checkup.setStaleDays(deps, principal, bundle, days),
     editPage: (principal, input, acting) => wiki.editPage(deps, principal, input, acting),
     createPage: (principal, input, acting) => wiki.createPage(deps, principal, input, acting),
     deletePage: (principal, input, acting) => wiki.deletePage(deps, principal, input, acting),
@@ -197,6 +246,10 @@ export function createCore(deps: CoreDeps): Core {
     setAppHost: (principal, host, allowed) => connecting.setAppHost(deps, principal, host, allowed),
     connections: (principal, member) => connecting.connections(deps, principal, member ?? null),
     disconnect: (principal, session, member) => connecting.disconnect(deps, principal, session, member ?? null),
+    setConnectionReach: (principal, connection, wanted) => connecting.setConnectionReach(deps, principal, connection, wanted),
+    allowBundle: (principal, connection, bundle) => connecting.allowBundle(deps, principal, connection, bundle),
+    connectionsUrl: () => links.connectionsUrl(deps),
+    allowUrl: (principal, bundle) => links.allowUrl(deps, principal, bundle),
     signOutEverywhere: (principal, member) => connecting.signOutEverywhere(deps, principal, member ?? null),
     syncVaults: (principal) => syncing.vaults(deps, principal),
     syncChanges: (principal, bundle, since) => syncing.changes(deps, principal, bundle, since),

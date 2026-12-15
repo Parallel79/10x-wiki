@@ -233,13 +233,13 @@ const ROLE_SAYS = {
 
 // ── Tabs, banners, actions (S6) ───────────────────────────────────────────
 
-export type BundleTab = "pages" | "history" | "members";
+export type BundleTab = "pages" | "history" | "health" | "members";
 
-/** Pages and History for anyone who can read; Members for those who manage members (one table in core). */
+/** Pages, History and Health for anyone who can read; Members for those who manage members (one table in core). */
 export function bundleTabs(bundle: string, current: BundleTab, can: BundleActions, pageCount?: number, memberCount?: number): Html {
   const tab = (id: BundleTab, label: string, href: string, count?: number) =>
     html`<a href="${href}"${current === id ? trusted(' aria-current="page"') : ""}>${label}${count !== undefined ? html` <span class="count">${count}</span>` : ""}</a>`;
-  return html`<nav class="tabs" aria-label="${W.One}">${can.read ? tab("pages", "Pages", bundleHref(bundle), pageCount) : ""}${can.read ? tab("history", "History", `${bundleHref(bundle)}/history`) : ""}${can.members ? tab("members", "Members", `${bundleHref(bundle)}/members`, memberCount) : ""}</nav>`;
+  return html`<nav class="tabs" aria-label="${W.One}">${can.read ? tab("pages", "Pages", bundleHref(bundle), pageCount) : ""}${can.read ? tab("history", "History", `${bundleHref(bundle)}/history`) : ""}${can.read ? tab("health", "Health", `${bundleHref(bundle)}/health`) : ""}${can.members ? tab("members", "Members", `${bundleHref(bundle)}/members`, memberCount) : ""}</nav>`;
 }
 
 export interface Banner {
@@ -504,7 +504,7 @@ ${from ? html`<a class="btn ghost" href="${from.href}">Back to the page</a>` : h
 // ── Messages: refusals, sign-in, errors ───────────────────────────────────
 
 interface MessageOptions {
-  readonly icon?: "lock" | "alert" | "file";
+  readonly icon?: "lock" | "alert" | "file" | "check";
   /** Replaces the icon. The sign-in pages pass the wordmark. */
   readonly badge?: Html;
   readonly warn?: boolean;

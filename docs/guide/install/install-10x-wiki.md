@@ -3,9 +3,9 @@
 **Who this is for:** the person who installs 10x Wiki for their company. You become its first install admin.
 **Role needed:** owner or admin of the company's Cloudflare account.
 
-> **Not available yet.** The installer page described below is built, but Parallel79 hasn't put it online yet (decision D62). Until it is, 10x Wiki is deployed in one of two ways:
-> - Parallel79 deploys it into your Cloudflare account with you. Then you finish with [Set up sign-in](set-up-sign-in.md).
-> - A technical person deploys it with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the 10x Wiki repository (the repository is private: ask Parallel79 for access). Then you finish with [Set up sign-in](set-up-sign-in.md).
+> **Available now: [Install from GitHub](install-from-github.md).** Fork the repository, import it into Cloudflare and keep the defaults, then [Set up sign-in](set-up-sign-in.md). Updates come from GitHub's Sync fork (D118).
+>
+> **Not available yet:** the installer page described below. It's built, but Parallel79 hasn't put it online yet (decision D62). A technical person can also deploy with Cloudflare's `wrangler` tool, following `docs/INSTALL-NOTES.md` in the repository, then finish with [Set up sign-in](set-up-sign-in.md).
 >
 > **Also not available yet:** installing with a coding agent (such as Claude Code) that runs `npx 10x-wiki install` on your computer. It's built, but the package isn't published yet (D77). See [Install 10x Wiki with your agent](../install-with-your-agent.md).
 >

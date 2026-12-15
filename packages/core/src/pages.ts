@@ -103,8 +103,12 @@ const REMOTE = /^([a-z][a-z0-9+.-]*:|[\\/]{2})/i;
  * address can carry what an AI read. Inline (`![a](t)`), reference
  * (`![a][r]`, `![r]`) and HTML (`<img src>`) images. Linear: each "[" is
  * pushed and popped once, and each line read once (security review ST1).
+ *
+ * With `links`, the same scan also collects the target of every ordinary
+ * link, inline (`[a](t)`) or by reference definition (`[r]: t`), as written
+ * (health-check, D103).
  */
-export function remoteImages(body: string): string[] {
+export function remoteImages(body: string, links?: string[]): string[] {
   const out: string[] = [];
   const refs = new Set<string>();
   const label = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
@@ -117,9 +121,12 @@ export function remoteImages(body: string): string[] {
     else if (c === "[") open.push({ at: i, image: body[i - 1] === "!" && escaped !== i - 1 });
     else if (c === "]" && open.length) {
       const { at, image } = open.pop()!;
-      if (!image) continue;
+      if (!image) {
+        if (links && body[i + 1] === "(") links.push(inlineTarget(body, i));
+        continue;
+      }
       if (body[i + 1] === "(") {
-        const target = /^[ \t]*\n?[ \t]*<?([^\s)>]*)/.exec(body.slice(i + 2, i + 2 + 2100))![1]!;
+        const target = inlineTarget(body, i);
         if (REMOTE.test(target)) out.push(target);
       } else if (body[i + 1] === "[") {
         const name = /^([^\]\n]{0,999})\]/.exec(body.slice(i + 2, i + 1002))?.[1] ?? "";
@@ -127,9 +134,10 @@ export function remoteImages(body: string): string[] {
       } else refs.add(label(body.slice(at + 1, i)));
     }
   }
-  if (refs.size) {
+  if (refs.size || links) {
     for (const m of body.matchAll(/^ {0,3}\[([^\]\n]{1,999})\]:[ \t]*<?([^\s>]*)/gm)) {
       if (refs.has(label(m[1]!)) && REMOTE.test(m[2]!)) out.push(m[2]!);
+      else if (links && m[2]) links.push(m[2]);
     }
   }
   const lower = body.toLowerCase();
@@ -143,6 +151,9 @@ export function remoteImages(body: string): string[] {
   }
   return out;
 }
+
+/** The target of the inline link or image whose "]" is at `close`, as written. */
+const inlineTarget = (body: string, close: number) => /^[ \t]*\n?[ \t]*<?([^\s)>]*)/.exec(body.slice(close + 2, close + 2 + 2100))![1]!;
 
 const FAIR_OR_HIDDEN = new RegExp(`(${TAG_FLAG.source}|${JOINER_IN_EMOJI.source}|${NON_JOINER_IN_WORD.source})|${HIDDEN.source}`, "gu");
 
@@ -250,9 +261,10 @@ export function titleOf(path: string, content: string): { title: string; descrip
  * The version of searchText. Change it whenever searchText or titleOf
  * changes what gets indexed: every index built with another version is
  * rebuilt at its next search (D43). 1 was the whole file, frontmatter included;
- * 2 had no input cap.
+ * 2 had no input cap; 3 kept no notes for health-check (D103). Change it too
+ * when NOTE_VERSION changes.
  */
-export const SEARCH_FORMAT = 3;
+export const SEARCH_FORMAT = 4;
 
 /**
  * searchText reads at most this much of a page (review ST1, defence in depth:
@@ -324,7 +336,7 @@ function trimSpaces(line: string): string {
 }
 
 /** Replaces each <!-- comment --> with a space. An unclosed one stays. */
-function withoutComments(s: string): string {
+export function withoutComments(s: string): string {
   let out = "";
   let pos = 0;
   for (;;) {

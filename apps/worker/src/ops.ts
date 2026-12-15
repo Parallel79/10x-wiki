@@ -31,6 +31,8 @@ import type { Env } from "./env";
 export interface OpsOptions {
   /** The released version this install runs. */
   readonly release: string;
+  /** Built by Cloudflare from a Git repository (Q3). */
+  readonly fromGit?: boolean;
   /** Every outgoing request (Cloudflare's API, the sign-in provider, the version feed). Tests pass fakes. */
   readonly fetch?: typeof fetch;
   /** Per check. Default 8 seconds. */
@@ -57,6 +59,7 @@ export function makeOps(env: Env, origin: string, o: OpsOptions): WebOps {
     accessChecks: (token) => accessChecks(env, origin, token, o),
     latestVersion: () => latestVersion(env, o),
     updateLink: installer ? `${installer}/update?site=${encodeURIComponent(origin)}` : null,
+    fromGit: o.fromGit === true,
     checkTokenLink: tokenTemplateLink("check"),
     tokensPage: TOKENS_PAGE,
   };

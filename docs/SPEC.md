@@ -37,9 +37,9 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 | Interface | Operations | Artifacts adapter | Drive adapter (next) |
 |---|---|---|---|
 | Storage | listBundles, createBundle, read, list, applyChange, listChanges, getChange, revertChange, export (streamed, D56), cloneAccess (D57), selfTest (the doctor's test save, D66) | One repo per bundle; one commit per change | Drive pages plus change records, lock and rollback |
-| Permissions | isMember(ctx), roleFor(ctx, scope), setRole(ctx, scope, email, role), removeMember(ctx, scope, member), listMembers(ctx, scope) | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us |
+| Permissions | isMember(ctx), roleFor(ctx, scope), setRole(ctx, scope, email, role), removeMember(ctx, scope, member), listMembers(ctx, scope), sessionKey(ctx, connection?), renewSessionKey(ctx, member), setConnectionReach(ctx, connection, member, reach), connectionReaches(ctx, member), dropConnectionReach(ctx, connection), dropMemberConnections(ctx, member) | Our member registry (one Durable Object per install, strongly consistent); fully writable | Drive roles; may be read-only to us. Session keys and connection reach stay in our registry: they describe our sessions, not Drive's permissions (F12, D139) |
 | Identity | signIn, principal, revoke, storageCredential(principal) | Cloudflare Access (email code); no per-user storage credential | Google; per-user token |
-| Search | index(change), query(ctx, text, bundles) | Our own rebuildable index | Drive full-text, or our index |
+| Search | index(change), query(ctx, text, bundles), notes(ctx, bundle) (health-check's per-file facts, D103); optional sources: index, files, format, query (raw/ text in passages, D126) | Our own rebuildable index | Drive full-text, or our index; native search keeps no notes, so core reads storage, and no sources, so none are searched |
 | Coordination | withBundleLock(bundle, fn) | Durable Object per bundle | Same |
 | Audit | record(ctx, entry), list(ctx, query) | Our member registry (append-only, same Durable Object) | Same (D50) |
 
@@ -70,7 +70,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 
 ## 4. Scope
 **In:** sign-in, bundle discovery, guide, search, read, save, changes, undo, web app (section 7), member administration, manual export, installer and doctor check, scheduled meeting filing.
-**Out:** Drive, GitHub and other adapters (interfaces only), approvals, comments, real-time co-editing, semantic search, health-check, server-side agents, our own hosting.
+**Out:** Drive, GitHub and other adapters (interfaces only), approvals, comments, real-time co-editing, semantic search, health-check (added after the MVP: docs/HEALTH-CHECK.md), server-side agents, our own hosting.
 
 ## 5. Platform and identity
 - TypeScript on Cloudflare Workers, Durable Objects, Workers KV and Artifacts. Workers Paid plan.
@@ -81,7 +81,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 - Every request, and every token refresh, checks membership against the member registry, a strongly consistent store (a Durable Object), never KV. Removal therefore takes effect on the next request even while KV still holds a valid session; the removed person's sessions are then revoked.
 - `isMember(ctx)` answers whether the caller belongs to the install at all; roles per bundle come from `roleFor`.
 - Each member has a session key in the member registry, carried by every grant and checked on every request and refresh. Removal deletes it; "sign out everywhere" replaces it (F12, D89).
-- An AI app connects only if the host it sends access to is on the install's allowed list (default `claude.ai`, `claude.com`, `chatgpt.com`; install admins change it, audited). Each connection carries a reach chosen after sign-in: which bundles it may read and which it may change. A connection's role in a bundle is the person's role capped by its reach (F3, F4, D89).
+- An AI app connects only if the host it sends access to is on the install's allowed list (default `claude.ai`, `claude.com`, `chatgpt.com`; install admins change it, audited). Each connection carries a reach chosen after sign-in: which bundles it may read and which it may change. A connection's role in a bundle is the person's role capped by its reach (F3, F4, D89). The reach is kept in the member registry under the connection's id and read on every request, so a change applies to the app's next request without connecting again; a connection with no reach kept reaches nothing (D139). Only the person changes it, in the web app, never beyond their own role; install admins can disconnect anyone's connection but not change its reach. Each change is in the install's audit log (D140–D143).
 - People see and end their own connections in the web app; install admins can for anyone.
 - The installer is the first admin. The `INSTALL_ADMINS` setting seeds the member registry once, on an install that has never been seeded, when someone it lists first signs in, and is ignored after that. The registry is the only source of membership, so a removed admin cannot regain access through `INSTALL_ADMINS`, even if every member has been removed.
 - Cloudflare Access "Managed OAuth" is not relied on (anthropics/claude-ai-mcp issue 410).
@@ -91,7 +91,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 - Install admins manage the install, its members and its bundles, but have no access to bundle content by default (D31). They reach a bundle's content only by giving someone a role on it (themselves included) or through the full export.
   - Shared bundles: every membership change shows in that bundle's change history, visible to its members, and in the install's audit log.
   - Personal bundles follow Exchange's rules for a work inbox (D37). An install admin may give any member a role on one, or export it. Each grant or export is recorded in the install's audit log, which install admins can read. The owner is not notified one by one; the bundle says so in its description instead. Changes made with that access appear in the bundle's history under the person who made them, like any change.
-  - The install's audit log records membership changes, role grants and exports. Like change history, it is visibility, not tamper-proof.
+  - The install's audit log records membership changes, role grants, exports, and changes to what a connection may reach (D143). Like change history, it is visibility, not tamper-proof.
 - Repo tokens never leave the Worker, except a short-lived read token an admin requests for export.
 
 ### Scheduled (unattended) connections
@@ -122,7 +122,8 @@ Only core sets undo's options (paths to skip, edits to add in the same change); 
 - History and undo.
 - Remove a filed source from raw/ (bundle admins; logged, undoable, kept in history; D36).
 - The install's audit log (install admins).
-- Invite members (copy a link; install admins only), set roles, remove, create bundle (install admins). Bundle admins give roles to existing install members on shared bundles; only install admins give roles on personal ones (D49).
+- Connected apps: each person's AI apps, Obsidian devices and web sign-ins. They change what an app or device may reach, disconnect one, or sign out everywhere. Install admins see and disconnect anyone's, but don't change their reach (F4, D140, D142).
+- Invite members (copy a link; install admins only), set roles, remove, create bundle (install admins; a creator who names themselves first admin can let their AI apps change it, ticked by default, D141). Bundle admins give roles to existing install members on shared bundles; only install admins give roles on personal ones (D49).
 - Download everything, a one-hour read-only clone link per bundle, and restore a bundle from the zip into a new bundle (install admins; D56–D59).
 - Admin → Health, the doctor (install admins; D66); the version in the footer and the update notice (install admins; D67); first-run sign-in setup at `/setup` (D65).
 - Works at phone width. Parallel79 style.
@@ -143,22 +144,25 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 ## 8. Tool contract
 | Tool | Input | Returns | Refuses |
 |---|---|---|---|
-| `list_bundles` | none | id, name, description, audience, owner, my role | not signed in |
-| `get_guide` | topic: conventions, sync, query, save, meeting | procedure text | unknown topic |
+| `list_bundles` | none | id, name, description, audience, owner, my role (within this connection's reach; where the reach lowers it, the text and note say so and give the person's own role, D129) | not signed in |
+| `get_guide` | topic: conventions, sync, query, save, meeting, health-check | procedure text | unknown topic |
 | `search` | query, bundles (optional) | bundle, path, title, snippet | no access |
+| `search_sources` | query, bundles (optional), limit (optional, 1 to 20) | bundle, raw/ path, title, snippet (at most 400 characters, wrapped as unreviewed), passage n of m; bundles not searched; sources not yet searchable (docs/RAW-SEARCH.md 6.8, D125) | no access (a viewer, or a connection's reach leaves the bundle out, D124) |
 | `read` | bundle, path | content, revision | no access, not found |
 | `save` | bundle, changes[{path, content or delete, base_revision}], source_id, summary | change_id, new revisions | read-only, stale, bad format, duplicate source, outside allow-list, locked |
 | `changes` | since, bundles (optional) | change records | no access |
 | `undo` | bundle, change_id | new change_id | later edits conflict, read-only |
+| `health_check` | bundle, codes (optional), path_prefix (optional) | counts and findings, most severe first, at most 200 (docs/HEALTH-CHECK.md 7, D103) | no access |
+| `brief` | none | for the caller only: each bundle they can read (name, description, role, and their own role where the connection's reach lowers it (D129), page count, health-check errors where known) and the 10 pages changed last across them (path, title, when, by whom); then up to 3 pages read most in each over the last 30 days, paths only and never counts (docs/RAW-SEARCH.md 6.10, D128); text only, under about 2 KB, no page content (D119) | not a member |
 
-Member administration is in the web app only, so an AI cannot be talked into granting access.
+Member administration is in the web app only, so an AI cannot be talked into granting access. The same goes for what a connection may reach. Where a connection's reach, not the person's role, stops a save, the `read_only` refusal and the `list_bundles` note give a link to that connection's Allow page in the web app. The brief's line gives the Connected apps link. A link grants nothing: the signed-in person confirms on the page. No fields change (D76, D145).
 
 - Multi-bundle: preview the split with each audience, then one `save` per bundle.
 - `source_id`: `meeting:<calendar event id>:<instance start>`; `rec:<recorder>:<recording id>`; `doc:<Drive file id or content hash>`.
 
 ## 9. Sources and raw files
 - A page filed from a Drive document stores the summary and a link.
-- Links can break, change, or be closed to some teammates. Meeting transcripts and anything needed as evidence get a text copy under `raw/`, which is read-only after filing. A bundle admin can remove a filed source in the web app (never through MCP). The removal is a logged change that undo reverses, and the file stays in the bundle's history and in any clone or export of the history (D36).
+- Links can break, change, or be closed to some teammates. Meeting transcripts and anything needed as evidence get a text copy under `raw/`, which is read-only after filing. Contributors and admins can search the text of raw/ with `search_sources`, for when the pages don't answer; viewers read raw/ by path only (D124, D125). A bundle admin can remove a filed source in the web app (never through MCP). The removal is a logged change that undo reverses, and the file stays in the bundle's history and in any clone or export of the history (D36).
 
 ## 10. Export
 The only backend is in beta, so a copy must exist outside Cloudflare.
@@ -170,7 +174,7 @@ The only backend is in beta, so a copy must exist outside Cloudflare.
 
 ## 11. Design rules
 1. Pass a `principal` (type, id) into every call.
-2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89).
+2. One authorisation function: caller, on_behalf_of, bundle, action; it asks the permissions interface. An agent gets the overlap. A connection's reach (`Principal.reach`) caps the caller's role the same way (D89). An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach (D124).
 3. Every change carries actor, on_behalf_of, trigger.
 4. Lock behind the coordination interface.
 5. `source_id` format fixed.

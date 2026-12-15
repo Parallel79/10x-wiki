@@ -176,6 +176,21 @@ async function seed(env: Env): Promise<Response> {
     },
     { trigger: "ai" },
   );
+  // Something for the Health tab to find (health-check H3): broken links, one with a safe fix, an orphan, a missing source.
+  const page = (title: string, body: string, sources = "  - session:2026-12-04") =>
+    `---\ntype: note\ntitle: "${title}"\ndescription: "Sample page: ${title}."\nsources:\n${sources}\norigin: save\ngenerated: { by: "/save", at: "2026-12-04" }\n---\n\n${body}\n`;
+  await core.save(
+    ana!,
+    {
+      bundle: bundle.id,
+      summary: "save: Handbook and travel",
+      changes: [
+        { path: "memory/handbook.md", content: page("Leadership handbook", "Start with [[Pricing for the pilot]], the [[onboarding]] steps and the [travel policy](decisions/travel-policy.md)."), baseRevision: null },
+        { path: "memory/decisions/travel.md", content: page("Travel", "Economy for flights under six hours.", "  - raw/2026-11-02-travel-memo.md"), baseRevision: null },
+      ],
+    },
+    { trigger: "ai" },
+  );
   const sales = await core.createBundle(sam!, { name: "Sales playbook", description: "How we sell.", audience: "Sales", firstAdmin: bo!.email });
   await core.setBundleRole(bo!, sales.bundle.id, ana!.email, "viewer");
   for (const p of [sam, ana, bo, cy, dan]) await core.listBundles(p!); // makes each personal bundle

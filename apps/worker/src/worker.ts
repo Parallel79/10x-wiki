@@ -34,7 +34,7 @@ import type { Env } from "./env";
 import { registryAudit, registrySettings, registryPermissions } from "@10x-wiki/adapter-member-registry";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableRateLimit, durableSearch, type RateLimits } from "@10x-wiki/adapter-durable-objects";
-import { consentPage, hostNotAllowedPage, page, reachPage, refusalPage } from "./pages";
+import { consentPage, escape, hostNotAllowedPage, page, reachPage, refusalPage } from "./pages";
 import { DEVICE_HOST, DEVICE_REDIRECT, endAllSessions, endSession, hostOf, listSessions, sessionOwner, type GrantMetadata } from "./sessions";
 import {
   clearCookie,
@@ -97,6 +97,8 @@ export interface HostOptions {
   version: string;
   /** `git rev-parse HEAD^{tree}` for this build. The source offer is computed from it. */
   tree: string;
+  /** Built by Cloudflare from a Git repository: Health says to update with Sync fork (Q3). */
+  fromGit?: boolean;
   /** Builds the identity provider for this request. Throws NotConfigured if settings are missing. */
   identity(env: Env, endSessions: (principal: Principal) => Promise<number>): Identity;
   /** Seconds. Default one hour. */
@@ -147,7 +149,8 @@ export function createWorker(options: HostOptions): ExportedHandler<Env> {
   };
 }
 
-export function services(env: Env, options: HostOptions): { core: Core; identity: Identity } {
+/** `origin`, where it's known, is the install's web address: core puts it in the links the AI's texts carry (D145). */
+export function services(env: Env, options: HostOptions, origin?: string): { core: Core; identity: Identity } {
   const permissions = registryPermissions(env.MEMBERS, env.INSTALL_ADMINS);
   // Grants are kept under the member id, so ending them needs the person to still be a member.
   // Removal ends them first; after that their session key is gone, which refuses any left (F12).
@@ -170,6 +173,7 @@ export function services(env: Env, options: HostOptions): { core: Core; identity
     coordination: durableCoordination(env.LOCKS),
     audit: registryAudit(env.MEMBERS),
     settings: registrySettings(env.MEMBERS),
+    ...(origin ? { webUrl: origin } : {}),
   });
   return { core, identity };
 }
@@ -199,7 +203,7 @@ function buildProvider(origin: string, options: HostOptions): OAuthProvider<Env>
     requiredScopes: [SCOPE],
     resourceMetadata: { resource, authorization_servers: [origin] },
     accessTokenTTL: options.accessTokenTTL ?? 3600,
-    tokenExchangeCallback: ({ grantType, props, env }) => checkGrant(grantType, props, env, options),
+    tokenExchangeCallback: ({ grantType, props, env, grantId }) => checkGrant(grantType, props, env, options, grantId),
     // Log the failed check only: never tokens, never request content (spec 7.1).
     onError: ({ code, internal }) => {
       console.warn(JSON.stringify({ event: "oauth_error", code, reason: internal?.reason }));
@@ -213,13 +217,23 @@ function buildProvider(origin: string, options: HostOptions): OAuthProvider<Env>
  * approved, goes through core.resume: someone removed from the install
  * cannot renew. It fails closed, so a grant type the library adds later is
  * checked too (security review ID6). Throwing invalid_grant makes the library
- * revoke the grant with its tokens. Returns nothing, so the library never
+ * revoke the grant with its tokens.
+ *
+ * Then, at the code exchange and at a renewal, a connection whose scope is
+ * still in its props moves it into the member registry under the grant's id
+ * (D139), and the grant keeps the new props from then on. That is the only
+ * thing it returns: never allowCrossClientExchange, so the library never
  * allows a cross-client token exchange.
  */
-export async function checkGrant(grantType: string, props: unknown, env: Env, options: HostOptions): Promise<void> {
-  if (grantType === "authorization_code") return; // the sign-in itself checked membership
+export async function checkGrant(grantType: string, props: unknown, env: Env, options: HostOptions, grantId?: string): Promise<{ newProps: Record<string, unknown> } | undefined> {
   try {
-    await services(env, options).core.resume(props);
+    const { core } = services(env, options);
+    // The sign-in itself checked membership for the code it approved.
+    if (grantType !== "authorization_code") await core.resume(props);
+    // Only these two keep newProps with the grant.
+    if (grantId === undefined || (grantType !== "authorization_code" && grantType !== "refresh_token")) return undefined;
+    const moved = await core.moveConnection(props, grantId);
+    return moved ? { newProps: moved } : undefined;
   } catch (error) {
     if (error instanceof Refused) throw new OAuthError("invalid_grant", { description: error.message });
     if (error instanceof NotConfigured) {
@@ -239,7 +253,7 @@ async function mcp(
   let core: Core;
   let principal: Principal;
   try {
-    core = services(env, options).core;
+    core = services(env, options, new URL(resource).origin).core;
     // A web app session is for the browser only (D39); a device's is for the sync API (D92).
     if (isWebProps(ctx.props)) throw new Refused("not_signed_in", "This token is the web app's. Connect your AI app to sign in.");
     if (isDeviceProps(ctx.props)) throw new Refused("not_signed_in", "This token is an Obsidian device's. Connect your AI app to sign in.");
@@ -258,11 +272,14 @@ async function mcp(
       },
     });
   }
+  // The install's word for a bundle, for the instructions (D102). A failure gives the default (D75).
+  const terms = await core.terms(principal);
   const handler = createMcpHandler(() => createMcpServer({
     version: options.version,
     title: brand.editionName,
     productName: brand.productName,
     sourceUrl: sourceUrl(options.version, options.tree, env.SOURCE_URL),
+    terms,
     core,
     principal,
   }), {
@@ -346,11 +363,11 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
   } catch (error) {
     if (error instanceof AuthorizationError && error.redirectTo) return Response.redirect(error.redirectTo, 302);
     if (error instanceof AuthorizationError) {
-      return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`, undefined, undefined, signedOutFrame.licence);
+      return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`, signedOutFrame);
     }
-    if (error instanceof CimdFetchError) return refusalPage("This app could not be verified", "Try again later.", undefined, undefined, signedOutFrame.licence);
+    if (error instanceof CimdFetchError) return refusalPage("This app could not be verified", "Try again later.", signedOutFrame);
     if (error instanceof NotConfigured) {
-      if (pathname.startsWith("/authorize") || pathname === CALLBACK_ROUTE) return page(503, "Not set up yet", `<h1>Sign-in is not set up yet</h1><p>${error.message}</p>`, undefined, undefined, signedOutFrame.licence);
+      if (pathname.startsWith("/authorize") || pathname === CALLBACK_ROUTE) return page(503, "Not set up yet", `<h1>Sign-in is not set up yet</h1><p>${escape(error.message)}</p>`, signedOutFrame);
       return webPage(503, "Not set up yet", views.signInUnavailable(), signedOutFrame);
     }
     throw error;
@@ -429,7 +446,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
     form = read.form;
     if ("file" in read) upload = read.file as Uint8Array | null;
   }
-  const { core } = services(env, options);
+  const { core } = services(env, options, origin);
   const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
   const notMember = (email: string) =>
     webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin), offer(env, options)), pageFrame(env, options), new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
@@ -446,7 +463,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       licence: offer(env, options),
       ...(signOutTo ? { signOutOrigin: new URL(signOutTo).origin } : {}),
       log: (e) => console.warn(JSON.stringify(e)),
-      ops: makeOps(env, origin, { release: options.version, ...(options.fetch ? { fetch: options.fetch } : {}) }),
+      ops: makeOps(env, origin, { release: options.version, fromGit: options.fromGit === true, ...(options.fetch ? { fetch: options.fetch } : {}) }),
     });
     if (session.setCookie) res.headers.append("set-cookie", session.setCookie);
     return res;
@@ -470,15 +487,15 @@ async function showConsent(request: Request, env: Env, origin: string, options: 
   // Only apps whose access goes to a host an install admin allowed (F4; review ID1).
   if (!device && !(await services(env, options).core.appHostAllowed(details.redirectHost))) {
     console.warn(JSON.stringify({ event: "app_host_refused" }));
-    return hostNotAllowedPage(details, offer(env, options));
+    return hostNotAllowedPage(details, pageFrame(env, options));
   }
   // Where Continue will redirect: the page's form-action must allow it.
   // Building it here also shows "not set up" before consent, not after.
   const { identity } = services(env, options);
   const signInUrl = identity.signInUrl({ redirectUri: `${origin}${CALLBACK_ROUTE}`, state: "-", codeChallenge: "-" });
   const consent = await oauth.beginConsent(parsed);
-  if (device) return consentPage({ ...details, redirectHost: DEVICE_HOST, redirectIsLoopback: false }, consent.handle, consent.headers, signInUrl, offer(env, options), `${brand.productName} Sync in Obsidian`);
-  return consentPage(details, consent.handle, consent.headers, signInUrl, offer(env, options));
+  if (device) return consentPage({ ...details, redirectHost: DEVICE_HOST, redirectIsLoopback: false }, consent.handle, consent.headers, signInUrl, pageFrame(env, options), `${brand.productName} Sync in Obsidian`);
+  return consentPage(details, consent.handle, consent.headers, signInUrl, pageFrame(env, options));
 }
 
 // POST /authorize: approved, so start the identity provider's sign-in.
@@ -532,12 +549,12 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
     if (error instanceof IdentityError) {
       console.warn(JSON.stringify({ event: "sign_in_failed", failure: error.failure }));
       if (web) return webPage(403, "Sign-in didn't work", views.signInFailed(error.message, "/sign-in"), frame, headers);
-      return refusalPage("Sign-in failed", error.message, deny(error.message), headers, frame.licence);
+      return refusalPage("Sign-in failed", error.message, frame, deny(error.message), headers);
     }
     if (error instanceof Refused) {
       console.warn(JSON.stringify({ event: "sign_in_refused", code: error.code }));
       if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, anotherEmail(env, options, origin), frame.licence), frame, headers);
-      return refusalPage("Not a member", error.message, deny(`Not a member of this ${brand.productName}.`), headers, frame.licence);
+      return refusalPage("Not a member", error.message, frame, deny(`Not a member of this ${brand.productName}.`), headers);
     }
     throw error;
   }
@@ -557,7 +574,7 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
       action: `${REACH_ROUTE}?state=${encodeURIComponent(state)}`,
       redirectUri: original.redirectUri,
       headers,
-      notice: offer(env, options),
+      look: pageFrame(env, options),
     });
   }
 
@@ -588,11 +605,11 @@ interface ReachData {
  * can't read, or change one they can't change. Then the grant is issued.
  */
 async function afterReach(request: Request, env: Env, origin: string, options: HostOptions): Promise<Response> {
-  if (!sameOrigin(request, origin)) return page(403, "Not allowed", "<h1>Not allowed</h1><p>Start connecting again from your app.</p>");
+  if (!sameOrigin(request, origin)) return page(403, "Not allowed", "<h1>Not allowed</h1><p>Start connecting again from your app.</p>", pageFrame(env, options));
   const oauth = env.OAUTH_PROVIDER;
   const form = await request.formData();
   const { request: original, data, headers } = await oauth.finishUpstream<ReachData>(request);
-  if (data?.step !== "reach") return refusalPage("This sign-in link no longer works", "Start connecting again from your app.", undefined, headers);
+  if (data?.step !== "reach") return refusalPage("This sign-in link no longer works", "Start connecting again from your app.", pageFrame(env, options), undefined, headers);
   if (form.get("decision") !== "approve") {
     headers.set("Location", authorizationErrorRedirect(original, "access_denied", "The connection was cancelled."));
     return new Response(null, { status: 302, headers });
@@ -600,7 +617,7 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
   const { core, identity } = services(env, options);
   const device = isDeviceRequest(original);
   // The allowed hosts may have changed while they signed in.
-  if (!device && !(await core.appHostAllowed(hostOf(original.redirectUri)))) return refusalPage("App not allowed", `This app's address is no longer allowed in this ${brand.productName}.`, authorizationErrorRedirect(original, "access_denied", "Not allowed."), headers, offer(env, options));
+  if (!device && !(await core.appHostAllowed(hostOf(original.redirectUri)))) return refusalPage("App not allowed", `This app's address is no longer allowed in this ${brand.productName}.`, pageFrame(env, options), authorizationErrorRedirect(original, "access_denied", "Not allowed."), headers);
   const principal = data.principal;
   let session: StartedSession;
   let reach: Reach;
@@ -613,7 +630,7 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
     reach = { read, write };
     session = await core.startSession(principal, reach);
   } catch (error) {
-    if (error instanceof Refused) return refusalPage("Not a member", error.message, authorizationErrorRedirect(original, "access_denied", `Not a member of this ${brand.productName}.`), headers, offer(env, options));
+    if (error instanceof Refused) return refusalPage("Not a member", error.message, pageFrame(env, options), authorizationErrorRedirect(original, "access_denied", `Not a member of this ${brand.productName}.`), headers);
     throw error;
   }
   if (device) {

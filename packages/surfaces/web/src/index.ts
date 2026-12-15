@@ -49,6 +49,7 @@ export function isWebPath(pathname: string): boolean {
     pathname === "/search" ||
     pathname === "/leave" ||
     pathname === "/account/connections" ||
+    connections.allowPath(pathname) !== null ||
     pathname === "/b" ||
     pathname.startsWith("/b/") ||
     pathname === "/admin" ||
@@ -58,6 +59,7 @@ export function isWebPath(pathname: string): boolean {
 
 /** Paths that take a POST: the forms that change something. Everything else is GET only. */
 export function acceptsPost(pathname: string): boolean {
+  if (connections.allowPath(pathname) !== null) return true;
   if (pathname === "/account/connections" || pathname === "/admin/connections" || pathname === "/admin/people" || pathname === "/admin/bundles/new" || pathname === "/admin/settings" || pathname === "/admin/download" || pathname === "/admin/health" || acceptsUpload(pathname)) return true;
   const route = bundleRoute(pathname);
   return route !== null && route.action !== null && bundleActions.POST_ACTIONS.has(route.action);
@@ -116,6 +118,8 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
     if (url.pathname === "/search") return await search(ctx);
     if (url.pathname === "/leave") return await leave(ctx);
     if (url.pathname === "/account/connections") return await connections.route(ctx, false);
+    const allow = connections.allowPath(url.pathname);
+    if (allow !== null) return await connections.allowRoute(ctx, allow);
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin.route(ctx);
     if (!route) return page(404, "Not found", views.notFound(), frame);
     if (route.action) return await bundleActions.route(ctx, route.bundle, route.action, route.path, (b) => (known = b));
@@ -231,7 +235,7 @@ function sharedReads(core: Core): Core {
   return {
     ...core,
     listBundles: (principal) => once(lists, principal.id, () => core.listBundles(principal)),
-    read: (principal, bundle, path) => (path === INDEX || path === LOG ? once(indexes, `${principal.id}\n${bundle}\n${path}`, () => core.read(principal, bundle, path)) : core.read(principal, bundle, path)),
+    read: (principal, bundle, path, options) => (path === INDEX || path === LOG ? once(indexes, `${principal.id}\n${bundle}\n${path}`, () => core.read(principal, bundle, path)) : core.read(principal, bundle, path, options)),
     changes: (principal, query) => once(changes, `${principal.id}\n${JSON.stringify(query ?? {})}`, () => core.changes(principal, query)),
   };
 }
@@ -353,7 +357,8 @@ async function pageView(ctx: Ctx, bundle: BundleId, path: string, known: (b: Bun
   if (ctx.post) return page(405, "Not allowed", views.notFound(), ctx.frame);
   const { app } = ctx;
   if (path === INDEX) return new Response(null, { status: 303, headers: { ...Object.fromEntries(securityHeaders()), location: bundleHref(bundle) } });
-  const read = app.core.read(app.principal, bundle, path);
+  // A person viewing the page: counted for the brief's most-read line (RAW-SEARCH.md 6.10). Core counts memory/ pages only.
+  const read = app.core.read(app.principal, bundle, path, { count: true });
   // The summary is needed for the not-found page too, once core has let us in.
   const found = await read.then(
     (r) => ({ r }),

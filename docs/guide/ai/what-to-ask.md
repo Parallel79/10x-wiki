@@ -14,7 +14,7 @@ You don't need to know the tools. Ask in plain words, and mention **10x Wiki** t
 |---|---|---|---|
 | Check it's connected | "Is 10x Wiki working? Who am I signed in as?" | `ping`, `whoami` | member |
 | See your memory banks | "Which 10x Wiki memory banks can I use, and what's my role?" | `list_bundles` | member |
-| Ask a question | "What did we decide about pricing? Check the Leadership memory bank." | `get_guide`, `search`, `read` | Viewer |
+| Ask a question | "What did we decide about pricing? Check the Leadership memory bank." | `get_guide`, `search`, `read`, `search_sources` | Viewer (searching sources: Contributor) |
 | Save what was decided | "Save what we just agreed about onboarding to Leadership." | `get_guide`, `read`, `save` | Contributor |
 | File notes, a transcript or a document | "File these meeting notes in Sales playbook." | `get_guide`, `save` | Contributor |
 | See what's new | "What changed in 10x Wiki this week?" | `changes` | Viewer |

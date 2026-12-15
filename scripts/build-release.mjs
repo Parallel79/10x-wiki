@@ -1,7 +1,7 @@
 // Packs one release of the app for the installer (S8, D62): the Worker
 // bundle exactly as `wrangler deploy` would upload it (from a dry run), the
 // static assets, and the settings the installer needs from
-// apps/worker/wrangler.jsonc (compatibility, Durable Objects, exports,
+// wrangler.jsonc at the repo root (compatibility, Durable Objects, exports,
 // observability, the assets' _headers). Writes
 // apps/installer/src/release.generated.js, which is not committed.
 //
@@ -35,9 +35,9 @@ const out = mkdtempSync(join(tmpdir(), "10x-release-"));
 
 try {
   // The dry run runs the build command first, so public/assets is fresh.
-  execFileSync("npx", ["wrangler", "deploy", "--dry-run", "--outdir", out], { cwd: worker, stdio: ["ignore", "ignore", "inherit"] });
+  execFileSync("npx", ["wrangler", "deploy", "--dry-run", "--outdir", out], { cwd: root, stdio: ["ignore", "ignore", "inherit"] });
 
-  const config = parseJsonc(readFileSync(join(worker, "wrangler.jsonc"), "utf8"));
+  const config = parseJsonc(readFileSync(join(root, "wrangler.jsonc"), "utf8"));
   const version = /export const VERSION = "([^"]+)"/.exec(readFileSync(join(worker, "src/version.ts"), "utf8"))?.[1];
   if (!version) throw new Error("VERSION not found in apps/worker/src/version.ts");
   const assetVersion = /ASSET_VERSION = "([^"]+)"/.exec(readFileSync(join(worker, "src/assets.generated.ts"), "utf8"))?.[1];
@@ -47,7 +47,7 @@ try {
     .map((name) => ({ name, content: readFileSync(join(out, name), "utf8"), type: "application/javascript+module" }));
   if (!modules.some((m) => m.name === "index.js")) throw new Error("The dry run made no index.js");
 
-  const publicDir = join(worker, config.assets.directory);
+  const publicDir = join(root, config.assets.directory);
   const assets = walk(publicDir)
     .filter((f) => !["_headers", "_redirects", ".assetsignore"].includes(relative(publicDir, f)))
     .map((f) => ({ path: "/" + relative(publicDir, f).split("\\").join("/"), b64: readFileSync(f).toString("base64"), contentType: TYPES[extname(f)] ?? "application/octet-stream" }));

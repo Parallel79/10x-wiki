@@ -1,13 +1,14 @@
 {
-  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "$schema": "node_modules/wrangler/config-schema.json",
   // DEV ONLY: local screenshots with a fake sign-in (src/dev-screens.ts).
-  // Never deploy this file. Run: npx wrangler dev -c wrangler.screens.jsonc
+  // Never deploy this file. Run, at the repo root:
+  //   npx wrangler dev -c wrangler.screens.jsonc --port 8799
   // The deploy config is wrangler.jsonc.
   // Composition root for one install. No account_id or resource ids here:
   // wrangler uses the account you are logged in to and creates OAUTH_KV on
   // first deploy. Install settings are Worker secrets (docs/IDENTITY.md).
   "name": "10x-wiki-dev-screens",
-  "main": "src/dev-screens.ts",
+  "main": "apps/worker/src/dev-screens.ts",
   // Fake sign-in for local screenshots: never give this a route or a public URL.
   "preview_urls": false,
   "vars": { "INSTALL_ADMINS": "sam@example.com" },
@@ -46,10 +47,9 @@
   // file is served without running the Worker; everything else runs it.
   // public/_headers sets these files' headers; pages get theirs from the
   // web surface.
-  "assets": { "directory": "./public" },
-  // The editor and copy-link scripts are bundled into public/assets first
-  // (S6). Runs before `wrangler dev` and `wrangler deploy`.
-  "build": { "command": "node ../../scripts/build-assets.mjs", "watch_dir": "../../packages/surfaces/web-editor/src" },
+  "assets": { "directory": "./apps/worker/public" },
+  // Runs before `wrangler dev`, as for the deploy config (wrangler.jsonc).
+  "build": { "command": "node scripts/write-build-info.mjs && node scripts/sync-brand-assets.mjs && node scripts/build-assets.mjs", "watch_dir": "packages/surfaces/web-editor/src" },
   // Our own console lines carry event codes only. Invocation logs are off:
   // they record each request's URL, which holds search words and page paths
   // (spec 7.1: no content in logs).

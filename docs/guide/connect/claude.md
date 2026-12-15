@@ -22,14 +22,14 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 3. Press **Add** (top right of the list), then choose **Add custom connector**.
 4. Paste your 10x Wiki's AI address, ending in `/mcp`, into **Server URL**.
 5. Press **Continue**.
-6. A 10x Wiki page opens: "Send access to your 10x Wiki to **claude.ai**?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
+6. A 10x Wiki page opens: "Connect **claude.ai** to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
 7. Check the address in bold is **claude.ai** or **claude.com**. The name the app gives itself doesn't count: any app can call itself Claude. Then press **Continue**.
 8. On Cloudflare's page, type your work email and press the button to get a code.
 9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
 10. A 10x Wiki page asks "What may **claude.ai** reach?"
    - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
    - Under **It may change**, only your personal memory bank is ticked. Tick any other it may save to. It can change only memory banks where you're a contributor or admin.
-   - Press **Connect**.
+   - Press **Connect**. You can change this later, without reconnecting: see [Connected apps](../web/connected-apps.md#change-what-it-may-reach).
 11. You return to Claude. The connector is listed under **Your plugins** as a **Custom connector**, with your 10x Wiki's address under its name.
 12. In a new chat, ask: "Using 10x Wiki, who am I signed in as?"
 
@@ -43,7 +43,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 
 ## What you should see
 - Claude tells you the email you're signed in with (the `whoami` tool).
-- Asking "What memory banks can I see in 10x Wiki?" lists them, with your role in each. A memory bank Claude may only read shows as viewer, whatever your own role.
+- Asking "What memory banks can I see in 10x Wiki?" lists them, with your role in each. A memory bank Claude may only read shows as viewer, whatever your own role, and Claude gives you a link to allow it.
 - In the web app, the account menu → **Connected apps** lists Claude, with what it may reach. See [Connected apps](../web/connected-apps.md).
 - In the web app, nothing changes. Connecting an AI doesn't sign you in or out there.
 

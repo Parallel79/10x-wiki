@@ -1,6 +1,6 @@
 # Set up sign-in
 
-**Who this is for:** the person finishing an install that was deployed without the installer page (by Parallel79, or with `wrangler`).
+**Who this is for:** the person finishing an install that was deployed without the installer page ([from GitHub](install-from-github.md), by Parallel79, or with `wrangler`).
 **Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki. No 10x Wiki role is needed: nobody can sign in yet.
 
 This sets up the emailed-code sign-in in your Cloudflare account and makes you the first install admin. It takes about five minutes.
@@ -43,3 +43,4 @@ The token is used for this setup only. It is never stored.
 ## Next
 - [Invite your first members](invite-your-first-members.md)
 - [Check health](check-health.md)
+- Optional: [Brand Cloudflare's sign-in page](brand-the-sign-in-page.md) with your company's name and logo.

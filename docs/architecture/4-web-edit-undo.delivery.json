@@ -4,14 +4,14 @@
   "status": "current",
   "command": "deliver",
   "type": "sequence",
-  "input": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4-web-edit-undo.json",
-  "output": "/Users/shahedkhalili/orca/workspaces/10x-wiki/https-github.com-Parallel79-10x-wiki/docs/architecture/4-web-edit-undo.html",
+  "input": "docs/architecture/4-web-edit-undo.json",
+  "output": "docs/architecture/4-web-edit-undo.html",
   "specification": {
     "sha256": "cf336979328c1767d5b0579ccb209d9c50a41f527492dbc37c0a14d1cab1dd86",
     "bytes": 11612
   },
   "artifact": {
-    "sha256": "9314e7774b513ed5ddadd65cb1a318d228a67af2bab140ff8a06896819ba5284",
-    "bytes": 963291
+    "sha256": "873356bb6656fb086f4417d2f82474ec6d038a920610c865eacd9b38c2df3d9b",
+    "bytes": 962485
   }
 }

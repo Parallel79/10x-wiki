@@ -87,6 +87,7 @@ Also: "This Cloudflare account hasn't turned on Zero Trust yet. …"
 | Version | "Version *n* is out." | [Update](../install/update-10x-wiki.md). |
 | Version | "It wasn't deployed by the installer, so it can't look up newer versions." | Not a fault. Update it the way it was deployed. |
 | Version | "The newest version couldn't be looked up just now." | "Try again later. Nothing is wrong with this 10x Wiki." |
+| Version | "Cloudflare builds it from your copy of the 10x Wiki repository on GitHub." | Not a fault. Update with Sync fork on GitHub: [Update](../install/update-10x-wiki.md). |
 | Any | "This check got no answer within 8 seconds." / "This check couldn't run." | **Check again**. If it lasts, check cloudflarestatus.com. |
 
 ### The deeper sign-in check

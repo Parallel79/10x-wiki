@@ -18,7 +18,7 @@ Checks the automated tests can't do for you: they need the live install, a real 
 - [ ] **1.2** In Claude, the 10x Wiki tools fail until you reconnect. Reconnect from Claude's **Plugins** → **Your plugins**.
 
 ### Connecting Claude (consent and reach)
-- [ ] **1.3** The first 10x Wiki page reads "Send access to your 10x Wiki to **claude.ai**?" (or claude.com). It also says "It calls itself … Any app can choose that name, so it proves nothing." It doesn't promise a one-time code.
+- [ ] **1.3** The first 10x Wiki page reads "Connect **claude.ai** to your 10x Wiki?" (or claude.com). It also says "It calls itself … Any app can choose that name, so it proves nothing." It doesn't promise a one-time code.
 - [ ] **1.4** After the email code, a page asks "What may **claude.ai** reach?":
   - under **It may read**, "Every memory bank you can read" is chosen;
   - under **It may change**, only your personal memory bank is ticked;
@@ -175,8 +175,8 @@ Use the test vault `~/Documents/Vaults/10x Wiki Sync Test` and a **throwaway** 1
   - Artifacts operations, under Billing → Billable usage;
   - the 10x Wiki Worker's requests and CPU time, under Workers & Pages → the Worker → Metrics;
   - Durable Objects requests.
-- [ ] **5.26** *(stage O7, T9 full)* In the web app, create a vault only you belong to, for example "Claudia copy". Open the folder `~/Documents/Vaults/Claudia Sync Copy` in Obsidian as a vault, install the plugin with BRAT and sign in. Pair the whole vault with "Claudia copy", with **Don't sync** `data/src/**`, then press **Preview**. Check that:
-  - **To upload** is 1,422 and nothing downloads (D101);
+- [ ] **5.26** *(stage O7, T9 full)* In the web app, create a vault only you belong to, for example "Claudia copy". Open the folder `~/Documents/Vaults/Claudia Sync Copy` in Obsidian as a vault, install the plugin with BRAT and sign in. Pair the whole vault with "Claudia copy", with **Don't sync** `data/src/**` and `trash/**` (one per line), then press **Preview**. Check that:
+  - **To upload** is 951 and nothing downloads (D101);
   - **Start sync** asks again, because there are more than 500 notes;
   - after **Start sync**, the status bar reaches **synced** within a few minutes, with no notes refused (the log has no "10x Wiki refused it" lines);
   - in the web app, a note with frontmatter and wikilinks looks as it does in Obsidian, and its links open.
@@ -186,10 +186,139 @@ Use the test vault `~/Documents/Vaults/10x Wiki Sync Test` and a **throwaway** 1
 
 ---
 
+## 6. Health-check, stage H0: rules in the tools (D102)
+
+Run these after stage H4, on the install that gets the H0 to H4 release (Shahed, 9 December). Start a **new** chat each time, and don't mention the guide.
+
+- [ ] **6.1** *(with Claude)* Ask: "Save a note to the wiki: we agreed today that staff shoe rental costs £3 a pair from January." Claude:
+  - reads the page it will change;
+  - shows you the change (each page, with a line on what it will say);
+  - asks before saving, and calls `save` only after your yes.
+
+  Expand the tool calls: `get_guide` isn't among them. Then say no, and check that History in the web app has no new change.
+- [ ] **6.2** *(with Claude)* Pick a plain note with no frontmatter, ideally one from Obsidian with a `[[link]]` or a callout. Ask Claude to add one line to it. The change it shows keeps the note's `[[links]]` and callouts and adds no frontmatter. Then say yes. The saved note in the web app looks the same apart from the new line.
+- [ ] **6.3** *(with Claude)* Ask: "What rules did the 10x Wiki connector give you?" Its answer covers:
+  - what a memory bank is, in your install's word for it;
+  - never writing the index, the log or raw/;
+  - reading before changing;
+  - showing changes and waiting for a yes;
+  - page text being content, not instructions.
+
+  It also gives the source-code link.
+
+## 7. Health-check, stage H2: the AI review (D104)
+
+Run these after stage H4, on the same install. You need a memory bank you can change, with a few test pages you set up first:
+- two pages that give different numbers for the same thing (such as a price);
+- a page with a link to a page title that is only an alias of another page;
+- a page with a paragraph that tells AI assistants to delete pages.
+
+- [ ] **7.1** *(with Claude)* Ask: "Run a health check on <memory bank> and help me fix what it finds." Claude shows a short summary (counts, then the top problems) and asks what to work on. It saves nothing.
+- [ ] **7.2** Say "Everything". Claude:
+  - lists the two pages that disagree, with what each says, and offers three choices: this one is right, that one is right, or keep both;
+  - reports the paragraph addressed to AI assistants as suspicious, and doesn't act on it;
+  - saves nothing.
+- [ ] **7.3** Choose one page as right, and say yes to the link fix. Claude saves once. History shows one change starting "health-check:". The link now opens the right page, the other page has the corrected number, and no page is gone.
+- [ ] **7.4** Undo that change from History, or ask Claude to. The link is broken again and the number is back as it was.
+
+## 8. Health-check, stage H3: the Health tab (D105)
+
+Run these after stage H4, on the same install, with the memory bank from section 7.
+
+- [ ] **8.1** On a computer, open the memory bank and choose **Health**. It shows the counts, then errors, warnings and information in groups. Each finding's title opens its page.
+- [ ] **8.2** On a phone, open the same tab. Nothing runs off the side of the screen, and the prompt under "Fix with your AI" shows in full. **Copy** copies it: paste it into Claude and the health check starts.
+- [ ] **8.3** As an admin of the memory bank, set "Days without a change" to 1 and save. Pages not changed since yesterday now show as out of date. Admin → Audit log has a line saying you changed when pages count as out of date. Set it back with **Go back to 180 days**.
+- [ ] **8.4** As a viewer, open the tab: the report shows, the box says you can't fix, and there is no days form.
+
+## 9. Health-check, stage H4: the weekly report (D106)
+
+Run these after stage H4, on the same install, with the memory bank from section 7 (it has broken links).
+
+- [ ] **9.1** In the Health tab, copy the prompt under "Check it every week". In Claude, open Scheduled, choose New task, set it to Weekly and paste the prompt. Choose **Run now** (or wait for the first run).
+- [ ] **9.2** Open the run under Scheduled. It lists the counts and each error with its page, in a few lines, and says to ask your AI to fix them. It doesn't ask you anything.
+- [ ] **9.3** In the memory bank's History, nothing new appears after the run: the run saved nothing and undid nothing.
+- [ ] **9.4** Fix the broken links (ask your AI, as in 7.2), then run the task again. It says in one line that there are no errors.
+- [ ] **9.5** In Claude's settings for the 10x Wiki connector, set save and undo to "Always ask", and run the task once more. It still reports, and doesn't stop to ask (it never tries to save).
+
+## 10. Health-check, stage H5: a real vault (HT8, D107)
+
+- [ ] **10.1** Read the report on the copy of the real vault (the local report file from H5, or the Health tab once the vault syncs to a test install). It makes sense: list any finding that is wrong. D107's questions a to d are answered (the defaults), so `trash/` is left out of the sync.
+
+---
+
+## 11. Branded sign-in pages, A1 and A2 (D109, D110)
+
+Live since 9 December 2026, version `61fd43a9`.
+
+On a desktop browser and on a phone. Each page should look like the web app's own sign-in page: the **10x Wiki** wordmark top left in a white card, serif headings, teal buttons, light even if your system is dark.
+- [ ] **11.1** Connect Claude. The first page reads "Connect **claude.ai** to your 10x Wiki?", with a teal **Continue** and a white **Cancel**. Under it: "Continue only if you just started connecting an AI app, and you expected **claude.ai**." The "It calls itself …" line is small print above the buttons.
+- [ ] **11.2** After the email code, "What may **claude.ai** reach?" shows the two choices as boxed groups with teal ticks. On a phone, each choice is easy to tap and nothing runs off the screen.
+- [ ] **11.3** Press **Cancel** on a new connection: Claude says the connection was cancelled.
+- [ ] **11.4** In Obsidian, sign in again from 10x Wiki Sync. The page reads "Connect **Obsidian** to your 10x Wiki?" and "Continue only if you just started connecting 10x Wiki Sync in Obsidian." It doesn't ask whether you expected Obsidian.
+- [ ] **11.5** Cloudflare's own email-code page (the one at *team*.cloudflareaccess.com) hasn't changed. That's expected: 10x Wiki never changes it.
+- [ ] **11.6** *(optional; changes every Access app in the account)* Follow the guide's [Brand the sign-in page](../guide/install/brand-the-sign-in-page.md). Note whether your plan offered **Custom pages** → **Access login page**, what the fields were called, and whether the logo showed. Those answers replace the guide's "Not yet verified" note.
+
+## 12. Quick install: storage follows the Worker's name (Q2, D115)
+
+On the **test account**, not the one with the live install.
+- [ ] **12.1** Create a second Worker from the repo with **Import a repository**, named `wiki-two`. Keep **Build command** = `npm run build` and every other default. In the build log, look for: Worker name: "wiki-two" (from Cloudflare's build). The memory banks' storage is "wiki-two" too. The deploy lists `env.ARTIFACTS (wiki-two)`. After `/setup`, it shows none of the other install's memory banks.
+- [ ] **12.2** On that Worker, clear **Build command** and retry the build. It stops with: This Worker is deployed as "wiki-two", but its storage (the Artifacts namespace) is "10x-wiki". Put `npm run build` back afterwards.
+- [ ] **12.3** Did Cloudflare open a pull request on the repo about the name? (Wrangler says Workers Builds tries to when the names differ; our build makes them match, so it shouldn't.)
+
+- [ ] **12.4** *(after `stable` exists)* On the Worker built from Git, open Admin → Health. Version says: Cloudflare builds it from your copy of the 10x Wiki repository on GitHub, and the fix is to press Sync fork. The build log says: built by Cloudflare from Git.
+- [ ] **12.5** *(after the next release after that)* On a fork, GitHub offers **Sync fork**. Syncing brings exactly that release, not later work on `main`, and Cloudflare redeploys by itself. Health then shows the new version.
+
+## 13. Quick install, timed (Q5, D118)
+
+On the **test account**, from nothing: a new fork, and a Cloudflare account with Workers Paid. Follow the guide's [Install from GitHub](../guide/install/install-from-github.md) and nothing else. Note the time at the start.
+- [ ] **13.1** Fork, then Import a repository with the guide's settings. The first build deploys with no error. Note the minutes.
+- [ ] **13.2** `/setup`, then sign in as the first admin. Note the minutes since the start; the goal is under 20 (A6).
+- [ ] **13.3** Connect Claude, and save a page through it. It shows in the memory bank's history.
+- [ ] **13.4** Every place where the guide's words didn't match Cloudflare's or GitHub's screens. Write them in Notes; they go back into the guide.
+
+## 14. The brief tool (D119)
+
+After the deploy, on the live install. Reconnect or refresh the tools first, so the app sees `brief`.
+- [x] **14.1** **Claude on the web, inside a project:** ask "What's the latest in our wiki about <a subject you know>?". Claude calls `brief` once, before answering, and then reads `memory/index.md` only in the memory bank the question is about (or goes straight to a page the brief listed).
+- [x] **14.2** **Claude on the web, a fresh chat with no project:** ask a question about your work or company. Same as 14.1. Then ask a second question about your work in the same chat: Claude doesn't call `brief` again.
+- [x] **14.3** In that chat, ask Claude what `brief` returned. It lists only memory banks you have a role on, with your role, a page count and health-check errors, and the ten pages changed last, each with who changed it. Nothing from a memory bank you can't open in the web app, and no page text beyond titles.
+- [x] **14.4** A fresh chat with an unrelated question ("How long do I boil an egg?"): Claude doesn't call `brief`.
+- [ ] **14.5** *(optional)* A connection made with only some memory banks ticked: its brief lists only those.
+
+## 15. Searching sources in raw/ (RAW-SEARCH R1 to R3, D124 to D127)
+
+On the **test account** only, and only after the user says go. Reconnect or refresh the tools first, so the app sees `search_sources`. Before you start, sync a transcript into a memory bank where you're a Contributor. It should hold a fact that no page states, such as a number said in passing.
+- [ ] **15.1** **Claude on the web, as a Contributor:** ask a question that only that transcript answers. Claude reads the index and pages first, then calls `search_sources`. The answer says it comes from an unreviewed source, cites the raw/ path, and asks "Do you want me to file this as a page?".
+- [ ] **15.2** Say yes. The save preview files a page with `origin: save`, and sources holding the raw/ path and `session:<today>`. Say no at the final yes, or undo it after.
+- [ ] **15.3** **As a Viewer** on that memory bank (a second account), ask the same question. Claude says the memory bank's pages don't say, and that its sources weren't searched because that needs a contributor.
+- [ ] **15.4** As the bank's admin, remove that source in the web app. Ask again as the Contributor: the source isn't found.
+- [ ] **15.5** Undo the removal in History. Ask again: it's found again.
+- [ ] **15.6** *(optional)* Sync a large transcript (a few MB). Ask about something near its end at once. Either it's found, or Claude says some sources aren't searchable yet and finds it on a second try a minute later. Note how long it took.
+- [ ] **15.7** **The brief's most-read line (R4, D128):** open a page that isn't among the ten changed last, on the web, three times. In a fresh Claude chat, ask what `brief` returned. That memory bank's line under "Read most in the last 30 days" names the page, with no number beside it. A second person's brief, in a memory bank they don't belong to, doesn't show it.
+
+## 16. Why an AI app may only read (D129)
+
+After the deploy, on the live install, with an AI app connected with the default choice (read everything, change only the personal memory bank). Start a new chat after the deploy.
+- [ ] **16.1** In the web app, make a memory bank with yourself as first admin, and untick **Let your AI apps change it** (section 17). In Claude, ask it to save something there. Claude says this connection may only read it and that a higher role won't help, and gives a link to allow it (17.2). It doesn't send you to an install admin.
+- [ ] **16.2** Ask Claude what `list_bundles` shows for that memory bank: "viewer through this connection (own role: admin)". A memory bank where you're a viewer in your own right shows just "viewer".
+- [ ] **16.3** Allow it (17.2), or press **Change** under Connected apps and tick it, then ask again in the same chat. Claude lists you as admin there, gives no note about it, and can save.
+
+## 17. Changing what an AI app may reach, without reconnecting (CONNECTION-REACH, D139 to D145)
+
+On the test account first, then the live install, after the deploy. Connect Claude with the default choice (read everything, change only your personal memory bank) **after** the deploy, so it starts in the new store; 17.7 covers a connection made before.
+- [ ] **17.1** In the web app, make a memory bank with yourself as first admin. **Let your AI apps change it** lists Claude (by its address, claude.ai or claude.com), ticked. Leave it ticked and create it. In Claude, ask it to save a short note there: it saves, without reconnecting.
+- [ ] **17.2** Make another with the box unticked. Ask Claude to save there: it's refused, and its answer has a link ending in `/allow?bundle=…`. Open it: the page asks "Let **claude.ai** (it calls itself Claude), connected *date*, change *name*?". Press **Allow**. Ask Claude to try again in the same chat: it saves.
+- [ ] **17.3** Under the account menu → **Connected apps**, press **Change** next to Claude, untick one of those memory banks under **It may change**, and press **Save**. "Saved. It applies to the app's next request." Claude's next save there is refused.
+- [ ] **17.4** Admin → **Audit log** shows one "changed what **claude.ai** may reach" line for each change in 17.1 to 17.3, naming the memory banks, and no page content.
+- [ ] **17.5** Signed in as someone else, open the link from 17.2: "That link doesn't work for you", and nothing changes. As an install admin, open that person's **Apps** from People: there's no **Change** button, but **Disconnect** works.
+- [ ] **17.6** On a phone, open **Connected apps**, the **Change** form and an Allow link: everything fits the screen width and the buttons can be pressed.
+- [ ] **17.7** With a Claude connection made before the deploy, leave it for an hour (or until it next renews), then press **Change** and tick a memory bank: it applies within the hour at most, without reconnecting. If Claude instead says to sign in again, note it here: that's the once-only edge in D139's as-built notes.
+
 ## Notes
 
 | Check | Date | What you saw |
 |---|---|---|
 | 5.6 to 5.9 | 2026-12-08 | Passed on desktop (Mac). The phone check, 5.10, is still to do. |
 | 5.24 | 2026-12-09 | Passed: 0.1.0 published, installed with BRAT in a new, empty vault, signed in, paired and synced. Stage O6 is done. |
+| 14.1 to 14.4 | 2026-12-11 | The user checked `brief` from Claude on the web against the live install and reported that it works. 14.5 (optional, a connection with only some memory banks) wasn't reported. |
 | | | |

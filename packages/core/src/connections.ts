@@ -7,10 +7,11 @@
  * hosts an install admin allowed may connect. The defaults are the AI apps
  * we support: Claude (claude.ai, claude.com) and ChatGPT (chatgpt.com).
  */
-import { INSTALL, type CallContext, type MemberId, type Principal, type SessionInfo, type Settings } from "@10x-wiki/interfaces";
+import { INSTALL, type CallContext, type MemberId, type Principal, type Reach, type ReachChange, type ReachChangeItem, type SessionInfo, type Settings } from "@10x-wiki/interfaces";
 import { refusalFrom, Refused } from "./errors";
 import { audited, requireInstallAdmin, type MembersDeps } from "./members";
 import { callContext } from "./session";
+import { listBundles } from "./wiki";
 
 export const APP_HOSTS_KEY = "app_hosts";
 export const DEFAULT_APP_HOSTS: readonly string[] = ["claude.ai", "claude.com", "chatgpt.com"];
@@ -88,19 +89,136 @@ async function whose(deps: Deps, principal: Principal, member: MemberId | null):
 
 const owner = async (deps: Deps, principal: Principal, member: MemberId | null) => (await whose(deps, principal, member)).id;
 
-/** A person's sessions, newest first (their own; an install admin may ask for anyone's). */
+/**
+ * A person's sessions, newest first (their own; an install admin may ask for
+ * anyone's). A connection's reach is the one kept in the member registry
+ * (D139); the copy kept with the grant shows only for a connection whose
+ * reach hasn't moved there yet.
+ */
 export async function connections(deps: Deps, principal: Principal, member: MemberId | null = null): Promise<SessionInfo[]> {
   const id = await owner(deps, principal, member);
   if (!deps.identity.listSessions) return [];
   const all = await deps.identity.listSessions(id).catch(refusalFrom);
-  return [...all].sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
+  const kept = await keptReaches(deps, principal, id);
+  return [...all]
+    .map((s) => (s.kind !== "web" && kept.has(s.id) ? { ...s, reach: kept.get(s.id)! } : s))
+    .sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
+}
+
+/** A member's kept reaches by connection. Shown only, so a failure shows the grant's own copy instead. */
+async function keptReaches(deps: Deps, principal: Principal, member: MemberId): Promise<Map<string, Reach>> {
+  const ctx = await callContext(deps, principal);
+  const rows = await deps.permissions.connectionReaches(ctx, member).catch(() => []);
+  return new Map(rows.map((r) => [r.connection, r.reach]));
+}
+
+/** The same words for someone else's connection as for one that doesn't exist (D142). */
+const NOT_YOURS = "That connection isn't one of yours, or it has ended.";
+
+/** What a person asks a connection to reach. Changing never offers every bundle (D144). */
+export interface ReachWanted {
+  readonly read: "all" | readonly string[];
+  readonly write: readonly string[];
+}
+
+export interface ReachSaved {
+  /** What it may reach now: the request, kept within the person's role. */
+  readonly reach: Reach;
+  /**
+   * "next_request" when the connection already reads its reach from the
+   * registry. "renewal" for one connected before that: it moves, with the
+   * reach saved here, when its access next renews, within the hour (D139).
+   */
+  readonly applies: "next_request" | "renewal";
+  /** False when nothing changed: nothing was saved or recorded. */
+  readonly changed: boolean;
+}
+
+/**
+ * Changes what one of the caller's own connections (an AI app or an Obsidian
+ * device) may reach (D139, D140). Never another person's, even for an
+ * install admin (D142); never from a connection, only the web app (spec 8);
+ * never beyond the person's role: a bundle they can't change is dropped from
+ * write, one they can't read from read, and changing includes reading.
+ * Audited as connection_reach, with what was added and removed (D143).
+ */
+export async function setConnectionReach(deps: Deps, principal: Principal, connection: string, wanted: ReachWanted): Promise<ReachSaved> {
+  if (principal.reach !== undefined) throw new Refused("no_access", "Only the person can change what an app may reach, in the web app.");
+  const ctx = await callContext(deps, principal);
+  const own = await deps.permissions.sessionKey(ctx).catch(refusalFrom);
+  if (!own) throw new Refused("not_a_member", `${principal.email} is not a member of this 10x Wiki.`);
+  const sessions = deps.identity.listSessions ? await deps.identity.listSessions(own.member).catch(refusalFrom) : [];
+  const session = sessions.find((s) => s.id === connection && s.kind !== "web");
+  if (!session) throw new Refused("not_found", NOT_YOURS);
+
+  const bundles = await listBundles(deps, { type: principal.type, id: principal.id, email: principal.email });
+  const names = new Map(bundles.map((b) => [b.id, b.name]));
+  const writable = new Set(bundles.filter((b) => b.role !== "viewer").map((b) => b.id));
+  const write = [...new Set(wanted.write)].filter((id) => writable.has(id));
+  const read: Reach["read"] = wanted.read === "all" ? "all" : [...new Set([...wanted.read.filter((id) => names.has(id)), ...write])];
+  const next: Reach = { read, write };
+
+  const kept = (await keptReaches(deps, principal, own.member)).get(connection);
+  // Made before a reach was chosen when connecting (F3): it acts with the person's whole role and never moves.
+  if (!kept && session.reach === null) throw new Refused("bad_format", "This connection was made before you could choose what it reaches. Disconnect it and connect again.");
+  const applies = kept ? "next_request" : "renewal";
+  const change = reachChange(kept ?? session.reach, next, names);
+  const save = () => deps.permissions.setConnectionReach(ctx, connection, own.member, next).catch(refusalFrom);
+  if (!change) {
+    // Nothing to record. A connection not yet moved still gets its row, so what it reaches is kept from now on.
+    if (!kept) await save();
+    return { reach: next, applies, changed: false };
+  }
+  const subject = session.kind === "device" ? session.app : session.host;
+  await audited(deps, ctx, { action: "connection_reach", subject, scope: INSTALL, bundleName: null, personal: false, role: null, reach: change }, save);
+  return { reach: next, applies, changed: true };
+}
+
+/**
+ * Lets one of the caller's own connections change one more bundle (D140):
+ * the New memory bank box and the Allow page. Adds it to write, and to read
+ * when read is a list. Refused, with the same words as for someone else's
+ * connection, when the person can't change that bundle themselves.
+ */
+export async function allowBundle(deps: Deps, principal: Principal, connection: string, bundle: string): Promise<ReachSaved> {
+  if (principal.reach !== undefined) throw new Refused("no_access", "Only the person can change what an app may reach, in the web app.");
+  const session = (await connections(deps, principal)).find((s) => s.id === connection && s.kind !== "web");
+  const mine = await listBundles(deps, { type: principal.type, id: principal.id, email: principal.email });
+  const target = mine.find((b) => b.id === bundle);
+  if (!session?.reach || !target || target.role === "viewer") throw new Refused("not_found", NOT_YOURS);
+  const now = session.reach;
+  // A reach kept as "every bundle" for changing already covers it.
+  if (now.write === "all") return { reach: now, applies: "next_request", changed: false };
+  return setConnectionReach(deps, principal, connection, {
+    read: now.read === "all" ? "all" : [...now.read, bundle],
+    write: [...now.write, bundle],
+  });
+}
+
+/** What changed between two reaches, by bundle, or null if nothing did. An unknown "before" counts as nothing. */
+function reachChange(before: Reach | null, after: Reach, names: ReadonlyMap<string, string>): ReachChange | null {
+  const item = (id: string): ReachChangeItem => ({ id, name: names.get(id) ?? null });
+  const diff = (was: Reach["read"] | undefined, now: Reach["read"]) => {
+    const a = was ?? [];
+    if (a === "all" && now === "all") return { added: [], removed: [] };
+    if (a === "all") return { added: (now as readonly string[]).map(item), removed: ["all" as const] };
+    if (now === "all") return { added: ["all" as const], removed: a.map(item) };
+    return { added: now.filter((id) => !a.includes(id)).map(item), removed: a.filter((id) => !now.includes(id)).map(item) };
+  };
+  const change = { read: diff(before?.read, after.read), write: diff(before?.write, after.write) };
+  const empty = (d: { added: unknown[]; removed: unknown[] }) => d.added.length === 0 && d.removed.length === 0;
+  return empty(change.read) && empty(change.write) ? null : change;
 }
 
 /** Ends one session (their own; an install admin may end anyone's). Returns whether it was there. */
 export async function disconnect(deps: Deps, principal: Principal, session: string, member: MemberId | null = null): Promise<boolean> {
   const id = await owner(deps, principal, member);
   if (!deps.identity.endSession) throw new Refused("bad_format", "This install can't end one connection on its own. Sign out everywhere instead.");
-  return deps.identity.endSession(id, session).catch(refusalFrom);
+  const ended = await deps.identity.endSession(id, session).catch(refusalFrom);
+  // Its scope goes with it (D139), once it was theirs and has ended. Tidying only: a row left
+  // behind belongs to a grant that no longer exists, and is pruned later.
+  if (ended) await deps.permissions.dropConnectionReach(await callContext(deps, principal), session).catch(() => false);
+  return ended;
 }
 
 /**
@@ -111,5 +229,8 @@ export async function signOutEverywhere(deps: Deps, principal: Principal, member
   const { id, email } = await whose(deps, principal, member);
   const ctx = await callContext(deps, principal);
   await deps.permissions.renewSessionKey(ctx, id).catch(refusalFrom);
-  return deps.identity.revoke({ type: "person", id, email }).catch(() => 0);
+  const ended = await deps.identity.revoke({ type: "person", id, email }).catch(() => 0);
+  // Their connections' scopes go too (D139). Tidying only: the new key already refuses every session.
+  await deps.permissions.dropMemberConnections(ctx, id).catch(() => 0);
+  return ended;
 }

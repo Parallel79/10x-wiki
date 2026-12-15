@@ -19,7 +19,7 @@
 - With no results: "No pages match "*words*"". "Every word must match. Try fewer words, or word starts: "price" finds "pricing"."
 
 ## Good to know
-- Search looks in each page's title, description, text and "also called" names. Title matches rank first. It doesn't search other properties, or sources in raw/.
+- Search looks in each page's title, description, text and "also called" names. Title matches rank first. It doesn't search other properties, or sources in raw/. Your AI can search sources: see [Ask a question](../ai/ask-a-question.md).
 - Every word you type must be on the page. Fewer words find more.
 - A page saved a moment ago is usually found at once. Rarely, search lags behind a save for a while.
 

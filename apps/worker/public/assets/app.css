@@ -493,4 +493,28 @@ input[type=password] { font: inherit; color: inherit; background: var(--bg); bor
 .connections li, .hosts li { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border); }
 .connections li:first-child, .hosts li:first-child { border-top: 0; }
 .connections p { margin: 4px 0 0; }
+.connection-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; flex-shrink: 0; }
 .hosts li { align-items: center; }
+/* A bundle's Health tab (health-check H3, D105): the doctor's styles, grouped by severity */
+.health-group { margin-top: 24px; }
+.health-group h2 { font-family: var(--sans); font-size: 1.05rem; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.health-group h2 .count { font-weight: 500; color: var(--muted); font-size: .85rem; }
+.health-group .checks { margin-top: 10px; }
+.check h3 .small { font-weight: 400; margin-left: 4px; }
+.panel.health-box { margin-top: 24px; }
+.health-box p + .copy-row, .health-box p + .form { margin-top: 12px; }
+input[type=number] { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; min-height: 44px; width: 100%; max-width: 10rem; }
+.health-box .copy-row { align-items: start; }
+.health-box .copy-row textarea { flex: 1; min-width: 0; resize: none; min-height: 0; font-size: .925rem; field-sizing: content; }
+
+/* Sign-in pages from the Worker (apps/worker/src/pages.ts): consent, reach, refusals. */
+.message.auth { max-width: 520px; }
+.message.auth h1 strong { color: var(--primary); }
+.message.auth p strong { color: var(--fg); }
+.message.auth .callout { margin: 0; color: var(--fg); }
+.message.auth form { display: grid; gap: 14px; margin: 0; }
+.message.auth .choices { margin: 0; }
+.message.auth .choice { border-bottom: 0; padding: 6px 0; color: var(--fg); min-height: 44px; align-items: center; cursor: pointer; }
+.message.auth .choice input { margin-top: 0; accent-color: var(--primary); }
+.message.auth .note { margin: 4px 0 0; }
+.reach-list { list-style: none; margin: 0 0 4px; padding: 0 0 0 26px; }

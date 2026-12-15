@@ -186,7 +186,9 @@ describe("an Obsidian device signs in (S-2, D92)", () => {
     // No app hosts allowed at all: the plugin's address is on the person's own computer.
     await registry().setSetting("app_hosts", JSON.stringify([]));
     const device = await signInDevice("ana@example.com");
-    expect(device.consent).toContain("10x Wiki Sync in Obsidian");
+    expect(device.consent).toContain("<h1>Connect <strong>Obsidian</strong> to your 10x Wiki?</h1>");
+    expect(device.consent).toContain("Continue only if you just started connecting 10x Wiki Sync in Obsidian.");
+    expect(device.consent).not.toContain("you expected");
     expect(device.consent).not.toContain("10x-wiki-auth");
     expect(device.consent).toContain("Obsidian");
     const vaults = await sync(device.access_token, "GET", "/vaults");

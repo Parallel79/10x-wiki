@@ -16,7 +16,7 @@
 4. Name it `10x Wiki`.
 5. Paste your 10x Wiki's AI address, ending in `/mcp`.
 6. For authentication, choose **OAuth**.
-7. Save it, then choose to connect. A 10x Wiki page opens: "Send access to your 10x Wiki to **chatgpt.com**?"
+7. Save it, then choose to connect. A 10x Wiki page opens: "Connect **chatgpt.com** to your 10x Wiki?"
    - Check the address in bold is **chatgpt.com**. The name the app gives itself doesn't count: any app can call itself ChatGPT.
 8. Press **Continue**.
 9. On Cloudflare's page, type your work email, then the code Cloudflare emails you.

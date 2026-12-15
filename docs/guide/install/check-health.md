@@ -35,7 +35,7 @@ Each line shows **Working**, **Needs attention**, **Broken** or **Not checked**,
 | Member list | "The member list answers: *n* members, *n* install admin(s)." |
 | Storage test save | "Storage saved a test file and gave it back." |
 | Last download | "The last download was *when*, by *who*." It's **Needs attention** if nobody has downloaded for 7 days or more. |
-| Version | "This is version *n*, the newest." On an install not deployed by the installer, it says it can't look up newer versions; that's **Not checked**, not a problem. |
+| Version | "This is version *n*, the newest." On an install not deployed by the installer, it says it can't look up newer versions; that's **Not checked**, not a problem. On an install Cloudflare builds from GitHub, it says so, and to update with Sync fork. |
 
 The deeper check adds lines for: the token, "Sign-in app in Cloudflare", "Return address after sign-in", "What sign-in asks for", "PKCE", "Client secret required", "Login methods", "Straight to the email code", and the Workers plan.
 

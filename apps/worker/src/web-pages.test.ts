@@ -69,7 +69,8 @@ async function legacyWrite(storage: MemoryStorage, bundle: string, path: string,
 async function install() {
   const storage = new MemoryStorage();
   const permissions = new MemoryPermissions();
-  const core = createCore({ version: "t", identity, permissions, storage, search: new MemorySearch(), coordination: new MemoryCoordination(), audit: new MemoryAudit() });
+  const search = new MemorySearch();
+  const core = createCore({ version: "t", identity, permissions, storage, search, coordination: new MemoryCoordination(), audit: new MemoryAudit() });
   const ctx = { principal: ana, credential: null };
   const leadership = (await storage.createBundle(ctx, { name: "Leadership", description: "Decisions and board preparation.", audience: "Leadership team" })).id;
   const board = (await storage.createBundle(ctx, { name: "Board", description: "Board only", audience: "Board" })).id;
@@ -98,7 +99,7 @@ async function install() {
   // Core now refuses remote images (AI-L2); a page filed before that still has one.
   await legacyWrite(storage, leadership, "memory/pricing.md", page("Pricing 2027", HOSTILE, PRICING_EXTRA, PRICING_SOURCES));
   await core.save(ana, { bundle: board, summary: "save: secret", changes: [{ path: "memory/secret.md", content: page("Board secret", "The acquisition target is Zebra Ltd."), baseRevision: null }] }, ai);
-  return { core, storage, permissions, leadership, board };
+  return { core, storage, permissions, search, leadership, board };
 }
 
 async function get(core: Core, who: Principal, path: string) {
@@ -107,6 +108,22 @@ async function get(core: Core, who: Principal, path: string) {
 }
 
 const b = (id: string) => `/b/${encodeURIComponent(id)}`;
+
+describe("read counts for the brief (RAW-SEARCH.md 6.10, R4)", () => {
+  it("viewing a page counts one read, with no one in it; opening the editor, a source or the index counts nothing", async () => {
+    const s = await install();
+    expect((await get(s.core, bo, `${b(s.leadership)}/memory/pricing.md`)).status).toBe(200);
+    expect((await get(s.core, ana, `${b(s.leadership)}/memory/pricing.md`)).status).toBe(200);
+    expect((await get(s.core, ana, `${b(s.leadership)}/edit/memory/discounts.md`)).status).toBe(200);
+    expect((await get(s.core, bo, `${b(s.leadership)}/raw/2026-12-02-call.md`)).status).toBe(200);
+    await get(s.core, bo, b(s.leadership));
+    const rows = s.search.readRows(s.leadership);
+    expect(rows).toEqual([{ path: "memory/pricing.md", day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), n: 2 }]);
+    // A page someone can't open counts nothing.
+    expect((await get(s.core, bo, `${b(s.board)}/memory/secret.md`)).status).not.toBe(200);
+    expect(s.search.readRows(s.board)).toEqual([]);
+  });
+});
 
 describe("browse: a member sees only their bundles", () => {
   it("lists the bundles each person can read, with their role", async () => {

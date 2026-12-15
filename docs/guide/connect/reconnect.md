@@ -9,8 +9,9 @@
 - **After you were removed and added back.** Removing someone ends all their connections at once.
 - **After you signed out everywhere,** or an install admin signed you out everywhere. See [Connected apps](../web/connected-apps.md).
 - **After the security update of December 2026.** Everyone connects again once.
-- **To change what it may reach.** What an app may read and change is chosen when it connects.
 - **After an install admin repaired sign-in.** People already connected usually stay connected. Reconnect if your app reports a sign-in error.
+
+You don't need to reconnect to change what an app may reach. Press **Change** under [Connected apps](../web/connected-apps.md#change-what-it-may-reach).
 
 ## Before you start
 - Your work email, for the code.
@@ -19,7 +20,7 @@
 1. Open your AI app's connector settings, for example Claude's **Plugins** → **Your plugins**.
 2. Find the 10x Wiki connector.
 3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
-4. On "Send access to your 10x Wiki to *address*?", check the address, then press **Continue**.
+4. On "Connect *address* to your 10x Wiki?", check the address, then press **Continue**.
 5. Type your email, then the code Cloudflare emails you.
 6. Choose what it may read and change, then press **Connect**.
 7. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"

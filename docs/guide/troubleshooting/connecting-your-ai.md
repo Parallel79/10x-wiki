@@ -4,7 +4,7 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 
 <a id="consent-not-verified"></a>
 ### "It calls itself *name*. Any app can choose that name, so it proves nothing."
-- **Where:** on "Send access to your 10x Wiki to *address*?".
+- **Where:** on "Connect *address* to your 10x Wiki?", in small print above the buttons.
 - **Why:** the app registered itself. Its name is what it chose. The address in bold is where your access really goes.
 - **Fix:** continue only if you just started connecting from that app, and the address is the one you expect (for example claude.ai or chatgpt.com). If not, press **Cancel**.
 
@@ -41,9 +41,10 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 - **Fix:** an install admin follows [Set up sign-in](../install/set-up-sign-in.md).
 
 <a id="connection-not-given"></a>
-### "Refused (no_access): … or this connection wasn't given it." / "Refused (read_only): This connection can read this memory bank but not change it."
-- **Why:** you chose what this AI app may reach when you connected it, and this memory bank wasn't one it may read, or change.
-- **Fix:** [reconnect](../connect/reconnect.md) and tick it. Or use the web app.
+### "Refused (no_access): … or this connection wasn't given it." / "Refused (read_only): This connection can read this memory bank but not change it." / Your AI says it's only a viewer where you're a contributor or admin
+- **Why:** you chose what this AI app may reach when you connected it, and this memory bank wasn't one it may read, or change. A memory bank made after you connected, or one you got a role on since, isn't one it may change until you allow it, even if you're its admin.
+- **What your AI sees:** its list of memory banks shows "viewer through this connection (own role: admin)" there. A higher role won't help, so don't ask an admin for one.
+- **Fix:** open the link your AI gives you, which ends in `/allow?bundle=…`, and press **Allow**. Or, under [Connected apps](../web/connected-apps.md#change-what-it-may-reach), press **Change** next to the app and tick it under **It may change**. Its next try works; you don't need to reconnect.
 
 <a id="sign-in-ended"></a>
 ### "Refused (not_signed_in): This sign-in has ended. Sign in again."

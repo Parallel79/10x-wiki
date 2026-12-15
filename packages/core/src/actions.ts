@@ -13,14 +13,25 @@
  */
 import type { BundleRole, InstallRole } from "@10x-wiki/interfaces";
 
-/** Actions inside one bundle, needing a role there. */
-export type BundleAction = "read" | "write" | "administer";
+/**
+ * Actions inside one bundle, needing a role there. searchSources searches the
+ * text of raw/ sources, which are unreviewed: contributors and admins (D124).
+ */
+export type BundleAction = "read" | "searchSources" | "write" | "administer";
 
 export const ROLE_ACTIONS: Readonly<Record<BundleRole, readonly BundleAction[]>> = {
   viewer: ["read"],
-  contributor: ["read", "write"],
-  admin: ["read", "write", "administer"],
+  contributor: ["read", "searchSources", "write"],
+  admin: ["read", "searchSources", "write", "administer"],
 };
+
+/**
+ * Actions that change nothing. A connection's reach (F3) caps what an app may
+ * change, so for these it only has to include the bundle for reading; the
+ * role they need is the person's own (D124). Without this, a connection that
+ * may only read a team bundle would act as a viewer there.
+ */
+export const READ_ONLY_ACTIONS: readonly BundleAction[] = ["read", "searchSources"];
 
 /** For the overlap of an agent's role and the person's (rule 11.2): the lower wins. */
 export const ROLE_RANK: Readonly<Record<BundleRole, number>> = { viewer: 1, contributor: 2, admin: 3 };
@@ -42,6 +53,8 @@ export interface BundleActions {
   readonly removeSource: boolean;
   /** Add existing members, change roles, remove people. */
   readonly members: boolean;
+  /** Change the bundle's own settings: when its pages count as out of date (H-Q2). */
+  readonly settings: boolean;
 }
 
 export function bundleActions(role: BundleRole | null, installRole: InstallRole | null, personal: boolean): BundleActions {
@@ -50,6 +63,7 @@ export function bundleActions(role: BundleRole | null, installRole: InstallRole 
     write: roleAllows(role, "write"),
     removeSource: roleAllows(role, "administer"),
     members: managesMembers(role, installRole, personal),
+    settings: roleAllows(role, "administer"),
   };
 }
 

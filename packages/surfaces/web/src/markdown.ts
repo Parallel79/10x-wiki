@@ -22,7 +22,7 @@
  */
 import MarkdownIt from "markdown-it";
 import type { RendererRule, StateCore, StateInline, Token } from "markdown-it";
-import { GENERATED_NOTE } from "@10x-wiki/core";
+import { GENERATED_NOTE, isAttachment, newScan, resolvePath, wikilinkAt, wikilinkPath as corePath, type Wikilink, type WikilinkScan } from "@10x-wiki/core";
 import { bundleHref, escape } from "./html";
 
 export interface RenderContext {
@@ -83,82 +83,27 @@ rules.fence = (tokens, idx, options, env, self) => {
 
 // ── Obsidian syntax (D94) ─────────────────────────────────────────────────
 
-interface Wikilink {
-  readonly target: string;
-  readonly heading: string | null;
-  readonly alias: string | null;
-  readonly embed: boolean;
-}
-
-/** Longest [[…]] read: a link is one line of a page, never more. */
-const MAX_WIKILINK = 1000;
-
 /**
- * [[target#heading|alias]] and ![[embed]], on one line. Linear over a whole
- * paragraph (security review ST1): the next "]]" and the next line break
- * are found once and reused while they lie ahead.
+ * [[target#heading|alias]] and ![[embed]], on one line, read by core's
+ * parser (D103: one link parser for the web app and health-check). Linear
+ * over a whole paragraph (security review ST1): the scan state rides on
+ * markdown-it's state and moves forward with it.
  */
 function wikilink(state: StateInline, silent: boolean): boolean {
   const src = state.src;
-  const start = state.pos;
-  const embed = src.charCodeAt(start) === 0x21; /* ! */
-  const open = embed ? start + 1 : start;
-  if (src.charCodeAt(open) !== 0x5b || src.charCodeAt(open + 1) !== 0x5b) return false;
-  const from = open + 2;
-  // Valid while calls move forward; a link label's scan can step back, which starts it again.
-  const cache = ((state as unknown as { wikilinkScan?: { src: string; from: number; close: number; nl: number } }).wikilinkScan ??= { src, from, close: -2, nl: -2 });
-  if (cache.src !== src || from < cache.from) Object.assign(cache, { src, close: -2, nl: -2 });
-  cache.from = from;
-  if (cache.close !== -1 && cache.close < from) cache.close = src.indexOf("]]", from);
-  if (cache.nl !== -1 && cache.nl < from) cache.nl = src.indexOf("\n", from);
-  const close = cache.close;
-  if (close < 0 || close > state.posMax - 2 || (cache.nl >= 0 && cache.nl < close) || close - from > MAX_WIKILINK) return false;
-  const inner = src.slice(from, close);
-  if (inner.trim() === "" || inner.includes("[")) return false;
-  if (!silent) {
-    const bar = inner.indexOf("|");
-    const ref = bar < 0 ? inner : inner.slice(0, bar);
-    const hash = ref.indexOf("#");
-    const token = state.push("wikilink", "", 0);
-    token.meta = {
-      target: (hash < 0 ? ref : ref.slice(0, hash)).trim(),
-      heading: hash < 0 ? null : ref.slice(hash + 1).trim() || null,
-      alias: bar < 0 ? null : inner.slice(bar + 1).trim() || null,
-      embed,
-    } satisfies Wikilink;
-  }
-  state.pos = close + 2;
+  const scan = ((state as unknown as { wikilinkScan?: WikilinkScan }).wikilinkScan ??= newScan(src));
+  const found = wikilinkAt(src, state.pos, state.posMax, scan);
+  if (!found) return false;
+  if (!silent) state.push("wikilink", "", 0).meta = { ...found.link };
+  state.pos = found.end;
   return true;
 }
 md.inline.ruler.before("link", "wikilink", wikilink);
 
-/** A page's name as Obsidian matches it: the file name without .md, in lower case. */
-const nameOf = (path: string) => path.split("/").pop()!.replace(/\.md$/i, "").normalize("NFC").toLowerCase();
-
-/**
- * The page a [[target]] names, or null: a path from the top of memory/ if
- * that page exists, else a page with that file name (in this page's folder
- * first, then the shortest path), as Obsidian finds it. Without the page
- * list, the path beside this page, or from the top if it names a folder.
- */
+/** The page a [[target]] names, or null (core's wikilinkPath, with this page and the bundle's pages). */
 export function wikilinkPath(target: string, ctx: RenderContext): string | null {
-  const t = target.normalize("NFC").replace(/^\/+/, "");
-  if (t === "" || /[\\\u0000-\u001f\u007f]/.test(t) || t.split("/").some((seg) => seg === ".." || seg === ".")) return null;
-  const file = /\.md$/i.test(t) ? t : `${t}.md`;
-  const folder = ctx.path.split("/").slice(0, -1).join("/");
-  if (!ctx.pages) return t.includes("/") || !folder.startsWith("memory") ? `memory/${file}` : `${folder}/${file}`;
-  if (ctx.pages.has(`memory/${file}`)) return `memory/${file}`;
-  if (t.includes("/")) {
-    const tail = `/${file}`.toLowerCase();
-    return [...ctx.pages].filter((p) => p.toLowerCase().endsWith(tail)).sort((a, b) => a.length - b.length || (a < b ? -1 : 1))[0] ?? null;
-  }
-  const name = nameOf(file);
-  const same = [...ctx.pages].filter((p) => nameOf(p) === name);
-  return same.find((p) => p.split("/").slice(0, -1).join("/") === folder) ?? same.sort((a, b) => a.split("/").length - b.split("/").length || a.length - b.length || (a < b ? -1 : 1))[0] ?? null;
+  return corePath(target, ctx.path, ctx.pages);
 }
-
-/** A target with an extension that isn't .md: an attachment, which never syncs and is never loaded. */
-const isAttachment = (target: string) => /\.[A-Za-z0-9]{1,8}$/.test(target) && !/\.md$/i.test(target);
 
 rules.wikilink = (tokens, idx, _options, env) => {
   const ctx = state(env).ctx;
@@ -250,27 +195,7 @@ export function leaveHref(to: string, bundle: string, from: string): string {
   return `/leave?${new URLSearchParams({ to, b: bundle, p: from })}`;
 }
 
-/** A relative link from `from`, as a path in the bundle, or null if it leaves memory/ and raw/. */
-export function resolvePath(from: string, href: string): string | null {
-  const bare = href.replace(/[?#].*$/, "");
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(bare);
-  } catch {
-    return null;
-  }
-  if (decoded === "" || /[\\\u0000-\u001f\u007f]/.test(decoded)) return null;
-  const parts = decoded.startsWith("/") ? [] : from.split("/").slice(0, -1);
-  for (const seg of decoded.split("/")) {
-    if (seg === "" || seg === ".") continue;
-    if (seg === "..") {
-      if (!parts.length) return null;
-      parts.pop();
-    } else parts.push(seg);
-  }
-  const path = parts.join("/");
-  return /^(memory|raw)\/./.test(path) ? path : null;
-}
+export { resolvePath };
 
 /** Renders a page's text (frontmatter already removed). */
 export function renderMarkdown(source: string, ctx: RenderContext): string {

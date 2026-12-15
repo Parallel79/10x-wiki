@@ -22,7 +22,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 1. In your AI app, find where you add a remote MCP server or custom connector.
 2. Enter the address `https://<your 10x Wiki>/mcp`.
 3. Choose OAuth as the sign-in method, if asked.
-4. Connect. The page "Send access to your 10x Wiki to *address*?" opens.
+4. Connect. The page "Connect *address* to your 10x Wiki?" opens.
    - The address in bold is where the app sends your access. Continue only if it's the app you just started connecting from.
    - "This app can't connect to this 10x Wiki" means an install admin hasn't allowed that address. Ask one to [allow it](../members/allow-an-ai-app.md). Desktop and command-line apps, such as Claude Code, need `localhost` allowed.
    - "This sends access to an app on your computer." appears for desktop and command-line apps. Continue only if you just started connecting from it.
