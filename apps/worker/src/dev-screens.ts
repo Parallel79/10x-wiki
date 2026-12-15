@@ -12,6 +12,8 @@
  * /__dev/seed fills the install with sample people, a bundle and pages.
  * /__dev/ai-save?b=<bundle>&p=<path> saves that page as the AI would (as
  * bo, through core's write path), to show a clash with a web edit (A9).
+ * /__dev/skills makes the skills bank (sam admin, ana contributor) with a
+ * published skill, a draft that changes it and a new draft (SK5).
  */
 import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { escape } from "@10x-wiki/surface-web";
@@ -61,6 +63,7 @@ export default {
     if (url.pathname === "/__dev/sign-in") return chooser(url);
     if (url.pathname === "/__dev/seed") return seed(env);
     if (url.pathname === "/__dev/ai-save") return aiSave(env, url);
+    if (url.pathname === "/__dev/skills") return skills(env);
     return worker.fetch!(request as Parameters<NonNullable<typeof worker.fetch>>[0], env, ctx);
   },
 } satisfies ExportedHandler<Env>;
@@ -206,4 +209,45 @@ async function aiSave(env: Env, url: URL): Promise<Response> {
   const next = content.replace(/\n*$/, "\n\nThe AI added this line from a later call.\n");
   const saved = await core.save(bo, { bundle, summary: "sync: Follow-up call", changes: [{ path, content: next, baseRevision: revision }] }, { trigger: "ai" });
   return new Response(`Saved as the AI: ${saved.changeId}\n`);
+}
+
+const skillFile = (name: string, description: string, useWhen: string, dontUseWhen: string, body: string) =>
+  `---\nname: ${name}\ndescription: ${JSON.stringify(description)}\nmetadata:\n  use_when: ${JSON.stringify(useWhen)}\n  dont_use_when: ${JSON.stringify(dontUseWhen)}\n  owner: "ana@example.com"\n  reads: "Sales playbook"\n---\n\n${body}`;
+const PIPELINE_TESTS = "## Do the weekly pipeline review\n\nIt lists the deals at risk and the forecast line.\n\n## How's the pipeline looking?\n\nIt runs the review and asks before saving.\n";
+
+async function skills(env: Env): Promise<Response> {
+  const { core } = services(env, options);
+  const [sam, ana] = PEOPLE.map((email): Principal => ({ type: "person", id: email, email }));
+  if ((await core.listSkills(sam!)).bank) return new Response("Already made.\n");
+  const { bundle } = await core.createSkillsBank(sam!);
+  await core.setBundleRole(sam!, bundle.id, ana!.email, "contributor");
+  const ai = { trigger: "ai" } as const;
+  const v1 = skillFile(
+    "weekly-pipeline-review",
+    "Reviews this week's sales pipeline: deals at risk, the forecast, next steps. Use when someone asks for the pipeline review.",
+    "Someone asks for the weekly pipeline review, how the pipeline looks, or a forecast check.",
+    "A question about one deal, or about pricing.",
+    "# Weekly pipeline review\n\n1. Read the pipeline page in Sales playbook.\n2. List the deals at risk: no next step, or a close date that slipped.\n3. Give the forecast in one line.\n4. Ask before saving the review.\n",
+  );
+  await core.saveDraft(ana!, { name: "weekly-pipeline-review", files: [{ path: "SKILL.md", content: v1 }, { path: "tests.md", content: PIPELINE_TESTS }] }, ai);
+  const d = await core.readDraft(sam!, "weekly-pipeline-review");
+  await core.approveSkill(sam!, { name: "weekly-pipeline-review", reviewed: Object.fromEntries(d.files.map((f) => [f.path, f.revision])), warningsRead: true }, { trigger: "web" });
+  await core.readSkill(ana!, "weekly-pipeline-review", "SKILL.md", { count: true });
+  // A change to it, waiting for review.
+  await core.saveDraft(ana!, { name: "weekly-pipeline-review", files: [{ path: "SKILL.md", content: v1.replace("3. Give the forecast in one line.", "3. Give the forecast in one line, against last week's.") }, { path: "tests.md", content: PIPELINE_TESTS }] }, ai);
+  // A new skill that overlaps it: a warning to read.
+  await core.saveDraft(
+    ana!,
+    {
+      name: "forecast-check",
+      files: [
+        {
+          path: "SKILL.md",
+          content: skillFile("forecast-check", "Checks this quarter's forecast against the pipeline. Use when someone asks for a forecast check.", "Someone asks for a forecast check, or how the pipeline looks.", "The weekly pipeline review.", "# Forecast check\n\n1. Read the forecast page.\n2. Compare it with the pipeline.\n"),
+        },
+      ],
+    },
+    ai,
+  );
+  return new Response("Skills bank made: one published skill, two drafts.\n");
 }

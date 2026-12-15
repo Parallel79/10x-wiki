@@ -7,10 +7,11 @@
  * hosts an install admin allowed may connect. The defaults are the AI apps
  * we support: Claude (claude.ai, claude.com) and ChatGPT (chatgpt.com).
  */
-import { INSTALL, type CallContext, type MemberId, type Principal, type Reach, type ReachChange, type ReachChangeItem, type SessionInfo, type Settings } from "@10x-wiki/interfaces";
+import { INSTALL, type BundleId, type CallContext, type MemberId, type Principal, type Reach, type ReachChange, type ReachChangeItem, type SessionInfo, type Settings } from "@10x-wiki/interfaces";
 import { refusalFrom, Refused } from "./errors";
 import { audited, requireInstallAdmin, type MembersDeps } from "./members";
 import { callContext } from "./session";
+import { skillsBankChoice, type SkillsDeps } from "./skills";
 import { listBundles } from "./wiki";
 
 export const APP_HOSTS_KEY = "app_hosts";
@@ -20,7 +21,7 @@ const LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
 const HOST = new RegExp(`^${LABEL}(?:\\.${LABEL})*$`);
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 
-type Deps = MembersDeps & { settings?: Settings };
+type Deps = MembersDeps & SkillsDeps & { settings?: Settings };
 
 /** Settings are read before anyone has signed in (the consent page), so with no one's context. */
 const NOBODY: CallContext = { principal: { type: "person", id: "", email: "" }, credential: null };
@@ -142,6 +143,29 @@ export interface ReachSaved {
  * write, one they can't read from read, and changing includes reading.
  * Audited as connection_reach, with what was added and removed (D143).
  */
+/** One thing a connection may be given (F3): a bundle the person can read, or the skills bank, for reading only (D156). */
+export interface ReachChoice {
+  readonly id: BundleId;
+  readonly name: string;
+  readonly personal: boolean;
+  /** The person's role lets them change it. Never the skills bank: an AI app only reads it (D134, D135). */
+  readonly writable: boolean;
+  /** The skills bank: listed last, under "It may read" only. */
+  readonly skills?: true;
+}
+
+/**
+ * What the person may give a connection, for the connect page and Change
+ * (D140): their bundles, and the skills bank as a read-only choice (D156).
+ * Always the person's own roles, never a connection's.
+ */
+export async function reachChoices(deps: Deps, principal: Principal): Promise<ReachChoice[]> {
+  const person: Principal = { type: principal.type, id: principal.id, email: principal.email };
+  const [bundles, bank] = await Promise.all([listBundles(deps, person), skillsBankChoice(deps, person)]);
+  const choices: ReachChoice[] = bundles.map((b) => ({ id: b.id, name: b.name, personal: b.personal, writable: b.role !== "viewer" }));
+  return bank ? [...choices, { ...bank, personal: false, writable: false, skills: true }] : choices;
+}
+
 export async function setConnectionReach(deps: Deps, principal: Principal, connection: string, wanted: ReachWanted): Promise<ReachSaved> {
   if (principal.reach !== undefined) throw new Refused("no_access", "Only the person can change what an app may reach, in the web app.");
   const ctx = await callContext(deps, principal);
@@ -151,9 +175,9 @@ export async function setConnectionReach(deps: Deps, principal: Principal, conne
   const session = sessions.find((s) => s.id === connection && s.kind !== "web");
   if (!session) throw new Refused("not_found", NOT_YOURS);
 
-  const bundles = await listBundles(deps, { type: principal.type, id: principal.id, email: principal.email });
-  const names = new Map(bundles.map((b) => [b.id, b.name]));
-  const writable = new Set(bundles.filter((b) => b.role !== "viewer").map((b) => b.id));
+  const choices = await reachChoices(deps, principal);
+  const names = new Map(choices.map((b) => [b.id, b.name]));
+  const writable = new Set(choices.filter((b) => b.writable).map((b) => b.id));
   const write = [...new Set(wanted.write)].filter((id) => writable.has(id));
   const read: Reach["read"] = wanted.read === "all" ? "all" : [...new Set([...wanted.read.filter((id) => names.has(id)), ...write])];
   const next: Reach = { read, write };

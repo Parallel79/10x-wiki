@@ -446,6 +446,27 @@ describe("changing what a connection may reach (D139–D143; CONNECTION-REACH CR
     expect((await save(app.access_token, team)).error).toBeNull();
   });
 
+  it("D156: Change offers the skills bank to read, never to change; ticked, the app lists skills and Connected apps names it", async () => {
+    const { app, team, browser, change } = await setUp();
+    const { bundle: bank } = await services(env as Env, options).core.createSkillsBank(ana);
+    const form = await (await browser.get(change)).text();
+    expect(form).toContain(`<span>${bank.name} <span class="small">(the company's skills: read only)</span></span>`);
+    const reads = [...form.matchAll(/name="read_bundle" value="([^"]+)"/g)].map((m) => m[1]!.replace(/&#58;/g, ":"));
+    expect(reads.at(-1)).toBe(bank.id);
+    expect([...form.matchAll(/name="write" value="([^"]+)"/g)].map((m) => m[1]!.replace(/&#58;/g, ":"))).not.toContain(bank.id);
+    // Only Team: no skills.
+    await browser.submit(change, "/account/connections", { do: "change", session: grantOf(app.access_token), read: "some", read_bundle: [team], write: [] });
+    expect((await tool(app.access_token, "list_skills")).data.not_given).toMatch(/ticks the skills bank\.$/);
+    // Team and the bank, the bank ticked to change too: it reads skills, and change is dropped.
+    const done = await browser.submit(change, "/account/connections", { do: "change", session: grantOf(app.access_token), read: "some", read_bundle: [team, bank.id], write: [bank.id] });
+    expect(await done.text()).toContain("Saved.");
+    const listed = await tool(app.access_token, "list_skills");
+    expect(listed.error).toBeNull();
+    expect(listed.data.not_given).toBeUndefined();
+    const list = await (await browser.get("/account/connections")).text();
+    expect(list).toContain(`Reads: Team, ${bank.name}. Changes: nothing.`);
+  });
+
   it("CRT10: unticking a bundle refuses the app's next save there as read_only", async () => {
     const { app, personal, browser, change } = await setUp();
     expect((await save(app.access_token, personal)).error).toBeNull();

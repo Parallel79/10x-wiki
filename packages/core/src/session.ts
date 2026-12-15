@@ -1,4 +1,4 @@
-import type { CallContext, Identity, MemberId, Permissions, Principal, Reach } from "@10x-wiki/interfaces";
+import type { BundleId, CallContext, Identity, MemberId, Permissions, Principal, Reach } from "@10x-wiki/interfaces";
 import { Refused } from "./errors";
 
 export { Refused, type RefusalCode } from "./errors";
@@ -6,6 +6,12 @@ export { Refused, type RefusalCode } from "./errors";
 export interface SessionDeps {
   identity: Identity;
   permissions: Permissions;
+  /**
+   * The install's skills bank, or null (D132). Read once per core, from
+   * Settings, so knowing which bundle it is costs no storage call. Throws
+   * (fails closed) when it can't be read.
+   */
+  skillsBank?: (ctx: CallContext) => Promise<BundleId | null>;
 }
 
 /** The caller's context for adapter calls: who, and the credential to act with (D26). */

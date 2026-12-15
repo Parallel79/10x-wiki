@@ -14,7 +14,9 @@
 import { INSTALL, normaliseEmail, type BundleExport, type BundleId, type BundleInfo, type BundleRole, type CallContext, type NewAuditEntry, type PageEdit, type Principal } from "@10x-wiki/interfaces";
 import { Refused, refusalFrom } from "./errors";
 import { audited, requireInstallAdmin, requireManagesMembers, type MembersDeps } from "./members";
-import { INDEX, isPage, isRaw, LOG, MAX_PAGE_BYTES, MAX_RAW_BYTES, pathProblem } from "./pages";
+import { encodingProblem, INDEX, isPage, isRaw, LOG, MAX_PAGE_BYTES, MAX_RAW_BYTES, pathProblem } from "./pages";
+import { bankOf, MAKING, skillsBankOf, SKILLS_BANK_KEY, writeSkillsChange, type SkillsDeps } from "./skills";
+import { draftDir, DRAFTS_DIR, MAX_SKILL_FILE_BYTES, nameProblem, publishedDir, REVIEW_FILE, skillFileProblem, skillOf, SKILLS_DIR, SKILLS_GENERATED } from "./skills-layout";
 import { recordMembership, validate, writeChange, type Acting, type ChangeLimits } from "./wiki";
 import { W } from "./marks";
 
@@ -73,6 +75,8 @@ interface ManifestBundle {
   readonly at: string | null;
   readonly files: number;
   readonly members: readonly { readonly email: string; readonly role: string }[];
+  /** "skills" for the skills bank (D132); absent for a memory bank. */
+  readonly kind?: "skills";
 }
 
 /** A folder name from a bundle name: lower-case letters, digits and hyphens, unique in the archive. */
@@ -115,7 +119,7 @@ export async function downloadEverything(deps: ExportDeps, principal: Principal)
     const members = await deps.permissions.listMembers(ctx, b.id).catch(refusalFrom);
     const folder = `${BUNDLES}/${folderFor(b.name, used)}`;
     exports.push({ folder, exp });
-    manifest.push({ folder, id: b.id, name: b.name, description: b.description, audience: b.audience, owner: b.owner, personal: b.personal, createdAt: b.createdAt, at: exp.at, files: exp.count, members: members.map((m) => ({ email: m.email, role: m.role })) });
+    manifest.push({ folder, id: b.id, name: b.name, description: b.description, audience: b.audience, owner: b.owner, personal: b.personal, createdAt: b.createdAt, at: exp.at, files: exp.count, members: members.map((m) => ({ email: m.email, role: m.role })), ...(b.kind ? { kind: b.kind } : {}) });
   }
   const installMembers = (await deps.permissions.listMembers(ctx, INSTALL).catch(refusalFrom)).map((m) => ({ email: m.email, role: m.role }));
   const header = {
@@ -164,6 +168,7 @@ What's inside
 - bundles/<name>/memory/   each bundle's wiki pages, as Markdown files
 - bundles/<name>/raw/      the sources filed in it, as they arrived
 - bundles/<name>/memory/index.md and log.md   its index and change log
+- bundles/<name>/skills/ and drafts/   the skills bank's published skills and drafts
 - manifest.json            each bundle's name, description, owner and members
 - audit-log.json           the install's audit log, newest first
 
@@ -286,13 +291,17 @@ export interface Restored {
   readonly skipped: readonly { readonly email: string; readonly role: string }[];
   /** False if the content couldn't be written (the bundle was created empty). */
   readonly contentWritten: boolean;
+  /** For the skills bank: how many skills came back, every one as a draft (D137). */
+  readonly skillDrafts?: number;
 }
 
 export type RestoreOutcome = { readonly kind: "choose"; readonly bundles: readonly RestoreChoice[] } | Restored;
 
 const refuse = (why: string) => new Refused("bad_format", why);
 
-function readManifest(text: string): { bundles: (RestoreChoice & { description: string; audience: string; members: { email: string; role: string }[] })[]; exportedAt: string } {
+type ManifestChoice = RestoreChoice & { description: string; audience: string; members: { email: string; role: string }[]; kind?: "skills" };
+
+function readManifest(text: string): { bundles: ManifestChoice[]; exportedAt: string } {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -318,6 +327,7 @@ function readManifest(text: string): { bundles: (RestoreChoice & { description: 
       owner: str(b.owner, 320) ? (b.owner as string) : "",
       personal: b.personal === true,
       files: typeof b.files === "number" ? b.files : 0,
+      ...(b.kind === "skills" ? { kind: "skills" as const } : {}),
       members: members.flatMap((x: unknown) => {
         const r = x as Record<string, unknown>;
         return r && str(r.email, 320) && str(r.role, 20) ? [{ email: r.email as string, role: r.role as string }] : [];
@@ -350,7 +360,7 @@ function freeName(name: string, taken: readonly BundleInfo[], today: Date): stri
  *
  * Without `choice`, a zip holding several bundles asks which one.
  */
-export async function restoreBundle(deps: ExportDeps, principal: Principal, archive: RestoreArchive, choice: string | null, acting: Acting = { trigger: "web" }): Promise<RestoreOutcome> {
+export async function restoreBundle(deps: ExportDeps & SkillsDeps, principal: Principal, archive: RestoreArchive, choice: string | null, acting: Acting = { trigger: "web" }): Promise<RestoreOutcome> {
   const ctx = await requireInstallAdmin(deps, principal);
   requireManagesMembers(deps);
   if (!deps.storage.capabilities.createsBundles) throw refuse(`This storage can't create ${W.many} from here.`);
@@ -365,6 +375,7 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
   const picked = choice ? manifest.bundles.find((b) => b.folder === choice) : manifest.bundles.length === 1 ? manifest.bundles[0] : undefined;
   if (choice && !picked) throw refuse(`That ${W.one} isn't in this zip. Choose one from the list.`);
   if (!picked) return { kind: "choose", bundles: choices };
+  if (picked.kind === "skills") return restoreSkillsBank(deps, ctx, archive, picked, manifest.exportedAt, acting);
 
   // 2. Its files: checked by path and size before anything is unpacked.
   const prefix = `${picked.folder}/`;
@@ -424,13 +435,7 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
   if (picked.personal && (!owner || !installMembers.has(owner))) {
     throw refuse(`Nothing was restored. This is the personal ${W.one} of ${picked.owner || "someone the zip doesn't name"}, who isn't a member of this 10x Wiki now. Invite them first, or restore a shared ${W.one}.`);
   }
-  const roles: { email: string; role: BundleRole }[] = [];
-  const skipped: { email: string; role: string }[] = [];
-  for (const m of picked.members) {
-    const email = normaliseEmail(m.email);
-    if (email && BUNDLE_ROLES.includes(m.role) && installMembers.has(email)) roles.push({ email, role: m.role as BundleRole });
-    else skipped.push({ email: email ?? m.email, role: m.role });
-  }
+  const { roles, skipped } = rolesFrom(picked, installMembers);
 
   // 5. A new bundle, then its content as one change, then roles.
   const taken = await deps.storage.listBundles(ctx).catch(refusalFrom);
@@ -476,6 +481,108 @@ export async function restoreBundle(deps: ExportDeps, principal: Principal, arch
 }
 
 const BUNDLE_ROLES: readonly string[] = ["viewer", "contributor", "admin"];
+
+/** Roles from a zip: given back to people who are members here; the rest listed. */
+function rolesFrom(picked: ManifestChoice, installMembers: ReadonlySet<string>) {
+  const roles: { email: string; role: BundleRole }[] = [];
+  const skipped: { email: string; role: string }[] = [];
+  for (const m of picked.members) {
+    const email = normaliseEmail(m.email);
+    if (email && BUNDLE_ROLES.includes(m.role) && installMembers.has(email)) roles.push({ email, role: m.role as BundleRole });
+    else skipped.push({ email: email ?? m.email, role: m.role });
+  }
+  return { roles, skipped };
+}
+
+/**
+ * Restores the skills bank from a download (D137, D-S11): a new skills bank
+ * where every skill is a draft and nothing is published, so nothing reaches
+ * anyone's AI until an admin of the bank approves it. A skill with an open
+ * draft in the zip comes back as that draft; any other as its published
+ * files. Refused when the install has a skills bank (one per install). Its
+ * generated files are written anew; the zip's are left out.
+ */
+async function restoreSkillsBank(deps: ExportDeps & SkillsDeps, ctx: CallContext, archive: RestoreArchive, picked: ManifestChoice, exportedAt: string, acting: Acting): Promise<Restored> {
+  const settings = deps.settings;
+  if (!settings) throw refuse("This install can't keep settings, so it can't have a skills bank.");
+  if (await bankOf(deps, ctx)) throw refuse("Nothing was restored. This 10x Wiki already has a skills bank, and an install has one only.");
+  const prefix = `${picked.folder}/`;
+  const mine = archive.files.filter((f) => f.path.startsWith(prefix)).map((f) => ({ ...f, rel: f.path.slice(prefix.length) }));
+  const problems: string[] = [];
+  const wanted: { path: string; rel: string; name: string; file: string; draft: boolean }[] = [];
+  for (const f of mine) {
+    if (SKILLS_GENERATED.includes(f.rel)) continue; // written anew
+    const draft = f.rel.startsWith(DRAFTS_DIR);
+    const name = skillOf(f.rel, draft ? DRAFTS_DIR : SKILLS_DIR);
+    const file = name ? f.rel.slice((draft ? draftDir(name) : publishedDir(name)).length) : "";
+    const bad = !name ? "isn't a skill's file" : nameProblem(name) ?? (draft && file === REVIEW_FILE ? null : skillFileProblem(file));
+    if (bad) problems.push(`${f.path}: ${bad}`);
+    else if (f.size > MAX_SKILL_FILE_BYTES) problems.push(`${f.path}: too large (${Math.ceil(f.size / 1024)} KB).`);
+    else wanted.push({ path: f.path, rel: f.rel, name: name!, file, draft });
+  }
+  if (wanted.length > RESTORE_LIMITS.files) problems.push(`The skills bank has ${wanted.length} files; a restore takes at most ${RESTORE_LIMITS.files}.`);
+  if (problems.length) throw refuse(`Nothing was restored. This zip has files that can't be restored:\n- ${problems.slice(0, 20).join("\n- ")}${problems.length > 20 ? `\n- and ${problems.length - 20} more` : ""}`);
+  // Each skill once: its draft if the zip has one, its published files if not.
+  const drafted = new Set(wanted.filter((w) => w.draft).map((w) => w.name));
+  const edits: PageEdit[] = [];
+  for (const w of wanted) {
+    if (!w.draft && drafted.has(w.name)) continue;
+    const content = await readText(archive, w.path);
+    const encoding = encodingProblem(content);
+    if (encoding) throw refuse(`Nothing was restored. ${w.path}: ${encoding}`);
+    edits.push({ path: `${draftDir(w.name)}${w.file}`, content, baseRevision: null });
+  }
+  const skills = new Set(wanted.map((w) => w.name)).size;
+  const installMembers = new Set((await deps.permissions.listMembers(ctx, INSTALL).catch(refusalFrom)).map((m) => m.email));
+  const { roles, skipped } = rolesFrom(picked, installMembers);
+  const restoredOn = now(deps);
+  const bundle = await deps.coordination
+    .withBundleLock(MAKING, async () => {
+      if (skillsBankOf(await settings.all(ctx))) throw refuse("Nothing was restored. This 10x Wiki already has a skills bank, and an install has one only.");
+      const taken = await deps.storage.listBundles(ctx);
+      const name = freeName(picked.name, taken, restoredOn);
+      const made = await audited(deps, ctx, { action: "restored", subject: null, scope: INSTALL, bundleName: name, personal: false, role: null }, () =>
+        deps.storage.createBundle(ctx, { name, description: picked.description, audience: picked.audience, kind: "skills" }),
+      );
+      await settings.set(ctx, SKILLS_BANK_KEY, made.id);
+      return made;
+    })
+    .catch(refusalFrom);
+  deps.rememberSkillsBank?.(bundle.id);
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(exportedAt)?.[0] ?? null;
+  const contentWritten = edits.length
+    ? await deps.coordination
+        .withBundleLock(bundle.id, () =>
+          writeSkillsChange(deps, ctx, bundle.id, edits, { kind: "restore", summary: `restore: from a download${day ? ` of ${day}` : ""}`, acting, detail: `${skills} skill${skills === 1 ? "" : "s"} restored as drafts; none published`, rows: [] }),
+        )
+        .then(
+          () => true,
+          () => false,
+        )
+    : true;
+  const given: { email: string; role: BundleRole }[] = [];
+  if (contentWritten) {
+    for (const r of roles) {
+      await audited(deps, ctx, { action: "bundle_role", subject: r.email, scope: bundle.id, bundleName: bundle.name, personal: false, role: r.role }, () => deps.permissions.setRole(ctx, bundle.id, r.email, r.role));
+      given.push(r);
+    }
+    if (given.length) {
+      const who = given.length <= 5 ? given.map((r) => `${r.email} as ${r.role}`).join(", ") : `${given.length} people`;
+      await recordMembership(deps, ctx, bundle.id, `roles restored for ${who}`, acting).catch(() => undefined);
+    }
+  }
+  return {
+    kind: "restored",
+    bundle,
+    renamedFrom: bundle.name === picked.name ? null : picked.name,
+    pages: 0,
+    sources: 0,
+    roles: given,
+    skipped: contentWritten ? skipped : [...roles, ...skipped],
+    contentWritten,
+    skillDrafts: skills,
+  };
+}
 
 async function readText(archive: RestoreArchive, path: string): Promise<string> {
   try {

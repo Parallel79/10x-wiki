@@ -132,6 +132,8 @@ export interface ReachChoice {
   readonly personal: boolean;
   /** The person's role lets them change it. */
   readonly writable: boolean;
+  /** The skills bank: under "It may read" only (D156). */
+  readonly skills?: boolean;
 }
 
 /**
@@ -143,7 +145,7 @@ export function reachPage(o: { host: string; email: string; one: string; many: s
   const host = escape(o.host);
   const one = escape(o.one);
   const many = escape(o.many);
-  const label = (b: ReachChoice) => `${escape(b.name)}${b.personal ? " (yours)" : ""}`;
+  const label = (b: ReachChoice) => `${escape(b.name)}${b.personal ? " (yours)" : ""}${b.skills ? ` <span class="small">(the company's skills: read only)</span>` : ""}`;
   const reads = o.bundles.map((b) => `<li><label class="choice"><input type="checkbox" name="read_bundle" value="${escape(b.id)}"> <span>${label(b)}</span></label></li>`).join("");
   const writable = o.bundles.filter((b) => b.writable);
   const writes = writable.length

@@ -4,7 +4,7 @@
  * sees the same for any member, from Admin → People. Core decides whose
  * sessions anyone may see or end; this page only shows them.
  */
-import { Refused, type BundleId, type BundleSummary, type Reach, type SessionInfo } from "@10x-wiki/core";
+import { Refused, type BundleId, type Reach, type ReachChoice, type SessionInfo } from "@10x-wiki/core";
 import { field, type Ctx } from "./context";
 import { html, shortDate, trusted, type Html, W } from "./html";
 import { page, redirect } from "./respond";
@@ -71,7 +71,8 @@ const checked = (on: boolean) => (on ? trusted(" checked") : "");
 export interface ChangeReachView {
   readonly session: SessionInfo;
   readonly reach: Reach;
-  readonly bundles: readonly BundleSummary[];
+  /** The person's bundles, and the skills bank for reading only (D156). */
+  readonly bundles: readonly ReachChoice[];
   readonly csrf: string;
 }
 
@@ -79,11 +80,11 @@ export interface ChangeReachView {
 export function changeReachView(v: ChangeReachView): Html {
   const name = v.session.kind === "device" ? v.session.app : v.session.host;
   const reads = v.reach.read;
-  const label = (b: BundleSummary) => html`${b.name}${b.personal ? " (yours)" : ""}`;
-  const readBox = (b: BundleSummary) =>
+  const label = (b: ReachChoice) => html`${b.name}${b.personal ? " (yours)" : ""}${b.skills ? html` <span class="small">(the company's skills: read only)</span>` : ""}`;
+  const readBox = (b: ReachChoice) =>
     html`<li><label class="choice"><input type="checkbox" name="read_bundle" value="${b.id}"${checked(reads !== "all" && reads.includes(b.id))}> <span>${label(b)}</span></label></li>`;
-  const writable = v.bundles.filter((b) => b.role !== "viewer");
-  const writeBox = (b: BundleSummary) =>
+  const writable = v.bundles.filter((b) => b.writable);
+  const writeBox = (b: ReachChoice) =>
     html`<li><label class="choice"><input type="checkbox" name="write" value="${b.id}"${checked(v.reach.write.includes(b.id))}> <span>${label(b)}</span></label></li>`;
   return html`<main class="main">
 <div class="page-head"><div><h1>What may <strong>${name}</strong> reach?</h1></div></div>
@@ -154,8 +155,10 @@ export async function route(ctx: Ctx, admin: boolean): Promise<Response> {
   }
   const change = !admin && !ctx.post ? ctx.url.searchParams.get("change") : null;
   if (change !== null) {
-    const [sessions, bundles] = await Promise.all([app.core.connections(app.principal), app.core.listBundles(app.principal)]);
+    const [sessions, choices] = await Promise.all([app.core.connections(app.principal), app.core.reachChoices(app.principal)]);
     const session = sessions.find((s) => s.id === change && changeable(s));
+    // Obsidian never syncs the skills bank (D135), so a device isn't offered it (D156).
+    const bundles = session?.kind === "device" ? choices.filter((c) => !c.skills) : choices;
     if (session) return page(200, "Change what it may reach", changeReachView({ session, reach: session.reach!, bundles, csrf: app.csrf }), ctx.frame);
     done = { kind: "warn", title: "Not found.", lines: ["That connection isn't one of yours, or it has ended."] };
   }
@@ -229,6 +232,6 @@ export async function allowRoute(ctx: Ctx, grant: string): Promise<Response> {
 async function bundleNames(ctx: Ctx, admin: boolean): Promise<Map<BundleId, string>> {
   const { app } = ctx;
   if (admin) return new Map((await app.core.allBundles(app.principal)).map((b) => [b.bundle.id, b.bundle.name]));
-  return new Map((await app.core.listBundles(app.principal)).map((b) => [b.id, b.name]));
+  return new Map((await app.core.reachChoices(app.principal)).map((b) => [b.id, b.name]));
 }
 
