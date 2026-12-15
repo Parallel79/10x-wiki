@@ -1,31 +1,18 @@
-# The user guide in the app: plan (stage 0)
+# The user guide in the app: plan
 
 *15 December 2026, against `main` at 60750bb (release 0.5.0, D160). Nothing is built yet. Next free decision on `main`: D161.*
 
 Goal: every install serves the guide for its own version as HTML, with an agent version (`llms.txt`, `llms-full.txt`, each page as markdown). The guide is updated with every release, and a CI check enforces it.
 
-## Questions for you
+## Answers (15 December)
 
-Each one has my recommendation. Stages 1 and 2 can start once you've answered 1 to 3.
-
-1. **Commit the generated HTML, or build it at deploy?** Your requirements say CI fails when "the generated HTML is out of date", which assumes it's committed.
-   - I recommend building it at deploy and not committing it, the way `editor.js` is built today (`scripts/build-assets.mjs`). Built HTML can never be out of date, and pull requests don't carry about 80 generated files.
-   - `llms-full.txt` stays committed, because agents read it on GitHub too. CI checks that it's up to date.
-   - CI also runs the HTML build, so a page that won't build still fails the check.
-   - If you'd rather commit the HTML, the check compares a fresh build with the committed copy. Either works.
-2. **Public on every install?** I recommend yes, with `X-Robots-Tag: noindex` so search engines don't index installs (see 3.3).
-3. **10xwiki.com.** Its source isn't in this repo. Where does it live, and who deploys it? Should `/docs/` there show the newest release only, or keep older versions too? I recommend the newest only, with a link back to each install's own copy.
-4. **Obsidian sync.** It's built (spec 8.1), and the plugin is public (0.1.1), but the guide has no page for it. The live week (O7) hasn't happened yet. Should the guide document it now, marked "Not yet verified", or wait until after O7?
-5. **Scheduled meeting filing.** The spec and the guide disagree:
-   - Spec 4 lists "scheduled meeting filing (through the guides)" as built.
-   - The guide says it isn't built (`meetings/file-a-meeting.md`, `coming-later.md#scheduled-filing`).
-   - The truth (D106): a scheduled task in the person's AI can file through their own connection, but the server can't tell that task from the person. S9's own address and allow-list aren't built.
-
-   I suggest a page "File meetings on a schedule" that works like the weekly report, says plainly what the server doesn't enforce, and leaves S9 on Coming later. Agree?
-6. **Screenshots.** Taking them from `wrangler.screens.jsonc` needs a browser driver. I'd add Playwright as a dev-only dependency: not shipped, outside `layers.json`, and recorded as a decision. Two choices:
-   - Is a new dev dependency acceptable?
-   - Screenshots on every task page, or only where a button is hard to find? I recommend the second, about 15 screens, each at desktop and phone width.
-7. **How strict should the per-PR rule be?** The four checks you listed (section 4) fail the build. A fifth check is possible: fail a pull request that changes the web or MCP surfaces with neither a `docs/guide` change nor a "Docs: none, because …" line in its decision. It will have some false alarms, such as refactors. Hard fail, a warning, or leave it out? I recommend a hard fail, because the escape is one line.
+1. **HTML is built at deploy**, not committed, like `editor.js`. `llms-full.txt` stays committed and CI checks that it's up to date. CI also runs the HTML build.
+2. **Public on every install**, with `X-Robots-Tag: noindex`.
+3. **10xwiki.com shows the newest release's docs.** The site has its own private repository. Stage 7 needs its name and how it deploys.
+4. **Obsidian is documented now**, marked "Not yet verified" until the live week (O7).
+5. **Scheduled meeting filing:** not answered yet. It only affects stage 5. Until then, the proposal stands: a page "File meetings on a schedule" that works like the weekly report, says plainly what the server doesn't enforce, and leaves S9's own address on Coming later.
+6. **Playwright is accepted** as a dev-only dependency, with its own decision in stage 6. Screenshots go only where a button is hard to find, about 15 screens, unless you say otherwise.
+7. **The per-PR rule is a hard fail** (check 5 in section 4). The escape is a "Docs: none, because …" line in the pull request's description or in one of its new decisions.
 
 **Assumptions** (say if any is wrong):
 - "A release PR (one that changes `VERSION`)" means a change to `VERSION` in `apps/worker/src/version.ts`. There is no separate VERSION file.
@@ -67,7 +54,7 @@ This covers spec 4 ("Built (0.5.0)") and decisions D119 to D160, plus older deci
 | Clone link (D86) | `export/clone-a-memory-bank.md` | ✅ | |
 | Install from GitHub, `/setup`, the doctor (D113 to D118, D65, D66) | `install/*.md` | ✅ | |
 | Updating (D116, D122) | `install/update-10x-wiki.md` | 🟡 | Doesn't say security fixes go to the newest release only (D122). Still leads with the installer, which isn't available |
-| Obsidian sync and device sign-in (spec 8.1, D91 to D100) | none | ❌ | No page on connecting a vault, what syncs, device sign-in or rate limits. Mentioned only in `web/connected-apps.md` and `members/create-a-memory-bank.md`. See question 4 |
+| Obsidian sync and device sign-in (spec 8.1, D91 to D100) | none | ❌ | No page on connecting a vault, what syncs, device sign-in or rate limits. Mentioned only in `web/connected-apps.md` and `members/create-a-memory-bank.md`. Documented now (answer 4) |
 | Scheduled meeting filing | `meetings/file-a-meeting.md`, `coming-later.md` | 🟡 | Disagrees with spec 4. See question 5 |
 | Skills bank (D132 to D152, D155, D156) | `skills/*.md` (10 pages) | ✅ | See 1.2 for gaps outside `skills/` |
 
@@ -149,7 +136,7 @@ Four groups of readers, plus reference pages for everyone. A page appears in one
 - What 10x Wiki is (`index.md`) · Concepts · **New:** What's new in *version* (`whats-new.md`)
 
 **Members: using it with your AI app**
-- Connect: Claude · ChatGPT · Other AI apps · Reconnect · **New:** Obsidian (`connect/obsidian.md`, question 4)
+- Connect: Claude · ChatGPT · Other AI apps · Reconnect · **New:** Obsidian (`connect/obsidian.md`, answer 4)
 - Your connections: Connected apps · **New:** Change what an app may reach (`web/change-what-an-app-may-reach.md`) · **New:** Let an app change a memory bank, the Allow page (`web/allow-an-app.md`)
 - Work through your AI: What to ask · **New:** Start a conversation, the brief (`ai/start-a-conversation.md`) · Check the connection · Find your memory banks · Ask a question · Save from a conversation · Add a source · File a meeting · **New:** File meetings on a schedule (question 5) · See what changed · Undo with your AI · Check a memory bank
 - Company skills: Use a company skill · Company agents · Propose a skill with your AI
@@ -173,7 +160,7 @@ Four groups of readers, plus reference pages for everyone. A page appears in one
 - How to guide a person (`for-agents.md`) · Install with your agent · **New:** Tools reference (`ai/tools.md`): each MCP tool, what it needs and its refusal codes, from spec 8 · `llms.txt` · `llms-full.txt`
 
 **Reference** (everyone)
-- Troubleshooting by exact message (9 pages; **New:** an Obsidian section if question 4 says yes) · Security and privacy · Limits · FAQ · Glossary · Coming later
+- Troubleshooting by exact message (9 pages; **New:** an Obsidian section) · Security and privacy · Limits · FAQ · Glossary · Coming later
 
 ---
 
@@ -231,7 +218,7 @@ Wrangler's default `auto-trailing-slash` handling serves `x.html` at `/x` and `f
 
 ### 3.3 Public or signed-in
 
-Recommendation: **public on every install** (question 2).
+Agreed: **public on every install** (answer 2).
 - People who aren't signed in need the install and sign-in pages, and agents need the rest.
 - The guide holds no customer content. The version it shows is already public at `/.well-known/10xwiki-source` (AGPL source offer).
 - `noindex` keeps search engines from listing install hostnames. 10xwiki.com is the copy meant to be found.
@@ -239,7 +226,7 @@ Recommendation: **public on every install** (question 2).
 
 ### 3.4 10xwiki.com
 
-Spec 3 already calls 10xwiki.com "the front door (docs, updates)". Recommendation (question 3):
+Spec 3 already calls 10xwiki.com "the front door (docs, updates)". Agreed for the newest release (answer 3):
 - The release step attaches `10x-wiki-docs-<version>.zip` to the GitHub release. It's the same files the Worker serves, built at the release commit.
 - 10xwiki.com/docs/ serves the newest release's zip. Its pages carry `<link rel="canonical">` there. Install copies don't, and stay `noindex`.
 - How it gets there depends on where the site lives.
@@ -273,7 +260,7 @@ Spec 3 already calls 10xwiki.com "the front door (docs, updates)". Recommendatio
 
 - **Source.** The real app under `wrangler.screens.jsonc`: the real Worker with the fake sign-in, seeded with `/__dev/seed` and `/__dev/skills`. Only example.com people and sample pages appear. These are screenshots, not mock-ups (D121).
 - **How.**
-  - `scripts/screens.mjs` (Playwright, question 6) starts `wrangler dev -c wrangler.screens.jsonc` and seeds it.
+  - `scripts/screens.mjs` (Playwright, answer 6) starts `wrangler dev -c wrangler.screens.jsonc` and seeds it.
   - It takes each screen listed in `docs/guide/images/screens.json` (name, URL, who's signed in, any clicks, phone and/or desktop) at 1280 and 390 px wide, light theme.
   - It writes `docs/guide/images/<name>-desktop.png` and `-phone.png`.
 - **Kept current:**
@@ -303,7 +290,7 @@ Spec 3 already calls 10xwiki.com "the front door (docs, updates)". Recommendatio
 4. A PR changes `VERSION` in `apps/worker/src/version.ts` and none of its new decisions has a `Docs:` line. The check also compares that line with `git diff --name-only v<previous>..HEAD -- docs/guide`:
    - it fails if the line leaves out a page that changed;
    - it fails if the line says "none" when pages changed.
-5. Optional (question 7): the PR changes `packages/surfaces/**`, core's message or guide text, or `apps/worker/src/**` (tests excluded), changes nothing in `docs/guide/`, and none of its new decisions says "Docs: none, because …".
+5. Hard fail (answer 7): the PR changes `packages/surfaces/**`, core's message or guide text, or `apps/worker/src/**` (tests excluded), changes nothing in `docs/guide/`, and neither its description nor one of its new decisions says "Docs: none, because …". It runs on pull requests only, including when the description is edited.
 
 Tests for the check go in `scripts/test/`, as for `check-spec.mjs`: a case for each failure, and one that passes.
 
@@ -314,7 +301,7 @@ Tests for the check go in `scripts/test/`, as for `check-spec.mjs`: a case for e
 One pull request each, on its own branch from `main`, in this order. Each starts by taking the next free D-number on `main`. Merging to `main` deploys the live 10x-wiki Worker, so stages 2 to 5 are live there as soon as they merge.
 
 ### Stage 1: the release rule and the docs check
-- Write `scripts/check-docs.mjs` with checks 1 (for `llms-full.txt`), 2, 3 and 4, and check 5 if you choose it. Add its tests and the CI job.
+- Write `scripts/check-docs.mjs` with checks 1 (for `llms-full.txt`), 2, 3, 4 and 5. Add its tests and the CI job.
 - Move the working notes to `docs/testing/guide/`.
 - Add the rule to `CLAUDE.md` and `RELEASING.md`.
 - Record a decision (D161 if still free).
@@ -353,7 +340,7 @@ One pull request each, on its own branch from `main`, in this order. Each starts
 
 ### Stage 5: content catch-up
 - Fix every 🟡 in section 1.
-- Write each new page in section 2, with the ones questions 4 and 5 decide.
+- Write each new page in section 2, including the Obsidian page (answer 4) and, once answered, question 5's.
 - Reorder `llms.txt`, `index.md` and the docs menu by audience.
 - Update the glossary and concepts.
 - Fold in `docs/user-guide/`, then delete it:
@@ -375,7 +362,7 @@ One pull request each, on its own branch from `main`, in this order. Each starts
 
 **Done when:** `npm run screens` makes every image from a clean checkout, every image is used and has alt text, `reuse lint` passes, and I show three pages with their images at both widths.
 
-### Stage 7: 10xwiki.com (after question 3)
+### Stage 7: 10xwiki.com (needs the site repository's name)
 - Attach the release asset `10x-wiki-docs-<version>.zip`, add the step to RELEASING.md, and publish to the site.
 - Point the README's Docs link at the site, and the CLI's agent link at `/llms.txt` or `stable`.
 
