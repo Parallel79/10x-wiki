@@ -81,7 +81,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 - Every request, and every token refresh, checks membership against the member registry, a strongly consistent store (a Durable Object), never KV. Removal therefore takes effect on the next request even while KV still holds a valid session; the removed person's sessions are then revoked.
 - `isMember(ctx)` answers whether the caller belongs to the install at all; roles per bundle come from `roleFor`.
 - Each member has a session key in the member registry, carried by every grant and checked on every request and refresh. Removal deletes it; "sign out everywhere" replaces it (F12, D89).
-- An AI app connects only if the host it sends access to is on the install's allowed list (default `claude.ai`, `claude.com`, `chatgpt.com`; install admins change it, audited). Each connection carries a reach chosen after sign-in: which bundles it may read and which it may change. A connection's role in a bundle is the person's role capped by its reach (F3, F4, D89). The reach is kept in the member registry under the connection's id and read on every request, so a change applies to the app's next request without connecting again; a connection with no reach kept reaches nothing (D139).
+- An AI app connects only if the host it sends access to is on the install's allowed list (default `claude.ai`, `claude.com`, `chatgpt.com`; install admins change it, audited). Each connection carries a reach chosen after sign-in: which bundles it may read and which it may change. A connection's role in a bundle is the person's role capped by its reach (F3, F4, D89). The reach is kept in the member registry under the connection's id and read on every request, so a change applies to the app's next request without connecting again; a connection with no reach kept reaches nothing (D139). Only the person changes it, in the web app, never beyond their own role; install admins can disconnect anyone's connection but not change its reach. Each change is in the install's audit log (D140–D143).
 - People see and end their own connections in the web app; install admins can for anyone.
 - The installer is the first admin. The `INSTALL_ADMINS` setting seeds the member registry once, on an install that has never been seeded, when someone it lists first signs in, and is ignored after that. The registry is the only source of membership, so a removed admin cannot regain access through `INSTALL_ADMINS`, even if every member has been removed.
 - Cloudflare Access "Managed OAuth" is not relied on (anthropics/claude-ai-mcp issue 410).
@@ -91,7 +91,7 @@ Surfaces never call a vendor SDK. Their only outside imports are the two protoco
 - Install admins manage the install, its members and its bundles, but have no access to bundle content by default (D31). They reach a bundle's content only by giving someone a role on it (themselves included) or through the full export.
   - Shared bundles: every membership change shows in that bundle's change history, visible to its members, and in the install's audit log.
   - Personal bundles follow Exchange's rules for a work inbox (D37). An install admin may give any member a role on one, or export it. Each grant or export is recorded in the install's audit log, which install admins can read. The owner is not notified one by one; the bundle says so in its description instead. Changes made with that access appear in the bundle's history under the person who made them, like any change.
-  - The install's audit log records membership changes, role grants and exports. Like change history, it is visibility, not tamper-proof.
+  - The install's audit log records membership changes, role grants, exports, and changes to what a connection may reach (D143). Like change history, it is visibility, not tamper-proof.
 - Repo tokens never leave the Worker, except a short-lived read token an admin requests for export.
 
 ### Scheduled (unattended) connections
@@ -122,6 +122,7 @@ Only core sets undo's options (paths to skip, edits to add in the same change); 
 - History and undo.
 - Remove a filed source from raw/ (bundle admins; logged, undoable, kept in history; D36).
 - The install's audit log (install admins).
+- Connected apps: each person's AI apps, Obsidian devices and web sign-ins. They change what an app or device may reach, disconnect one, or sign out everywhere. Install admins see and disconnect anyone's, but don't change their reach (F4, D140, D142).
 - Invite members (copy a link; install admins only), set roles, remove, create bundle (install admins). Bundle admins give roles to existing install members on shared bundles; only install admins give roles on personal ones (D49).
 - Download everything, a one-hour read-only clone link per bundle, and restore a bundle from the zip into a new bundle (install admins; D56–D59).
 - Admin → Health, the doctor (install admins; D66); the version in the footer and the update notice (install admins; D67); first-run sign-in setup at `/setup` (D65).

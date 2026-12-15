@@ -22,6 +22,7 @@ import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInpu
 export { ping, type PingResult } from "./ping";
 export { Refused, type RefusalCode } from "./errors";
 export type { StartedSession, WhoAmI } from "./session";
+export type { ReachSaved, ReachWanted } from "./connections";
 export { TOPICS, aiRules, fixPrompt, weeklyCheckPrompt, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
@@ -47,7 +48,7 @@ export { decideSetup, firstAdmin, type SetupFacts } from "./setup";
 export { notePathProblem, SYNC_LIMITS, type SyncChange, type SyncFeed, type SyncNote, type SyncNoteState, type SyncReadResult, type SyncSaved, type SyncSaveInput, type SyncVault } from "./sync";
 export { NO_DESCRIPTION } from "./generated";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
-export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
+export type { AuditAction, AuditEntry, AuditPage, ReachChange, ReachChangeItem, BundleId, BundleInfo, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
 
 export interface CoreDeps {
   version: string;
@@ -155,6 +156,8 @@ export interface Core {
   connections(principal: Principal, member?: MemberId | null): Promise<SessionInfo[]>;
   /** Ends one session; an install admin may end a member's. */
   disconnect(principal: Principal, session: string, member?: MemberId | null): Promise<boolean>;
+  /** Changes what one of the caller's own connections may reach, within their role; audited (D139–D143). */
+  setConnectionReach(principal: Principal, connection: string, wanted: connecting.ReachWanted): Promise<connecting.ReachSaved>;
   /** Ends every session the person holds, at once (a new session key, F12); an install admin may do it for a member. */
   signOutEverywhere(principal: Principal, member?: MemberId | null): Promise<number>;
 
@@ -234,6 +237,7 @@ export function createCore(deps: CoreDeps): Core {
     setAppHost: (principal, host, allowed) => connecting.setAppHost(deps, principal, host, allowed),
     connections: (principal, member) => connecting.connections(deps, principal, member ?? null),
     disconnect: (principal, session, member) => connecting.disconnect(deps, principal, session, member ?? null),
+    setConnectionReach: (principal, connection, wanted) => connecting.setConnectionReach(deps, principal, connection, wanted),
     signOutEverywhere: (principal, member) => connecting.signOutEverywhere(deps, principal, member ?? null),
     syncVaults: (principal) => syncing.vaults(deps, principal),
     syncChanges: (principal, bundle, since) => syncing.changes(deps, principal, bundle, since),

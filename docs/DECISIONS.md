@@ -1660,6 +1660,15 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 ### D140. Three ways to widen an app's reach, all in the web app (D-C1; 2026-12-14)
 - **What:** a Change form under Connected apps; a "Let your AI apps change it" box on New memory bank; and an Allow page, linked from the AI's refusal. All three use one core function, `setConnectionReach`. It changes only the caller's own connections, never beyond their role, and is audited.
 - **Why:** Change covers every case, the box covers the reported one in the same step, and the link covers the moment the AI is refused. Access is still granted only in the web app (spec 8).
+- **As built in CR2 (2026-12-14):**
+  - **Core:** `core.setConnectionReach(principal, connection, { read, write })` returns `{ reach, applies, changed }`.
+    - `applies` is `"next_request"` once the connection reads the registry, or `"renewal"` for one not moved yet. That one gets its row now, and moving it later keeps the row (`ifAbsent`).
+    - `write` is always a list: no "every bundle" (D144).
+    - It refuses a principal that carries a reach, so a connection can never change one, its own included.
+    - It refuses a connection made before a reach was chosen when connecting (F3). Such a connection acts with the whole role and never moves, so the person disconnects it and connects again.
+    - A request that changes nothing writes no audit entry.
+  - **Connected apps:** `core.connections` shows the registry's reach and falls back to the grant's metadata copy. Each AI app and device has a Change button on the person's own page, which opens `/account/connections?change=<grant>`. The form is the connect page's own, filled in, and posts `do=change`. The admin view has no Change button: a post there is refused by core, as for someone else's connection.
+  - **Words:** someone else's connection and one that doesn't exist both get "That connection isn't one of yours, or it has ended."
 
 ### D141. On New memory bank, the person's AI apps are ticked (D-C2; 2026-12-14)
 - **What:** the box shows only when the creator names themselves as first admin. It lists their AI app connections, ticked. Obsidian devices aren't listed.
@@ -1670,6 +1679,11 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 
 ### D143. Reach changes go in the audit log (D-C4; 2026-12-14)
 - **What:** a new audit action, `connection_reach`: the person, the app's host, and the memory banks added to or removed from reading and changing. No content.
+- **As built in CR2:**
+  - `NewAuditEntry` gains an optional `reach` field (`ReachChange`): for reading and for changing, the bundles added and removed. Each is `{ id, name }`, with the name at the time and `null` if the person couldn't see it, or `"all"` for every bundle.
+  - `subject` is the app's host, or an Obsidian device's name. `scope` is the install.
+  - The log reads: "ana changed what **claude.ai** may reach: may now change Team; no longer reads every memory bank".
+  - It's a new optional field on the audit entry, not on any MCP output (D76).
 
 ### D144. No "every memory bank I can change, including later ones" option (D-C5; 2026-12-14)
 - **Why:** with D140, nobody needs it, and it would give up D89's protection against a planted instruction copying a restricted memory bank into a wider one.

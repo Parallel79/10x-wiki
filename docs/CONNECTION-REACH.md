@@ -186,7 +186,7 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 |---|---|---|
 | CR0 | This spec; your answers to D-C1 to D-C6; decisions recorded in `docs/DECISIONS.md` | You approve. **Done 14 December 2026** (D139–D145) |
 | CR1 | 6.1–6.4: the table, the interface operations on both adapters, conformance, `resume` reading the registry, moving existing connections in `checkGrant`, tidying | CRT1–CRT8 pass on both adapter sets. **Done 14 December 2026** (as built: D139) |
-| CR2 | 6.5 and the Change form; the audit action; the connect page's line | CRT9–CRT14 pass |
+| CR2 | 6.5 and the Change form; the audit action; the connect page's line | CRT9–CRT14 pass. **Done 14 December 2026** (as built: D140, D143) |
 | CR3 | The New memory bank tick box | CRT15–CRT17 pass |
 | CR4 | The Allow page and the MCP texts (6.7); guides (6.8); manual checks | CRT18–CRT23 pass; brief ≤ 2,000 bytes on both fixtures |
 

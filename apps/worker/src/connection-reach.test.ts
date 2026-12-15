@@ -32,7 +32,7 @@ const adapters: [string, Adapters][] = [
 
 /** The host's grants, as far as core can see them: listed and ended under a member id. */
 function fakeIdentity() {
-  const grants = new Map<string, string>(); // grant -> member
+  const grants = new Map<string, { member: string; reach: Reach | null }>(); // grant -> owner, and the reach kept with it (metadata)
   const identity: Identity = {
     provider: "fake",
     signInUrl: () => "https://idp.test",
@@ -40,12 +40,12 @@ function fakeIdentity() {
     principal: (r) => (r && typeof r === "object" && typeof (r as Principal).email === "string" ? { type: "person", id: (r as Principal).id, email: (r as Principal).email } : null),
     revoke: async (p) => {
       let n = 0;
-      for (const [grant, member] of grants) if (member === p.id && grants.delete(grant)) n++;
+      for (const [grant, g] of grants) if (g.member === p.id && grants.delete(grant)) n++;
       return n;
     },
     listSessions: async (member) =>
-      [...grants].filter(([, m]) => m === member).map(([id]): SessionInfo => ({ id, kind: "app", app: "Claude", host: "claude.ai", created: "2026-12-14T00:00:00Z", expires: null, reach: null })),
-    endSession: async (member, grant) => grants.get(grant) === member && grants.delete(grant),
+      [...grants].filter(([, g]) => g.member === member).map(([id, g]): SessionInfo => ({ id, kind: "app", app: "Claude", host: "claude.ai", created: "2026-12-14T00:00:00Z", expires: null, reach: g.reach })),
+    endSession: async (member, grant) => grants.get(grant)?.member === member && grants.delete(grant),
     storageCredential: async () => null,
   };
   return { identity, grants };
@@ -63,7 +63,7 @@ async function install(make: Adapters) {
   /** A connection as the host makes one: a session record with its scope, then moved under its grant id. */
   const connect = async (who: Principal, reach: Reach, grant: string) => {
     const started = await core.startSession(who, reach);
-    grants.set(grant, started.member);
+    grants.set(grant, { member: started.member, reach });
     const moved = await core.moveConnection(started.record, grant);
     return { member: started.member, before: started.record, record: moved! };
   };
@@ -152,6 +152,85 @@ for (const [name, make] of adapters) {
       expect((await i.permissions.connectionReaches({ principal: ana, credential: null }, member)).map((c) => c.connection)).toEqual(["grant-bo-2"]);
       expect(await i.core.disconnect(ana, "grant-bo-2", member)).toBe(true);
       expect(await i.permissions.connectionReaches({ principal: ana, credential: null }, member)).toEqual([]);
+    });
+
+    it("CRT11, CRT12: nobody changes another person's connection, not even an install admin, and the words don't say it exists", async () => {
+      const i = await install(make);
+      const { record } = await i.connect(bo, { read: "all", write: [] }, "grant-bo-1");
+      const gone = await i.core.setConnectionReach(bo, "grant-never-made", { read: "all", write: [i.ops] }).catch((e) => e);
+      expect(gone).toMatchObject({ code: "not_found" });
+      // Ana is an install admin (D142).
+      const theirs = await i.core.setConnectionReach(ana, "grant-bo-1", { read: "all", write: [i.ops] }).catch((e) => e);
+      expect(theirs).toMatchObject({ code: "not_found", message: gone.message });
+      expect((await i.core.authenticate(record)).reach).toEqual({ read: "all", write: [] });
+      // A connection can't change its own, or any: only the person, in the web app.
+      const fromApp = await i.core.setConnectionReach(await i.core.authenticate(record), "grant-bo-1", { read: "all", write: [i.ops] }).catch((e) => e);
+      expect(fromApp).toMatchObject({ code: "no_access" });
+      expect((await i.core.authenticate(record)).reach).toEqual({ read: "all", write: [] });
+      // Disconnect still works for the install admin (F4).
+      const member = (await i.permissions.sessionKey({ principal: bo, credential: null }))!.member;
+      expect(await i.core.disconnect(ana, "grant-bo-1", member)).toBe(true);
+    });
+
+    it("CRT13: the reach never exceeds the role: a viewer's bundle is dropped from changing, an unknown one from both, and changing includes reading", async () => {
+      const i = await install(make);
+      await i.permissions.setRole({ principal: bo, credential: null }, i.team, ana.email, "viewer");
+      const { record } = await i.connect(ana, { read: "all", write: [] }, "grant-ana-1");
+      const saved = await i.core.setConnectionReach(ana, "grant-ana-1", { read: ["artifacts:b-nowhere"], write: [i.team, "artifacts:b-nowhere"] });
+      expect(saved).toEqual({ reach: { read: [], write: [] }, applies: "next_request", changed: true });
+      await i.permissions.setRole({ principal: bo, credential: null }, i.ops, ana.email, "contributor");
+      const again = await i.core.setConnectionReach(ana, "grant-ana-1", { read: [i.team], write: [i.ops, i.ops] });
+      expect(again.reach).toEqual({ read: [i.team, i.ops], write: [i.ops] });
+      const principal = await i.core.authenticate(record);
+      await expect(save(i.core, principal, i.ops)).resolves.toBeDefined();
+      await expect(save(i.core, principal, i.team)).rejects.toMatchObject({ code: "read_only" });
+    });
+
+    it("CRT14: each change writes one connection_reach entry with the host and the bundles, and no content; no change writes none", async () => {
+      const i = await install(make);
+      await i.permissions.setRole({ principal: ana, credential: null }, i.team, bo.email, "contributor");
+      await i.connect(bo, { read: "all", write: [i.ops] }, "grant-bo-1");
+      const before = (await i.audit.list({ principal: ana, credential: null })).entries.length;
+      await i.core.setConnectionReach(bo, "grant-bo-1", { read: [i.ops, i.team], write: [i.team] });
+      await i.core.setConnectionReach(bo, "grant-bo-1", { read: [i.ops, i.team], write: [i.team] }); // the same again
+      const entries = (await i.audit.list({ principal: ana, credential: null })).entries;
+      expect(entries).toHaveLength(before + 1);
+      expect(entries[0]).toMatchObject({
+        action: "connection_reach",
+        actor: bo.email,
+        subject: "claude.ai",
+        scope: INSTALL,
+        failedOf: null,
+        reach: {
+          read: { added: [{ id: i.ops, name: "Ops" }, { id: i.team, name: "Team" }], removed: ["all"] },
+          write: { added: [{ id: i.team, name: "Team" }], removed: [{ id: i.ops, name: "Ops" }] },
+        },
+      });
+      expect(JSON.stringify(entries[0])).not.toMatch(/Running|People|memory\//); // descriptions and paths: no content
+    });
+
+    it("a connection made before it moves gets its row when changed, says it applies within the hour, and moving later keeps the change", async () => {
+      const i = await install(make);
+      const old = (await i.core.startSession(bo, { read: "all", write: [] })).record;
+      i.grants.set("grant-old-1", { member: (await i.permissions.sessionKey({ principal: bo, credential: null }))!.member, reach: { read: "all", write: [] } });
+      const saved = await i.core.setConnectionReach(bo, "grant-old-1", { read: "all", write: [i.ops] });
+      expect(saved.applies).toBe("renewal");
+      const moved = await i.core.moveConnection(old, "grant-old-1");
+      expect((await i.core.authenticate(moved)).reach).toEqual({ read: "all", write: [i.ops] });
+      expect((await i.core.setConnectionReach(bo, "grant-old-1", { read: "all", write: [] })).applies).toBe("next_request");
+    });
+
+    it("a connection made before a reach was chosen (F3) can't be changed: it acts with the whole role and never moves", async () => {
+      const i = await install(make);
+      i.grants.set("grant-pre-f3", { member: (await i.permissions.sessionKey({ principal: bo, credential: null }))!.member, reach: null });
+      await expect(i.core.setConnectionReach(bo, "grant-pre-f3", { read: "all", write: [] })).rejects.toMatchObject({ code: "bad_format" });
+    });
+
+    it("Connected apps shows the reach kept in the registry", async () => {
+      const i = await install(make);
+      await i.connect(bo, { read: "all", write: [] }, "grant-bo-1");
+      await i.core.setConnectionReach(bo, "grant-bo-1", { read: "all", write: [i.ops] });
+      expect((await i.core.connections(bo)).find((s) => s.id === "grant-bo-1")?.reach).toEqual({ read: "all", write: [i.ops] });
     });
 
     it("CRT6: signing out everywhere, and removal from the install, drop every row of that member's", async () => {

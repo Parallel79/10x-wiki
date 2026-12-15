@@ -9,7 +9,7 @@ import { INSTALL, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { memberRegistry } from "@10x-wiki/adapter-member-registry";
 import { CSP, csp } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
-import { createWorker, MCP_ROUTE } from "./worker";
+import { createWorker, MCP_ROUTE, services } from "./worker";
 
 const ORIGIN = "https://wiki.test";
 const CLIENT_REDIRECT = "https://client.test/callback";
@@ -73,11 +73,13 @@ class Browser {
   get session() {
     return this.jar.get("__Host-wiki");
   }
-  /** Sends a form on the page at `from`, with the page's own form token, as the browser would. */
-  async submit(from: string, to: string, fields: Record<string, string>) {
+  /** Sends a form on the page at `from`, with the page's own form token, as the browser would. A list sends the field once per value. */
+  async submit(from: string, to: string, fields: Record<string, string | string[]>) {
     const html = await (await this.get(from)).text();
     const csrf = html.match(/name="csrf" value="([^"]+)"/)![1]!;
-    return this.store(await call(to, { method: "POST", body: new URLSearchParams({ csrf, ...fields }), headers: this.header({ "content-type": "application/x-www-form-urlencoded", origin: ORIGIN }) }));
+    const body = new URLSearchParams({ csrf });
+    for (const [k, v] of Object.entries(fields)) for (const one of [v].flat()) body.append(k, one);
+    return this.store(await call(to, { method: "POST", body, headers: this.header({ "content-type": "application/x-www-form-urlencoded", origin: ORIGIN }) }));
   }
 }
 
@@ -137,16 +139,17 @@ async function connect(email: string) {
   return { ...((await res.json()) as { access_token: string; refresh_token: string }), clientId };
 }
 
+/** Calls one MCP tool; an error's text comes back as `error`. */
 async function tool(token: string, name: string, args: Record<string, unknown> = {}) {
   const res = await call(MCP_ROUTE, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${token}` },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
   });
-  if (res.status !== 200) return { status: res.status, data: {} as Record<string, any> };
+  if (res.status !== 200) return { status: res.status, data: {} as Record<string, any>, error: null as string | null };
   const text = await res.text();
   const json = JSON.parse(text.trimStart().startsWith("{") ? text : text.split("\n").find((l) => l.startsWith("data:"))!.slice(5));
-  return { status: 200, data: (json.result.structuredContent ?? {}) as Record<string, any> };
+  return { status: 200, data: (json.result.structuredContent ?? {}) as Record<string, any>, error: json.result.isError ? (json.result.content[0].text as string) : null };
 }
 
 const grantKeys = async () => (await env.OAUTH_KV.list({ prefix: "grant:" })).keys.map((k) => k.name);
@@ -399,6 +402,112 @@ describe("logs (spec 7.1)", () => {
         expect(line).not.toContain(secret);
       }
     }
+  });
+});
+
+describe("changing what a connection may reach (D139–D143; CONNECTION-REACH CR2)", () => {
+  const options = { version: "test", tree: "abc123", identity: (_env: Env, endSessions: (p: Principal) => Promise<number>) => fakeIdentity(endSessions) };
+  const ana = { type: "person", id: "ana@example.com", email: "ana@example.com" } as const;
+  const page = (title: string) => `---\ntype: decision\ntitle: "${title}"\ndescription: "${title}."\nsources:\n  - session:2026-12-14\norigin: save\ngenerated: { by: "/save", at: "2026-12-14" }\n---\n\n${title}.\n`;
+  const save = (token: string, bundle: string) => tool(token, "save", { bundle, summary: "save: note", changes: [{ path: "memory/note.md", content: page("Note"), base_revision: null }] });
+  const grantOf = (token: string) => token.split(":")[1]!;
+
+  /** Ana, the install admin, with an AI app connected the default way, and Team (contributor) and Wide (viewer). */
+  async function setUp() {
+    const app = await connect("ana@example.com");
+    const core = services(env as Env, options).core;
+    const made = async (name: string, role: "contributor" | "viewer") => {
+      const { bundle } = await core.createBundle(ana, { name, description: `${name}.`, audience: `${name} people`, firstAdmin: "bo@example.com" });
+      await registry().setRole("bo@example.com", bundle.id, "ana@example.com", role);
+      return bundle.id;
+    };
+    const team = await made("Team", "contributor");
+    const wide = await made("Wide", "viewer");
+    const personal = (await core.listBundles(ana)).find((b) => b.personal)!.id;
+    const { browser } = await webSignIn("ana@example.com");
+    return { app, team, wide, personal, browser, change: `/account/connections?change=${encodeURIComponent(grantOf(app.access_token))}` };
+  }
+
+  it("CRT9: Change shows the connect page's choice, filled in; ticking a bundle lets the app save there on its next request", async () => {
+    const { app, team, personal, browser, change } = await setUp();
+    expect((await save(app.access_token, team)).error).toMatch(/read_only/);
+    const list = await (await browser.get("/account/connections")).text();
+    expect(list).toContain(`href="${change.replace(/&/g, "&#38;")}">Change</a>`);
+    const form = await (await browser.get(change)).text();
+    expect(form).toContain("What may <strong>client.test</strong> reach?");
+    expect(form).toMatch(/name="read" value="all" checked/);
+    const ticks = Object.fromEntries([...form.matchAll(/name="write" value="([^"]+)"( checked)?/g)].map((m) => [m[1]!.replace(/&#58;/g, ":"), !!m[2]]));
+    expect(ticks).toEqual({ [team]: false, [personal]: true });
+    const done = await browser.submit(change, "/account/connections", { do: "change", session: grantOf(app.access_token), read: "all", write: [personal, team] });
+    expect(done.status).toBe(200);
+    const after = await done.text();
+    expect(after).toContain("Saved.");
+    expect(after).toContain("It applies to the app&#39;s next request.");
+    expect((await save(app.access_token, team)).error).toBeNull();
+  });
+
+  it("CRT10: unticking a bundle refuses the app's next save there as read_only", async () => {
+    const { app, personal, browser, change } = await setUp();
+    expect((await save(app.access_token, personal)).error).toBeNull();
+    await browser.submit(change, "/account/connections", { do: "change", session: grantOf(app.access_token), read: "all" });
+    expect((await save(app.access_token, personal)).error).toMatch(/read_only/);
+  });
+
+  it("CRT11: changing another person's connection is refused with the words for one that doesn't exist", async () => {
+    const { app, team } = await setUp();
+    await registry().setRole("ana@example.com", INSTALL, "dan@example.com", "member");
+    const dan = await webSignIn("dan@example.com");
+    const theirs = await (await dan.browser.submit("/account/connections", "/account/connections", { do: "change", session: grantOf(app.access_token), read: "all", write: [team] })).text();
+    const none = await (await dan.browser.submit("/account/connections", "/account/connections", { do: "change", session: "NoSuchGrant00000", read: "all", write: [team] })).text();
+    expect(theirs).toContain("That connection isn&#39;t one of yours, or it has ended.");
+    const banner = (h: string) => h.slice(h.indexOf("Not changed."), h.indexOf("</div>", h.indexOf("Not changed.")));
+    expect(banner(theirs)).toBe(banner(none));
+    expect((await dan.browser.get(`/account/connections?change=${grantOf(app.access_token)}`)).status).toBe(200);
+    expect(await (await dan.browser.get(`/account/connections?change=${grantOf(app.access_token)}`)).text()).not.toContain("What may");
+    expect((await save(app.access_token, team)).error).toMatch(/read_only/);
+  });
+
+  it("CRT12: an install admin can't change someone else's reach, but can still disconnect it", async () => {
+    const dan = await connect("ana@example.com").then(async () => {
+      await registry().setRole("ana@example.com", INSTALL, "dan@example.com", "member");
+      return connect("dan@example.com");
+    });
+    const admin = await webSignIn("ana@example.com");
+    const danId = (await registry().listMembers(INSTALL)).find((m) => m.email === "dan@example.com")!.id;
+    const danPage = `/admin/connections?member=${encodeURIComponent(danId)}`;
+    const list = await (await admin.browser.get(danPage)).text();
+    expect(list).not.toContain(">Change</a>");
+    expect(list).toContain("Only they can change that.");
+    const tried = await (await admin.browser.submit(danPage, danPage, { do: "change", session: grantOf(dan.access_token), read: "all", write: [] })).text();
+    expect(tried).toContain("That connection isn&#39;t one of yours, or it has ended.");
+    const out = await (await admin.browser.submit(danPage, danPage, { do: "disconnect", session: grantOf(dan.access_token) })).text();
+    expect(out).toContain("Disconnected.");
+    expect((await tool(dan.access_token, "whoami")).status).toBe(401);
+  });
+
+  it("CRT13: a viewer's bundle ticked to change is dropped; CRT14: the audit log shows the change by name", async () => {
+    const { app, team, wide, personal, browser, change } = await setUp();
+    await browser.submit(change, "/account/connections", { do: "change", session: grantOf(app.access_token), read: "some", read_bundle: [wide], write: [personal, team, wide] });
+    expect((await save(app.access_token, wide)).error).toMatch(/read_only/);
+    expect((await save(app.access_token, team)).error).toBeNull();
+    const form = await (await browser.get(change)).text();
+    expect(form).toMatch(/name="read" value="some" checked/);
+    const audit = await (await browser.get("/admin/audit")).text();
+    expect(audit).toContain("changed what <strong>client.test</strong> may reach: may now change Team; may now read");
+    expect(audit).toContain("no longer reads every");
+  });
+
+  it("the connect page says the choice can be changed later under Connected apps", async () => {
+    const reg = await call("/oauth/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "Test AI", redirect_uris: [CLIENT_REDIRECT], token_endpoint_auth_method: "none" }) });
+    const clientId = ((await reg.json()) as { client_id: string }).client_id;
+    const browser = new Browser();
+    const q = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: CLIENT_REDIRECT, state: "s", code_challenge: "x".repeat(43), code_challenge_method: "S256", scope: "wiki", resource: `${ORIGIN}${MCP_ROUTE}` });
+    const handle = (await (await browser.get(`/authorize?${q}`)).text()).match(/name="handle" value="([^"]+)"/)![1]!;
+    const toIdp = await browser.store(await call("/authorize", { method: "POST", body: new URLSearchParams({ handle, decision: "approve", scope: "wiki" }), headers: browser.header({ "content-type": "application/x-www-form-urlencoded" }) }));
+    const state = new URL(toIdp.headers.get("location")!).searchParams.get("state")!;
+    const reach = await (await browser.get(`/callback?code=email:ana@example.com&state=${encodeURIComponent(state)}`)).text();
+    expect(reach).toContain("You can change this later under Connected apps.");
+    expect(reach).not.toContain("connect again");
   });
 });
 

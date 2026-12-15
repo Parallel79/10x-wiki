@@ -7,7 +7,7 @@
  * what each role may do (bundleActions), so a person sees only what core
  * would let them do.
  */
-import { changeKind, DEFAULT_TERMS, isRaw, shownPath, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type TermKey, type Terms } from "@10x-wiki/core";
+import { changeKind, DEFAULT_TERMS, isRaw, shownPath, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type ReachChangeItem, type TermKey, type Terms } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
 import { banner, bundleTabs, crumbs, ICON, ROLE, type Banner, type InPlace } from "./views";
 
@@ -539,9 +539,25 @@ export function auditLine(e: AuditEntry): Html {
       return html`${actor} let AI apps at <strong>${e.subject ?? ""}</strong> connect${failed}`;
     case "app_host_removed":
       return html`${actor} stopped AI apps at <strong>${e.subject ?? ""}</strong> connecting${failed}`;
+    case "connection_reach":
+      return html`${actor} changed what <strong>${e.subject ?? ""}</strong> may reach${reachChangeText(e)}${failed}`;
     default:
       return html`${actor}: ${e.action}`;
   }
+}
+
+/** A reach change, by bundle name (D143): ": may now change Team; no longer reads Board". */
+function reachChangeText(e: AuditEntry): string {
+  if (!e.reach) return "";
+  const names = (items: readonly ReachChangeItem[]) =>
+    items.map((i) => (i === "all" ? `every ${W.one}` : i.name ?? `a ${W.one} since removed`)).join(", ");
+  const parts = [
+    e.reach.write.added.length ? `may now change ${names(e.reach.write.added)}` : "",
+    e.reach.write.removed.length ? `no longer changes ${names(e.reach.write.removed)}` : "",
+    e.reach.read.added.length ? `may now read ${names(e.reach.read.added)}` : "",
+    e.reach.read.removed.length ? `no longer reads ${names(e.reach.read.removed)}` : "",
+  ].filter(Boolean);
+  return parts.length ? `: ${parts.join("; ")}` : "";
 }
 
 const AUDIT_FILTERS: Record<Exclude<AuditFilter, "">, (e: AuditEntry) => boolean> = {
