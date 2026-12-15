@@ -1714,3 +1714,18 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
     - Another person, an unknown or ended connection, and a bundle the person can't change all get the same 404 page, "That link doesn't work for you", for `GET` and `POST` alike.
     - Signed out, the link goes through sign-in and comes back to the page.
   - **Not changed:** the MCP output schemas and the server instructions (D76, D102, D119).
+
+## 2026-12-15 · Release 0.4.1
+
+### D153. 0.4.1-pilot: change what an AI app may reach without reconnecting (2026-12-15)
+- **What:** 0.4.1 carries everything merged since `v0.4.0`:
+  - connection reach: a connection's reach lives in the member registry and can be changed under Connected apps, at a new memory bank, or from the Allow link in the AI's refusals (D139–D145, PR #31);
+  - D131's corrected line on claudia's builds (PR #28).
+
+  The tags are `v0.4.1-pilot` and `v0.4.1`. The GitHub pre-release carries the installer file and `SHA256SUMS`, as for 0.4.0 (D131).
+- **Version:** a patch, `0.4.1`. It adds no MCP tool, setting or output field, so D120's reason for a minor doesn't apply. `VERSION` and the CLI package are `0.4.1`; the tag carries the label (D108).
+- **What changes on a live install:**
+  - The registry creates its `connection_reach` table on first use. New connections keep their reach there from the code exchange. Existing ones move at their next renewal, within an hour, with the same reach (D139). Nobody needs to sign in again.
+  - Known edge, once per existing connection: if an app retries the renewal that moves it with its previous refresh token, it has to connect again (D139).
+  - Connected apps gains a Change button for each of the person's own apps; the new memory bank page offers to let the person's AI apps change it; refusals and `list_bundles`/`brief` link to the Allow page (D140–D145).
+  - The MCP output schemas and the server instructions are unchanged (D76).
