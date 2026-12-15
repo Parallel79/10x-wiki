@@ -14,7 +14,7 @@
  * credential.
  */
 import type { MemberId, Scope } from "./common";
-import type { CallContext } from "./identity";
+import type { CallContext, Reach } from "./identity";
 
 export type InstallRole = "member" | "admin";
 export type BundleRole = "viewer" | "contributor" | "admin";
@@ -37,7 +37,32 @@ export interface Member {
 export interface SessionKey {
   readonly member: MemberId;
   readonly key: string;
+  /**
+   * Only when asked with a connection id (D139): that connection's reach, or
+   * null when none is kept for it under this member. Absent otherwise.
+   */
+  readonly reach?: Reach | null;
 }
+
+/**
+ * One connection's reach, kept in the strongly consistent store (D139), so
+ * the person can change it without connecting again. Keyed by the
+ * connection's id (the OAuth grant id), under the member it belongs to.
+ */
+export interface ConnectionReach {
+  readonly connection: string;
+  readonly reach: Reach;
+  /** ISO 8601: when it was last written. */
+  readonly updated: string;
+}
+
+/**
+ * Days a connection's reach is kept after it was last written. A connection
+ * lasts 30 days at most (D85), so older rows are left over from ended ones and
+ * go whenever a reach is written. A missing row reaches nothing, so pruning
+ * can never widen anything.
+ */
+export const CONNECTION_REACH_DAYS = 31;
 
 export interface PermissionsCapabilities {
   /** setRole and removeMember work. Drive may be read-only to us. */
@@ -78,11 +103,36 @@ export interface Permissions {
    * a member. The key is made on the first call and kept until replaced.
    * Removing someone from the install forgets theirs, so an invite later
    * starts with a new one. Strongly consistent, like isMember.
+   *
+   * With a connection id, also that connection's reach, in the same call
+   * (D139): null unless a reach is kept for it under the caller's member id.
    */
-  sessionKey(ctx: CallContext): Promise<SessionKey | null>;
+  sessionKey(ctx: CallContext, connection?: string): Promise<SessionKey | null>;
 
   /** Replaces a member's session key ("sign out everywhere"). Returns whether they are a member. */
   renewSessionKey(ctx: CallContext, member: MemberId): Promise<boolean>;
+
+  /**
+   * Keeps a connection's reach under a member (D139), replacing any kept,
+   * and prunes reaches not written for CONNECTION_REACH_DAYS. With ifAbsent,
+   * writes only when none is kept for the connection yet. Returns whether it
+   * wrote. Core checks the reach against the member's roles first: this only
+   * stores it.
+   */
+  setConnectionReach(ctx: CallContext, connection: string, member: MemberId, reach: Reach, options?: { ifAbsent?: boolean }): Promise<boolean>;
+
+  /** The reaches kept for a member's connections, in no order. */
+  connectionReaches(ctx: CallContext, member: MemberId): Promise<ConnectionReach[]>;
+
+  /** Forgets one connection's reach (it was disconnected). Returns whether one was kept. */
+  dropConnectionReach(ctx: CallContext, connection: string): Promise<boolean>;
+
+  /**
+   * Forgets every reach kept for a member's connections (sign out
+   * everywhere). Removing someone from the install does this too. Returns how
+   * many there were.
+   */
+  dropMemberConnections(ctx: CallContext, member: MemberId): Promise<number>;
 }
 
 const INSTALL_ROLES: readonly string[] = ["member", "admin"];

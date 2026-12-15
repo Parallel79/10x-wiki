@@ -11,7 +11,13 @@ const ns = () => (env as Env).MEMBERS;
 // Durable Object with SQLite storage.
 permissionsConformance("member registry (Durable Object)", async () => {
   await reset();
-  return { permissions: registryPermissions(ns(), "") };
+  return {
+    permissions: registryPermissions(ns(), ""),
+    passDays: (days) =>
+      runInDurableObject(memberRegistry(ns()), async (_instance: MemberRegistry, state) => {
+        state.storage.sql.exec("UPDATE connection_reach SET updated = updated - ?", days * 86_400_000);
+      }),
+  };
 });
 
 // The audit log lives in the same object (S6 decision 9).

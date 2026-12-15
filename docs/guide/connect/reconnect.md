@@ -9,8 +9,9 @@
 - **After you were removed and added back.** Removing someone ends all their connections at once.
 - **After you signed out everywhere,** or an install admin signed you out everywhere. See [Connected apps](../web/connected-apps.md).
 - **After the security update of December 2026.** Everyone connects again once.
-- **To change what it may reach.** What an app may read and change is chosen when it connects. A memory bank made after that, or one you got a role on since, it may read but not change, until you reconnect and tick it.
 - **After an install admin repaired sign-in.** People already connected usually stay connected. Reconnect if your app reports a sign-in error.
+
+You don't need to reconnect to change what an app may reach. Press **Change** under [Connected apps](../web/connected-apps.md#change-what-it-may-reach).
 
 ## Before you start
 - Your work email, for the code.
