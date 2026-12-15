@@ -1638,7 +1638,7 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
 
 ## 2026-12-14 · The spec catches up with 0.4.0
 
-### D132. SPEC.md describes the release as built; v0.3 (2026-12-14)
+### D158. SPEC.md describes the release as built; v0.3 (2026-12-14)
 - **What:** `docs/SPEC.md` is rewritten as v0.3, describing 0.4.0-pilot as built. Section numbers are kept, because decisions cite them ("spec 2.2 change"). New: a reading note (spec is current state, DECISIONS is the why), the table of detailed specs, the Settings interface (D75), `ChangeMeta`, 8.1 the Obsidian sync API (D91 to D93), 13 releases and licence. Section 13 "Open" becomes 14.
 - **Facts the old text had wrong:**
   - clone links last 10 minutes, not one hour (D86);
@@ -1646,4 +1646,4 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
   - health-check, `brief` and Obsidian sync are built, not out of scope;
   - `ping` and `whoami` were missing from the tool table; any note is a page (D90).
 - **Why:** decisions D71 to D118 marked as spec changes, and the Obsidian sync work, had not reached the spec. A reader of SPEC.md couldn't tell what was built.
-- **What would change it:** nothing; the rule that keeps it current is D133.
+- **What would change it:** nothing; the rule that keeps it current is D159.
