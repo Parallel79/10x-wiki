@@ -27,6 +27,8 @@ import { Refused, refusalFrom } from "./errors";
 import { appendLog, parseIndex, renderIndex, type IndexEntry } from "./generated";
 import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, citedSources, encodingProblem, hiddenText, isStuck, pageProblems, pathProblem, readPathProblem, SEARCH_FORMAT, searchText, shownPath, titleOf, utf8Length, withoutHidden } from "./pages";
 import { changeTimes, filesFromStorage, noteFor } from "./notes";
+import { countRead } from "./reads";
+import { clearSources, updateSources } from "./sources";
 import { callContext, type SessionDeps } from "./session";
 import { W } from "./marks";
 
@@ -126,12 +128,18 @@ export async function listBundles(deps: WikiDeps, principal: Principal): Promise
   }
 }
 
-export async function read(deps: WikiDeps, principal: Principal, bundle: BundleId, path: string) {
+export interface ReadOptions {
+  /** Count this as a person reading the page, for the brief's most-read line (RAW-SEARCH.md 6.10). MCP read and the web page view set it; reads made to edit or check something don't. */
+  readonly count?: boolean;
+}
+
+export async function read(deps: WikiDeps, principal: Principal, bundle: BundleId, path: string, options: ReadOptions = {}) {
   const { ctx } = await authorise(deps, principal, null, bundle, "read");
   const bad = readPathProblem(path);
   if (bad) throw new Refused("bad_format", bad, [path]);
   const page = await deps.storage.read(ctx, bundle, path).catch(refusalFrom);
   if (!page) throw new Refused("not_found", `There is no page ${path} in this ${W.one}. Read memory/index.md for the list.`);
+  if (options.count) await countRead(deps, bundle, path);
   return { bundle, ...page };
 }
 
@@ -271,6 +279,9 @@ export async function writeChange(deps: WikiDeps, ctx: CallContext, bundle: Bund
         () => false,
       );
   } else searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, time, written);
+  // The source index (RAW-SEARCH.md 6.4). A restore empties it, and the catch-up refills it at the first source search.
+  if (o.replaceSearch) await clearSources(deps.search, bundle);
+  else await updateSources(deps.search, bundle, written, applied.revisions);
   return { changeId: applied.changeId, revisions: applied.revisions, searchUpdated };
 }
 
@@ -334,6 +345,7 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
       // A source the undo puts back keeps the time it was first filed (changeTimes): only undo reads the history for it.
       const times = restoredSources.some((r) => r.content !== null) ? await changeTimes(deps.storage, ctx, bundle).catch(() => undefined) : undefined;
       const searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, time, [...restoredPages, ...restoredSources], times);
+      await updateSources(deps.search, bundle, restoredSources, applied.revisions);
       return { changeId: applied.changeId, revisions: applied.revisions, searchUpdated };
     })
     .catch(refusalFrom);
@@ -386,8 +398,9 @@ export async function removeSource(deps: WikiDeps, principal: Principal, bundle:
         edits: [{ path, delete: true, baseRevision: file.revision }, generatedEdit(LOG, log, generated.log)],
         meta: { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `remove: ${path}`, kind: "remove" },
       });
-      // raw/ isn't searched, but its note goes (D103).
+      // Its note goes (D103), and it leaves the source index (RAW-SEARCH.md 6.4).
       const searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, time, [{ path, content: null }]);
+      await updateSources(deps.search, bundle, [{ path, content: null }], applied.revisions);
       return {
         changeId: applied.changeId,
         revisions: applied.revisions,

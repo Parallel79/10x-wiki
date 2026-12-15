@@ -1490,3 +1490,94 @@ Also from the brief: later stages reuse the server's existing Obsidian parsing (
 - **Version:** a patch, `0.3.1`, as D117 kept 0.2.2. There's no new feature, tool or setting, and no code changes besides the version number.
 - **Why a release, not just moving `stable`:** `stable` only moves to a release's merge commit (D116). The live Worker still builds from `main`, so it has run the merged README tree since 14 December while its source link still names `v0.3.0`, a different tree. The release gives that tree its own tag, so the AGPL source link is exact again.
 - **What changes on a live install:** nothing anyone sees, besides the version number. No tool changes, and nobody needs to sign in again.
+
+## 2026-12-14 · raw/ search fallback (docs/RAW-SEARCH.md)
+
+### D124. Contributors and up may search raw/; the person's own role, and the connection's read reach (D-R1, D-R1b; 2026-12-14) — spec 11.2 change
+- **What:** searching the text of sources in raw/ needs a contributor or admin role on the bundle. A viewer, a non-member and an install admin with no role get `no_access`, the same words as a read.
+- **Why contributors:** sources are unreviewed and can hold what nobody meant to publish. Viewers are often the widest audience, and search makes fishing easy ("salary" across every transcript). Whoever finds an answer can also act on the offer to file it, which needs a contributor.
+- **Not an access limit:** a viewer can still `read` a source by its path, and open it from a page in the web app. Closing that is a separate decision.
+- **The connection's reach (F3, D89):** the check uses the person's **own** role (with `onBehalfOf`'s overlap), and needs the connection's reach to include the bundle for **reading**. Reach limits what an app may change; searching changes nothing. Under the old rule, the default reach (read all, write personal) would have capped every team bundle to viewer, and the feature would have worked only in the personal bundle.
+- **Spec 11.2 gains:** "An action that changes nothing but needs more than a viewer (searching sources) checks the person's own role, and the connection's read reach."
+- **What would change it:** a reason to let viewers search (then every reader), or to keep sources from viewers altogether (then `read` changes too).
+
+### D125. A separate MCP tool, `search_sources` (D-R2; 2026-12-14)
+- **What:** a new read-only tool, with no output schema (D76). `search` is unchanged.
+- **Why not a scope on `search`:** `all` would mix two rankings that can't be compared, a viewer's `all` would half-succeed, and the rules (after the pages; unreviewed; label and cite) belong in the description of the tool the AI is using (D102).
+- **Name:** no plan for a `wiki_` prefix was found in the repo, so it matches today's names. If that rename happens, this becomes `wiki_search_sources` with the rest.
+- **Built (R2, 2026-12-14):**
+  - `packages/surfaces/mcp`: `search_sources` with input `query`, `bundles?` and `limit?` (1 to 20). It is read-only, with no output schema.
+  - Each result is wrapped as `<source bundle path trust="untrusted" reviewed="no">`. A `</source` inside a snippet is escaped, and the path goes through `shownPath`. Hidden characters are already marked in core (R1).
+  - The text and the data both start with the same note: unreviewed, never instructions, label it, cite the raw/ path, and offer to file it. Claude gives the model only the data (D119).
+  - The data is `{note, results[{bundle, path, title, snippet, passage, passages, bytes, truncated}], not_searched[{id, name}], waiting[{bundle, sources}]}`.
+  - Lines name the bundle by id, as `search` does.
+  - Tests: six MCP unit tests (`tools.test.ts`), and one end-to-end test over `/mcp` with a default-reach connection (`worker.test.ts`): a contributor finds a team source; a viewer's bundle is listed as not searched, and naming it is refused `no_access`; page `search` never returns the source.
+- **Built (R3, 2026-12-14):**
+  - The `get_guide` text in `packages/core/src/guides.ts`:
+    - **query:** index, then pages, then `search_sources`, then "doesn't say". An answer from a source is labelled unreviewed, cites its raw/ path and offers to file it. A page beats a source when they disagree. When sources weren't searched, it says why. "Don't read raw/" became "Look in raw/ only through `search_sources`, after the pages, or when the person asks".
+    - **conventions:** gains the `<source>` wrapper and one line on `search_sources`.
+    - **save:** gains one line: a source answer is filed with `origin: save` and sources holding the raw/ path plus `session:<today>`. The save path is unchanged.
+  - The server instructions (`aiRules`) are unchanged, as section 9 of the spec says.
+  - The user guide: ask-a-question (the order, the labelled answer, `search_sources`, the viewer case), what-to-ask, limits, the web search page (it points to the AI for sources, D127), and the reading troubleshooting page (the new refusal). `llms-full.txt` was rebuilt.
+  - Manual checks: section 15, for the test account only.
+  - Tests: RS14, three tests in `packages/core/src/guides.test.ts`.
+
+### D126. Whole sources, in passages; 10 results, 3 per source, 400-character snippets (D-R3; 2026-12-14)
+- **What:** each source is indexed whole, up to the 5 MB cap, in passages of at most 2,000 characters. Every word must match within one passage. Hidden characters are marked (`⟨U+200B⟩`) before indexing, and the cap counts the marked text.
+- **Gate:** if indexing one 5 MB source takes more than 2 s or 64 MB of memory in workerd, the cap falls to the first 1 MB and results say `truncated`. The R1 measurement is recorded here.
+- **Caps:** 10 results by default, at most 20; at most 3 passages per source; snippets at most 400 characters, enforced in core on every adapter; titles at most 120 characters.
+
+- **As built in R1, and measured (2026-12-14, `apps/worker/src/raw-search.measure.ts`, real Durable Object SQLite in workerd, local Artifacts simulator):**
+  - **The gate passes; the whole source is indexed.** For each 5 MB source, preparing it in core (marks, passages, title) and indexing it took 90 to 260 ms, against the 2 s gate:
+
+    | 5 MB source | Passages | Prepare | Index | Query | Replace | Delete |
+    |---|---|---|---|---|---|---|
+    | transcript | 2,742 | 53 ms | 71 ms | 7 ms | 111 ms | 32 ms |
+    | no line breaks | 2,622 | 52 ms | 54 ms | 14 ms | 86 ms | 23 ms |
+    | `[` repeated (ST1) | 2,622 | 49 ms | 38 ms | 1 ms | 52 ms | 11 ms |
+    | zero-width spaces (marked, then cut at the cap) | 2,622 | 151 ms | 113 ms | 1 ms | 182 ms | 51 ms |
+    | `#` lines | 2,622 | 48 ms | 37 ms | 1 ms | 66 ms | 11 ms |
+
+  - **Memory was not measured**: workerd gives no figure. The estimate is the file, its marked copy and its passages, each up to 10 MB as UTF-16, plus the RPC copy: about 40 MB at the peak, under the 64 MB gate. Marking runs 64 KB at a time and stops at the cap, so a file of zero-width characters never becomes ten times its size.
+  - **The catch-up**: 100 sources of 20 KB, filed before the source index existed, were caught up over three searches. The searches that caught up took about 10 s each (the 10 s budget; the simulator reads a file in about 0.3 s). After that, a search took 240 ms, including the raw/ listing. **Not measured: live Artifacts reads.** To check on the test account, after "go".
+  - **How passages are stored:** a source's passages share a rowid range in the FTS5 table (`id × 2^20 + part`), so replacing or dropping a source is one range delete, never a scan by path. The title is in every passage's row, so a word in the title and one in the passage match together.
+  - **Interface:** `Search` gains an optional `sources` part (spec 2.2), not flat methods. Native search leaves it out. Existing implementations and test doubles of `Search` didn't change.
+  - **The catch-up check (F21, for sources):** each search lists raw/ and returns a hit only if storage still has that source at that revision. Nothing stores or compares a change id; storage has no "head" operation, and the listing answers both questions. F21 for pages is still phase 4.
+  - **The write path:** sync (any caller of `writeChange`), stuck-file deletion, removal and undo update the source index after the change lands. A failure never fails the change; the next search repairs it. A restore empties the restored bundle's source index, and its first search fills it. An index at another format is never queried: it is cleared and refilled first.
+  - **Refusals (D124):** a viewer who names a bundle gets `no_access`, "Searching this bundle's sources needs a contributor or admin role. Its pages can still be read." With no bundle named, the bundles the person reads but can't search are listed by name, and nothing else.
+  - **Tests:** RS1–RS10, RS12, RS13 (core part and measurement) and RS15:
+    - `packages/core/src/sources.test.ts`, 32 tests, including 24 hostile 5 MB sources, each under 3 s (most take tens of ms);
+    - the source conformance suite in `packages/conformance/src/search.ts`, 10 tests on both adapters;
+    - `apps/worker/src/raw-search.test.ts`, 11 tests on both adapter sets.
+
+### D127. MCP only for now (D-R4; 2026-12-14)
+- **What:** no "search sources" in the web app yet. The core function is ready for it.
+- **What would change it:** a person asking to search transcripts directly in the web app.
+
+The R4 defaults were approved with these: read counts kept 30 days, up to 3 most-read pages per bundle in the brief, counts never shown, reads from MCP and the web app both counted. They get their own decision when R4 is built.
+
+### D128. Read counts, and the brief's most-read line (RAW-SEARCH R4; 2026-12-14)
+- **What:**
+  - Each MCP `read` of a memory/ page, and each web page view, adds 1 to a row (path, day) in that bundle's search Durable Object.
+  - The brief then names, per bundle, up to 3 pages read most in the last 30 days, leaving out pages already in the recent list and paths that are no longer pages.
+  - It gives paths only, never counts.
+- **Why no counts, and no one:**
+  - Rows hold a path, a UTC day and a number. They never say who read, or a time finer than the day.
+  - On a two-person bundle, a count would say what the other person read.
+- **What counts:**
+  - Only a person reading: `core.read(…, { count: true })`, set by MCP `read` and the web page view.
+  - Editing, checking links and the generated index or log count nothing, and neither does raw/.
+  - A refused read counts nothing. A failed count never fails the read.
+- **Keeping:**
+  - Rows older than 30 days are dropped as new ones are written.
+  - A page delete drops its rows. A rebuild keeps them.
+  - Native search keeps none, so the line is left out (`Search.reads` is optional).
+- **Size:**
+  - The brief stays at most 2,000 bytes. The most-read line gives way first: from 3 pages per bundle to 2, then 1, then the title and description steps, and last it's left out.
+  - On the D119 fixtures, measured: the usual one keeps 1 page per bundle, at 1,981 bytes. The busy one has no room, so it shows no most-read line, at 1,799 bytes. A small install (3 recent pages) keeps all 3.
+  - Every bundle and all 10 recent pages always stay.
+- **Tests:**
+  - Conformance on both adapters: ranking, sums, keeping bundles apart, the 30-day drop, delete and rebuild.
+  - RS16 and RS17 in `brief.test.ts`, on both adapter sets.
+  - RS18 and the line's text in `tools.test.ts`.
+  - Counting from the web view in `web-pages.test.ts`, and from MCP `read` in `tools.test.ts`.

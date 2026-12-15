@@ -22,6 +22,12 @@ For example: "You're a Viewer in *memory bank*, so you can read here but not cha
 - **Why:** you (or your AI) tried to save or undo as a Viewer.
 - **Fix:** ask the memory bank's admin to make you a Contributor.
 
+<a id="sources-need-contributor"></a>
+### "Searching this memory bank's sources needs a contributor or admin role. Its pages can still be read."
+From an AI, after "Refused (no_access): ".
+- **Why:** you're a Viewer on that memory bank. Searching the sources in raw/ needs Contributor or Admin. (An AI connection set to read only doesn't cause this: your own role is what counts.)
+- **Fix:** the AI can still answer from the pages, and read a source you name by its path. If you need source search, ask the memory bank's admin to make you a Contributor.
+
 ### "Only the memory bank's admins can do that."
 - **Why:** removing a source or managing members needs the Admin role on that memory bank.
 

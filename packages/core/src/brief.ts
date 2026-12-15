@@ -14,6 +14,11 @@
  * (native search, or an update that couldn't run now), the bundle's own
  * index page gives the page count and titles, recent changes give the
  * pages, and health errors are left out.
+ *
+ * Each bundle also names up to BRIEF_MOST_READ pages read most in the last
+ * READ_DAYS days (RAW-SEARCH.md 6.10): paths only, never counts, never who.
+ * Pages already in the recent list, and paths that are no longer pages,
+ * are left out.
  */
 import type { BundleId, BundleRole, CallContext, ChangeRecord, Principal } from "@10x-wiki/interfaces";
 import { refusalFrom } from "./errors";
@@ -21,6 +26,7 @@ import { parseIndex } from "./generated";
 import { DEFAULT_STALE_DAYS, HEALTH_CODES, SEVERITY, report, type HealthCode } from "./health-check";
 import { readNote, type PageNote, type RawNote } from "./notes";
 import { INDEX, isPage, SEARCH_FORMAT, titleOf } from "./pages";
+import { BRIEF_MOST_READ, mostRead } from "./reads";
 import { callContext } from "./session";
 import { listBundles, upgradeSearch, type WikiDeps } from "./wiki";
 
@@ -44,6 +50,8 @@ export interface BriefBundle {
   readonly pages: number;
   /** Health-check errors (HEALTH-CHECK.md 5), or null when the notes aren't at hand. */
   readonly healthErrors: number | null;
+  /** Up to BRIEF_MOST_READ page paths read most in the last READ_DAYS days, most first, none of them in the recent list. Empty when there are no counts. */
+  readonly mostRead: readonly string[];
 }
 
 export interface BriefPage {
@@ -77,6 +85,8 @@ const now = (deps: WikiDeps) => (deps.now ?? (() => new Date()))();
 interface Facts {
   pages: number;
   healthErrors: number | null;
+  /** Every page path in the bundle. */
+  paths: ReadonlySet<string>;
   /** Pages with a known change time, newest first, at most BRIEF_RECENT. */
   candidates: { path: string; title: string; changed: string; by?: string | null }[];
 }
@@ -87,7 +97,11 @@ export async function brief(deps: WikiDeps, principal: Principal): Promise<Brief
   const ctx = await callContext(deps, principal);
   try {
     await upgradeSearch(deps, ctx, readable.map((b) => b.id));
-    const facts = await Promise.all(readable.map((b) => bundleFacts(deps, ctx, b.id)));
+    const [facts, read] = await Promise.all([
+      Promise.all(readable.map((b) => bundleFacts(deps, ctx, b.id))),
+      // Enough to fill the line after leaving out pages in the recent list.
+      Promise.all(readable.map((b) => mostRead(deps, b.id, BRIEF_MOST_READ + BRIEF_RECENT))),
+    ]);
     const recent = readable
       .flatMap((b, i) => facts[i]!.candidates.map((c) => ({ bundle: b.id, ...c })))
       .sort((a, b) => Date.parse(b.changed) - Date.parse(a.changed) || (a.path < b.path ? -1 : 1))
@@ -101,6 +115,7 @@ export async function brief(deps: WikiDeps, principal: Principal): Promise<Brief
         role: b.role,
         pages: facts[i]!.pages,
         healthErrors: facts[i]!.healthErrors,
+        mostRead: read[i]!.filter((path) => facts[i]!.paths.has(path) && !recent.some((p) => p.bundle === b.id && p.path === path)).slice(0, BRIEF_MOST_READ),
       })),
       recent: recent.map((p) => ({ bundle: p.bundle, path: p.path, title: oneLine(p.title, BRIEF_TITLE), changed: p.changed, by: p.by !== undefined ? p.by : (who.get(`${p.bundle}\n${p.path}`) ?? null) })),
     };
@@ -126,7 +141,7 @@ async function bundleFacts(deps: WikiDeps, ctx: CallContext, bundle: BundleId): 
       .sort((a, b) => Date.parse(b[1].changed!) - Date.parse(a[1].changed!))
       .slice(0, BRIEF_RECENT)
       .map(([path, p]) => ({ path, title: p.title, changed: p.changed! }));
-    return { pages: pages.length, healthErrors: errors, candidates };
+    return { pages: pages.length, healthErrors: errors, paths: new Set(pages.map(([path]) => path)), candidates };
   }
 
   // No current notes: the index page lists every page with its title; changes say which moved lately.
@@ -140,7 +155,8 @@ async function bundleFacts(deps: WikiDeps, ctx: CallContext, bundle: BundleId): 
   const candidates = [...seen]
     .slice(0, BRIEF_RECENT)
     .map(([path, s]) => ({ path, title: entries.get(path)?.title ?? titleOf(path, "").title, changed: s.changed, by: s.by }));
-  return { pages: [...entries.keys()].filter(isPage).length, healthErrors: null, candidates };
+  const paths = new Set([...entries.keys()].filter(isPage));
+  return { pages: paths.size, healthErrors: null, paths, candidates };
 }
 
 /** Changes after `since`, oldest first, at most MAX_CHANGE_PAGES pages of 200. */

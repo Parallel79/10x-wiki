@@ -42,6 +42,7 @@ A personal memory bank is like a work inbox: private from other members, but it 
 ## What is recorded
 - **History:** every change to a memory bank, with who made it, when, and how (from an AI, from the web, or a membership change). See [See history](web/see-history.md).
 - **Audit log:** every invite, role change, removal, memory bank creation, download, clone link, restore and setting change. Install admins read it in **Admin → Audit log**. It's kept for the life of the install.
+- **Page reads:** how many times each page was opened on each day, for the last 30 days. It's counted when you open a page on the web, or your AI reads it. It never records who read it or at what time. Your AI's brief uses it to name a memory bank's most-read pages, with no numbers.
 - History and the audit log are a record for people to read. They are **not tamper-proof**: someone with the Cloudflare account could change them.
 
 <a id="removal-isnt-erasure"></a>
