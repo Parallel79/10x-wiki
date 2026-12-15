@@ -156,6 +156,24 @@ for (const [name, make] of adapters) {
       expectNoTrace(b, { id: s.ops, name: `Ops ${s.suffix}` }, { id: s.board, name: `Board ${s.suffix}` });
     });
 
+    it("gives the person's own role only where the connection's scope lowers it, never for a bundle outside it (D129)", async () => {
+      const s = await install(make);
+      // Reads everything, changes nothing: Ops (admin) is capped, Sales (viewer) isn't, Board isn't hers.
+      const b = await s.core.brief({ ...ana, reach: { read: "all", write: [] } });
+      expect(b.bundles.find((x) => x.id === s.ops)).toEqual(expect.objectContaining({ role: "viewer", ownRole: "admin" }));
+      expect(b.bundles.find((x) => x.id === s.sales)).not.toHaveProperty("ownRole");
+      // Given Ops to change, or no scope at all (the web app): her role, and nothing else.
+      for (const p of [{ ...ana, reach: { read: "all" as const, write: [s.ops] } }, ana]) {
+        const ops = (await s.core.brief(p)).bundles.find((x) => x.id === s.ops);
+        expect(ops).toEqual(expect.objectContaining({ role: "admin" }));
+        expect(ops).not.toHaveProperty("ownRole");
+      }
+      expect((await s.core.brief(ana)).bundles.some((x) => "ownRole" in x)).toBe(false);
+      // Outside the scope: not there, so no role of any kind.
+      const narrow = await s.core.brief({ ...ana, reach: { read: [s.sales], write: [] } });
+      expectNoTrace(narrow, { id: s.ops, name: `Ops ${s.suffix}` }, { id: s.board, name: `Board ${s.suffix}` });
+    });
+
     it("refuses someone who isn't a member, as list_bundles does", async () => {
       const s = await install(make);
       await expect(s.core.brief(zed)).rejects.toMatchObject({ code: "not_a_member" });

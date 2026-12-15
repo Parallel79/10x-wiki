@@ -143,7 +143,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 ## 8. Tool contract
 | Tool | Input | Returns | Refuses |
 |---|---|---|---|
-| `list_bundles` | none | id, name, description, audience, owner, my role | not signed in |
+| `list_bundles` | none | id, name, description, audience, owner, my role (within this connection's reach; where the reach lowers it, the text and note say so and give the person's own role, D129) | not signed in |
 | `get_guide` | topic: conventions, sync, query, save, meeting, health-check | procedure text | unknown topic |
 | `search` | query, bundles (optional) | bundle, path, title, snippet | no access |
 | `search_sources` | query, bundles (optional), limit (optional, 1 to 20) | bundle, raw/ path, title, snippet (at most 400 characters, wrapped as unreviewed), passage n of m; bundles not searched; sources not yet searchable (docs/RAW-SEARCH.md 6.8, D125) | no access (a viewer, or a connection's reach leaves the bundle out, D124) |
@@ -152,7 +152,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 | `changes` | since, bundles (optional) | change records | no access |
 | `undo` | bundle, change_id | new change_id | later edits conflict, read-only |
 | `health_check` | bundle, codes (optional), path_prefix (optional) | counts and findings, most severe first, at most 200 (docs/HEALTH-CHECK.md 7, D103) | no access |
-| `brief` | none | for the caller only: each bundle they can read (name, description, role, page count, health-check errors where known) and the 10 pages changed last across them (path, title, when, by whom); then up to 3 pages read most in each over the last 30 days, paths only and never counts (docs/RAW-SEARCH.md 6.10, D128); text only, under about 2 KB, no page content (D119) | not a member |
+| `brief` | none | for the caller only: each bundle they can read (name, description, role, and their own role where the connection's reach lowers it (D129), page count, health-check errors where known) and the 10 pages changed last across them (path, title, when, by whom); then up to 3 pages read most in each over the last 30 days, paths only and never counts (docs/RAW-SEARCH.md 6.10, D128); text only, under about 2 KB, no page content (D119) | not a member |
 
 Member administration is in the web app only, so an AI cannot be talked into granting access.
 

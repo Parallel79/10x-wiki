@@ -5,8 +5,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev -c ../../wrangler.jsonc",
-    "deploy": "wrangler deploy -c ../../wrangler.jsonc",
+    "dev": "cd ../.. && wrangler dev",
+    "deploy": "cd ../.. && wrangler deploy",
     "types": "wrangler types -c ../../wrangler.jsonc",
     "test": "vitest run",
     "measure:a2": "vitest run --config vitest.measure.config.ts"

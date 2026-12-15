@@ -28,6 +28,16 @@ describe("the Worker's Wrangler config is at the repo root (Q1)", () => {
     expect(existsSync(join(root, config.assets.directory, "_headers"))).toBe(true);
   });
 
+  it("the Worker package runs wrangler dev and deploy from the repo root, where the build command's paths resolve", () => {
+    // Wrangler runs build.command in the directory it was started in, not the config's. Started in apps/worker
+    // (as `-c ../../wrangler.jsonc` did), it looked for apps/worker/scripts/ and every dev and deploy failed.
+    const scripts = (JSON.parse(readFileSync(join(root, "apps", "worker", "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
+    expect(scripts.dev).toBe("cd ../.. && wrangler dev");
+    expect(scripts.deploy).toBe("cd ../.. && wrangler deploy");
+    // The build command's paths are the repo root's.
+    for (const path of config.build.command.match(/scripts\/[\w-]+\.mjs/g)!) expect(existsSync(join(root, path))).toBe(true);
+  });
+
   it("its build command does every preparation step, so a plain deploy needs nothing else", () => {
     for (const step of ["scripts/worker-name.mjs check", "scripts/write-build-info.mjs", "scripts/sync-brand-assets.mjs", "scripts/build-assets.mjs"]) {
       expect(config.build.command).toContain(step);

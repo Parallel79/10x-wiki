@@ -285,6 +285,13 @@ On the **test account** only, and only after the user says go. Reconnect or refr
 - [ ] **15.6** *(optional)* Sync a large transcript (a few MB). Ask about something near its end at once. Either it's found, or Claude says some sources aren't searchable yet and finds it on a second try a minute later. Note how long it took.
 - [ ] **15.7** **The brief's most-read line (R4, D128):** open a page that isn't among the ten changed last, on the web, three times. In a fresh Claude chat, ask what `brief` returned. That memory bank's line under "Read most in the last 30 days" names the page, with no number beside it. A second person's brief, in a memory bank they don't belong to, doesn't show it.
 
+## 16. Why an AI app may only read (D129)
+
+After the deploy, on the live install, with an AI app connected with the default choice (read everything, change only the personal memory bank). Start a new chat after the deploy.
+- [ ] **16.1** In the web app, make a memory bank with yourself as first admin. In Claude, ask it to save something there. Claude says this connection may only read it, that a higher role won't help, and that you reconnect and tick it under **It may change**. It doesn't send you to an install admin.
+- [ ] **16.2** Ask Claude what `list_bundles` shows for that memory bank: "viewer through this connection (own role: admin)". A memory bank where you're a viewer in your own right shows just "viewer".
+- [ ] **16.3** Reconnect, tick it under **It may change**, and start a new chat. Claude lists you as admin there, gives no note about it, and can save.
+
 ## Notes
 
 | Check | Date | What you saw |

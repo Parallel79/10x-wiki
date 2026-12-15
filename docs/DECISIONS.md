@@ -1581,3 +1581,36 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
   - RS16 and RS17 in `brief.test.ts`, on both adapter sets.
   - RS18 and the line's text in `tools.test.ts`.
   - Counting from the web view in `web-pages.test.ts`, and from MCP `read` in `tools.test.ts`.
+
+## 2026-12-14 · Why an AI app may only read
+
+### D129. `list_bundles` and `brief` say when the connection, not the person's role, keeps an AI app to reading (2026-12-14) — spec 8 change
+- **The report (14 December, live):** the person made a memory bank, "test", and was its first admin. In Claude they asked to add a PDF to it. Claude answered that its role there was viewer, and that an install admin could make it a contributor. Both were wrong. The connection had been made with the D89 default: read every memory bank, change only the personal one. A memory bank made after connecting is on the read side only ("any you're added to later"), never the change side, which is a fixed list. So `withinReach` capped the person's admin role to viewer, as designed. But `list_bundles` gave only `my_role: "viewer"`, with nothing to say it came from the connection. Claude never tried to save, so it never saw the `read_only` refusal, which already names the fix.
+- **What changes:** where a connection's reach lowers the person's role on a memory bank it may still read, the AI is told:
+  - `list_bundles`, in its text and its `note`: "your role: viewer through this connection (own role: admin)". Then one sentence names those memory banks, says a higher role won't help, and gives the one fix: disconnect under Connected apps, connect again, and tick them under "It may change".
+  - `brief`, more briefly, to stay under about 2 KB (D119) with every bundle capped: "viewer (own: admin)", and one line saying what that means and how to fix it.
+- **What doesn't change:**
+  - The permission check, and the D89 default.
+  - `my_role` stays the role this connection has. The guides decide from it whether to save.
+  - No new field in any tool's output (D76). The explanation goes in the existing `note` and the text, and `brief` has no structured output.
+  - A memory bank outside the connection's reach stays unlisted, with no role of any kind. The person's own role shows only where the connection may already read, and the `read_only` refusal says the same.
+  - Web sessions have no reach, so the web app sees nothing new.
+- **Where:** `bundleRoles` in `packages/core/src/authorise.ts` returns the role and, only when the reach lowers it, the person's own. `BundleSummary.ownRole` and `BriefBundle.ownRole` carry it. `reachNote`, `roleText` and `BRIEF_REACH_NOTE` are in `packages/surfaces/mcp/src/index.ts`. The guide's reconnect page and its "connection not given" troubleshooting entry now say that a memory bank made after connecting is read-only for that app.
+- **Tests:**
+  - End to end: a memory bank made after connecting, with the person as first admin, is the live report. Its `my_role` is viewer, the note names it, the fields are unchanged, and ticking it at connection removes the note.
+  - Core, on both adapter sets: `ownRole` only where the reach lowers a role, never without a reach, never outside it.
+  - MCP: the brief's wording, and every bundle capped on the busy install still fits 2 KB.
+- **Not done (your call, from the investigation):** an "and any I can change later" option for writes, or changing a connection's reach without reconnecting. Either weakens or reworks D89.
+- **Beside D124:** searching sources already checks the person's own role together with the connection's read reach. This decision only explains, to the AI, the same gap for saving.
+- **What changes on a live install:** after a deploy, an app's tool list and its text change. Nobody needs to sign in again.
+
+## 2026-12-14 · The deploy and dev scripts work again
+
+### D130. `npm run deploy` and `npm run dev` start wrangler at the repo root (2026-12-14)
+- **What was wrong:** D114 said `npm run dev` and `npm run deploy` still worked after Q1, with the Worker package passing `-c ../../wrangler.jsonc`. They didn't. Wrangler runs `build.command` in the directory it was started in, not the config's, and `build.cwd` is read the same way. Started in `apps/worker`, the build looked for `apps/worker/scripts/worker-name.mjs`, and every dev and deploy stopped before uploading. Cloudflare's Git builds were never affected: they run `npx wrangler deploy` at the root.
+- **What changes:** the Worker package's `dev` and `deploy` scripts are `cd ../.. && wrangler dev` and `cd ../.. && wrangler deploy`. So `npm run deploy` at the root (README), `npm run deploy -w @10x-wiki/worker` and `npm run dev` all work.
+- **Also:** the Worker's entry no longer exports `VERSION`. Local workerd takes every named export of the entry for a handler, and `wrangler dev` wouldn't start ("Incorrect type for map entry 'VERSION'"). Nothing imported it, and the release script reads `apps/worker/src/version.ts`. Deployed Workers didn't mind it, so nothing changes live.
+- **Checked:**
+  - `npm run deploy -w @10x-wiki/worker -- --dry-run` runs the build command and lists every binding.
+  - `npm run dev` serves pages locally.
+  - A test in `scripts/test/root-config.test.ts` holds both scripts to the repo root.

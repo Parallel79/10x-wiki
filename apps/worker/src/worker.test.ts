@@ -812,6 +812,34 @@ describe("what a connection may reach (F3; review AI-H1, AZ4)", () => {
     expect((await tool(access_token, "search", { query: "safe" })).data.results).toEqual([]);
   });
 
+  it("list_bundles says when the connection, not the person's role, keeps it to reading: a bundle made after connecting (D129)", async () => {
+    const b = await bundles();
+    const { access_token } = await connect("ana@example.com");
+    // The live report: made after connecting, with herself as first admin, and the app said it was a viewer there.
+    const core = services(env as Env, normalOptions).core;
+    const ana = { type: "person", id: "ana@example.com", email: "ana@example.com" } as const;
+    const { bundle: test } = await core.createBundle(ana, { name: "test", description: "everything", audience: "to test", firstAdmin: "ana@example.com" });
+    const r = await tool(access_token, "list_bundles");
+    const role = (id: string) => r.data.bundles.find((x: { id: string }) => x.id === id).my_role;
+    // my_role stays what this connection may do: the guides decide from it whether to save.
+    expect([role(test.id), role(b.board), role(b.team), role(b.wide), role(b.personal)]).toEqual(["viewer", "viewer", "viewer", "viewer", "admin"]);
+    // The fields don't change (D76): the explanation is in the note and the text.
+    for (const x of r.data.bundles) expect(Object.keys(x).sort()).toEqual(["audience", "description", "id", "my_role", "name", "owner", "personal"]);
+    expect(Object.keys(r.data)).toEqual(["note", "bundles"]);
+    expect(r.data.note).toMatch(/This connection may only read ("[^"]+"(, )?){3}: the person can change them/);
+    for (const name of ["Board", "Team", "test"]) expect(r.data.note).toContain(`"${name}"`);
+    expect(r.data.note).toContain("A higher role won't help.");
+    expect(r.data.note).toContain("Connected apps");
+    expect(r.data.note).not.toContain('"Wide"'); // a viewer there in her own right
+    expect(r.text).toContain(`- test (${test.id}), your role: viewer through this connection (own role: admin).`);
+    expect(r.text).toContain(`- Wide (${b.wide}), your role: viewer.`);
+    // Ticked at connection: the note goes, and the role is hers.
+    const all = await connect("ana@example.com", { read: "all", write: [b.board, b.team, test.id, b.personal] });
+    const ticked = await tool(all.access_token, "list_bundles");
+    expect(ticked.data.note).not.toContain("This connection may only read");
+    expect(ticked.data.bundles.find((x: { id: string }) => x.id === test.id).my_role).toBe("admin");
+  });
+
   it("a connection given only some bundles can't see or read the rest, and changes only what was ticked", async () => {
     const b = await bundles();
     const { access_token } = await connect("ana@example.com", { read: "some", read_bundle: [b.board], write: [b.team] });
