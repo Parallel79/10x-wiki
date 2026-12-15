@@ -444,7 +444,7 @@ Also:
 
 **F11.** The D-G items you approve, each as its own small change.
 
-**F24.** Move the pilot's hostnames out of `docs/guide/VERIFICATION.md` and `docs/testing/s8-self-test.md` before the repo goes public.
+**F24.** Move the pilot's hostnames out of `docs/testing/guide/VERIFICATION.md` (moved from `docs/guide/`, D161) and `docs/testing/s8-self-test.md` before the repo goes public.
 
 ---
 

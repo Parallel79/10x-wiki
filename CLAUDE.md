@@ -23,3 +23,11 @@ docs/SPEC.md describes the design as built now; docs/DECISIONS.md says why it ch
 - Before opening a pull request, check that SPEC.md is still true for what you built, even if no decision says "spec change".
 - Number a new decision with the next free number on `main` when you start. Other worktrees may take it first: if `check-spec` says the number is used, renumber yours, and its references, to the next free one.
 - `node scripts/check-spec.mjs main` runs the same check CI runs.
+
+## Keep the guide current (D161)
+docs/guide/ is the user guide: what people and their AIs see and do in this version. Every install serves it, so it must match the code.
+- A pull request that changes what a person or an AI sees or does updates the guide pages it makes untrue, in the same pull request. New tools, screens, settings, refusals and limits count.
+- If nothing in the guide becomes untrue, say why in the pull request's description or its decision: "Docs: none, because …". CI fails a change to the surfaces, core, the host Worker, the installer or the CLI that has neither.
+- A new page goes in docs/guide/llms.txt. Then run `node scripts/build-guide-llms.mjs` and commit llms-full.txt.
+- Every release decision has a "Docs:" line listing the guide pages changed since the last release, or "Docs: none, because …". `node scripts/check-docs.mjs --docs-line` prints it.
+- `node scripts/check-docs.mjs main` runs the same check CI runs.
