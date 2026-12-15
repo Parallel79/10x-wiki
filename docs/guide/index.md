@@ -58,7 +58,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Meetings:** [File a meeting](meetings/file-a-meeting.md)
 
-**Company skills:** [Use a company skill](skills/use-a-company-skill.md) · [Propose a skill with your AI](skills/propose-a-skill.md) · [Make the skills bank](skills/make-the-skills-bank.md) · [Browse the company's skills](skills/browse-skills.md) · [Write a skill in the web app](skills/write-a-skill-in-the-web.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Check the skills bank's health](skills/check-skills-health.md)
+**Company skills:** [Use a company skill](skills/use-a-company-skill.md) · [Propose a skill with your AI](skills/propose-a-skill.md) · [Make the skills bank](skills/make-the-skills-bank.md) · [Browse the company's skills](skills/browse-skills.md) · [Write a skill in the web app](skills/write-a-skill-in-the-web.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Company agents](skills/company-agents.md) · [Check the skills bank's health](skills/check-skills-health.md)
 
 **Download and restore:** [Download everything](export/download-everything.md) · [Clone a memory bank](export/clone-a-memory-bank.md) · [Restore a memory bank](export/restore-a-memory-bank.md)
 

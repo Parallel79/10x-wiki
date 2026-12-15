@@ -206,7 +206,7 @@ Install admins create the bank under Admin → Bundles, or the first time they o
 skills/<name>/SKILL.md              published: exactly the bytes approved
 skills/<name>/references/<file>.md  optional, one level deep
 skills/<name>/tests.md              example requests and expected behaviour
-agents/<name>.md                    published agent definition (SK6)
+agents/<name>.md                    published agent definition (SK6; as built, skills/<name>/AGENT.md, D151)
 drafts/skills/<name>/…              the open draft of one skill: same shape
 drafts/skills/<name>/REVIEW.md      generated: the last "send back" comment
 drafts/agents/<name>.md             the open draft of one agent
@@ -387,7 +387,7 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
 
 ### 6.11 Agents (SK6)
 
-`agents/<name>.md` has the same frontmatter rules as a skill:
+`agents/<name>.md` has the same frontmatter rules as a skill (as built, `skills/<name>/AGENT.md`, and `dont_use_when` is required too: D151):
 - `name` and `description`;
 - `metadata.use_when`, `metadata.owner`, and `metadata.reads` (memory banks);
 - `metadata.skills`: skill names, comma-separated, checked to exist.
@@ -414,7 +414,7 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 | SK3 | The warnings: overlap (threshold tuned), `reads`, `tests.md`, links, rule-override wording; skills health; usage counts and `Search.reads.counts` | SKT16, SKT17, SKT20, SKT21 pass. **Built 2026-12-14 (D148)** |
 | SK4 | MCP: `list_skills`, `get_skill`, `propose_skill`; the brief's line; D-S10's instructions; the conventions section; `llms-full.txt`; manual checks section 17 added | SKT22–SKT27 pass; the SK0s test repeated on the real surface, with more question-shaped requests, and recorded (D137). **Built 2026-12-14 (D149):** 28/28 matching and 12/12 non-matching on both models |
 | SK5 | Web app: the screens in 6.9, the diff, the role table row; user guide pages (`docs/guide/skills/`) | Web tests pass; screenshots at desktop and phone width; your live review on the test account. **Built 2026-12-15 (D150):** 7 web tests on both adapter sets; screenshots taken locally; live review open (manual checks 18) |
-| SK6 | Agents: layout, checks, `get_agent`, catalog and web | SKT28 passes |
+| SK6 | Agents: layout, checks, `get_agent`, catalog and web | SKT28 passes. **Built 2026-12-15 (D151):** SKT28 passes on both adapter sets; an agent is `skills/<name>/AGENT.md`, not `agents/<name>.md` |
 | SK7 | Import pack; the Parallel79 founder and sales packs, in their own repo (D-S12), imported as drafts on the test install | SKT29 passes; every pack skill passes `skills-ref validate` |
 
 ## 8. Tests

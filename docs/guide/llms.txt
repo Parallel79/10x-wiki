@@ -65,6 +65,7 @@
 - [Write a skill in the web app](skills/write-a-skill-in-the-web.md): the editor's fields, and saving a draft.
 - [Review and publish a skill](skills/review-and-publish-a-skill.md): how an admin of the skills bank reads a draft's checks and changes, then approves or sends it back.
 - [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md): how to undo a publish or take a skill out of use.
+- [Company agents](skills/company-agents.md): what an agent is, how your AI uses one, and how to write one.
 - [Check the skills bank's health](skills/check-skills-health.md): unused skills, gone memory banks, owners who left, old drafts and overlaps.
 
 ## People and memory banks

@@ -18,7 +18,7 @@ import { hiddenText, withoutHidden } from "./pages";
 import { callContext } from "./session";
 import { readSkillMeta, skillProblems, type SkillFile } from "./skill-format";
 import { bankHistory, lastVersion, readSkillsGenerated, rowFor, skillsGeneratedEdits, skillVersions, type CatalogRow } from "./skills-generated";
-import { draftDir, nameProblem, publishedDir, REVIEW_FILE, SKILL_FILE } from "./skills-layout";
+import { draftDir, kindOf, mainFile, nameProblem, publishedDir, REVIEW_FILE, type SkillKind } from "./skills-layout";
 import { draftWriters, requireBank, warningContext, writeSkillsChange, type SkillsDeps } from "./skills";
 import { skillWarnings } from "./skill-warnings";
 import type { Acting } from "./wiki";
@@ -96,12 +96,14 @@ export async function approve(deps: SkillsDeps, principal: Principal, input: App
         throw new Refused("stale", "The draft changed since you opened it. Review it again.", [draftDir(name)]);
       }
       const problems = skillProblems(name, draft.files);
-      const meta = readSkillMeta(draft.files.find((f) => f.path === SKILL_FILE)?.content ?? "");
+      const kind = kindOf(draft.files.map((f) => f.path)) ?? "skill";
+      const main = mainFile(kind);
+      const meta = readSkillMeta(draft.files.find((f) => f.path === main)?.content ?? "");
       if (!problems.length && meta) {
         const members = await deps.permissions.listMembers(ctx, INSTALL).catch(refusalFrom);
-        if (!members.some((m) => m.email === meta.owner)) problems.push(`${SKILL_FILE}: metadata.owner (${meta.owner}) isn't a member of this 10x Wiki now.`);
+        if (!members.some((m) => m.email === meta.owner)) problems.push(`${main}: metadata.owner (${meta.owner}) isn't a member of this 10x Wiki now.`);
       }
-      if (problems.length || !meta) throw new Refused("bad_format", `Not published. The draft has errors to fix first:\n- ${(problems.length ? problems : ["SKILL.md can't be read."]).join("\n- ")}`);
+      if (problems.length || !meta) throw new Refused("bad_format", `Not published. The draft has errors to fix first:\n- ${(problems.length ? problems : [`${main} can't be read.`]).join("\n- ")}`);
       const g = await readSkillsGenerated(deps.storage, ctx, bank);
       const warnings = skillWarnings(name, draft.files, await warningContext(deps, ctx, bank, g.rows));
       if (warnings.length && !input.warningsRead) throw new Refused("bad_format", `Not published. The draft has warnings: read them, tick "I've read these", and approve again.\n- ${warnings.map((w) => w.message).join("\n- ")}`);
@@ -125,7 +127,7 @@ export async function approve(deps: SkillsDeps, principal: Principal, input: App
       const draftedBy = [...writers].map(([id, how]) => (how.has("ai") ? `${id} (through an AI app)` : id)).sort();
       const selfApproved = writers.has(principal.id);
       const time = now(deps);
-      const row = rowFor(name, meta, { version, approvedBy: principal.id, approvedAt: day(time), draftedBy, note: `v${version}: published${selfApproved ? ", drafted and approved by the same person" : ""}` });
+      const row = rowFor(name, meta, { version, approvedBy: principal.id, approvedAt: day(time), draftedBy, note: `v${version}: published${selfApproved ? ", drafted and approved by the same person" : ""}` }, kind);
       const rows = [...g.rows.filter((r) => r.name !== name), row];
       const detail = `${name} v${version}${selfApproved ? " (drafted and approved by the same person)" : ""}`;
       const applied = await audited(deps, ctx, { action: "skill_published", subject: null, scope: bank, bundleName: g.name, personal: false, role: null, detail }, () =>
@@ -227,12 +229,18 @@ export async function rollback(deps: SkillsDeps, principal: Principal, input: { 
           {
             skip: target.paths.filter((p) => !p.startsWith(dir)),
             alsoApply: async (restored) => {
-              const restoredSkill = restored.find((r) => r.path === `${dir}${SKILL_FILE}`);
-              const text = restoredSkill ? restoredSkill.content : ((await deps.storage.read(ctx, bank, `${dir}${SKILL_FILE}`))?.content ?? null);
+              // The main file after the rollback: SKILL.md, else AGENT.md (a change may have turned one into the other).
+              const after = async (kind: SkillKind) => {
+                const r = restored.find((x) => x.path === `${dir}${mainFile(kind)}`);
+                return r ? r.content : ((await deps.storage.read(ctx, bank, `${dir}${mainFile(kind)}`))?.content ?? null);
+              };
+              const skillText = await after("skill");
+              const kind: SkillKind = skillText !== null ? "skill" : "agent";
+              const text = skillText ?? (await after("agent"));
               const meta = text === null ? null : readSkillMeta(text);
               published = meta !== null;
               const rows: CatalogRow[] = g.rows.filter((r) => r.name !== name);
-              if (meta) rows.push(rowFor(name, meta, { version, approvedBy: principal.id, approvedAt: day(time), draftedBy: [], note }));
+              if (meta) rows.push(rowFor(name, meta, { version, approvedBy: principal.id, approvedAt: day(time), draftedBy: [], note }, kind));
               return skillsGeneratedEdits(g, { kind: "rollback", summary: `rollback: ${name}`, who: who(ctx), time: time.toISOString(), detail }, rows);
             },
           },

@@ -12,6 +12,7 @@ import { readFrontmatter } from "./frontmatter";
 import { composeSkill, readSkillMeta, skillFieldsOf, skillProblems, type SkillFile } from "./skill-format";
 import { parseCatalog, renderCatalog, renderResolver, type CatalogRow } from "./skills-generated";
 import { draftRevision } from "./skills";
+import { skillWarnings } from "./skill-warnings";
 import { nameProblem, skillFileProblem } from "./skills-layout";
 
 const skillMd = (o: { name?: string; front?: string; meta?: string; body?: string } = {}) =>
@@ -48,6 +49,7 @@ describe("format errors (6.2, SKT7)", () => {
       useWhen: "Someone asks for a pipeline review or a forecast check.",
       dontUseWhen: "A question about one deal: answer from the Sales memory bank instead.",
       owner: "ana@example.com",
+      skills: [],
       reads: [],
     });
     expect(problems(skillMd({ front: 'license: "MIT"\ncompatibility: "Needs the 10x Wiki connector."\n', meta: '  reads: "Sales, Customers"\n' }))).toEqual([]);
@@ -200,6 +202,7 @@ describe("format validity (SKT8)", () => {
 describe("the catalog and resolver", () => {
   const row = (name: string, o: Partial<CatalogRow> = {}): CatalogRow => ({
     name,
+    kind: "skill",
     version: 1,
     description: `About ${name}.`,
     useWhen: "Someone asks.",
@@ -218,6 +221,12 @@ describe("the catalog and resolver", () => {
     expect(text.split("\n").filter((l) => l.includes("-->")).every((l) => l.startsWith("<!--"))).toBe(true);
     expect(parseCatalog(text)).toEqual([rows[1], rows[0]]);
     expect(parseCatalog(renderCatalog("Skills", []))).toEqual([]);
+    // An agent (SK6) keeps its kind; a row from before SK6 has none and is a skill.
+    const agent = row("c-agent", { kind: "agent" });
+    expect(parseCatalog(renderCatalog("Skills", [agent]))).toEqual([agent]);
+    expect(renderCatalog("Skills", [agent])).toContain("| c-agent (agent) |");
+    expect(renderCatalog("Skills", [row("a-skill")])).not.toContain('"kind"');
+    expect(parseCatalog(renderCatalog("Skills", [agent]).replace('"kind":"agent"', '"kind":"robot"'))).toBeNull();
   });
 
   it("isn't ours, so is rebuilt: no note, a broken row, a row twice", () => {
@@ -231,6 +240,7 @@ describe("the catalog and resolver", () => {
   it("the resolver lists published skills with when to use them", () => {
     const text = renderResolver("Skills", [row("a-skill", { version: 2 })]);
     expect(text).toContain("**a-skill** (v2): use when Someone asks. Not for: Nobody asks.");
+    expect(renderResolver("Skills", [row("b-agent", { kind: "agent" })])).toContain("**b-agent** (agent, v1): use when");
     expect(renderResolver("Skills", [])).toContain("No skills are published yet.");
   });
 
@@ -271,5 +281,32 @@ describe("the web editor's fields (6.9)", () => {
     expect(skillFieldsOf(original.replace('description: "Reviews the pipeline: weekly."', "description: |\n  Reviews the pipeline.\n  Weekly."))).toBeNull();
     expect(skillFieldsOf(original.replace('  team: "sales"', "  team:\n    - sales"))).toBeNull();
     expect(skillFieldsOf(original.replace(/metadata:[\s\S]*?---/, "metadata: \"x\"\n---"))).toBeNull();
+  });
+});
+
+describe("agents (6.11, SK6)", () => {
+  const agent = (skills = "weekly-pipeline-review, forecast-check") =>
+    `---\nname: deal-desk\ndescription: "Prices a deal and checks it. Use when someone asks for a deal review."\nmetadata:\n  use_when: "Someone asks the deal desk to review a deal."\n  dont_use_when: "The weekly pipeline review."\n  owner: "ana@example.com"\n  skills: "${skills}"\n---\n\n# Deal desk\n`;
+
+  it("an agent is AGENT.md with the skill's checks, and its skills read as names", () => {
+    expect(skillProblems("deal-desk", [{ path: "AGENT.md", content: agent() }])).toEqual([]);
+    expect(readSkillMeta(agent())?.skills).toEqual(["weekly-pipeline-review", "forecast-check"]);
+    expect(skillProblems("deal-desk", [{ path: "AGENT.md", content: agent("weekly-pipeline-review, Not OK") }]).join("\n")).toContain("AGENT.md: metadata.skills:");
+    expect(skillProblems("deal-desk", [{ path: "AGENT.md", content: agent().replace('  use_when: "Someone asks the deal desk to review a deal."\n', "") }])).toContain("AGENT.md: metadata.use_when is missing. Say when to use the agent.");
+    expect(skillProblems("other-name", [{ path: "AGENT.md", content: agent() }]).join("\n")).toContain('but the agent is called "other-name"');
+    expect(skillProblems("deal-desk", [{ path: "AGENT.md", content: agent() }, { path: "SKILL.md", content: agent() }]).join("\n")).toContain("not both");
+    expect(skillProblems("deal-desk", [{ path: "tests.md", content: "## x\n" }]).join("\n")).toContain("A skill needs its SKILL.md (an agent its AGENT.md).");
+  });
+
+  it("the editor's fields carry an agent's skills and write them back", () => {
+    const f = skillFieldsOf(agent())!;
+    expect(f.skills).toBe("weekly-pipeline-review, forecast-check");
+    expect(composeSkill(f)).toBe(agent());
+  });
+
+  it("warns when an agent names a skill that isn't published, or an agent", () => {
+    const context = { published: [{ name: "weekly-pipeline-review", useWhen: "Pipeline review.", description: "x", kind: "skill" as const }, { name: "forecast-check", useWhen: "Forecast.", description: "y", kind: "agent" as const }], memoryBanks: [] };
+    const out = skillWarnings("deal-desk", [{ path: "AGENT.md", content: agent("weekly-pipeline-review, forecast-check, ghost") }], context).filter((w) => w.code === "skills").map((w) => w.message);
+    expect(out).toEqual(['metadata.skills names "forecast-check", which is an agent, not a skill.', 'metadata.skills names "ghost", but no skill of that name is published. The agent can\'t use it until one is.']);
   });
 });

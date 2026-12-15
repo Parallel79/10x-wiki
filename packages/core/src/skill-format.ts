@@ -17,7 +17,7 @@
  */
 import { readFrontmatter } from "./frontmatter";
 import { encodingProblem, hiddenText, MAX_FRONTMATTER_LINE, remoteImages, utf8Length } from "./pages";
-import { MAX_COMPATIBILITY, MAX_DESCRIPTION, MAX_SKILL_BYTES, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, MAX_SKILL_MD_BYTES, nameProblem, SKILL_FILE, skillFileProblem } from "./skills-layout";
+import { AGENT_FILE, MAX_COMPATIBILITY, MAX_DESCRIPTION, MAX_SKILL_BYTES, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, MAX_SKILL_MD_BYTES, nameProblem, SKILL_FILE, skillFileProblem } from "./skills-layout";
 import { W } from "./marks";
 
 /** A file of a skill; its path is relative to the skill's folder. */
@@ -35,6 +35,8 @@ export interface SkillMeta {
   readonly owner: string;
   /** Memory bank names, as written (comma-separated in the file). */
   readonly reads: readonly string[];
+  /** An agent's skills (metadata.skills, comma-separated): the skills it uses (SK6). */
+  readonly skills: readonly string[];
 }
 
 /** The keys the Agent Skills format allows at the top, less allowed-tools (D-S3). */
@@ -86,15 +88,16 @@ function scalarProblem(rest: string): string | null {
   return null;
 }
 
-/** Problems with SKILL.md's frontmatter, as sentences. */
-function frontmatterProblems(folder: string, content: string): string[] {
+/** Problems with SKILL.md's (or AGENT.md's) frontmatter, as sentences. */
+function frontmatterProblems(folder: string, content: string, file: string): string[] {
+  const what = file === AGENT_FILE ? "agent" : "skill";
   const text = content.startsWith("﻿") ? content.slice(1) : content;
   const lines = text.split(/\r?\n/);
-  if (lines[0]?.trim() !== "---") return [`${SKILL_FILE} must start with its frontmatter: a line ---, then name, description and metadata, then ---.`];
+  if (lines[0]?.trim() !== "---") return [`${file} must start with its frontmatter: a line ---, then name, description and metadata, then ---.`];
   const end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
-  if (end < 0) return [`${SKILL_FILE}'s frontmatter has no closing --- line.`];
+  if (end < 0) return [`${file}'s frontmatter has no closing --- line.`];
   const problems: string[] = [];
-  const at = (p: string) => problems.push(`${SKILL_FILE}: ${p}`);
+  const at = (p: string) => problems.push(`${file}: ${p}`);
   const seen = new Set<string>();
   const metadata = new Set<string>();
   let i = 1;
@@ -173,10 +176,10 @@ function frontmatterProblems(folder: string, content: string): string[] {
     if (bad) at(`${key} ${bad}`);
     if (skipIndented()) at(`${key} must be one line of text, with nothing indented under it.`);
   }
-  if (!seen.has("name")) at("name is missing. Give the skill's name, the same as its folder.");
-  if (!seen.has("description")) at("description is missing. Say what the skill does and when to use it.");
+  if (!seen.has("name")) at(`name is missing. Give the ${what}'s name, the same as its folder.`);
+  if (!seen.has("description")) at(`description is missing. Say what the ${what} does and when to use it.`);
   for (const k of REQUIRED_METADATA) {
-    if (!metadata.has(k)) at(`metadata.${k} is missing. ${k === "use_when" ? "Say when to use the skill." : k === "dont_use_when" ? "Say when not to use it." : "Give the email of the person who looks after it."}`);
+    if (!metadata.has(k)) at(`metadata.${k} is missing. ${k === "use_when" ? `Say when to use the ${what}.` : k === "dont_use_when" ? "Say when not to use it." : "Give the email of the person who looks after it."}`);
   }
   if (problems.length) return problems;
 
@@ -186,7 +189,7 @@ function frontmatterProblems(folder: string, content: string): string[] {
   const name = str(data.name);
   const named = nameProblem(name);
   if (named) at(`name: ${named}`);
-  else if (name !== folder) at(`name is "${name}", but the skill is called "${folder}". They must be the same (the Agent Skills format).`);
+  else if (name !== folder) at(`name is "${name}", but the ${what} is called "${folder}". They must be the same (the Agent Skills format).`);
   const description = str(data.description);
   if (!description.trim()) at("description is empty.");
   if (description.length > MAX_DESCRIPTION) at(`description is over ${MAX_DESCRIPTION} characters.`);
@@ -195,6 +198,11 @@ function frontmatterProblems(folder: string, content: string): string[] {
   for (const k of REQUIRED_METADATA) if (!str(meta[k]).trim()) at(`metadata.${k} is empty.`);
   const owner = str(meta.owner).trim();
   if (owner && !EMAIL.test(owner)) at(`metadata.owner must be an email address ("${short(owner)}").`);
+  // An agent's skills: names, comma-separated. That each exists is a warning (SKT28): it may be published later.
+  for (const s of str(meta.skills).split(",").map((x) => x.trim()).filter(Boolean)) {
+    const bad = nameProblem(s);
+    if (bad) at(`metadata.skills: ${bad}`);
+  }
   return problems;
 }
 
@@ -225,18 +233,22 @@ export function skillProblems(name: string, files: readonly SkillFile[]): string
     }
     const size = utf8Length(f.content);
     total += size;
-    const cap = f.path === SKILL_FILE ? MAX_SKILL_MD_BYTES : MAX_SKILL_FILE_BYTES;
+    const main = f.path === SKILL_FILE || f.path === AGENT_FILE;
+    const cap = main ? MAX_SKILL_MD_BYTES : MAX_SKILL_FILE_BYTES;
     if (size > cap) problems.push(`${f.path}: too large (${Math.ceil(size / 1024)} KB; at most ${cap / 1024} KB).`);
     const hidden = hiddenText(f.content);
     if (hidden) problems.push(`${f.path}: ${hidden}`);
-    const body = f.path === SKILL_FILE ? (readFrontmatter(f.content)?.body ?? f.content) : f.content;
+    const body = main ? (readFrontmatter(f.content)?.body ?? f.content) : f.content;
     const images = remoteImages(body);
     if (images.length) problems.push(`${f.path}: images must be files in this ${W.one}, not web addresses (${short(images[0]!)}).`);
   }
   if (total > MAX_SKILL_BYTES) problems.push(`The skill is too large in total (${Math.ceil(total / 1024)} KB; at most ${MAX_SKILL_BYTES / 1024} KB).`);
   const skill = files.find((f) => f.path === SKILL_FILE);
-  if (!skill) problems.push(`A skill needs its ${SKILL_FILE}.`);
-  else if (!named && !encodingProblem(skill.content)) problems.push(...frontmatterProblems(name, skill.content));
+  const agent = files.find((f) => f.path === AGENT_FILE);
+  const main = skill ?? agent;
+  if (skill && agent) problems.push(`It holds ${SKILL_FILE} or ${AGENT_FILE}, not both: a skill has ${SKILL_FILE}, an agent ${AGENT_FILE}.`);
+  else if (!main) problems.push(`A skill needs its ${SKILL_FILE} (an agent its ${AGENT_FILE}).`);
+  else if (!named && !encodingProblem(main.content)) problems.push(...frontmatterProblems(name, main.content, main.path));
   return problems;
 }
 
@@ -258,6 +270,10 @@ export function readSkillMeta(content: string): SkillMeta | null {
       .split(",")
       .map((r) => r.trim())
       .filter(Boolean),
+    skills: str(meta.skills)
+      .split(",")
+      .map((r) => r.trim())
+      .filter(Boolean),
   };
 }
 
@@ -275,13 +291,15 @@ export interface SkillFields {
   readonly owner: string;
   /** Memory bank names, comma-separated, as typed. */
   readonly reads: string;
+  /** An agent's skills, comma-separated, as typed (SK6). */
+  readonly skills: string;
   /** Everything after the frontmatter. */
   readonly body: string;
   /** license and compatibility, and any metadata key besides ours, kept as one-line text. */
   readonly kept: { readonly top: Readonly<Record<string, string>>; readonly metadata: Readonly<Record<string, string>> };
 }
 
-const OURS = new Set(["use_when", "dont_use_when", "owner", "reads"]);
+const OURS = new Set(["use_when", "dont_use_when", "owner", "reads", "skills"]);
 
 const TOP = new Set(["name", "description", "license", "compatibility", "metadata"]);
 const oneLine = (v: unknown) => typeof v === "string" && !/[\r\n\u2028\u2029]/.test(v);
@@ -314,6 +332,7 @@ export function skillFieldsOf(content: string): SkillFields | null {
     dontUseWhen: text(meta.dont_use_when),
     owner: text(meta.owner),
     reads: text(meta.reads),
+    skills: text(meta.skills),
     body: read.body.replace(/^\r?\n/, ""),
     kept: { top, metadata },
   };
@@ -329,6 +348,7 @@ export function composeSkill(f: SkillFields): string {
   for (const [k, v] of Object.entries(f.kept.top)) lines.push(`${k}: ${quoted(v)}`);
   lines.push("metadata:", `  use_when: ${quoted(f.useWhen)}`, `  dont_use_when: ${quoted(f.dontUseWhen)}`, `  owner: ${quoted(f.owner)}`);
   if (f.reads.trim()) lines.push(`  reads: ${quoted(f.reads)}`);
+  if (f.skills.trim()) lines.push(`  skills: ${quoted(f.skills)}`);
   for (const [k, v] of Object.entries(f.kept.metadata)) lines.push(`  ${k}: ${quoted(v)}`);
   lines.push("---", "");
   return `${lines.join("\n")}\n${f.body.replace(/\r\n/g, "\n")}`;

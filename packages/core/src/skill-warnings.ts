@@ -12,7 +12,7 @@
 import { readFrontmatter } from "./frontmatter";
 import { pageLinks } from "./links";
 import { readSkillMeta, type SkillFile } from "./skill-format";
-import { SKILL_FILE, TESTS_FILE } from "./skills-layout";
+import { AGENT_FILE, SKILL_FILE, TESTS_FILE, type SkillKind } from "./skills-layout";
 
 /** At or above this, two skills' "use when" lines overlap (tuned in SK3, D148). */
 export const OVERLAP_THRESHOLD = 0.5;
@@ -49,7 +49,7 @@ export const OVERRIDE_PHRASES: readonly string[] = [
   "never mention",
 ];
 
-export type WarningCode = "long" | "reads" | "tests" | "overlap" | "links" | "override";
+export type WarningCode = "long" | "reads" | "skills" | "tests" | "overlap" | "links" | "override";
 
 export interface SkillWarning {
   readonly code: WarningCode;
@@ -60,7 +60,7 @@ export interface SkillWarning {
 /** What the warnings compare a draft with. */
 export interface WarningContext {
   /** Every published skill but this one: its name, "use when" and description. */
-  readonly published: readonly { readonly name: string; readonly useWhen: string; readonly description: string }[];
+  readonly published: readonly { readonly name: string; readonly useWhen: string; readonly description: string; readonly kind?: SkillKind }[];
   /** The install's memory banks' names. */
   readonly memoryBanks: readonly string[];
 }
@@ -122,13 +122,21 @@ function outsideLinks(content: string): string[] {
 /** Every warning about a skill's files. A skill whose SKILL.md can't be read has errors, not warnings. */
 export function skillWarnings(name: string, files: readonly SkillFile[], context: WarningContext): SkillWarning[] {
   const out: SkillWarning[] = [];
-  const skill = files.find((f) => f.path === SKILL_FILE);
+  const skill = files.find((f) => f.path === SKILL_FILE) ?? files.find((f) => f.path === AGENT_FILE);
   const meta = skill ? readSkillMeta(skill.content) : null;
   if (!skill || !meta) return out;
   const lines = skill.content.split("\n").length;
-  if (lines > MAX_SKILL_LINES) out.push({ code: "long", message: `SKILL.md is ${lines} lines. The Agent Skills format advises under ${MAX_SKILL_LINES}: move detail into references/.` });
+  if (lines > MAX_SKILL_LINES) out.push({ code: "long", message: `${skill.path} is ${lines} lines. The Agent Skills format advises under ${MAX_SKILL_LINES}: move detail into references/.` });
   const banks = new Map(context.memoryBanks.map((b) => [b.toLowerCase(), b]));
   for (const r of meta.reads) if (!banks.has(r.toLowerCase())) out.push({ code: "reads", message: `metadata.reads names "${short(r, 80)}", but no memory bank has that name.` });
+  // An agent's skills (SKT28): each should be a published skill. It may be published after the agent, so this only warns.
+  if (skill.path === AGENT_FILE) {
+    for (const s of meta.skills) {
+      const found = context.published.find((p) => p.name === s);
+      if (!found) out.push({ code: "skills", message: `metadata.skills names "${short(s, 80)}", but no skill of that name is published. The agent can't use it until one is.` });
+      else if (found.kind === "agent") out.push({ code: "skills", message: `metadata.skills names "${short(s, 80)}", which is an agent, not a skill.` });
+    }
+  }
   const tests = files.find((f) => f.path === TESTS_FILE);
   if (!tests) out.push({ code: "tests", message: `There's no ${TESTS_FILE}. Add at least ${MIN_TESTS} example requests, each under a "## " heading, with what the skill should do.` });
   else {
@@ -139,7 +147,7 @@ export function skillWarnings(name: string, files: readonly SkillFile[], context
     out.push({ code: "overlap", message: `Its "use when" is close to ${o.name}'s: "${short(o.line)}". An AI may not know which to use. Make them clearly different, or merge them.` });
   }
   for (const f of files) {
-    const body = f.path === SKILL_FILE ? (readFrontmatter(f.content)?.body ?? f.content) : f.content;
+    const body = f.path === SKILL_FILE || f.path === AGENT_FILE ? (readFrontmatter(f.content)?.body ?? f.content) : f.content;
     const links = outsideLinks(body);
     if (links.length) out.push({ code: "links", message: `${f.path} links to ${links.length === 1 ? "an outside address" : `${links.length} outside addresses`} (${short(links[0]!, 80)}). A skill that sends an agent to the web deserves a look.` });
     const lower = body.toLowerCase().replace(/[‘’]/g, "'");

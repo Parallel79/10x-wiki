@@ -256,6 +256,32 @@ for (const [name, make] of adapters) {
       expect((await s.core.health(sam, doctor)).items.find((i) => i.id === "skills")).toMatchObject({ status: "warn", fixLink: { href: `/b/${encodeURIComponent(bundle.id)}/members` } });
     }, LONG);
 
+    it("agents (SK6): New agent makes AGENT.md from fields with its skills; the catalog and its page mark it and link the skills", async () => {
+      const s = await withBank(make);
+      await s.core.saveDraft(ana, { name: "pipeline", files: [{ path: "SKILL.md", content: skillMd("pipeline") }, { path: "tests.md", content: TESTS }] }, ai);
+      await s.core.approveSkill(sam, { name: "pipeline", reviewed: Object.fromEntries((await s.core.readDraft(sam, "pipeline")).files.map((f) => [f.path, f.revision])), warningsRead: true }, { trigger: "web" });
+      const form = main((await web(s.core, ana, "/skills/new?kind=agent")).html);
+      expect(form).toContain("<h1>New agent</h1>");
+      expect(form).toContain('name="skills"');
+      expect(form).toContain('<input type="hidden" name="kind" value="agent">');
+      const saved = await web(s.core, ana, "/skills/new", newSkill("deal-desk", { kind: "agent", skills: "pipeline", body: "# Purpose\n\nPrice deals.\n" }));
+      expect([saved.status, saved.location]).toEqual([303, "/skills/s/deal-desk/draft?done=saved"]);
+      const d = await s.core.readDraft(ana, "deal-desk");
+      expect(d.files.map((f) => f.path).sort()).toEqual(["AGENT.md", "tests.md"]);
+      expect(d.files.find((f) => f.path === "AGENT.md")!.content).toContain('  skills: "pipeline"\n---\n\n# Purpose');
+      const review = main((await web(s.core, sam, "/skills/s/deal-desk/draft")).html);
+      expect(review).toContain('<span class="chip">new agent</span>');
+      expect(review).toContain("The whole agent");
+      const ok = await web(s.core, sam, "/skills/s/deal-desk/draft", [["do", "approve"], ...revisions((await web(s.core, sam, "/skills/s/deal-desk/draft")).html), ["warnings_read", "yes"]]);
+      expect(ok.status).toBe(303);
+      expect(main((await web(s.core, bo, "/skills")).html)).toContain('<a href="/skills/s/deal-desk">deal-desk</a> <span class="chip">agent</span>');
+      const shown = main((await web(s.core, bo, "/skills/s/deal-desk")).html);
+      expect(shown).toContain('<strong>Skills it uses:</strong> <a href="/skills/s/pipeline">pipeline</a>');
+      expect(shown).toContain("AGENT.md, exactly as approved");
+      // Edit keeps it an agent.
+      expect(main((await web(s.core, ana, "/skills/s/deal-desk/edit")).html)).toContain('<input type="hidden" name="kind" value="agent">');
+    }, LONG);
+
     it("health is the bank's admins'; others are refused", async () => {
       const s = await withBank(make);
       const r = await web(s.core, sam, "/skills/health");

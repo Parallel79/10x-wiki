@@ -23,7 +23,7 @@ import { readSkillMeta, skillProblems, type SkillFile } from "./skill-format";
 import { skillWarnings, type SkillWarning, type WarningContext } from "./skill-warnings";
 import { countSkillRead } from "./skills-health";
 import { bankHistory, readSkillsGenerated, skillsGeneratedEdits, skillVersions, type CatalogRow, type SkillVersion } from "./skills-generated";
-import { draftDir, DRAFTS_DIR, publishedDir, REVIEW_FILE, SKILL_FILE, skillFileProblem, skillOf, nameProblem } from "./skills-layout";
+import { AGENT_FILE, draftDir, DRAFTS_DIR, kindOf, mainFile, publishedDir, REVIEW_FILE, SKILL_FILE, skillFileProblem, skillOf, nameProblem, type SkillKind } from "./skills-layout";
 import type { Acting } from "./wiki";
 import { W } from "./marks";
 
@@ -119,6 +119,8 @@ const refusalUnavailable = (): never => {
 
 export interface SkillSummary {
   readonly name: string;
+  /** A skill, or an agent (SK6): get_agent reads an agent. */
+  readonly kind: SkillKind;
   readonly description: string;
   readonly useWhen: string;
   readonly dontUseWhen: string;
@@ -132,6 +134,7 @@ export interface SkillSummary {
 
 export interface DraftSummary {
   readonly name: string;
+  readonly kind: SkillKind;
   /** Pass back to saveDraft or discardDraft: a change since is refused as stale. */
   readonly draftRevision: string;
   /** Whether a skill of that name is published: the draft changes it. */
@@ -154,7 +157,7 @@ export interface SkillList {
 
 export const NOT_GIVEN = "This connection wasn't given the skills bank, so it can't list or read skills. To change that, the person disconnects this app under Connected apps in the web app, then connects it again and ticks the skills bank.";
 
-const summaryOf = (r: CatalogRow): SkillSummary => ({ name: r.name, description: r.description, useWhen: r.useWhen, dontUseWhen: r.dontUseWhen, version: r.version, owner: r.owner, approvedBy: r.approvedBy, approvedAt: r.approvedAt, note: r.note });
+const summaryOf = (r: CatalogRow): SkillSummary => ({ name: r.name, kind: r.kind, description: r.description, useWhen: r.useWhen, dontUseWhen: r.dontUseWhen, version: r.version, owner: r.owner, approvedBy: r.approvedBy, approvedAt: r.approvedAt, note: r.note });
 
 /** Published skills for every install member (D132); drafts' names for contributors and admins (D-S6). */
 export async function listSkills(deps: SkillsDeps, principal: Principal): Promise<SkillList> {
@@ -173,6 +176,7 @@ export async function listSkills(deps: SkillsDeps, principal: Principal): Promis
     const published = new Set(skills.map((s) => s.name));
     const drafts = [...draftsIn(await deps.storage.list(ctx, bank, DRAFTS_DIR))].map(([name, refs]) => ({
       name,
+      kind: kindOf(refs.map((r) => r.path.slice(draftDir(name).length))) ?? "skill",
       draftRevision: draftRevision(refs)!,
       published: published.has(name),
       sentBack: refs.some((r) => r.path === `${draftDir(name)}${REVIEW_FILE}`),
@@ -243,7 +247,7 @@ export interface DraftSaved {
 export async function warningContext(deps: SkillsDeps, ctx: CallContext, bank: BundleId, rows?: readonly CatalogRow[]): Promise<WarningContext> {
   const [published, bundles] = await Promise.all([rows ?? readSkillsGenerated(deps.storage, ctx, bank).then((g) => g.rows), deps.storage.listBundles(ctx)]);
   return {
-    published: published.map((r) => ({ name: r.name, useWhen: r.useWhen, description: r.description })),
+    published: published.map((r) => ({ name: r.name, useWhen: r.useWhen, description: r.description, kind: r.kind })),
     memoryBanks: bundles.filter((b) => !b.personal && b.kind !== "skills" && b.id !== bank).map((b) => b.name),
   };
 }
@@ -272,9 +276,10 @@ export async function saveDraft(deps: SkillsDeps, principal: Principal, input: D
   if (hidden) problems.push(`The summary ${hidden}`);
   if (summary.toLowerCase().startsWith(DISCARD)) problems.push(`A summary can't start with "${DISCARD}". 10x Wiki writes those itself.`);
   if (!problems.length) {
-    const owner = readSkillMeta(files.find((f) => f.path === SKILL_FILE)!.content)?.owner ?? "";
+    const main = mainFile(kindOf(files.map((f) => f.path)) ?? "skill");
+    const owner = readSkillMeta(files.find((f) => f.path === main)!.content)?.owner ?? "";
     const members = await deps.permissions.listMembers(ctx, INSTALL).catch(refusalFrom);
-    if (!members.some((m) => m.email === owner)) problems.push(`${SKILL_FILE}: metadata.owner (${owner}) isn't a member of this 10x Wiki. Give a member's email.`);
+    if (!members.some((m) => m.email === owner)) problems.push(`${main}: metadata.owner (${owner}) isn't a member of this 10x Wiki. Give a member's email.`);
   }
   if (problems.length) throw new Refused("bad_format", `Nothing was saved. Fix these:\n- ${problems.join("\n- ")}`);
   const name = input.name;
@@ -389,26 +394,39 @@ export interface PublishedFile {
 /** Same words for a draft-only, retired or unknown name, so a draft's existence isn't revealed (SKT23). */
 export const NO_SKILL = (name: string) => `There's no published skill called ${name}. Call list_skills for the company's skills.`;
 
-/** A published file of a skill, for every install member (D132). Never a draft. */
-export async function readSkill(deps: SkillsDeps, principal: Principal, name: string, file: string = SKILL_FILE, options: { count?: boolean } = {}): Promise<PublishedFile> {
+/** Same words for an agent-only, retired or unknown name (SK6). */
+export const NO_AGENT = (name: string) => `There's no published agent called ${name}. Call list_skills for the company's skills and agents.`;
+
+/**
+ * A published file of a skill or an agent, for every install member (D132).
+ * Never a draft. With no file, its SKILL.md (an agent's AGENT.md). With a
+ * kind, a name of the other kind is refused, naming the tool that reads it.
+ */
+export async function readSkill(deps: SkillsDeps, principal: Principal, name: string, file?: string, options: { count?: boolean; kind?: SkillKind } = {}): Promise<PublishedFile> {
   const ctx0 = await callContext(deps, principal);
   if (!(await deps.permissions.isMember(ctx0))) throw new Refused("not_a_member", `${principal.email} is not a member of this 10x Wiki.`);
   const bank = await requireBank(deps, ctx0);
   const { ctx } = await authorise(deps, principal, null, bank, "readSkills");
   if (nameProblem(name)) throw new Refused("not_found", NO_SKILL(String(name).slice(0, 80)));
-  const bad = skillFileProblem(file);
+  const missing = options.kind === "agent" ? NO_AGENT : NO_SKILL;
+  const bad = file === undefined ? null : skillFileProblem(file);
   if (bad) throw new Refused("bad_format", bad);
   try {
     const g = await readSkillsGenerated(deps.storage, ctx, bank);
     const skill = g.rows.find((r) => r.name === name);
-    if (!skill) throw new Refused("not_found", NO_SKILL(name));
-    const page = await deps.storage.read(ctx, bank, `${publishedDir(name)}${file}`);
-    if (!page) throw new Refused("not_found", file === SKILL_FILE ? NO_SKILL(name) : `${name} has no file ${file}.`);
-    // get_skill counts SKILL.md, by day, with no principal (6.8). A reference file isn't counted.
-    if (options.count && file === SKILL_FILE) await countSkillRead(deps, bank, name);
+    if (!skill) throw new Refused("not_found", missing(name));
+    if (options.kind && skill.kind !== options.kind) {
+      throw new Refused("not_found", skill.kind === "agent" ? `${name} is an agent, not a skill: call get_agent for it.` : `${name} is a skill, not an agent: call get_skill for it.`);
+    }
+    const main = mainFile(skill.kind);
+    const path = file ?? main;
+    const page = await deps.storage.read(ctx, bank, `${publishedDir(name)}${path}`);
+    if (!page) throw new Refused("not_found", path === main ? missing(name) : `${name} has no file ${path}.`);
+    // get_skill counts SKILL.md (get_agent AGENT.md), by day, with no principal (6.8). A reference file isn't counted.
+    if (options.count && path === main) await countSkillRead(deps, bank, name, skill.kind);
     const dir = publishedDir(name);
-    const files = (await deps.storage.list(ctx, bank, dir)).map((r) => r.path.slice(dir.length)).sort((a, b) => (a === SKILL_FILE ? -1 : b === SKILL_FILE ? 1 : a < b ? -1 : 1));
-    return { name, file, content: page.content, revision: page.revision, skill, files };
+    const files = (await deps.storage.list(ctx, bank, dir)).map((r) => r.path.slice(dir.length)).sort((a, b) => (a === main ? -1 : b === main ? 1 : a < b ? -1 : 1));
+    return { name, file: path, content: page.content, revision: page.revision, skill, files };
   } catch (error) {
     refusalFrom(error);
   }

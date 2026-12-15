@@ -11,6 +11,7 @@ Either "Nothing to look at", or a list of skills under these headings:
 - **Not used in 90 days:** no AI fetched it. Retire it, or make its "Use when" line match how people ask.
 - **Reads a memory bank that's gone:** its "Reads" names a memory bank that no longer exists. Edit it.
 - **Its owner has left:** its owner is no longer a member. Edit it and give it a new owner.
+- **Uses a skill that isn't published:** an agent names a skill that was retired or never published. Edit the agent, or publish the skill.
 - **Draft untouched for 30 days:** review it, send it back or discard it.
 - **Overlaps another skill:** two skills' "Use when" lines are alike, so an AI may pick the wrong one. Make them distinct, or merge them.
 

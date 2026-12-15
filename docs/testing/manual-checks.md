@@ -324,6 +324,16 @@ On the **test account** only, and only after the user says go, with the skills-b
 - [ ] **18.13** As a member with no role in the skills bank: the catalog shows published skills, no Drafts, History or Health tabs, no usage column; `/skills/drafts` and a draft's address are refused.
 - [ ] **18.14** On a phone: catalog, a skill, a draft's review (diff readable, buttons reachable) and the editor all fit the screen with no sideways scrolling except inside the diff.
 
+## 19. Company agents (SKILLS-BANK SK6, D151)
+
+On the **test account** only, and only after the user says go, with sections 17 and 18's setup.
+- [ ] **19.1** As the Contributor: **Skills → New agent**. Name it `deal-desk`, **Skills it uses**: the skill from 17, plus `ghost-skill`. Save. The review shows the warning that `ghost-skill` isn't published.
+- [ ] **19.2** As the admin: approve it (tick the warnings). The catalog shows it with an **agent** label; its page links the skill it uses.
+- [ ] **19.3** In Claude, a fresh chat: "Deal desk: review this deal." Claude calls `get_agent`, then `get_skill` for the skill it names, and works as the agent says. A save still waits for your yes.
+- [ ] **19.4** Ask Claude to call `get_skill` for `deal-desk`: it's refused with "deal-desk is an agent, not a skill: call get_agent for it."
+- [ ] **19.5** Retire the skill the agent uses. **Skills → Health** lists the agent under "Uses a skill that isn't published". Roll the skill's retire back.
+- [ ] **19.6** As the Contributor, through Claude: ask it to propose a change to the agent. It sends `AGENT.md` and the draft appears under **Drafts** as "changes a published agent".
+
 ## Notes
 
 | Check | Date | What you saw |

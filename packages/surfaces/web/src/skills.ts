@@ -16,7 +16,9 @@
 import {
   composeSkill,
   isInstallAdmin,
+  kindOf,
   lineDiff,
+  mainFile,
   readSkillMeta,
   Refused,
   SKILL_FILE,
@@ -28,6 +30,7 @@ import {
   type PublishedFile,
   type SkillFields,
   type SkillFile,
+  type SkillKind,
   type SkillList,
   type SkillsActions,
   type SkillsHealthReport,
@@ -96,7 +99,7 @@ const ROLE_SAYS = { viewer: "Viewer: you read published skills.", contributor: "
 
 function head(title: string, list: SkillList, can: SkillsActions, current: Tab, done: views.Banner | null): Html {
   return html`${views.crumbs(title === "Skills" ? "Skills" : ["Skills", "/skills"], ...(title === "Skills" ? [] : [title]))}
-<div class="title-row"><h1>${title === "Skills" ? "Skills" : `Skills: ${title}`}</h1>${can.draft ? html`<div class="page-actions"><a class="btn small" href="/skills/new">${views.ICON.plus}New skill</a></div>` : ""}</div>
+<div class="title-row"><h1>${title === "Skills" ? "Skills" : `Skills: ${title}`}</h1>${can.draft ? html`<div class="page-actions"><a class="btn small" href="/skills/new">${views.ICON.plus}New skill</a><a class="btn small ghost" href="/skills/new?kind=agent">${views.ICON.plus}New agent</a></div>` : ""}</div>
 <p class="lede">Procedures your company approved. Everyone's AI uses the published ones. ${list.role ? ROLE_SAYS[list.role] : "Everyone in this 10x Wiki can read them."}</p>
 ${tabs(current, can, list)}
 ${views.banner(done)}`;
@@ -124,9 +127,9 @@ function warningList(warnings: readonly SkillWarning[]): Html | string {
 }
 
 /** A skill's body below its frontmatter, rendered and sanitised like any page (spec 7.1). */
-function rendered(bank: string, name: string, content: string): Html {
+function rendered(bank: string, name: string, content: string, file = SKILL_FILE): Html {
   const f = skillFieldsOf(content);
-  return trusted(renderMarkdown(f ? f.body : content, { bundle: bank, path: `skills/${name}/${SKILL_FILE}`, title: name }));
+  return trusted(renderMarkdown(f ? f.body : content, { bundle: bank, path: `skills/${name}/${file}`, title: name }));
 }
 
 // ── Catalog ───────────────────────────────────────────────────────────────
@@ -166,7 +169,7 @@ function catalogView(list: SkillList, can: SkillsActions, usage: SkillUsage | nu
   const counts = new Map((usage?.skills ?? []).map((u) => [u.name, u]));
   const rows = list.skills.map((s) => {
     const u = counts.get(s.name);
-    return html`<tr><th scope="row"><a href="${skillHref(s.name)}">${s.name}</a></th><td>${s.description}</td><td>v${s.version}</td><td>${s.owner}</td><td>${longDate(s.approvedAt)}</td>${usage ? html`<td>${usage.kept ? (u ? `${u.last30} / ${u.last90}` : "0 / 0") : "–"}</td>` : ""}</tr>`;
+    return html`<tr><th scope="row"><a href="${skillHref(s.name)}">${s.name}</a>${s.kind === "agent" ? html` <span class="chip">agent</span>` : ""}</th><td>${s.description}</td><td>v${s.version}</td><td>${s.owner}</td><td>${longDate(s.approvedAt)}</td>${usage ? html`<td>${usage.kept ? (u ? `${u.last30} / ${u.last90}` : "0 / 0") : "–"}</td>` : ""}</tr>`;
   });
   const table = list.skills.length
     ? html`<div class="table-wrap"><table class="skills-table"><thead><tr><th scope="col">Skill</th><th scope="col">What it does</th><th scope="col">Version</th><th scope="col">Owner</th><th scope="col">Published</th>${usage ? html`<th scope="col" title="Times an AI fetched it in the last 30 and 90 days">Used (30 / 90 days)</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>`
@@ -217,7 +220,7 @@ async function skillPage(ctx: Ctx, list: SkillList, can: SkillsActions, name: st
   }
   const [versions, others] = await Promise.all([
     app.core.skillHistory(app.principal, name),
-    Promise.all(published.files.filter((f) => f !== SKILL_FILE).map((f) => app.core.readSkill(app.principal, name, f).catch(() => null))),
+    Promise.all(published.files.filter((f) => f !== published.file).map((f) => app.core.readSkill(app.principal, name, f).catch(() => null))),
   ]);
   const q = ctx.url.searchParams;
   const done = problem ?? (q.get("done") === "published" ? { kind: "ok" as const, title: `Published as v${q.get("v") ?? ""}.`, lines: ["Every member's AI uses it from their next request."] } : q.get("done") === "rolledback" ? { kind: "ok" as const, title: `Rolled back. This is v${q.get("v") ?? ""}.`, lines: ["Every member's AI gets this version from their next request."] } : null);
@@ -230,7 +233,9 @@ const noSkill = (name: string) =>
 
 function skillView(list: SkillList, can: SkillsActions, f: PublishedFile, others: readonly PublishedFile[], versions: readonly SkillVersion[], hasDraft: boolean, done: views.Banner | null, confirm: "rollback" | "retire" | null, csrf: string, now: Date): Html {
   const s = f.skill;
-  const reads = readSkillMeta(f.content)?.reads ?? [];
+  const meta = readSkillMeta(f.content);
+  const reads = meta?.reads ?? [];
+  const uses = s.kind === "agent" ? (meta?.skills ?? []) : [];
   const previous = versions[1];
   const confirmBox =
     confirm === "rollback"
@@ -241,17 +246,17 @@ function skillView(list: SkillList, can: SkillsActions, f: PublishedFile, others
   const actions = html`${can.draft ? html`<a class="btn small" href="${skillHref(f.name, hasDraft ? "/draft" : "/edit")}">${hasDraft ? "Open its draft" : "Edit"}</a>` : ""}${can.publish ? html`<a class="btn small ghost" href="${skillHref(f.name)}?confirm=rollback">Roll back</a><a class="btn small ghost" href="${skillHref(f.name)}?confirm=retire">Retire</a>` : ""}`;
   return html`<main class="main">
 ${views.crumbs(["Skills", "/skills"], f.name)}
-<div class="title-row"><div class="title-chips"><h1>${f.name}</h1><div class="chips"><span class="chip role">v${s.version}</span>${hasDraft && can.draft ? html`<span class="chip warn">Draft open</span>` : ""}</div></div><div class="page-actions">${actions}</div></div>
+<div class="title-row"><div class="title-chips"><h1>${f.name}</h1><div class="chips">${s.kind === "agent" ? html`<span class="chip">agent</span>` : ""}<span class="chip role">v${s.version}</span>${hasDraft && can.draft ? html`<span class="chip warn">Draft open</span>` : ""}</div></div><div class="page-actions">${actions}</div></div>
 <p class="lede">${s.description}</p>
 ${views.banner(done)}
 ${confirmBox}
 <div class="split">
-<section aria-labelledby="skill-h"><h2 id="skill-h" class="sr-only">The skill</h2><div class="prose">${rendered(list.bank ?? "", f.name, f.content)}</div>
+<section aria-labelledby="skill-h"><h2 id="skill-h" class="sr-only">${s.kind === "agent" ? "The agent" : "The skill"}</h2><div class="prose">${rendered(list.bank ?? "", f.name, f.content, f.file)}</div>
 ${others.map((o) => html`<details class="skill-file"><summary>${o.file}</summary><pre>${o.content}</pre></details>`)}
-<details class="skill-file"><summary>${SKILL_FILE}, exactly as approved</summary><pre>${f.content}</pre></details>
+<details class="skill-file"><summary>${f.file}, exactly as approved</summary><pre>${f.content}</pre></details>
 </section>
 <aside class="aside">
-<div class="panel"><h2>When an AI uses it</h2><p><strong>Use when:</strong> ${s.useWhen}</p><p><strong>Not for:</strong> ${s.dontUseWhen}</p>${reads.length ? html`<p><strong>Reads:</strong> ${reads.join(", ")}</p>` : ""}<p><strong>Owner:</strong> ${s.owner}</p></div>
+<div class="panel"><h2>When an AI uses it</h2><p><strong>Use when:</strong> ${s.useWhen}</p><p><strong>Not for:</strong> ${s.dontUseWhen}</p>${reads.length ? html`<p><strong>Reads:</strong> ${reads.join(", ")}</p>` : ""}${uses.length ? html`<p><strong>Skills it uses:</strong> ${uses.map((u, i) => html`${i ? ", " : ""}<a href="${skillHref(u)}">${u}</a>`)}</p>` : ""}<p><strong>Owner:</strong> ${s.owner}</p></div>
 <div class="panel"><h2>Versions</h2><ul class="changes">${versions.map((v) => html`<li><span>${v.note}</span><small>${v.by.split("@")[0]} · <time datetime="${v.at}">${when(v.at, now)}</time></small></li>`)}</ul></div>
 </aside>
 </div>
@@ -262,6 +267,8 @@ ${others.map((o) => html`<details class="skill-file"><summary>${o.file}</summary
 
 interface EditorState {
   readonly name: string;
+  /** A skill (SKILL.md) or an agent (AGENT.md, SK6). */
+  readonly kind: SkillKind;
   /** Fields, or null to edit SKILL.md as one text (a file the fields can't hold). */
   readonly fields: SkillFields | null;
   readonly raw: string;
@@ -271,13 +278,15 @@ interface EditorState {
   readonly draftRevision: string | null;
 }
 
-const blank = (owner: string): SkillFields => ({ name: "", description: "", useWhen: "", dontUseWhen: "", owner, reads: "", body: "# Steps\n\n1. \n", kept: { top: {}, metadata: {} } });
+const blank = (owner: string, kind: SkillKind): SkillFields => ({ name: "", description: "", useWhen: "", dontUseWhen: "", owner, reads: "", skills: "", body: kind === "agent" ? "# Purpose\n\n# How it works\n\n1. \n" : "# Steps\n\n1. \n", kept: { top: {}, metadata: {} } });
 
-function stateOf(name: string, files: readonly SkillFile[], draftRevision: string | null, owner: string): EditorState {
-  const md = files.find((f) => f.path === SKILL_FILE)?.content ?? null;
-  const fields = md === null ? { ...blank(owner), name } : skillFieldsOf(md);
+function stateOf(name: string, files: readonly SkillFile[], draftRevision: string | null, owner: string, newKind: SkillKind = "skill"): EditorState {
+  const kind = kindOf(files.map((f) => f.path)) ?? newKind;
+  const md = files.find((f) => f.path === mainFile(kind))?.content ?? null;
+  const fields = md === null ? { ...blank(owner, kind), name } : skillFieldsOf(md);
   return {
     name,
+    kind,
     fields,
     raw: md ?? "",
     tests: files.find((f) => f.path === TESTS_FILE)?.content ?? "",
@@ -298,13 +307,13 @@ async function editor(ctx: Ctx, list: SkillList, can: SkillsActions, name: strin
       state = stateOf(name, d.files.filter((f) => f.path !== "REVIEW.md"), d.draftRevision, app.principal.email);
     } else if (name) {
       const f = await app.core.readSkill(app.principal, name);
-      const files = await Promise.all(f.files.map(async (path) => (path === SKILL_FILE ? f : await app.core.readSkill(app.principal, name, path))));
+      const files = await Promise.all(f.files.map(async (path) => (path === f.file ? f : await app.core.readSkill(app.principal, name, path))));
       state = stateOf(name, files.map((x) => ({ path: x.file, content: x.content })), null, app.principal.email);
-    } else state = stateOf("", [], null, app.principal.email);
-    return page(200, name ? `Edit ${name}` : "New skill", editorView(state, name === null, app.csrf, null), ctx.frame);
+    } else state = stateOf("", [], null, app.principal.email, ctx.url.searchParams.get("kind") === "agent" ? "agent" : "skill");
+    return page(200, name ? `Edit ${name}` : state.kind === "agent" ? "New agent" : "New skill", editorView(state, name === null, app.csrf, null), ctx.frame);
   }
   const state = fromForm(ctx, name);
-  const files: SkillFile[] = [{ path: SKILL_FILE, content: state.fields ? composeSkill(state.fields) : state.raw }];
+  const files: SkillFile[] = [{ path: mainFile(state.kind), content: state.fields ? composeSkill(state.fields) : state.raw }];
   if (state.tests.trim()) files.push({ path: TESTS_FILE, content: state.tests });
   files.push(...state.references.filter((r) => r.path && r.content.trim()));
   try {
@@ -313,7 +322,7 @@ async function editor(ctx: Ctx, list: SkillList, can: SkillsActions, name: strin
   } catch (error) {
     const problem = shown(error);
     if (!problem) throw error;
-    return page(400, name ? `Edit ${name}` : "New skill", editorView(state, name === null, app.csrf, { ...problem, title: error instanceof Refused && error.code === "stale" ? "Not saved. Someone changed this draft since you opened it." : "Not saved. Fix these, then save again." }), ctx.frame);
+    return page(400, name ? `Edit ${name}` : state.kind === "agent" ? "New agent" : "New skill", editorView(state, name === null, app.csrf, { ...problem, title: error instanceof Refused && error.code === "stale" ? "Not saved. Someone changed this draft since you opened it." : "Not saved. Fix these, then save again." }), ctx.frame);
   }
 }
 
@@ -343,6 +352,7 @@ function fromForm(ctx: Ctx, name: string | null): EditorState {
   }
   return {
     name: typedName,
+    kind: field(ctx, "kind", 10) === "agent" ? "agent" : "skill",
     fields: raw
       ? null
       : {
@@ -352,6 +362,7 @@ function fromForm(ctx: Ctx, name: string | null): EditorState {
           dontUseWhen: field(ctx, "dont_use_when", 1000),
           owner: field(ctx, "owner", 320).trim(),
           reads: field(ctx, "reads", 1000),
+          skills: field(ctx, "skills", 2000),
           body: field(ctx, "body", MAX_TEXT),
           kept: keptFrom(field(ctx, "kept", 10_000)),
         },
@@ -367,24 +378,29 @@ function editorView(s: EditorState, isNew: boolean, csrf: string, problem: views
   const f = s.fields;
   const action = isNew ? "/skills/new" : skillHref(s.name, "/edit");
   const refs = [...s.references, { path: "", content: "" }];
+  const agent = s.kind === "agent";
+  const what = agent ? "agent" : "skill";
+  const fresh = agent ? "New agent" : "New skill";
   return html`<main class="main">
-${views.crumbs(["Skills", "/skills"], ...(isNew ? ["New skill"] : [[s.name, skillHref(s.name)] as const, "Edit"]))}
-<h1>${isNew ? "New skill" : `Edit ${s.name}`}</h1>
+${views.crumbs(["Skills", "/skills"], ...(isNew ? [fresh] : [[s.name, skillHref(s.name)] as const, "Edit"]))}
+<h1>${isNew ? fresh : `Edit ${s.name}`}</h1>
+${agent ? html`<p class="small">An agent is a role an AI takes on for a kind of request: what it's for, how it works, and the company skills it uses. Nothing runs it on a schedule.</p>` : ""}
 <p class="lede">Saving makes a draft. Nobody's AI uses it until an admin of the skills bank approves it.</p>
 ${views.banner(problem)}
-<form class="form skill-form" method="post" action="${action}">${csrfField(csrf)}${s.draftRevision ? html`<input type="hidden" name="draft_revision" value="${s.draftRevision}">` : ""}<input type="hidden" name="mode" value="${f ? "fields" : "raw"}">
-${isNew ? html`<label class="field"><span class="label">Name</span><input type="text" name="name" value="${s.name}" required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false" placeholder="weekly-pipeline-review"><span class="hint">Lowercase letters, digits and hyphens. AIs pick skills by name; it can't change later.</span></label>` : ""}
+<form class="form skill-form" method="post" action="${action}">${csrfField(csrf)}${s.draftRevision ? html`<input type="hidden" name="draft_revision" value="${s.draftRevision}">` : ""}<input type="hidden" name="mode" value="${f ? "fields" : "raw"}"><input type="hidden" name="kind" value="${s.kind}">
+${isNew ? html`<label class="field"><span class="label">Name</span><input type="text" name="name" value="${s.name}" required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false" placeholder="weekly-pipeline-review"><span class="hint">Lowercase letters, digits and hyphens, not used by another skill or agent. It can't change later.</span></label>` : ""}
 ${f
   ? html`<input type="hidden" name="kept" value="${JSON.stringify(f.kept)}">
 <label class="field"><span class="label">What it does</span><textarea name="description" rows="2" required maxlength="1024">
 ${f.description}</textarea><span class="hint">One or two sentences: what it does, and when to use it.</span></label>
-<label class="field"><span class="label">Use when</span><input type="text" name="use_when" value="${f.useWhen}" required maxlength="500" placeholder="Someone asks for the weekly pipeline review or a forecast check."><span class="hint">The requests it's for. AIs read this line to pick a skill.</span></label>
+<label class="field"><span class="label">Use when</span><input type="text" name="use_when" value="${f.useWhen}" required maxlength="500" placeholder="Someone asks for the weekly pipeline review or a forecast check."><span class="hint">The requests it's for. AIs read this line to pick a ${what}.</span></label>
 <label class="field"><span class="label">Not for</span><input type="text" name="dont_use_when" value="${f.dontUseWhen}" required maxlength="500" placeholder="A question about one deal."></label>
 <label class="field"><span class="label">Owner</span><input type="email" name="owner" value="${f.owner}" required><span class="hint">A member's email: who keeps it up to date.</span></label>
 <label class="field"><span class="label">Reads <span class="small">(optional)</span></span><input type="text" name="reads" value="${f.reads}" maxlength="500" placeholder="Sales, Customers"><span class="hint">The memory banks it uses, comma-separated.</span></label>
-<label class="field"><span class="label">Steps</span><textarea class="mono" name="body" rows="16" spellcheck="false">
+${agent ? html`<label class="field"><span class="label">Skills it uses <span class="small">(optional)</span></span><input type="text" name="skills" value="${f.skills}" maxlength="1000" placeholder="weekly-pipeline-review, forecast-check" spellcheck="false"><span class="hint">Published skills' names, comma-separated. The AI fetches each one when it takes on the agent.</span></label>` : html`<input type="hidden" name="skills" value="${f.skills}">`}
+<label class="field"><span class="label">${agent ? "Purpose and instructions" : "Steps"}</span><textarea class="mono" name="body" rows="16" spellcheck="false">
 ${f.body}</textarea><span class="hint">Markdown, kept exactly as typed. Keep it under 500 lines.</span></label>`
-  : html`<label class="field"><span class="label">${SKILL_FILE}</span><textarea class="mono" name="raw" rows="22" spellcheck="false">
+  : html`<label class="field"><span class="label">${mainFile(s.kind)}</span><textarea class="mono" name="raw" rows="22" spellcheck="false">
 ${s.raw}</textarea><span class="hint">This file's frontmatter can't be shown as fields, so it's edited as text.</span></label>`}
 <label class="field"><span class="label">${TESTS_FILE}: example requests</span><textarea class="mono" name="tests" rows="6" spellcheck="false" placeholder="## Can you do the pipeline review for this week?&#10;&#10;It reads the pipeline page and lists the deals at risk.">
 ${s.tests}</textarea><span class="hint">Two or more, each a ## heading, with what should happen.</span></label>
@@ -393,7 +409,7 @@ ${s.tests}</textarea><span class="hint">Two or more, each a ## heading, with wha
       html`<div class="ref-file"><input type="text" name="ref_path_${i}" value="${r.path.replace(/^references\//, "")}" maxlength="120" placeholder="checklist.md" aria-label="File name, in references/"><textarea class="mono" name="ref_${i}" rows="${r.content ? 6 : 2}" spellcheck="false" aria-label="${r.path || "A new reference file"}">
 ${r.content}</textarea></div>`,
   )}<span class="hint">Markdown files in references/. Empty one to remove it.</span></fieldset>
-<label class="field"><span class="label">What did you change?</span><input type="text" name="summary" value="${s.summary}" maxlength="300" placeholder="${isNew ? "New skill" : `Changed ${s.name}`}"></label>
+<label class="field"><span class="label">What did you change?</span><input type="text" name="summary" value="${s.summary}" maxlength="300" placeholder="${isNew ? fresh : `Changed ${s.name}`}"></label>
 <div class="form-actions"><button class="btn" type="submit">Save draft</button><a class="btn ghost" href="${isNew ? "/skills" : skillHref(s.name)}">Cancel</a></div>
 </form>
 </main>`;
@@ -450,9 +466,12 @@ function diffView(path: string, before: string | null, after: string | null): Ht
 function draftView(list: SkillList, can: SkillsActions, d: DraftView, done: views.Banner | null, csrf: string, me: string): Html {
   const files = d.files.filter((f) => f.path !== "REVIEW.md");
   const published = new Map(d.published.map((f) => [f.path, f.content]));
-  const paths = [...new Set([...files.map((f) => f.path), ...published.keys()])].sort((a, b) => (a === SKILL_FILE ? -1 : b === SKILL_FILE ? 1 : a < b ? -1 : 1));
+  const kind = kindOf(files.map((f) => f.path)) ?? "skill";
+  const main = mainFile(kind);
+  const isMain = (p: string) => p === SKILL_FILE || p === mainFile("agent");
+  const paths = [...new Set([...files.map((f) => f.path), ...published.keys()])].sort((a, b) => (isMain(a) && !isMain(b) ? -1 : isMain(b) && !isMain(a) ? 1 : a < b ? -1 : 1));
   const after = new Map(files.map((f) => [f.path, f.content]));
-  const md = after.get(SKILL_FILE) ?? "";
+  const md = after.get(main) ?? "";
   const self = d.writers.includes(me);
   const approve = can.publish
     ? html`<div class="panel"><h2>Approve</h2>${d.errors.length ? html`<p>Fix the errors first: a draft with errors can't be published.</p>` : html`<form method="post" action="${skillHref(d.name, "/draft")}">${csrfField(csrf)}<input type="hidden" name="do" value="approve">${files.map((f) => html`<input type="hidden" name="rev:${f.path}" value="${f.revision}">`)}${d.warnings.length ? html`<label class="check"><input type="checkbox" name="warnings_read" value="yes" required> I've read these warnings</label>` : ""}<p class="small">${d.published.length ? "It replaces the published version." : "It's published as v1."} Every member's AI uses it from their next request.${self ? " You wrote part of this draft: you can approve it, and its versions will say so." : ""}</p><button class="btn" type="submit">Approve and publish</button></form>`}</div>
@@ -461,7 +480,7 @@ function draftView(list: SkillList, can: SkillsActions, d: DraftView, done: view
   const review = d.review ? html`<div class="banner warn" role="status">${views.ICON.alert}<div><strong>Sent back</strong><pre class="review">${d.review.replace(/^# Sent back\s*/, "")}</pre></div></div>` : "";
   return html`<main class="main">
 ${views.crumbs(["Skills", "/skills"], ...(d.published.length ? [[d.name, skillHref(d.name)] as const] : []), "Draft")}
-<div class="title-row"><div class="title-chips"><h1>Draft: ${d.name}</h1><div class="chips">${d.published.length ? html`<span class="chip">changes a published skill</span>` : html`<span class="chip">new skill</span>`}${d.errors.length ? html`<span class="chip warn">${plural(d.errors.length, "error")}</span>` : ""}${d.warnings.length ? html`<span class="chip warn">${plural(d.warnings.length, "warning")}</span>` : ""}</div></div>
+<div class="title-row"><div class="title-chips"><h1>Draft: ${d.name}</h1><div class="chips">${d.published.length ? html`<span class="chip">changes a published ${kind}</span>` : html`<span class="chip">new ${kind}</span>`}${d.errors.length ? html`<span class="chip warn">${plural(d.errors.length, "error")}</span>` : ""}${d.warnings.length ? html`<span class="chip warn">${plural(d.warnings.length, "warning")}</span>` : ""}</div></div>
 <div class="page-actions"><a class="btn small" href="${skillHref(d.name, "/edit")}">Edit</a><form class="inline" method="post" action="${skillHref(d.name, "/draft")}">${csrfField(csrf)}<input type="hidden" name="do" value="discard"><input type="hidden" name="draft_revision" value="${d.draftRevision}"><button class="btn small ghost" type="submit">Discard</button></form></div></div>
 <p class="lede">Written by ${d.writers.length ? d.writers.join(", ") : "nobody recorded"}. Not in use until an admin approves it.</p>
 ${views.banner(done)}
@@ -469,9 +488,9 @@ ${review}
 ${d.errors.length ? html`<h2>Errors</h2><ul class="skill-checks error">${d.errors.map((e) => html`<li>${e}</li>`)}</ul>` : ""}
 ${d.warnings.length ? html`<h2>Warnings</h2><p class="small">They don't stop it. The admin who approves it ticks that they've read them.</p>${warningList(d.warnings)}` : ""}
 <div class="split">
-<section aria-labelledby="changes-h"><h2 id="changes-h">${d.published.length ? "Changes against the published version" : "The whole skill"}</h2>
+<section aria-labelledby="changes-h"><h2 id="changes-h">${d.published.length ? "Changes against the published version" : `The whole ${kind}`}</h2>
 ${paths.map((p) => diffView(p, published.get(p) ?? null, after.get(p) ?? null))}
-${md ? html`<h2>Preview</h2><div class="prose preview">${rendered(list.bank ?? "", d.name, md)}</div>` : ""}
+${md ? html`<h2>Preview</h2><div class="prose preview">${rendered(list.bank ?? "", d.name, md, main)}</div>` : ""}
 </section>
 <aside class="aside">${approve}</aside>
 </div>
@@ -487,7 +506,7 @@ async function drafts(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Re
   const views_ = await Promise.all(open.map((d) => app.core.readDraft(app.principal, d.name).catch(() => null)));
   const rows = open.map((d, i) => {
     const v = views_[i];
-    const state = [d.published ? "changes a published skill" : "new skill", ...(d.sentBack ? ["sent back"] : []), ...(v ? [v.errors.length ? plural(v.errors.length, "error") : "no errors", ...(v.warnings.length ? [plural(v.warnings.length, "warning")] : [])] : [])];
+    const state = [d.published ? `changes a published ${d.kind}` : `new ${d.kind}`, ...(d.sentBack ? ["sent back"] : []), ...(v ? [v.errors.length ? plural(v.errors.length, "error") : "no errors", ...(v.warnings.length ? [plural(v.warnings.length, "warning")] : [])] : [])];
     return html`<li><a href="${skillHref(d.name, "/draft")}"><strong>${d.name}</strong><span>${state.join(" · ")}${v?.writers.length ? ` · by ${v.writers.join(", ")}` : ""}</span></a></li>`;
   });
   const body = rows.length ? html`<ul class="index-list">${rows}</ul>` : html`<div class="empty"><h2>No open drafts</h2><p>A draft shows here when someone saves one, here or through their AI.</p></div>`;
@@ -511,7 +530,7 @@ async function history(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<R
   );
 }
 
-const HEALTH_TITLE: Record<string, string> = { unused: "Not used in 90 days", reads: "Reads a memory bank that's gone", owner: "Its owner has left", stale_draft: "Draft untouched for 30 days", overlap: "Overlaps another skill" };
+const HEALTH_TITLE: Record<string, string> = { unused: "Not used in 90 days", reads: "Reads a memory bank that's gone", skills: "Uses a skill that isn't published", owner: "Its owner has left", stale_draft: "Draft untouched for 30 days", overlap: "Overlaps another skill" };
 
 async function health(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
   const { app } = ctx;

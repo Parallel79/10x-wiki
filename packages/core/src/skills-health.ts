@@ -17,7 +17,7 @@ import { callContext } from "./session";
 import { OVERLAP_THRESHOLD, overlap, words } from "./skill-warnings";
 import { bankHistory, readSkillsGenerated, skillVersions } from "./skills-generated";
 import { readSkillMeta } from "./skill-format";
-import { draftDir, DRAFTS_DIR, publishedDir, SKILL_FILE } from "./skills-layout";
+import { draftDir, DRAFTS_DIR, mainFile, publishedDir, type SkillKind } from "./skills-layout";
 import { draftsIn, requireBank, warningContext, type SkillsDeps } from "./skills";
 
 /** Days of get_skill counts the bank keeps, and the "unused" check looks back over. */
@@ -29,13 +29,13 @@ const DAY = 24 * 3600 * 1000;
 const now = (deps: SkillsDeps) => (deps.now ?? (() => new Date()))();
 const since = (d: Date, days: number) => dayOf(new Date(d.getTime() - (days - 1) * DAY));
 
-/** Counts one get_skill of a skill's SKILL.md. Never throws. */
-export async function countSkillRead(deps: SkillsDeps, bank: BundleId, name: string): Promise<void> {
+/** Counts one get_skill of a skill's SKILL.md (or get_agent of an agent's AGENT.md). Never throws. */
+export async function countSkillRead(deps: SkillsDeps, bank: BundleId, name: string, kind: SkillKind = "skill"): Promise<void> {
   const reads = deps.search.reads;
   if (!reads) return;
   const at = now(deps);
   try {
-    await reads.countRead(bank, `${publishedDir(name)}${SKILL_FILE}`, dayOf(at), since(at, SKILL_READ_DAYS));
+    await reads.countRead(bank, `${publishedDir(name)}${mainFile(kind)}`, dayOf(at), since(at, SKILL_READ_DAYS));
   } catch {
     // A count helps an admin retire what nobody uses; losing one never matters more than the skill.
   }
@@ -67,11 +67,11 @@ export async function skillUsage(deps: SkillsDeps, principal: Principal): Promis
   const at = now(deps);
   const [g, c30, c90] = await Promise.all([readSkillsGenerated(deps.storage, ctx, bank).catch(refusalFrom), countsSince(deps, bank, since(at, 30)), countsSince(deps, bank, since(at, SKILL_READ_DAYS))]);
   if (!c30 || !c90) return { kept: false, skills: [] };
-  const path = (name: string) => `${publishedDir(name)}${SKILL_FILE}`;
-  return { kept: true, skills: g.rows.map((r) => ({ name: r.name, last30: c30.get(path(r.name)) ?? 0, last90: c90.get(path(r.name)) ?? 0 })) };
+  const path = (r: { name: string; kind: SkillKind }) => `${publishedDir(r.name)}${mainFile(r.kind)}`;
+  return { kept: true, skills: g.rows.map((r) => ({ name: r.name, last30: c30.get(path(r)) ?? 0, last90: c90.get(path(r)) ?? 0 })) };
 }
 
-export type SkillsHealthCode = "unused" | "reads" | "owner" | "stale_draft" | "overlap";
+export type SkillsHealthCode = "unused" | "reads" | "skills" | "owner" | "stale_draft" | "overlap";
 
 export interface SkillsHealthFinding {
   readonly code: SkillsHealthCode;
@@ -108,12 +108,16 @@ export async function skillsHealth(deps: SkillsDeps, principal: Principal): Prom
     const oldEnough = at.getTime() - SKILL_READ_DAYS * DAY;
     for (const r of g.rows) {
       const first = skillVersions(history, r.name).find((v) => v.kind === "publish");
-      if (counts && first && Date.parse(first.at) <= oldEnough && !counts.get(`${publishedDir(r.name)}${SKILL_FILE}`)) {
+      const main = `${publishedDir(r.name)}${mainFile(r.kind)}`;
+      if (counts && first && Date.parse(first.at) <= oldEnough && !counts.get(main)) {
         findings.push({ code: "unused", skill: r.name, message: `No AI app has fetched ${r.name} in ${SKILL_READ_DAYS} days. Retire it if nobody needs it.` });
       }
-      const page = await deps.storage.read(ctx, bank, `${publishedDir(r.name)}${SKILL_FILE}`);
-      const reads = page ? (readSkillMeta(page.content)?.reads ?? []) : [];
-      for (const name of reads) if (!banks.has(name.toLowerCase())) findings.push({ code: "reads", skill: r.name, message: `${r.name} reads the memory bank "${name}", which doesn't exist now.` });
+      const page = await deps.storage.read(ctx, bank, main);
+      const meta = page ? readSkillMeta(page.content) : null;
+      for (const name of meta?.reads ?? []) if (!banks.has(name.toLowerCase())) findings.push({ code: "reads", skill: r.name, message: `${r.name} reads the memory bank "${name}", which doesn't exist now.` });
+      if (r.kind === "agent") {
+        for (const name of meta?.skills ?? []) if (!g.rows.some((x) => x.name === name && x.kind === "skill")) findings.push({ code: "skills", skill: r.name, message: `The agent ${r.name} uses the skill ${name}, which isn't published now.` });
+      }
       if (!emails.has(r.owner)) findings.push({ code: "owner", skill: r.name, message: `${r.name}'s owner, ${r.owner}, isn't a member of this 10x Wiki now. Give it a new owner.` });
     }
     const touched = new Map<string, number>();

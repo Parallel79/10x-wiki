@@ -268,7 +268,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 **Meetings:** [File a meeting](meetings/file-a-meeting.md)
 
-**Company skills:** [Use a company skill](skills/use-a-company-skill.md) · [Propose a skill with your AI](skills/propose-a-skill.md) · [Make the skills bank](skills/make-the-skills-bank.md) · [Browse the company's skills](skills/browse-skills.md) · [Write a skill in the web app](skills/write-a-skill-in-the-web.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Check the skills bank's health](skills/check-skills-health.md)
+**Company skills:** [Use a company skill](skills/use-a-company-skill.md) · [Propose a skill with your AI](skills/propose-a-skill.md) · [Make the skills bank](skills/make-the-skills-bank.md) · [Browse the company's skills](skills/browse-skills.md) · [Write a skill in the web app](skills/write-a-skill-in-the-web.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Company agents](skills/company-agents.md) · [Check the skills bank's health](skills/check-skills-health.md)
 
 **Download and restore:** [Download everything](export/download-everything.md) · [Clone a memory bank](export/clone-a-memory-bank.md) · [Restore a memory bank](export/restore-a-memory-bank.md)
 
@@ -1630,9 +1630,10 @@ You don't need to know the tools. Ask in plain words, and mention **10x Wiki** t
 | See what's new | "What changed in 10x Wiki this week?" | `changes` | Viewer |
 | Undo something | "Undo the last change you saved to Leadership." | `changes`, `undo` | Contributor |
 | Follow a company skill | "Do the weekly pipeline review." | `list_skills`, `get_skill` | member |
+| Work as a company agent | "Deal desk: review this deal." | `list_skills`, `get_agent`, then `get_skill` | member |
 | Propose a company skill | "Help me write a skill for the board pack, and propose it." | `propose_skill` | Contributor on the skills bank |
 
-Each task has its own page: [Check the connection](check-the-connection.md) · [Find your memory banks](find-your-memory-banks.md) · [Ask a question](ask-a-question.md) · [Save from a conversation](save-from-a-conversation.md) · [Add a source](add-a-source.md) · [See what changed](see-what-changed.md) · [Undo with your AI](undo-with-your-ai.md) · [Use a company skill](../skills/use-a-company-skill.md) · [Propose a skill](../skills/propose-a-skill.md)
+Each task has its own page: [Check the connection](check-the-connection.md) · [Find your memory banks](find-your-memory-banks.md) · [Ask a question](ask-a-question.md) · [Save from a conversation](save-from-a-conversation.md) · [Add a source](add-a-source.md) · [See what changed](see-what-changed.md) · [Undo with your AI](undo-with-your-ai.md) · [Use a company skill](../skills/use-a-company-skill.md) · [Propose a skill](../skills/propose-a-skill.md) · [Company agents](../skills/company-agents.md)
 
 ## How your AI knows the rules
 10x Wiki gives every AI app the same written procedures through the `get_guide` tool: **conventions** (rules for every task), **query** (answering), **save** (filing a conversation), **sync** (adding a source) and **meeting** (filing a meeting). Your AI reads them before working, so every AI app files the same way. You can ask: "Read the 10x Wiki conventions guide first."
@@ -2156,6 +2157,42 @@ Neither deletes anything: the skill's history keeps every version.
 - You don't see **Roll back** or **Retire**: you're not an admin of the skills bank.
 - "There's no published skill by that name": it was retired already. Its history is under **Skills → History**.
 
+=== page: skills/company-agents.md ===
+
+# Company agents
+
+**Who this is for:** anyone whose company keeps agents in the skills bank, and the contributors and admins who write them.
+**Role needed:** member to use one; Contributor or Admin on the skills bank to write one; Admin to publish one.
+
+An agent is a role your AI takes on for a kind of request, such as a deal desk that prices deals. It says what the role is for, how it works, and which company skills it uses. An admin approves it the same way as a skill. Nothing runs an agent on a schedule: it acts only in the conversation where you ask for it.
+
+## Use an agent
+1. Ask for the role's work in plain words: **"Deal desk: review this deal for Acme."**
+2. Your AI checks the company's skills and agents (`list_skills`), fetches the agent (`get_agent`), then fetches each skill it names (`get_skill`).
+3. It works as the agent describes. It still shows you each page before saving and waits for your yes.
+
+## Write an agent in the web app
+1. Select **Skills**, then **New agent**.
+2. Fill in the same fields as a skill ([Write a skill in the web app](write-a-skill-in-the-web.md)), plus **Skills it uses**: published skills' names, comma-separated.
+3. Write its **Purpose and instructions**, then **Save draft**.
+
+An admin reviews and publishes it like a skill ([Review and publish a skill](review-and-publish-a-skill.md)). Roll back and retire work the same way.
+
+With your AI instead: ask it to write the agent with you and propose it. It sends an `AGENT.md` in place of a `SKILL.md`.
+
+## What you should see
+- In the catalog, the agent with an **agent** label. Its page lists **Skills it uses**, each a link.
+- When a draft names a skill that isn't published, a warning: "metadata.skills names "…", but no skill of that name is published."
+- **Skills → Health** lists a published agent whose skill was retired.
+
+## Good to know
+- A name is a skill or an agent, never both. A draft with the other main file changes which it is when it's approved.
+- An agent is a folder in the skills bank, like a skill, with `AGENT.md` in place of `SKILL.md`.
+
+## If it didn't work
+- "*name* is an agent, not a skill: call get_agent for it." Your AI asked for it with the wrong tool. It usually corrects itself; if not, ask it to use get_agent.
+- "There's no published agent called *name*." It isn't published, or it was retired.
+
 === page: skills/check-skills-health.md ===
 
 # Check the skills bank's health
@@ -2171,6 +2208,7 @@ Either "Nothing to look at", or a list of skills under these headings:
 - **Not used in 90 days:** no AI fetched it. Retire it, or make its "Use when" line match how people ask.
 - **Reads a memory bank that's gone:** its "Reads" names a memory bank that no longer exists. Edit it.
 - **Its owner has left:** its owner is no longer a member. Edit it and give it a new owner.
+- **Uses a skill that isn't published:** an agent names a skill that was retired or never published. Edit the agent, or publish the skill.
 - **Draft untouched for 30 days:** review it, send it back or discard it.
 - **Overlaps another skill:** two skills' "Use when" lines are alike, so an AI may pick the wrong one. Make them distinct, or merge them.
 

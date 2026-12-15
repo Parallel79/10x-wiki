@@ -4,6 +4,7 @@
  *   skills/<name>/SKILL.md              published: exactly the bytes approved
  *   skills/<name>/references/<file>.md  optional, one level deep
  *   skills/<name>/tests.md              example requests and expected behaviour
+ *   skills/<name>/AGENT.md              in place of SKILL.md: an agent definition (SK6, D151)
  *   drafts/skills/<name>/…              the open draft of one skill, same shape
  *   drafts/skills/<name>/REVIEW.md      written by core: the last "send back" comment
  *   RESOLVER.md, CATALOG.md, log.md     generated after every change
@@ -22,6 +23,14 @@ export const SKILLS_LOG = "log.md";
 export const SKILLS_GENERATED: readonly string[] = [RESOLVER, CATALOG, SKILLS_LOG];
 
 export const SKILL_FILE = "SKILL.md";
+/** An agent's file, in place of SKILL.md (SK6, D151): skills and agents share the bank's names and its machinery. */
+export const AGENT_FILE = "AGENT.md";
+export type SkillKind = "skill" | "agent";
+export const mainFile = (kind: SkillKind) => (kind === "agent" ? AGENT_FILE : SKILL_FILE);
+/** Which kind a set of files is, from its main file: SKILL.md, else AGENT.md; null with neither. */
+export function kindOf(paths: readonly string[]): SkillKind | null {
+  return paths.includes(SKILL_FILE) ? "skill" : paths.includes(AGENT_FILE) ? "agent" : null;
+}
 export const TESTS_FILE = "tests.md";
 export const REFERENCES_DIR = "references/";
 /** In a draft only, written by core when an admin sends it back (SK2). Never sent by a caller. */
@@ -65,9 +74,9 @@ export function skillOf(path: string, dir: string): string | null {
 export function skillFileProblem(rel: string): string | null {
   const shape = shapeProblem(rel);
   if (shape) return shape;
-  if (rel === SKILL_FILE || rel === TESTS_FILE) return null;
+  if (rel === SKILL_FILE || rel === AGENT_FILE || rel === TESTS_FILE) return null;
   if (rel === REVIEW_FILE) return `${REVIEW_FILE} is written by 10x Wiki when an admin sends a draft back. Don't send it.`;
   if (!rel.endsWith(".md")) return "Skills hold Markdown files only (.md): no scripts or other files.";
   if (rel.startsWith(REFERENCES_DIR) && rel.split("/").length === 2) return null;
-  return `A skill holds ${SKILL_FILE}, ${TESTS_FILE} and files in ${REFERENCES_DIR} (one level deep, such as references/pricing.md).`;
+  return `A skill holds ${SKILL_FILE} (an agent ${AGENT_FILE}), ${TESTS_FILE} and files in ${REFERENCES_DIR} (one level deep, such as references/pricing.md).`;
 }

@@ -19,6 +19,7 @@ import * as sourcing from "./source-search";
 import * as skilling from "./skills";
 import * as publishing from "./skills-publish";
 import * as skillsHealth from "./skills-health";
+import type { SkillKind } from "./skills-layout";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
 import type { Acting, BundleSummary, ChangesQuery, CreatePageInput, EditPageInput, SaveInput, Saved, SourceRemoved } from "./wiki";
 
@@ -57,7 +58,7 @@ export { OVERLAP_THRESHOLD, OVERRIDE_PHRASES, skillWarnings, overlapping, words 
 export { SKILL_READ_DAYS, STALE_DRAFT_DAYS, type SkillUsage, type SkillsHealthCode, type SkillsHealthFinding, type SkillsHealthReport } from "./skills-health";
 export { lineDiff, MAX_DIFF_EDITS, type Diff, type DiffLine, type DiffOp } from "./skill-diff";
 export { composeSkill, readSkillMeta, skillFieldsOf, skillProblems, REQUIRED_METADATA, TOP_KEYS, type SkillFields, type SkillFile, type SkillMeta } from "./skill-format";
-export { CATALOG, DRAFTS_DIR, MAX_COMPATIBILITY, MAX_DESCRIPTION, MAX_NAME, MAX_SKILL_BYTES, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, MAX_SKILL_MD_BYTES, RESOLVER, REVIEW_FILE, SKILL_FILE, SKILLS_DIR, SKILLS_LOG, TESTS_FILE, draftDir, nameProblem, publishedDir } from "./skills-layout";
+export { CATALOG, DRAFTS_DIR, MAX_COMPATIBILITY, MAX_DESCRIPTION, MAX_NAME, MAX_SKILL_BYTES, MAX_SKILL_FILE_BYTES, MAX_SKILL_FILES, MAX_SKILL_MD_BYTES, RESOLVER, REVIEW_FILE, SKILL_FILE, AGENT_FILE, SKILLS_DIR, SKILLS_LOG, TESTS_FILE, draftDir, kindOf, mainFile, nameProblem, publishedDir, type SkillKind } from "./skills-layout";
 export { parseCatalog, renderCatalog, renderResolver, skillVersions, type CatalogRow, type SkillVersion } from "./skills-generated";
 export { SKILLS_ACTIONS, skillsActions, type SkillsActions } from "./actions";
 export type { AuditAction, AuditEntry, AuditPage, BundleId, BundleInfo, BundleKind, BundleRole, ChangeId, ChangeKind, ChangeRecord, InstallRole, Member, MemberId, Principal, Reach, Revision, SessionInfo, SearchHit, Trigger } from "@10x-wiki/interfaces";
@@ -190,7 +191,8 @@ export interface Core {
   discardDraft(principal: Principal, input: { name: string; draftRevision: string | null }, acting: Acting): Promise<skilling.DraftSaved>;
   /** A published file of a skill, exactly as approved; never a draft. Every install member. */
   /** With { count: true }, an AI fetching the skill (get_skill): counted by day, with no principal (6.8). */
-  readSkill(principal: Principal, name: string, file?: string, options?: { count?: boolean }): Promise<skilling.PublishedFile>;
+  /** A published skill's or agent's file (SK6: kind refuses the other kind, naming its tool). */
+  readSkill(principal: Principal, name: string, file?: string, options?: { count?: boolean; kind?: SkillKind }): Promise<skilling.PublishedFile>;
   /** The bank's admins: get_skill counts for the last 30 and 90 days. */
   skillUsage(principal: Principal): Promise<skillsHealth.SkillUsage>;
   /** The bank's admins: the skills health check (6.5). */

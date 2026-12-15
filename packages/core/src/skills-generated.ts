@@ -12,11 +12,13 @@
 import type { BundleId, CallContext, ChangeId, ChangeKind, ChangeRecord, PageEdit, Revision, Storage } from "@10x-wiki/interfaces";
 import { appendLog, NOTE, plain } from "./generated";
 import { readSkillMeta, type SkillMeta } from "./skill-format";
-import { CATALOG, nameProblem, RESOLVER, SKILL_FILE, SKILLS_DIR, SKILLS_LOG, skillOf } from "./skills-layout";
+import { AGENT_FILE, CATALOG, nameProblem, RESOLVER, SKILL_FILE, SKILLS_DIR, SKILLS_LOG, skillOf, type SkillKind } from "./skills-layout";
 
 /** One published skill, as the catalog keeps it. status and version are never in the skill's own file (D131). */
 export interface CatalogRow {
   readonly name: string;
+  /** A skill (SKILL.md) or an agent (AGENT.md, SK6). A row from before SK6 is a skill. */
+  readonly kind: SkillKind;
   /** Goes up by one at every publish, rollback and reinstate; never down. */
   readonly version: number;
   readonly description: string;
@@ -39,7 +41,7 @@ const PUBLISHING: readonly ChangeKind[] = ["publish", "rollback", "retire"];
 
 /** JSON that can't end the comment it sits in: no < or > (so no -->), and one line. */
 const rowJson = (r: CatalogRow) =>
-  JSON.stringify({ name: r.name, version: r.version, description: r.description, useWhen: r.useWhen, dontUseWhen: r.dontUseWhen, owner: r.owner, approvedBy: r.approvedBy, approvedAt: r.approvedAt, draftedBy: r.draftedBy, note: r.note })
+  JSON.stringify({ name: r.name, ...(r.kind === "agent" ? { kind: "agent" } : {}), version: r.version, description: r.description, useWhen: r.useWhen, dontUseWhen: r.dontUseWhen, owner: r.owner, approvedBy: r.approvedBy, approvedAt: r.approvedAt, draftedBy: r.draftedBy, note: r.note })
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
     .replace(/\u2028/g, "\\u2028")
@@ -50,11 +52,11 @@ const byName = (a: CatalogRow, b: CatalogRow) => (a.name < b.name ? -1 : a.name 
 
 export function renderCatalog(bankName: string, rows: readonly CatalogRow[]): string {
   const sorted = [...rows].sort(byName);
-  const lines = [`# ${plain(bankName)}: catalog`, NOTE, "", "Every published skill. 10x Wiki keeps this file: it changes only when an admin publishes, rolls back or retires a skill.", ""];
+  const lines = [`# ${plain(bankName)}: catalog`, NOTE, "", "Every published skill and agent. 10x Wiki keeps this file: it changes only when an admin publishes, rolls back or retires one.", ""];
   if (!sorted.length) lines.push("No skills are published yet.");
   else {
     lines.push("| Skill | Version | Owner | Drafted by | Approved by | Approved |", "|---|---|---|---|---|---|");
-    for (const r of sorted) lines.push(`| ${cell(r.name)} | ${cell(r.note || `v${r.version}`)} | ${cell(r.owner)} | ${cell(r.draftedBy.join(", ") || "—")} | ${cell(r.approvedBy)} | ${cell(r.approvedAt)} |`);
+    for (const r of sorted) lines.push(`| ${cell(r.name)}${r.kind === "agent" ? " (agent)" : ""} | ${cell(r.note || `v${r.version}`)} | ${cell(r.owner)} | ${cell(r.draftedBy.join(", ") || "—")} | ${cell(r.approvedBy)} | ${cell(r.approvedAt)} |`);
   }
   lines.push("");
   for (const r of sorted) lines.push(`${ROW}${rowJson(r)}${ROW_END}`);
@@ -79,10 +81,12 @@ export function parseCatalog(content: string): CatalogRow[] | null {
     const fields = [r.name, r.description, r.useWhen, r.dontUseWhen, r.owner, r.approvedBy, r.approvedAt];
     if (!fields.every(str) || nameProblem(r.name as string) || !Number.isInteger(r.version) || (r.version as number) < 1) return null;
     if (rows.some((x) => x.name === r.name)) return null;
+    if (r.kind !== undefined && r.kind !== "agent") return null;
     const draftedBy = r.draftedBy === undefined ? [] : r.draftedBy;
     if (!Array.isArray(draftedBy) || !draftedBy.every(str) || (r.note !== undefined && !str(r.note))) return null;
     rows.push({
       name: r.name as string,
+      kind: r.kind === "agent" ? "agent" : "skill",
       version: r.version as number,
       description: r.description as string,
       useWhen: r.useWhen as string,
@@ -99,9 +103,9 @@ export function parseCatalog(content: string): CatalogRow[] | null {
 
 /** Which skill for which request, for people and AI apps. Published skills only. */
 export function renderResolver(bankName: string, rows: readonly CatalogRow[]): string {
-  const lines = [`# ${plain(bankName)}: resolver`, NOTE, "", "Which company skill fits which request. Read the skill (get_skill) before acting on it. If two fit, ask the person which one.", ""];
+  const lines = [`# ${plain(bankName)}: resolver`, NOTE, "", "Which company skill or agent fits which request. Read the skill (get_skill) or the agent (get_agent) before acting on it. If two fit, ask the person which one.", ""];
   if (!rows.length) lines.push("No skills are published yet.");
-  for (const r of [...rows].sort(byName)) lines.push(`- **${plain(r.name)}** (v${r.version}): use when ${plain(r.useWhen)} Not for: ${plain(r.dontUseWhen)}`);
+  for (const r of [...rows].sort(byName)) lines.push(`- **${plain(r.name)}** (${r.kind === "agent" ? "agent, " : ""}v${r.version}): use when ${plain(r.useWhen)} Not for: ${plain(r.dontUseWhen)}`);
   return `${lines.join("\n")}\n`;
 }
 
@@ -181,20 +185,21 @@ export async function rebuildCatalog(storage: Storage, ctx: CallContext, bundle:
   const rows: CatalogRow[] = [];
   for (const ref of await storage.list(ctx, bundle, SKILLS_DIR)) {
     const name = skillOf(ref.path, SKILLS_DIR);
-    if (!name || ref.path !== `${SKILLS_DIR}${name}/${SKILL_FILE}` || nameProblem(name)) continue;
+    const kind = ref.path === `${SKILLS_DIR}${name}/${SKILL_FILE}` ? "skill" : ref.path === `${SKILLS_DIR}${name}/${AGENT_FILE}` ? "agent" : null;
+    if (!name || !kind || nameProblem(name) || rows.some((r) => r.name === name)) continue;
     const page = await storage.read(ctx, bundle, ref.path);
     const meta = page ? readSkillMeta(page.content) : null;
     if (!meta) continue;
     const versions = skillVersions(changes, name);
     const last = versions[versions.length - 1];
-    rows.push(rowFor(name, meta, { version: Math.max(lastVersion(versions), 1), approvedBy: last?.by ?? "", approvedAt: last?.at.slice(0, 10) ?? "", draftedBy: [], note: last?.note ?? "" }));
+    rows.push(rowFor(name, meta, { version: Math.max(lastVersion(versions), 1), approvedBy: last?.by ?? "", approvedAt: last?.at.slice(0, 10) ?? "", draftedBy: [], note: last?.note ?? "" }, kind));
   }
   return rows.sort(byName);
 }
 
-/** A catalog row from a SKILL.md's frontmatter and what the server keeps. */
-export function rowFor(name: string, meta: SkillMeta, kept: Pick<CatalogRow, "version" | "approvedBy" | "approvedAt" | "draftedBy" | "note">): CatalogRow {
-  return { name, description: meta.description, useWhen: meta.useWhen, dontUseWhen: meta.dontUseWhen, owner: meta.owner, ...kept };
+/** A catalog row from a SKILL.md's (or AGENT.md's) frontmatter and what the server keeps. */
+export function rowFor(name: string, meta: SkillMeta, kept: Pick<CatalogRow, "version" | "approvedBy" | "approvedAt" | "draftedBy" | "note">, kind: SkillKind = "skill"): CatalogRow {
+  return { name, kind, description: meta.description, useWhen: meta.useWhen, dontUseWhen: meta.dontUseWhen, owner: meta.owner, ...kept };
 }
 
 export interface SkillsGenerated {
