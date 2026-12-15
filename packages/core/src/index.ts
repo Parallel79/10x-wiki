@@ -175,7 +175,7 @@ export interface Core {
   connections(principal: Principal, member?: MemberId | null): Promise<SessionInfo[]>;
   /** Ends one session; an install admin may end a member's. */
   disconnect(principal: Principal, session: string, member?: MemberId | null): Promise<boolean>;
-  /** What the caller may give a connection: their bundles, and the skills bank for reading only (D154). */
+  /** What the caller may give a connection: their bundles, and the skills bank for reading only (D156). */
   reachChoices(principal: Principal): Promise<connecting.ReachChoice[]>;
   /** Changes what one of the caller's own connections may reach, within their role; audited (D139–D143). */
   setConnectionReach(principal: Principal, connection: string, wanted: connecting.ReachWanted): Promise<connecting.ReachSaved>;

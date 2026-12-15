@@ -1903,7 +1903,7 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 ## 2026-12-14 · Skills bank, stage SK2
 
 ### D147. SK2 as built: versions come from the history, a rollback undoes the latest change, a restored bank is all drafts (2026-12-14) — spec 2.2, 10 and the audit log change
-- **Numbering.** The skills bank's decisions are D132–D138 (the brief, SK0s) and D146–D152 (SK1 to SK7). Main has D131 (release 0.4.0) and D139–D145 (connection reach). Written as D131–D138 at first and moved up by one on 15 December, so the commit messages for SK0, SK0s and SK1 still say D131–D138: read each as one higher, and D138 as D146.
+- **Numbering.** The skills bank's decisions are D132–D138 (the brief, SK0s) and D146–D152 (SK1 to SK7). Main has D131 (release 0.4.0) and D139–D145 (connection reach). Later, D155 (the merge with main) and D156 (the read-only tick) too. Written as D131–D138 at first and moved up by one on 15 December, so the commit messages for SK0, SK0s and SK1 still say D131–D138: read each as one higher, and D138 as D146.
 - **Publishing is web only, in core (6.3, SKT10).**
   - `approve`, `sendBack`, `rollback` and `retire` refuse as `read_only` any principal with a reach, any agent acting for someone, and any trigger but `web`.
   - Then they check `publishSkills`, which only the bank's admins have. A contributor is refused as for any action they lack (SKT9).
@@ -2123,17 +2123,18 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 
 ## 2026-12-15 · Skills bank meets connection reach (merging main)
 
-### D153. Main merged into the skills-bank branch: where connection reach and the skills bank touch (2026-12-15)
+### D155. Main merged into the skills-bank branch: where connection reach and the skills bank touch (2026-12-15)
+- **Numbering.** Written as D153, and D156 as D154; main took D153 (release 0.4.1) and D154 (Artifacts no longer beta) first, so both moved up by two before the PR. Commits 93a86b6 and 37d0bda still say D153 and D154.
 - **Why:** main gained connection reach (D139–D145) while the skills bank was built. Nine files conflicted; most only needed both sides kept. These are the places where the two features meet.
 - **Refusals in `authorise`:** the skills bank's checks (D135, D134) come first, as before. Where a connection's reach stops a save, the refusal now carries main's Allow link (D145) instead of "disconnect and connect again". No skills action meets that refusal: reading and drafting need only read reach, and publishing is web-only.
 - **`list_skills` when the connection wasn't given the bank:** it said "disconnect, connect again and tick the skills bank". That was already wrong before the merge: neither the connect page nor Connected apps lists the skills bank, because `listBundles` leaves it out (D135). It now says to press **Change** under Connected apps and choose every memory bank under "It may read", which includes the bank. It doesn't give the Allow link: that page gives change reach, and reading is all the bank needs. The guide page `use-a-company-skill.md` says the same.
-- **Then:** a connection set to "Only these" couldn't be given the skills bank alone. D154 adds it as a read-only tick, and the text changes again.
+- **Then:** a connection set to "Only these" couldn't be given the skills bank alone. D156 adds it as a read-only tick, and the text changes again.
 - **The brief:** `briefText(brief, words, skills, connectionsUrl)`. Main's reach note with its Connected apps link (D145) and the skills line (D149) both stay. Together they didn't fit: with every bundle capped, a 63-byte workers.dev link and 100 skills, the busy fixture came to 2,063–2,070 bytes at the last step (main's own case, without skills, is 1,978). So a brief with skills gets one more step at the end: the recent pages keep their paths but lose their titles. That gives 1,900 bytes; every bundle, every recent page and the skills count stay (D119, SKT26). A brief without skills is unchanged. SKT26 now checks this worst case.
 - **Audit log:** `connection_reach` (D143) and the three skill actions (D147) are all kept, with both new fields (`reach`, `detail`).
 - **Manual checks:** connection reach took section 17 on main, so the skills sections move to 18–21.
 
-### D154. The skills bank is a read-only tick on the connect page and under Change (2026-12-15) — spec 5 changes
-- **Asked for by Shahed** after D153. Before, an app set to "Only these" could get the skills bank only by reading every memory bank.
+### D156. The skills bank is a read-only tick on the connect page and under Change (2026-12-15) — spec 5 changes
+- **Asked for by Shahed** after D155. Before, an app set to "Only these" could get the skills bank only by reading every memory bank.
 - **Core:** `reachChoices(principal)` lists what a person may give a connection: their bundles as before, then the skills bank, if there is one and they can read it (every member can, D133). The bank is never `writable`, not even for its admins: an AI app only reads it, drafting needs only read reach (D134), and every generic write there is refused (D135). The connect page, its form handler, Change, `setConnectionReach` and Connected apps' names all use it, so a ticked bank is kept, named in the audit log (D143), and shown under Reads. Ticked to change, it's dropped, as a viewer's bundle is (CRT13).
 - **The pages:** the bank is last under "It may read", with its name and "(the company's skills: read only)". It isn't under "It may change".
 - **Obsidian devices** aren't offered it: sync never reaches the skills bank (D135). A device's reach could still name it, which gives nothing.

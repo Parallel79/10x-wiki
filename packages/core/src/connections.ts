@@ -143,7 +143,7 @@ export interface ReachSaved {
  * write, one they can't read from read, and changing includes reading.
  * Audited as connection_reach, with what was added and removed (D143).
  */
-/** One thing a connection may be given (F3): a bundle the person can read, or the skills bank, for reading only (D154). */
+/** One thing a connection may be given (F3): a bundle the person can read, or the skills bank, for reading only (D156). */
 export interface ReachChoice {
   readonly id: BundleId;
   readonly name: string;
@@ -156,7 +156,7 @@ export interface ReachChoice {
 
 /**
  * What the person may give a connection, for the connect page and Change
- * (D140): their bundles, and the skills bank as a read-only choice (D154).
+ * (D140): their bundles, and the skills bank as a read-only choice (D156).
  * Always the person's own roles, never a connection's.
  */
 export async function reachChoices(deps: Deps, principal: Principal): Promise<ReachChoice[]> {

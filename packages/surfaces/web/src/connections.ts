@@ -71,7 +71,7 @@ const checked = (on: boolean) => (on ? trusted(" checked") : "");
 export interface ChangeReachView {
   readonly session: SessionInfo;
   readonly reach: Reach;
-  /** The person's bundles, and the skills bank for reading only (D154). */
+  /** The person's bundles, and the skills bank for reading only (D156). */
   readonly bundles: readonly ReachChoice[];
   readonly csrf: string;
 }
@@ -157,7 +157,7 @@ export async function route(ctx: Ctx, admin: boolean): Promise<Response> {
   if (change !== null) {
     const [sessions, choices] = await Promise.all([app.core.connections(app.principal), app.core.reachChoices(app.principal)]);
     const session = sessions.find((s) => s.id === change && changeable(s));
-    // Obsidian never syncs the skills bank (D135), so a device isn't offered it (D154).
+    // Obsidian never syncs the skills bank (D135), so a device isn't offered it (D156).
     const bundles = session?.kind === "device" ? choices.filter((c) => !c.skills) : choices;
     if (session) return page(200, "Change what it may reach", changeReachView({ session, reach: session.reach!, bundles, csrf: app.csrf }), ctx.frame);
     done = { kind: "warn", title: "Not found.", lines: ["That connection isn't one of yours, or it has ended."] };

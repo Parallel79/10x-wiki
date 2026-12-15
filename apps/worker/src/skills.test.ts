@@ -383,7 +383,7 @@ for (const [name, make] of adapters) {
       expect(list.skills).toEqual([]);
       expect(list.drafts).toBeUndefined();
       expect(list.notGiven).toMatch(/wasn't given the skills bank/);
-      // Change under Connected apps, where the bank is a read-only tick (D154); not the Allow page, which gives change (D145).
+      // Change under Connected apps, where the bank is a read-only tick (D156); not the Allow page, which gives change (D145).
       expect(list.notGiven).toMatch(/presses Change under Connected apps in the web app and, under "It may read" ticks the skills bank\.$/);
       expect(list.notGiven).not.toContain("/allow");
       expect(list.notGiven).not.toMatch(/disconnect/i);

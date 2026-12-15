@@ -161,7 +161,7 @@ export const NOT_GIVEN = "This connection wasn't given the skills bank, so it ca
 
 /**
  * How the person lets a connection read the skills bank: Change under
- * Connected apps, where the bank is a read-only tick (D154). Not the Allow
+ * Connected apps, where the bank is a read-only tick (D156). Not the Allow
  * page (D145): that gives change, and reading is all the bank needs.
  */
 const notGiven = (deps: SkillsDeps) => {
@@ -170,7 +170,7 @@ const notGiven = (deps: SkillsDeps) => {
   return `${NOT_GIVEN} To let it, the person ${where} under "It may read" ticks the skills bank.`;
 };
 
-/** The skills bank as a choice of what a connection may reach (D154): read only, for anyone who can read it. */
+/** The skills bank as a choice of what a connection may reach (D156): read only, for anyone who can read it. */
 export async function skillsBankChoice(deps: SkillsDeps, principal: Principal): Promise<{ id: BundleId; name: string } | null> {
   const ctx = await callContext(deps, principal);
   const bank = await bankOf(deps, ctx);

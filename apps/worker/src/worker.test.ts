@@ -870,7 +870,7 @@ describe("what a connection may reach (F3; review AI-H1, AZ4)", () => {
     expect((await tool(access_token, "save", { bundle: b.wide, summary: "save: x", changes: [{ path: "memory/x.md", content: pageText("X", "x"), base_revision: null }] })).error).not.toBeNull();
   });
 
-  it("the skills bank is a read-only tick on the choice page: ticked, the app lists skills; ticked to change, it isn't changed (D154)", async () => {
+  it("the skills bank is a read-only tick on the choice page: ticked, the app lists skills; ticked to change, it isn't changed (D156)", async () => {
     const b = await bundles();
     const core = services(env as Env, normalOptions).core;
     const ana = { type: "person", id: "ana@example.com", email: "ana@example.com" } as const;

@@ -567,7 +567,7 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
   if (!session) {
     // An AI app: next, what it may reach (F3). The approved request and who signed in
     // travel in a one-time, browser-bound transaction, as they did through sign-in.
-    // The skills bank is a read-only tick for AI apps (D154); Obsidian never syncs it (D135).
+    // The skills bank is a read-only tick for AI apps (D156); Obsidian never syncs it (D135).
     const device = isDeviceRequest(original);
     const choices = (await core.reachChoices(principal)).filter((c) => !(device && c.skills));
     const words = await core.terms(principal);

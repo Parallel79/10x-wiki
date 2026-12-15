@@ -497,7 +497,7 @@ describe("company skills (docs/SKILLS-BANK.md 6.6, SK4)", () => {
       expect(text).toContain("Call list_skills before a task or question that may match one.");
       for (const x of b.bundles) expect(text).toContain(`- ${x.name} (${x.id}): `);
       for (const p of b.recent) expect(text).toContain(`${p.path} "`);
-      // With every bundle capped and a long web address in the reach note too (D145, D153): titles go last; every page's path stays.
+      // With every bundle capped and a long web address in the reach note too (D145, D155): titles go last; every page's path stays.
       const capped = { ...b, bundles: b.bundles.map((x) => ({ ...x, role: "viewer", ownRole: "admin" })) };
       const long = "https://10x-wiki.a-company-name.workers.dev/account/connections";
       const worst = briefText(capped as never, words, hundred, long);

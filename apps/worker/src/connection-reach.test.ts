@@ -209,7 +209,7 @@ for (const [name, make] of adapters) {
       expect(JSON.stringify(entries[0])).not.toMatch(/Running|People|memory\//); // descriptions and paths: no content
     });
 
-    it("D154: the skills bank is a read-only choice: kept when ticked, never given change, named in the audit log; then list_skills works", async () => {
+    it("D156: the skills bank is a read-only choice: kept when ticked, never given change, named in the audit log; then list_skills works", async () => {
       const i = await install(make);
       const { bundle: bank } = await i.core.createSkillsBank(ana);
       // Every member reads the bank, so it's a choice for bo too, last, and never to change: not even for its admin.

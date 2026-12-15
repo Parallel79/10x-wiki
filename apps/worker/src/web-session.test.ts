@@ -446,7 +446,7 @@ describe("changing what a connection may reach (D139–D143; CONNECTION-REACH CR
     expect((await save(app.access_token, team)).error).toBeNull();
   });
 
-  it("D154: Change offers the skills bank to read, never to change; ticked, the app lists skills and Connected apps names it", async () => {
+  it("D156: Change offers the skills bank to read, never to change; ticked, the app lists skills and Connected apps names it", async () => {
     const { app, team, browser, change } = await setUp();
     const { bundle: bank } = await services(env as Env, options).core.createSkillsBank(ana);
     const form = await (await browser.get(change)).text();

@@ -226,7 +226,7 @@ export function briefText(b: Brief, words: Terms, skills: readonly SkillSummary[
     [0, 0, 24, 32],
     [0, 0, 16, 24],
     [0, 0, 12, 0],
-    // Last, with every bundle capped and a long Connected apps link too (D153): paths without titles.
+    // Last, with every bundle capped and a long Connected apps link too (D155): paths without titles.
     [0, 0, 0, 0],
   ] as const;
   for (const [level, read, title, description] of skills.length ? withSkills : plain) {

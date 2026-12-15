@@ -132,7 +132,7 @@ export interface ReachChoice {
   readonly personal: boolean;
   /** The person's role lets them change it. */
   readonly writable: boolean;
-  /** The skills bank: under "It may read" only (D154). */
+  /** The skills bank: under "It may read" only (D156). */
   readonly skills?: boolean;
 }
 
