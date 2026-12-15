@@ -785,8 +785,10 @@ describe("what a connection may reach (F3; review AI-H1, AZ4)", () => {
     expect(listed.sort()).toEqual([b.board, b.team, b.wide, b.personal].sort());
     const copy = await tool(access_token, "save", { bundle: b.team, summary: "save: board notes", changes: [{ path: "memory/copy.md", content: pageText("Copy", "Board secrets."), base_revision: null }] });
     expect(copy.error).not.toBeNull();
-    expect(copy.text).toContain("This connection can read this");
-    expect(copy.text).toContain("Connected apps");
+    // CRT22: the refusal carries the Allow link for this connection and bundle (D145), and no full stop after it.
+    const allow = `${ORIGIN}/account/connections/${access_token.split(":")[1]}/allow?bundle=${encodeURIComponent(b.team)}`;
+    expect(copy.text).toContain(`This connection can read this memory bank but not change it. To let it, the person opens ${allow}`);
+    expect(copy.text).not.toContain(`${allow}.`);
     const mine = await tool(access_token, "save", { bundle: b.personal, summary: "save: note", changes: [{ path: "memory/note.md", content: pageText("Note", "Mine."), base_revision: null }] });
     expect(mine.error).toBeNull();
     expect(mine.text).toMatch(/^Saved to .+ \(for .+; 1 person has a role there\)/);
@@ -830,7 +832,10 @@ describe("what a connection may reach (F3; review AI-H1, AZ4)", () => {
     expect(r.data.note).toMatch(/This connection may only read ("[^"]+"(, )?){3}: the person can change them/);
     for (const name of ["Board", "Team", "test"]) expect(r.data.note).toContain(`"${name}"`);
     expect(r.data.note).toContain("A higher role won't help.");
-    expect(r.data.note).toContain("Connected apps");
+    // CRT22: one Allow link per bundle it names (D145).
+    const allow = (id: string) => `${ORIGIN}/account/connections/${access_token.split(":")[1]}/allow?bundle=${encodeURIComponent(id)}`;
+    for (const [name, id] of [["Board", b.board], ["Team", b.team], ["test", test.id]] as const) expect(r.data.note).toContain(`"${name}" ${allow(id)}`);
+    expect(r.data.note).not.toContain(allow(b.wide));
     expect(r.data.note).not.toContain('"Wide"'); // a viewer there in her own right
     expect(r.text).toContain(`- test (${test.id}), your role: viewer through this connection (own role: admin).`);
     expect(r.text).toContain(`- Wide (${b.wide}), your role: viewer.`);

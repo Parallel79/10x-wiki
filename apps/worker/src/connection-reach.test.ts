@@ -51,10 +51,10 @@ function fakeIdentity() {
   return { identity, grants };
 }
 
-async function install(make: Adapters) {
+async function install(make: Adapters, o: { webUrl?: string } = {}) {
   const a = make();
   const { identity, grants } = fakeIdentity();
-  const core = createCore({ version: "t", identity, ...a, storage: new MemoryStorage(), search: new MemorySearch(), coordination: new MemoryCoordination() });
+  const core = createCore({ version: "t", identity, ...a, storage: new MemoryStorage(), search: new MemorySearch(), coordination: new MemoryCoordination(), ...o });
   const admin = { principal: ana, credential: null };
   await a.permissions.setRole(admin, INSTALL, ana.email, "admin");
   await a.permissions.setRole(admin, INSTALL, bo.email, "member");
@@ -244,6 +244,30 @@ for (const [name, make] of adapters) {
       const { record: all } = await i.connect(ana, { read: "all", write: [] }, "grant-ana-2");
       expect((await i.core.allowBundle(ana, "grant-ana-2", i.ops)).reach).toEqual({ read: "all", write: [i.ops] });
       await expect(i.core.allowBundle(await i.core.authenticate(all), "grant-ana-2", i.ops)).rejects.toMatchObject({ code: "no_access" });
+    });
+
+    it("CRT22 (core): a refusal gives the Allow link once the connection has moved, Connected apps before, and words without a web address; never a bundle id outside the reach", async () => {
+      const web = "https://wiki.example.com/";
+      const i = await install(make, { webUrl: web });
+      const { record } = await i.connect(bo, { read: [i.ops], write: [] }, "grant-bo-1");
+      const moved = await i.core.authenticate(record);
+      const refusal = async (p: Principal, bundle: string, core = i.core) => ((await save(core, p, bundle).catch((e) => e)) as Error).message;
+      expect(await refusal(moved, i.ops)).toBe(`This connection can read this memory bank but not change it. To let it, the person opens https://wiki.example.com/account/connections/grant-bo-1/allow?bundle=${encodeURIComponent(i.ops)}`);
+      expect(i.core.allowUrl(moved, i.ops)).toBe(`https://wiki.example.com/account/connections/grant-bo-1/allow?bundle=${encodeURIComponent(i.ops)}`);
+      expect(i.core.connectionsUrl()).toBe("https://wiki.example.com/account/connections");
+      // Outside the reach: Connected apps only, so the refusal shows no bundle.
+      const outside = await refusal(moved, i.team);
+      expect(outside).toMatch(/or this connection wasn't given it\. To let it, the person opens https:\/\/wiki\.example\.com\/account\/connections and presses Change\.$/);
+      expect(outside).not.toContain(i.team);
+      // Not moved yet: no grant id to name.
+      const old = await i.core.resume((await i.core.startSession(bo, { read: [i.ops], write: [] })).record);
+      expect(await refusal(old, i.ops)).toMatch(/To let it, the person opens https:\/\/wiki\.example\.com\/account\/connections and presses Change\.$/);
+      expect(i.core.allowUrl(old, i.ops)).toBeNull();
+      // No web address: the words.
+      const plain = await install(make);
+      const { record: r2 } = await plain.connect(bo, { read: [plain.ops], write: [] }, "grant-bo-2");
+      expect(await refusal(await plain.core.authenticate(r2), plain.ops, plain.core)).toMatch(/To let it, the person presses Change under Connected apps in the web app\.$/);
+      expect(plain.core.connectionsUrl()).toBeNull();
     });
 
     it("Connected apps shows the reach kept in the registry", async () => {

@@ -155,7 +155,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 | `health_check` | bundle, codes (optional), path_prefix (optional) | counts and findings, most severe first, at most 200 (docs/HEALTH-CHECK.md 7, D103) | no access |
 | `brief` | none | for the caller only: each bundle they can read (name, description, role, and their own role where the connection's reach lowers it (D129), page count, health-check errors where known) and the 10 pages changed last across them (path, title, when, by whom); then up to 3 pages read most in each over the last 30 days, paths only and never counts (docs/RAW-SEARCH.md 6.10, D128); text only, under about 2 KB, no page content (D119) | not a member |
 
-Member administration is in the web app only, so an AI cannot be talked into granting access.
+Member administration is in the web app only, so an AI cannot be talked into granting access. The same goes for what a connection may reach. Where a connection's reach, not the person's role, stops a save, the `read_only` refusal and the `list_bundles` note give a link to that connection's Allow page in the web app. The brief's line gives the Connected apps link. A link grants nothing: the signed-in person confirms on the page. No fields change (D76, D145).
 
 - Multi-bundle: preview the split with each audience, then one `save` per bundle.
 - `source_id`: `meeting:<calendar event id>:<instance start>`; `rec:<recorder>:<recording id>`; `doc:<Drive file id or content hash>`.

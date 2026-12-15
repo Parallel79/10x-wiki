@@ -14,6 +14,7 @@ import * as wiki from "./wiki";
 import * as exporting from "./export";
 import * as doctor from "./health";
 import * as connecting from "./connections";
+import * as links from "./reach-links";
 import * as syncing from "./sync";
 import * as sourcing from "./source-search";
 import { DEFAULT_TERMS, fillTerms, loadTerms, type Terms } from "./terms";
@@ -65,6 +66,8 @@ export interface CoreDeps {
   now?: () => Date;
   /** For tests: how much one source search may catch up per bundle (RAW-SEARCH.md 6.5). */
   sourceCatchUp?: { bytes: number; ms: number };
+  /** The install's web address, such as https://wiki.example.com, for the links in the AI's texts (D145). */
+  webUrl?: string;
 }
 
 /** What surfaces may call. Built once per request by the host. */
@@ -160,6 +163,10 @@ export interface Core {
   setConnectionReach(principal: Principal, connection: string, wanted: connecting.ReachWanted): Promise<connecting.ReachSaved>;
   /** Lets one of the caller's own connections change one more bundle they can change (D140). */
   allowBundle(principal: Principal, connection: string, bundle: BundleId): Promise<connecting.ReachSaved>;
+  /** Connected apps in the web app, or null when the host gave no web address (D145). */
+  connectionsUrl(): string | null;
+  /** The Allow page for this connection and bundle, or null when there isn't one to name (D145). */
+  allowUrl(principal: Principal, bundle: BundleId): string | null;
   /** Ends every session the person holds, at once (a new session key, F12); an install admin may do it for a member. */
   signOutEverywhere(principal: Principal, member?: MemberId | null): Promise<number>;
 
@@ -241,6 +248,8 @@ export function createCore(deps: CoreDeps): Core {
     disconnect: (principal, session, member) => connecting.disconnect(deps, principal, session, member ?? null),
     setConnectionReach: (principal, connection, wanted) => connecting.setConnectionReach(deps, principal, connection, wanted),
     allowBundle: (principal, connection, bundle) => connecting.allowBundle(deps, principal, connection, bundle),
+    connectionsUrl: () => links.connectionsUrl(deps),
+    allowUrl: (principal, bundle) => links.allowUrl(deps, principal, bundle),
     signOutEverywhere: (principal, member) => connecting.signOutEverywhere(deps, principal, member ?? null),
     syncVaults: (principal) => syncing.vaults(deps, principal),
     syncChanges: (principal, bundle, since) => syncing.changes(deps, principal, bundle, since),

@@ -188,7 +188,7 @@ Stop after each stage. Build and every test pass before each commit; one commit 
 | CR1 | 6.1–6.4: the table, the interface operations on both adapters, conformance, `resume` reading the registry, moving existing connections in `checkGrant`, tidying | CRT1–CRT8 pass on both adapter sets. **Done 14 December 2026** (as built: D139) |
 | CR2 | 6.5 and the Change form; the audit action; the connect page's line | CRT9–CRT14 pass. **Done 14 December 2026** (as built: D140, D143) |
 | CR3 | The New memory bank tick box | CRT15–CRT17 pass. **Done 14 December 2026** (as built: D141) |
-| CR4 | The Allow page and the MCP texts (6.7); guides (6.8); manual checks | CRT18–CRT23 pass; brief ≤ 2,000 bytes on both fixtures |
+| CR4 | The Allow page and the MCP texts (6.7); guides (6.8); manual checks | CRT18–CRT23 pass; brief ≤ 2,000 bytes on both fixtures. **Done 14 December 2026** (as built: D145; live checks in `docs/testing/manual-checks.md` section 17) |
 
 Spec changes land with the stage that makes them true:
 - 2.2 Permissions row (CR1);

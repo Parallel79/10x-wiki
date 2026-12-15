@@ -149,7 +149,8 @@ export function createWorker(options: HostOptions): ExportedHandler<Env> {
   };
 }
 
-export function services(env: Env, options: HostOptions): { core: Core; identity: Identity } {
+/** `origin`, where it's known, is the install's web address: core puts it in the links the AI's texts carry (D145). */
+export function services(env: Env, options: HostOptions, origin?: string): { core: Core; identity: Identity } {
   const permissions = registryPermissions(env.MEMBERS, env.INSTALL_ADMINS);
   // Grants are kept under the member id, so ending them needs the person to still be a member.
   // Removal ends them first; after that their session key is gone, which refuses any left (F12).
@@ -172,6 +173,7 @@ export function services(env: Env, options: HostOptions): { core: Core; identity
     coordination: durableCoordination(env.LOCKS),
     audit: registryAudit(env.MEMBERS),
     settings: registrySettings(env.MEMBERS),
+    ...(origin ? { webUrl: origin } : {}),
   });
   return { core, identity };
 }
@@ -251,7 +253,7 @@ async function mcp(
   let core: Core;
   let principal: Principal;
   try {
-    core = services(env, options).core;
+    core = services(env, options, new URL(resource).origin).core;
     // A web app session is for the browser only (D39); a device's is for the sync API (D92).
     if (isWebProps(ctx.props)) throw new Refused("not_signed_in", "This token is the web app's. Connect your AI app to sign in.");
     if (isDeviceProps(ctx.props)) throw new Refused("not_signed_in", "This token is an Obsidian device's. Connect your AI app to sign in.");
@@ -444,7 +446,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
     form = read.form;
     if ("file" in read) upload = read.file as Uint8Array | null;
   }
-  const { core } = services(env, options);
+  const { core } = services(env, options, origin);
   const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
   const notMember = (email: string) =>
     webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin), offer(env, options)), pageFrame(env, options), new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));

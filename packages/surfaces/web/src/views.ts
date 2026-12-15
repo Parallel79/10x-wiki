@@ -504,7 +504,7 @@ ${from ? html`<a class="btn ghost" href="${from.href}">Back to the page</a>` : h
 // ── Messages: refusals, sign-in, errors ───────────────────────────────────
 
 interface MessageOptions {
-  readonly icon?: "lock" | "alert" | "file";
+  readonly icon?: "lock" | "alert" | "file" | "check";
   /** Replaces the icon. The sign-in pages pass the wordmark. */
   readonly badge?: Html;
   readonly warn?: boolean;

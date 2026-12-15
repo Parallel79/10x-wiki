@@ -163,6 +163,69 @@ export async function route(ctx: Ctx, admin: boolean): Promise<Response> {
   return page(200, whose ? `Connected apps: ${whose.email}` : "Connected apps", connectionsView({ whose, sessions, names, csrf: app.csrf, done }, ctx.now), ctx.frame);
 }
 
+/** The Allow page's address: /account/connections/<grant>/allow (D145). Null for any other path. */
+export function allowPath(pathname: string): string | null {
+  return /^\/account\/connections\/([\w-]{1,128})\/allow$/.exec(pathname)?.[1] ?? null;
+}
+
+/** Any other person's link, an unknown connection, or a bundle the person can't change: one answer for all (D145). */
+const linkDoesntWork = () =>
+  views.message({
+    icon: "lock",
+    title: "That link doesn't work for you",
+    lines: [`It's for the person whose app it is, and for a ${W.one} they can change. You can see what your own apps may reach under Connected apps.`],
+    actions: [{ label: "Connected apps", href: "/account/connections", ghost: true }],
+  });
+
+/**
+ * GET and POST /account/connections/<grant>/allow?bundle=<id> (D140, D145):
+ * the link in the AI's refusal. The page asks; only the POST, with the
+ * page's own form token and from this site (D52), lets the app change the
+ * bundle. It names the app by its host, which is checked, and gives the name
+ * it calls itself, which isn't.
+ */
+export async function allowRoute(ctx: Ctx, grant: string): Promise<Response> {
+  const { app } = ctx;
+  const bundle = (ctx.url.searchParams.get("bundle") ?? "").slice(0, 200);
+  const nope = () => page(404, "That link doesn't work for you", linkDoesntWork(), ctx.frame);
+  const [sessions, bundles] = await Promise.all([app.core.connections(app.principal), app.core.listBundles(app.principal)]);
+  const session = sessions.find((s) => s.id === grant && s.kind !== "web" && s.reach !== null);
+  const target = bundles.find((b) => b.id === bundle && b.role !== "viewer");
+  if (!session || !target) return nope();
+  const who = session.kind === "device" ? html`<strong>${session.app}</strong>` : html`<strong>${session.host}</strong> (it calls itself ${session.app})`;
+  const back = { label: "Connected apps", href: "/account/connections", ghost: true };
+  if (ctx.post) {
+    let saved;
+    try {
+      saved = await app.core.allowBundle(app.principal, grant, bundle);
+    } catch (error) {
+      if (error instanceof Refused && error.code === "not_found") return nope();
+      throw error;
+    }
+    const when = saved.applies === "next_request" ? "from its next request" : "within the hour, when it next renews its access";
+    return page(200, "Allowed", views.message({ icon: "check", title: "Allowed", lines: [html`${who} can change <strong>${target.name}</strong> ${when}.`], actions: [back] }), ctx.frame);
+  }
+  const reach = session.reach!;
+  if (reach.write === "all" || reach.write.includes(bundle)) {
+    return page(200, "Already allowed", views.message({ icon: "check", title: "Already allowed", lines: [html`${who} can already change <strong>${target.name}</strong>.`], actions: [back] }), ctx.frame);
+  }
+  const action = `/account/connections/${encodeURIComponent(grant)}/allow?bundle=${encodeURIComponent(bundle)}`;
+  return page(
+    200,
+    "Let it change this?",
+    views.message({
+      icon: "lock",
+      title: "Let it change this?",
+      lines: [
+        html`Let ${who}, connected ${shortDate(session.created, ctx.now)}, change <strong>${target.name}</strong>?`,
+        `Its changes are saved as yours, and everyone in that ${W.one} sees them.`,
+        html`<form method="post" action="${action}">${csrfField(app.csrf)}<div class="actions"><button class="btn" type="submit">Allow</button><a class="btn ghost" href="/account/connections">Cancel</a></div></form>`,
+      ],
+    }),
+    ctx.frame,
+  );
+}
+
 async function bundleNames(ctx: Ctx, admin: boolean): Promise<Map<BundleId, string>> {
   const { app } = ctx;
   if (admin) return new Map((await app.core.allBundles(app.principal)).map((b) => [b.bundle.id, b.bundle.name]));

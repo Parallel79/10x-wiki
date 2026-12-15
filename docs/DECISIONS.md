@@ -1699,3 +1699,18 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
   - The brief's line gives `<install>/account/connections`, to stay under 2 KB (D119).
   - No new fields (D76), and the server instructions are unchanged.
 - **Why safe:** the link grants nothing. It opens a page where the signed-in owner confirms with a POST that checks the origin and the session token (D52).
+- **As built in CR4 (2026-12-14):**
+  - **Where the address comes from:** core gets an optional `webUrl` from the host. That's the request's origin, the same one the MCP resource uses. `core.connectionsUrl()` and `core.allowUrl(principal, bundle)` build the links, and one function, `letItHint`, writes the sentence for every refusal. `allowUrl` needs `Principal.connection`, so a connection not moved yet (D139) gets the Connected apps link and "presses Change". Without a web address, the words alone.
+  - **Refusals:**
+    - `read_only` for a connection: "This connection can read this memory bank but not change it. To let it, the person opens <Allow link>".
+    - The `no_access` refusal outside the reach names no bundle. It gives only the Connected apps link, so a refusal still never shows which bundles exist.
+    - A sentence that ends in a link has no full stop, so nothing copies the stop into the link's `bundle` value. The spec's text had one.
+  - **The `list_bundles` note:** one Allow link per bundle it names: `"Team" <link>; "test" <link>`.
+  - **The brief's line:** "(own: …): this connection only reads it; a higher role won't help. The person allows more at <install>/account/connections".
+    - It's shorter than D129's, to fit the busy fixture with every bundle capped. With a 63-byte address (a long workers.dev name), that fixture is 1,999 bytes at its last shrinking step.
+    - A longer address can take the busiest brief a few bytes past 2,000. D119 says "under about 2 KB", and the shrinking steps are unchanged.
+  - **The Allow page:** `GET` and `POST /account/connections/<grant>/allow?bundle=<id>`. It names the app by its host, which is checked, and gives the name it calls itself, which isn't: "Let **claude.ai** (it calls itself Claude), connected *date*, change **test**?". The spec's wording led with the name, which any app can choose (F4).
+    - The `POST` goes through `core.allowBundle` (CR3). A bundle already allowed says "can already change".
+    - Another person, an unknown or ended connection, and a bundle the person can't change all get the same 404 page, "That link doesn't work for you", for `GET` and `POST` alike.
+    - Signed out, the link goes through sign-in and comes back to the page.
+  - **Not changed:** the MCP output schemas and the server instructions (D76, D102, D119).

@@ -557,6 +557,93 @@ describe("New memory bank: let your AI apps change it (D141; CONNECTION-REACH CR
   });
 });
 
+describe("the Allow page, linked from the AI's refusal (D145; CONNECTION-REACH CR4)", () => {
+  const options = { version: "test", tree: "abc123", identity: (_env: Env, endSessions: (p: Principal) => Promise<number>) => fakeIdentity(endSessions) };
+  const ana = { type: "person", id: "ana@example.com", email: "ana@example.com" } as const;
+  const page = (title: string) => `---\ntype: decision\ntitle: "${title}"\ndescription: "${title}."\nsources:\n  - session:2026-12-14\norigin: save\ngenerated: { by: "/save", at: "2026-12-14" }\n---\n\n${title}.\n`;
+  const save = (token: string, bundle: string) => tool(token, "save", { bundle, summary: "save: note", changes: [{ path: "memory/note.md", content: page("Note"), base_revision: null }] });
+  const grantOf = (token: string) => token.split(":")[1]!;
+  const allowPath = (token: string, bundle: string) => `/account/connections/${grantOf(token)}/allow?bundle=${encodeURIComponent(bundle)}`;
+
+  /** Ana's app, connected the default way, refused on Team, where she is a contributor; and Wide, where she's a viewer. */
+  async function setUp() {
+    const app = await connect("ana@example.com");
+    const core = services(env as Env, options).core;
+    const made = async (name: string, role: "contributor" | "viewer") => {
+      const { bundle } = await core.createBundle(ana, { name, description: `${name}.`, audience: `${name} people`, firstAdmin: "bo@example.com" });
+      await registry().setRole("bo@example.com", bundle.id, "ana@example.com", role);
+      return bundle.id;
+    };
+    const team = await made("Team", "contributor");
+    const wide = await made("Wide", "viewer");
+    const refused = await save(app.access_token, team);
+    expect(refused.error).toContain(`${ORIGIN}${allowPath(app.access_token, team)}`);
+    const { browser } = await webSignIn("ana@example.com");
+    return { app, team, wide, browser, link: allowPath(app.access_token, team) };
+  }
+
+  it("CRT18: the link's page asks, names the app by its host and the bundle by name, and changes nothing", async () => {
+    const { app, team, browser, link } = await setUp();
+    const res = await browser.get(link);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("Let <strong>client.test</strong> (it calls itself Test AI), connected");
+    expect(html).toContain("change <strong>Team</strong>?");
+    expect(html).toContain("Its changes are saved as yours, and everyone in that memory bank sees them.");
+    expect(html).toContain(">Allow</button>");
+    expect((await save(app.access_token, team)).error).toMatch(/read_only/);
+    expect((await registry().sessionKey("ana@example.com", grantOf(app.access_token)))!.reach!.write).not.toContain(team);
+  });
+
+  it("CRT19: Allow by the owner adds the bundle to changing, and the app's next save there succeeds", async () => {
+    const { app, team, browser, link } = await setUp();
+    const done = await browser.submit(link, link, {});
+    expect(done.status).toBe(200);
+    expect(await done.text()).toContain("can change <strong>Team</strong> from its next request.");
+    expect((await save(app.access_token, team)).error).toBeNull();
+    expect(await (await browser.get(link)).text()).toContain("can already change <strong>Team</strong>.");
+    expect(await (await browser.get("/admin/audit")).text()).toContain("changed what <strong>client.test</strong> may reach: may now change Team");
+  });
+
+  it("CRT20: another person, an unknown connection, and a bundle the owner can't change all get the same page, and nothing changes", async () => {
+    const { app, team, wide, browser, link } = await setUp();
+    await registry().setRole("ana@example.com", INSTALL, "dan@example.com", "member");
+    const dan = await webSignIn("dan@example.com");
+    const answers = [
+      await dan.browser.get(link),
+      await browser.get(`/account/connections/NoSuchGrant00000/allow?bundle=${encodeURIComponent(team)}`),
+      await browser.get(allowPath(app.access_token, wide)),
+      await browser.get(allowPath(app.access_token, "artifacts:b-0000000000000000")),
+    ];
+    const titles = await Promise.all(answers.map(async (r) => [r.status, (await r.text()).match(/<h1>([^<]+)<\/h1>/)?.[1]]));
+    expect(new Set(titles.map((t) => JSON.stringify(t)))).toEqual(new Set([JSON.stringify([404, "That link doesn&#39;t work for you"])]));
+    // Posting doesn't help either: Dan sends the form from his own page.
+    const posted = await dan.browser.submit("/account/connections", link, {});
+    expect(posted.status).toBe(404);
+    expect((await save(app.access_token, team)).error).toMatch(/read_only/);
+    expect((await save(app.access_token, wide)).error).toMatch(/read_only/);
+  });
+
+  it("CRT21: an Allow form without the session token, or from another site, is refused and changes nothing (D52)", async () => {
+    const { app, team, browser, link } = await setUp();
+    const html = await (await browser.get(link)).text();
+    const csrf = html.match(/name="csrf" value="([^"]+)"/)![1]!;
+    const send = (body: URLSearchParams, origin: string) =>
+      call(link, { method: "POST", body, headers: browser.header({ "content-type": "application/x-www-form-urlencoded", origin }) });
+    expect((await send(new URLSearchParams(), ORIGIN)).status).toBe(403);
+    expect((await send(new URLSearchParams({ csrf: "forged" }), ORIGIN)).status).toBe(403);
+    expect((await send(new URLSearchParams({ csrf }), "https://evil.test")).status).toBe(403);
+    expect((await save(app.access_token, team)).error).toMatch(/read_only/);
+  });
+
+  it("signed out, the link goes through sign-in and comes back to the same page", async () => {
+    const { link } = await setUp();
+    const res = await new Browser().get(link);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`/sign-in?next=${encodeURIComponent(link)}`);
+  });
+});
+
 describe("signing out of the identity provider too (D44)", () => {
   beforeEach(() => {
     worker = remembering;
