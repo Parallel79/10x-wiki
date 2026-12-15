@@ -2222,3 +2222,18 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 
   The AI's guide changes on a live install only with the next release.
 - **`llms.txt` and `llms-full.txt`** are rebuilt with `scripts/build-guide-llms.mjs`.
+
+- **Not fixed:** claudia's Git builds of `main` fail (build `f7b1d7fb`), so its production branch won't pick this up by itself. It already runs D129 from a deploy of the branch.
+
+## 2026-12-14 · The spec catches up with 0.4.0
+
+### D158. SPEC.md describes the release as built; v0.3 (2026-12-14)
+- **What:** `docs/SPEC.md` is rewritten as v0.3, describing 0.4.0-pilot as built. Section numbers are kept, because decisions cite them ("spec 2.2 change"). New: a reading note (spec is current state, DECISIONS is the why), the table of detailed specs, the Settings interface (D75), `ChangeMeta`, 8.1 the Obsidian sync API (D91 to D93), 13 releases and licence. Section 13 "Open" becomes 14.
+- **Facts the old text had wrong:**
+  - clone links last 10 minutes, not one hour (D86);
+  - install is from GitHub with Sync fork updates, not the installer page (D113 to D118);
+  - health-check, `brief` and Obsidian sync are built, not out of scope;
+  - `ping` and `whoami` were missing from the tool table; any note is a page (D90).
+- **Why:** decisions D71 to D118 marked as spec changes, and the Obsidian sync work, had not reached the spec. A reader of SPEC.md couldn't tell what was built.
+- **Brought up to date on 15 December** with main, before merging: it now describes 0.4.1 as built and the skills bank, on main but not yet released. That adds connection reach without reconnecting (D139 to D145), Artifacts no longer called beta (D154), and the skills bank (D132 to D138, D146 to D152, D155, D156): the bundle `kind`, its change kinds and the Settings key, the four skills tools and the brief's skills line, its web screens and import, its approval as the one exception to "no approvals", its audit entries and its restore. Two rows join the table of detailed specs: `docs/CONNECTION-REACH.md` and `docs/SKILLS-BANK.md`.
+- **What would change it:** nothing; the rule that keeps it current is D159.
