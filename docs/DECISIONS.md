@@ -1635,3 +1635,39 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
   - The rest is live on 10x-wiki from `main` (`77550397`, then `c298738a`).
   - Manual checks 15 (raw/ search, test account) and 16 (D129) haven't been run yet. The user chose to release before them.
 - **Not fixed:** claudia's Git builds of `main` fail (build `f7b1d7fb`), so its production branch won't pick this up by itself. It already runs D129 from a deploy of the branch.
+
+## 2026-12-14 · Connection reach without reconnecting (docs/CONNECTION-REACH.md)
+
+The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 on 14 December 2026. D132–D138 are left for the skills-bank branch, whose D131–D137 move up by one when it lands.
+
+### D139. A connection's reach lives in the member registry, keyed by grant id (2026-12-14) — spec 2.2 and 5 change
+- **What:** a new registry table, `connection_reach` (grant, member, read, write, updated). `sessionKey` returns the reach for the caller's grant in the call that already runs on every request. The session record carries `connection: <grant id>` and no longer decides the reach.
+- **Why there:** a grant's props are encrypted with a key wrapped by its tokens, so the server can't change them, except through `tokenExchangeCallback` at a code exchange or a renewal. The registry is strongly consistent and already read on every request (spec 5), so a change applies to the next request.
+- **Moving across:** `checkGrant` gets `grantId`. When the props carry a reach but no `connection`, it writes the row and returns `newProps` with `connection`. New connections move at the code exchange; existing ones at their next renewal, within an hour. Nobody signs in again.
+- **Fails closed:** a session record whose row is missing reaches nothing.
+- **Tidying:** Disconnect drops the row; sign out everywhere and removal drop every row for the member; rows not updated for 31 days are pruned when a reach is written.
+- **Interface:** Permissions gains `setConnectionReach`, `dropConnectionReach` and `dropMemberConnections`, on both adapters, with conformance tests.
+
+### D140. Three ways to widen an app's reach, all in the web app (D-C1; 2026-12-14)
+- **What:** a Change form under Connected apps; a "Let your AI apps change it" box on New memory bank; and an Allow page, linked from the AI's refusal. All three use one core function, `setConnectionReach`. It changes only the caller's own connections, never beyond their role, and is audited.
+- **Why:** Change covers every case, the box covers the reported one in the same step, and the link covers the moment the AI is refused. Access is still granted only in the web app (spec 8).
+
+### D141. On New memory bank, the person's AI apps are ticked (D-C2; 2026-12-14)
+- **What:** the box shows only when the creator names themselves as first admin. It lists their AI app connections, ticked. Obsidian devices aren't listed.
+- **Why:** the box is in plain sight as they create, and the memory bank starts empty. Unticked would bring back the surprise.
+
+### D142. Install admins can't change someone else's reach (D-C3; 2026-12-14)
+- **What:** install admins keep Disconnect for anyone (F4). Only the person widens or narrows their own app.
+
+### D143. Reach changes go in the audit log (D-C4; 2026-12-14)
+- **What:** a new audit action, `connection_reach`: the person, the app's host, and the memory banks added to or removed from reading and changing. No content.
+
+### D144. No "every memory bank I can change, including later ones" option (D-C5; 2026-12-14)
+- **Why:** with D140, nobody needs it, and it would give up D89's protection against a planted instruction copying a restricted memory bank into a wider one.
+
+### D145. The AI's texts carry the Allow link (D-C6; 2026-12-14)
+- **What:**
+  - The `read_only` refusal for a connection and the `list_bundles` note (D129) give `<install>/account/connections/<grant>/allow?bundle=<id>`.
+  - The brief's line gives `<install>/account/connections`, to stay under 2 KB (D119).
+  - No new fields (D76), and the server instructions are unchanged.
+- **Why safe:** the link grants nothing. It opens a page where the signed-in owner confirms with a POST that checks the origin and the session token (D52).
