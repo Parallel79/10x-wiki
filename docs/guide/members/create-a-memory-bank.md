@@ -14,15 +14,18 @@
 3. In **What goes in it**, type one line, such as "Roadmap, specs and product decisions."
 4. In **Who it's for**, type who should use it, such as "Product and engineering".
 5. In **First admin**, type the email of the person who will manage its members. It can be you.
-6. Press **Create memory bank**.
+6. If you're the first admin, **Let your AI apps change it** lists the AI apps you've connected, all ticked. Untick any that shouldn't save there.
+7. Press **Create memory bank**.
 
 ## What you should see
 - The banner **Memory bank created.** "Its first admin is below. Add more people here." The memory bank's **Members** tab opens.
 - It's listed in **Admin → Memory banks**, with its admin, member count and creation date.
-- The audit log records "*you* created memory bank *name*".
+- The audit log records "*you* created memory bank *name*", and for each AI app you left ticked, "*you* changed what *app* may reach: may now change *name*".
+- Your ticked AI apps can save there from their next request, without reconnecting.
 
 ## Good to know
 - **If you made someone else the first admin, you have no role on it,** so you can't read it, and it isn't in your own list. That's by design. You can still manage its members. If you give yourself a role, it's recorded in the audit log and in the memory bank's history.
+- Obsidian devices aren't listed in **Let your AI apps change it**. To let one sync a new memory bank, press **Change** next to it under [Connected apps](../web/connected-apps.md#change-what-it-may-reach).
 - There's no screen yet to rename a memory bank, change its description, or delete it.
 
 ## If it didn't work

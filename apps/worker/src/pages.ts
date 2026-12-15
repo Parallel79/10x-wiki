@@ -164,7 +164,7 @@ export function reachPage(o: { host: string; email: string; one: string; many: s
   ${writes}
   <p class="note">Its changes are saved as yours, and everyone in that ${one} sees them.</p>
 </fieldset>
-<p class="note">To change this later, disconnect it under Connected apps and connect again.</p>
+<p class="note">You can change this later under Connected apps.</p>
 <div class="actions"><button class="btn" name="decision" value="approve">Connect</button><button class="btn ghost" name="decision" value="deny">Cancel</button></div>
 </form>`,
     o.look,

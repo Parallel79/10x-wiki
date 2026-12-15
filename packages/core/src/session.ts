@@ -52,13 +52,34 @@ const MAX_REACH = 1000;
 const ids = (v: unknown): "all" | string[] | null =>
   v === "all" ? "all" : Array.isArray(v) && v.length <= MAX_REACH && v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 200) ? [...(v as string[])] : null;
 
-/** A session's scope, or undefined if it has none. A scope that isn't readable reaches nothing, never everything. */
-function reachOf(record: unknown): Reach | undefined {
-  const r = (record as { reach?: unknown }).reach;
-  if (r === undefined) return undefined;
+const NOTHING: Reach = { read: [], write: [] };
+
+/** A scope as kept, checked. One that isn't readable reaches nothing, never everything. */
+function checkedReach(r: unknown): Reach {
   const read = r && typeof r === "object" ? ids((r as { read?: unknown }).read) : null;
   const write = r && typeof r === "object" ? ids((r as { write?: unknown }).write) : null;
-  return read && write ? { read, write } : { read: [], write: [] };
+  return read && write ? { read, write } : NOTHING;
+}
+
+/** A session's scope kept in its own record (F3), or undefined if it has none. */
+function reachOf(record: unknown): Reach | undefined {
+  const r = (record as { reach?: unknown }).reach;
+  return r === undefined ? undefined : checkedReach(r);
+}
+
+/** A connection id as the OAuth library makes them (16 of A-Z a-z 0-9 - _), with room to spare. */
+const CONNECTION = /^[\w-]{1,128}$/;
+
+/**
+ * Where a session's scope is kept: undefined for none (the web app), a
+ * connection id when it is kept in the member registry (D139), or the scope
+ * in its own record. A `connection` that isn't a valid id reaches nothing.
+ */
+function scopeOf(record: unknown): { connection: string } | { reach: Reach } | undefined {
+  const connection = (record as { connection?: unknown }).connection;
+  if (connection !== undefined) return typeof connection === "string" && CONNECTION.test(connection) ? { connection } : { reach: NOTHING };
+  const reach = reachOf(record);
+  return reach ? { reach } : undefined;
 }
 
 const notMember = (principal: Principal) => new Refused("not_a_member", `${principal.email} is not a member of this 10x Wiki. Ask an admin to invite you.`);
@@ -78,14 +99,44 @@ function sameKey(a: string, b: string): boolean {
 export async function resume(deps: SessionDeps, sessionRecord: unknown): Promise<Principal> {
   const principal = deps.identity.principal(sessionRecord);
   if (!principal) throw new Refused("not_signed_in", "Sign in again.");
-  const session = await deps.permissions.sessionKey(await callContext(deps, principal));
+  const scope = scopeOf(sessionRecord);
+  const connection = scope && "connection" in scope ? scope.connection : undefined;
+  // A connection's scope kept in the registry comes back in the same call as the key (D139).
+  const session = await deps.permissions.sessionKey(await callContext(deps, principal), connection);
   if (!session) throw notMember(principal);
   const key = (sessionRecord as { session?: unknown }).session;
   // A session from before session keys, one made before "sign out everywhere", or a forged one.
   if (typeof key !== "string" || !sameKey(key, session.key)) throw new Refused("not_signed_in", "This sign-in has ended. Sign in again.");
   // The principal and the connection's scope: the key stays in the session record.
-  const reach = reachOf(sessionRecord);
-  return { type: principal.type, id: principal.id, email: principal.email, ...(reach ? { reach } : {}) };
+  // No scope kept for the connection reaches nothing, never everything (D139).
+  const base = { type: principal.type, id: principal.id, email: principal.email };
+  if (connection !== undefined) return { ...base, reach: checkedReach(session.reach ?? NOTHING), connection };
+  return scope && "reach" in scope ? { ...base, reach: scope.reach } : base;
+}
+
+/**
+ * Moves a connection's scope out of its session record into the member
+ * registry (D139), so the person can change it without connecting again.
+ * The host calls it when it learns the connection's id: at the code exchange
+ * for a new connection, and at the next renewal for one made before. Writes
+ * only if nothing is kept for the connection yet, so a scope the person has
+ * already changed stays. Returns the record to keep from now on, or null when
+ * there is nothing to move: a web session, or one already moved.
+ */
+export async function moveConnection(deps: SessionDeps, sessionRecord: unknown, connection: string): Promise<Record<string, unknown> | null> {
+  const record = sessionRecord as Record<string, unknown> | null;
+  if (!record || typeof record !== "object" || record.connection !== undefined) return null;
+  const reach = reachOf(record);
+  if (!reach) return null;
+  if (!CONNECTION.test(connection)) throw new Refused("bad_format", "That isn't a connection id.");
+  const principal = deps.identity.principal(record);
+  if (!principal) throw new Refused("not_signed_in", "Sign in again.");
+  const ctx = await callContext(deps, principal);
+  const session = await deps.permissions.sessionKey(ctx);
+  if (!session) throw notMember(principal);
+  await deps.permissions.setConnectionReach(ctx, connection, session.member, reach, { ifAbsent: true });
+  const { reach: _moved, ...rest } = record;
+  return { ...rest, connection };
 }
 
 /**

@@ -1635,3 +1635,82 @@ The R4 defaults were approved with these: read counts kept 30 days, up to 3 most
   - The rest is live on 10x-wiki from `main` (`77550397`, then `c298738a`).
   - Manual checks 15 (raw/ search, test account) and 16 (D129) haven't been run yet. The user chose to release before them.
 - **claudia:** it deploys from `stable`, not `main`, so moving `stable` deployed this release there (version `7e0b0469`). Its red "Workers Builds" checks on `main`, such as build `f7b1d7fb`, were preview builds: a push to a branch other than a Worker's production branch runs `npx wrangler preview`, which fails because `wrangler.jsonc` has no `previews` block. They never deploy. 10x-wiki does the same on `stable`. Turning off builds for non-production branches on each Worker stops them. A `previews` block isn't the fix: each preview would need its own Durable Object and Artifacts namespaces, or it would use the real ones.
+
+## 2026-12-14 · Connection reach without reconnecting (docs/CONNECTION-REACH.md)
+
+The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 on 14 December 2026. D132–D138 are left for the skills-bank branch, whose D131–D137 move up by one when it lands.
+
+### D139. A connection's reach lives in the member registry, keyed by grant id (2026-12-14) — spec 2.2 and 5 change
+- **What:** a new registry table, `connection_reach` (grant, member, read, write, updated). `sessionKey` returns the reach for the caller's grant in the call that already runs on every request. The session record carries `connection: <grant id>` and no longer decides the reach.
+- **Why there:** a grant's props are encrypted with a key wrapped by its tokens, so the server can't change them, except through `tokenExchangeCallback` at a code exchange or a renewal. The registry is strongly consistent and already read on every request (spec 5), so a change applies to the next request.
+- **Moving across:** `checkGrant` gets `grantId`. When the props carry a reach but no `connection`, it writes the row and returns `newProps` with `connection`. New connections move at the code exchange; existing ones at their next renewal, within an hour. Nobody signs in again.
+- **Fails closed:** a session record whose row is missing reaches nothing.
+- **Tidying:** Disconnect drops the row; sign out everywhere and removal drop every row for the member; rows not updated for 31 days are pruned when a reach is written.
+- **Interface:** Permissions gains `setConnectionReach`, `dropConnectionReach` and `dropMemberConnections`, on both adapters, with conformance tests.
+- **As built in CR1 (2026-12-14):**
+  - **Interface:** `sessionKey(ctx, connection?)` returns `reach` only when asked with a connection id: the row's reach, or `null` when none is kept for it under the caller's member id. So one member can't read another's row by naming its grant.
+  - **Four operations, not three:** `setConnectionReach(ctx, connection, member, reach, { ifAbsent })`, `dropConnectionReach`, `dropMemberConnections`, and `connectionReaches(ctx, member)`, which lists a member's rows for Connected apps (CR2). With `ifAbsent` it writes only when no row exists yet, so moving a connection never overwrites a reach the person has already changed.
+  - **Table:** `updated` is Unix milliseconds, with an index on `member`. `CONNECTION_REACH_DAYS = 31` is shared from the interfaces package, so both adapters prune alike. Removal from the install drops the rows in the same transaction as the member.
+  - **Core:** `Principal.connection` carries the grant id; the MCP texts in CR4 read it from there. `core.moveConnection(record, grant)` writes the row and returns the record without `reach` and with `connection`. It returns `null` for a web session or a record that has already moved. A `connection` that isn't a valid id (`[A-Za-z0-9_-]`, up to 128 characters), and a row that can't be read, both reach nothing.
+  - **Host:** `checkGrant(grantType, props, env, options, grantId)` runs `resume` first for every grant type but the code exchange, as before. It moves only at `authorization_code` and `refresh_token`, the two grant types whose `newProps` the library keeps with the grant.
+  - **Tidying is best-effort:** once the grant has ended, a failure to drop its row doesn't fail Disconnect or Sign out everywhere. A row left behind belongs to a grant that no longer exists, and is pruned later.
+  - **Known edge:** when a renewal replaces a grant's props, the library re-encrypts them under a new key. If a client then retries with its *previous* refresh token, it can't decrypt them and must connect again. This can happen only once per existing connection, at the renewal that moves it. New connections move at the code exchange, which has no previous token.
+  - **Tests:** CRT7 and CRT8 are in the Permissions conformance suite, on both adapters; a `passDays` harness hook ages the rows. CRT1 to CRT6 run through core on both adapters (`apps/worker/src/connection-reach.test.ts`) and end to end over OAuth and `/mcp` (`worker.test.ts`).
+
+### D140. Three ways to widen an app's reach, all in the web app (D-C1; 2026-12-14)
+- **What:** a Change form under Connected apps; a "Let your AI apps change it" box on New memory bank; and an Allow page, linked from the AI's refusal. All three use one core function, `setConnectionReach`. It changes only the caller's own connections, never beyond their role, and is audited.
+- **Why:** Change covers every case, the box covers the reported one in the same step, and the link covers the moment the AI is refused. Access is still granted only in the web app (spec 8).
+- **As built in CR2 (2026-12-14):**
+  - **Core:** `core.setConnectionReach(principal, connection, { read, write })` returns `{ reach, applies, changed }`.
+    - `applies` is `"next_request"` once the connection reads the registry, or `"renewal"` for one not moved yet. That one gets its row now, and moving it later keeps the row (`ifAbsent`).
+    - `write` is always a list: no "every bundle" (D144).
+    - It refuses a principal that carries a reach, so a connection can never change one, its own included.
+    - It refuses a connection made before a reach was chosen when connecting (F3). Such a connection acts with the whole role and never moves, so the person disconnects it and connects again.
+    - A request that changes nothing writes no audit entry.
+  - **Connected apps:** `core.connections` shows the registry's reach and falls back to the grant's metadata copy. Each AI app and device has a Change button on the person's own page, which opens `/account/connections?change=<grant>`. The form is the connect page's own, filled in, and posts `do=change`. The admin view has no Change button: a post there is refused by core, as for someone else's connection.
+  - **Words:** someone else's connection and one that doesn't exist both get "That connection isn't one of yours, or it has ended."
+
+### D141. On New memory bank, the person's AI apps are ticked (D-C2; 2026-12-14)
+- **What:** the box shows only when the creator names themselves as first admin. It lists their AI app connections, ticked. Obsidian devices aren't listed.
+- **Why:** the box is in plain sight as they create, and the memory bank starts empty. Unticked would bring back the surprise.
+- **As built in CR3 (2026-12-14):**
+  - **Core:** `core.allowBundle(principal, connection, bundle)` adds one bundle to `write`, and to `read` when that is a list, through `setConnectionReach`. So it is capped by role and audited like any change. It refuses, with the words for someone else's connection, when the person can't change that bundle. The Allow page (CR4) uses it too.
+  - **The box:** the form lists the creator's AI app connections whose reach was chosen (not web sign-ins or Obsidian devices), ticked. A hidden `apps_offered` field tells "none ticked" apart from a form without the box.
+  - **When it applies:** only when the first admin typed is the creator. Re-shown after a refusal, the box keeps the person's ticks, and is hidden if they named someone else. Without JavaScript, changing the first admin field doesn't hide it, but the server ignores it then.
+  - **Failures:** the memory bank is made either way. An app that can't be given it is left as it was, and the log records `new_bundle_app_failed` with the refusal code only.
+
+### D142. Install admins can't change someone else's reach (D-C3; 2026-12-14)
+- **What:** install admins keep Disconnect for anyone (F4). Only the person widens or narrows their own app.
+
+### D143. Reach changes go in the audit log (D-C4; 2026-12-14)
+- **What:** a new audit action, `connection_reach`: the person, the app's host, and the memory banks added to or removed from reading and changing. No content.
+- **As built in CR2:**
+  - `NewAuditEntry` gains an optional `reach` field (`ReachChange`): for reading and for changing, the bundles added and removed. Each is `{ id, name }`, with the name at the time and `null` if the person couldn't see it, or `"all"` for every bundle.
+  - `subject` is the app's host, or an Obsidian device's name. `scope` is the install.
+  - The log reads: "ana changed what **claude.ai** may reach: may now change Team; no longer reads every memory bank".
+  - It's a new optional field on the audit entry, not on any MCP output (D76).
+
+### D144. No "every memory bank I can change, including later ones" option (D-C5; 2026-12-14)
+- **Why:** with D140, nobody needs it, and it would give up D89's protection against a planted instruction copying a restricted memory bank into a wider one.
+
+### D145. The AI's texts carry the Allow link (D-C6; 2026-12-14)
+- **What:**
+  - The `read_only` refusal for a connection and the `list_bundles` note (D129) give `<install>/account/connections/<grant>/allow?bundle=<id>`.
+  - The brief's line gives `<install>/account/connections`, to stay under 2 KB (D119).
+  - No new fields (D76), and the server instructions are unchanged.
+- **Why safe:** the link grants nothing. It opens a page where the signed-in owner confirms with a POST that checks the origin and the session token (D52).
+- **As built in CR4 (2026-12-14):**
+  - **Where the address comes from:** core gets an optional `webUrl` from the host. That's the request's origin, the same one the MCP resource uses. `core.connectionsUrl()` and `core.allowUrl(principal, bundle)` build the links, and one function, `letItHint`, writes the sentence for every refusal. `allowUrl` needs `Principal.connection`, so a connection not moved yet (D139) gets the Connected apps link and "presses Change". Without a web address, the words alone.
+  - **Refusals:**
+    - `read_only` for a connection: "This connection can read this memory bank but not change it. To let it, the person opens <Allow link>".
+    - The `no_access` refusal outside the reach names no bundle. It gives only the Connected apps link, so a refusal still never shows which bundles exist.
+    - A sentence that ends in a link has no full stop, so nothing copies the stop into the link's `bundle` value. The spec's text had one.
+  - **The `list_bundles` note:** one Allow link per bundle it names: `"Team" <link>; "test" <link>`.
+  - **The brief's line:** "(own: …): this connection only reads it; a higher role won't help. The person allows more at <install>/account/connections".
+    - It's shorter than D129's, to fit the busy fixture with every bundle capped. With a 63-byte address (a long workers.dev name), that fixture is 1,999 bytes at its last shrinking step.
+    - A longer address can take the busiest brief a few bytes past 2,000. D119 says "under about 2 KB", and the shrinking steps are unchanged.
+  - **The Allow page:** `GET` and `POST /account/connections/<grant>/allow?bundle=<id>`. It names the app by its host, which is checked, and gives the name it calls itself, which isn't: "Let **claude.ai** (it calls itself Claude), connected *date*, change **test**?". The spec's wording led with the name, which any app can choose (F4).
+    - The `POST` goes through `core.allowBundle` (CR3). A bundle already allowed says "can already change".
+    - Another person, an unknown or ended connection, and a bundle the person can't change all get the same 404 page, "That link doesn't work for you", for `GET` and `POST` alike.
+    - Signed out, the link goes through sign-in and comes back to the page.
+  - **Not changed:** the MCP output schemas and the server instructions (D76, D102, D119).

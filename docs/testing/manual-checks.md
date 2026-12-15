@@ -288,9 +288,20 @@ On the **test account** only, and only after the user says go. Reconnect or refr
 ## 16. Why an AI app may only read (D129)
 
 After the deploy, on the live install, with an AI app connected with the default choice (read everything, change only the personal memory bank). Start a new chat after the deploy.
-- [ ] **16.1** In the web app, make a memory bank with yourself as first admin. In Claude, ask it to save something there. Claude says this connection may only read it, that a higher role won't help, and that you reconnect and tick it under **It may change**. It doesn't send you to an install admin.
+- [ ] **16.1** In the web app, make a memory bank with yourself as first admin, and untick **Let your AI apps change it** (section 17). In Claude, ask it to save something there. Claude says this connection may only read it and that a higher role won't help, and gives a link to allow it (17.2). It doesn't send you to an install admin.
 - [ ] **16.2** Ask Claude what `list_bundles` shows for that memory bank: "viewer through this connection (own role: admin)". A memory bank where you're a viewer in your own right shows just "viewer".
-- [ ] **16.3** Reconnect, tick it under **It may change**, and start a new chat. Claude lists you as admin there, gives no note about it, and can save.
+- [ ] **16.3** Allow it (17.2), or press **Change** under Connected apps and tick it, then ask again in the same chat. Claude lists you as admin there, gives no note about it, and can save.
+
+## 17. Changing what an AI app may reach, without reconnecting (CONNECTION-REACH, D139 to D145)
+
+On the test account first, then the live install, after the deploy. Connect Claude with the default choice (read everything, change only your personal memory bank) **after** the deploy, so it starts in the new store; 17.7 covers a connection made before.
+- [ ] **17.1** In the web app, make a memory bank with yourself as first admin. **Let your AI apps change it** lists Claude (by its address, claude.ai or claude.com), ticked. Leave it ticked and create it. In Claude, ask it to save a short note there: it saves, without reconnecting.
+- [ ] **17.2** Make another with the box unticked. Ask Claude to save there: it's refused, and its answer has a link ending in `/allow?bundle=…`. Open it: the page asks "Let **claude.ai** (it calls itself Claude), connected *date*, change *name*?". Press **Allow**. Ask Claude to try again in the same chat: it saves.
+- [ ] **17.3** Under the account menu → **Connected apps**, press **Change** next to Claude, untick one of those memory banks under **It may change**, and press **Save**. "Saved. It applies to the app's next request." Claude's next save there is refused.
+- [ ] **17.4** Admin → **Audit log** shows one "changed what **claude.ai** may reach" line for each change in 17.1 to 17.3, naming the memory banks, and no page content.
+- [ ] **17.5** Signed in as someone else, open the link from 17.2: "That link doesn't work for you", and nothing changes. As an install admin, open that person's **Apps** from People: there's no **Change** button, but **Disconnect** works.
+- [ ] **17.6** On a phone, open **Connected apps**, the **Change** form and an Allow link: everything fits the screen width and the buttons can be pressed.
+- [ ] **17.7** With a Claude connection made before the deploy, leave it for an hour (or until it next renews), then press **Change** and tick a memory bank: it applies within the hour at most, without reconnecting. If Claude instead says to sign in again, note it here: that's the once-only edge in D139's as-built notes.
 
 ## Notes
 
