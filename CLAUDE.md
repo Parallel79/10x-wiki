@@ -8,3 +8,7 @@ Read docs/SPEC.md and docs/PLAN.md before any work.
 - Write PR and release text from the DECISIONS.md entries, not from memory.
 - Merge PRs with a merge commit and keep the branch.
 - To type-check a single script outside the build: `npx tsc --ignoreConfig --strict --noEmit <file>`.
+- Before taking a D-number, check origin/main's docs/DECISIONS.md. Branches clash, so renumber upward before opening the PR.
+- Merging to main deploys the live 10x-wiki Worker; claudia deploys only from stable (a release). Red "Workers Builds" checks on PRs are failing preview builds, not deploys.
+- Wrangler's sign-in gets 403 on the Workers Builds API. For build logs or settings, ask the user to open the dashboard.
+- HT1 (health-check.test.ts) and the linear-time test (markdown.test.ts) can time out under full-suite load. Rerun the full suite; never loosen their limits.
