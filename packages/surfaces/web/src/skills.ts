@@ -44,6 +44,7 @@ import { when } from "./forms";
 import { bundleHref, html, longDate, trusted, type Html } from "./html";
 import { renderMarkdown } from "./markdown";
 import { openPack } from "./restore-upload";
+import { learnMore, type HelpTopic } from "./help";
 import { page, redirect } from "./respond";
 import * as views from "./views";
 
@@ -103,9 +104,9 @@ function tabs(current: Tab, can: SkillsActions, list: SkillList): Html {
 
 const ROLE_SAYS = { viewer: "Viewer: you read published skills.", contributor: "Contributor: you can write drafts; an admin publishes them.", admin: "Admin: you review, publish, roll back and retire skills." } as const;
 
-function head(title: string, list: SkillList, can: SkillsActions, current: Tab, done: views.Banner | null): Html {
+function head(title: string, list: SkillList, can: SkillsActions, current: Tab, done: views.Banner | null, help: HelpTopic = "skills"): Html {
   return html`${views.crumbs(title === "Skills" ? "Skills" : ["Skills", "/skills"], ...(title === "Skills" ? [] : [title]))}
-<div class="title-row"><h1>${title === "Skills" ? "Skills" : `Skills: ${title}`}</h1>${can.draft ? html`<div class="page-actions"><a class="btn small" href="/skills/new">${views.ICON.plus}New skill</a><a class="btn small ghost" href="/skills/new?kind=agent">${views.ICON.plus}New agent</a></div>` : ""}</div>
+<div class="title-row"><h1>${title === "Skills" ? "Skills" : `Skills: ${title}`}</h1>${can.draft ? html`<div class="page-actions">${learnMore(help)}<a class="btn small" href="/skills/new">${views.ICON.plus}New skill</a><a class="btn small ghost" href="/skills/new?kind=agent">${views.ICON.plus}New agent</a></div>` : learnMore(help)}</div>
 <p class="lede">Procedures your company approved. Everyone's AI uses the published ones. ${list.role ? ROLE_SAYS[list.role] : "Everyone in this 10x Wiki can read them."}</p>
 ${tabs(current, can, list)}
 ${views.banner(done)}`;
@@ -160,7 +161,7 @@ async function catalog(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<R
 function noBank(admin: boolean, csrf: string, problem: views.Banner | null): Html {
   return html`<main class="main">
 ${views.crumbs("Skills")}
-<h1>Skills</h1>
+<div class="title-row"><h1>Skills</h1>${learnMore("makeSkillsBank")}</div>
 ${views.banner(problem)}
 <div class="empty"><h2>This 10x Wiki has no skills bank yet</h2>
 <p>A skills bank holds the procedures your company approves, such as how to run the weekly pipeline review. Every member's AI can use a published skill. Only the skills bank's admins publish one, here in the web app.</p>
@@ -252,7 +253,7 @@ function skillView(list: SkillList, can: SkillsActions, f: PublishedFile, others
   const actions = html`${can.draft ? html`<a class="btn small" href="${skillHref(f.name, hasDraft ? "/draft" : "/edit")}">${hasDraft ? "Open its draft" : "Edit"}</a>` : ""}${can.publish ? html`<a class="btn small ghost" href="${skillHref(f.name)}?confirm=rollback">Roll back</a><a class="btn small ghost" href="${skillHref(f.name)}?confirm=retire">Retire</a>` : ""}`;
   return html`<main class="main">
 ${views.crumbs(["Skills", "/skills"], f.name)}
-<div class="title-row"><div class="title-chips"><h1>${f.name}</h1><div class="chips">${s.kind === "agent" ? html`<span class="chip">agent</span>` : ""}<span class="chip role">v${s.version}</span>${hasDraft && can.draft ? html`<span class="chip warn">Draft open</span>` : ""}</div></div><div class="page-actions">${actions}</div></div>
+<div class="title-row"><div class="title-chips"><h1>${f.name}</h1><div class="chips">${s.kind === "agent" ? html`<span class="chip">agent</span>` : ""}<span class="chip role">v${s.version}</span>${hasDraft && can.draft ? html`<span class="chip warn">Draft open</span>` : ""}</div></div><div class="page-actions">${learnMore(can.publish ? "rollBackSkill" : "skills")}${actions}</div></div>
 <p class="lede">${s.description}</p>
 ${views.banner(done)}
 ${confirmBox}
@@ -389,7 +390,7 @@ function editorView(s: EditorState, isNew: boolean, csrf: string, problem: views
   const fresh = agent ? "New agent" : "New skill";
   return html`<main class="main">
 ${views.crumbs(["Skills", "/skills"], ...(isNew ? [fresh] : [[s.name, skillHref(s.name)] as const, "Edit"]))}
-<h1>${isNew ? fresh : `Edit ${s.name}`}</h1>
+<div class="title-row"><h1>${isNew ? fresh : `Edit ${s.name}`}</h1>${learnMore("writeSkill")}</div>
 ${agent ? html`<p class="small">An agent is a role an AI takes on for a kind of request: what it's for, how it works, and the company skills it uses. Nothing runs it on a schedule.</p>` : ""}
 <p class="lede">Saving makes a draft. Nobody's AI uses it until an admin of the skills bank approves it.</p>
 ${views.banner(problem)}
@@ -487,7 +488,7 @@ function draftView(list: SkillList, can: SkillsActions, d: DraftView, done: view
   return html`<main class="main">
 ${views.crumbs(["Skills", "/skills"], ...(d.published.length ? [[d.name, skillHref(d.name)] as const] : []), "Draft")}
 <div class="title-row"><div class="title-chips"><h1>Draft: ${d.name}</h1><div class="chips">${d.published.length ? html`<span class="chip">changes a published ${kind}</span>` : html`<span class="chip">new ${kind}</span>`}${d.errors.length ? html`<span class="chip warn">${plural(d.errors.length, "error")}</span>` : ""}${d.warnings.length ? html`<span class="chip warn">${plural(d.warnings.length, "warning")}</span>` : ""}</div></div>
-<div class="page-actions"><a class="btn small" href="${skillHref(d.name, "/edit")}">Edit</a><form class="inline" method="post" action="${skillHref(d.name, "/draft")}">${csrfField(csrf)}<input type="hidden" name="do" value="discard"><input type="hidden" name="draft_revision" value="${d.draftRevision}"><button class="btn small ghost" type="submit">Discard</button></form></div></div>
+<div class="page-actions">${learnMore("reviewSkill")}<a class="btn small" href="${skillHref(d.name, "/edit")}">Edit</a><form class="inline" method="post" action="${skillHref(d.name, "/draft")}">${csrfField(csrf)}<input type="hidden" name="do" value="discard"><input type="hidden" name="draft_revision" value="${d.draftRevision}"><button class="btn small ghost" type="submit">Discard</button></form></div></div>
 <p class="lede">Written by ${d.writers.length ? d.writers.join(", ") : "nobody recorded"}. Not in use until an admin approves it.</p>
 ${views.banner(done)}
 ${review}
@@ -546,7 +547,7 @@ async function importPack(ctx: Ctx, list: SkillList, can: SkillsActions): Promis
 }
 
 function importView(list: SkillList, can: SkillsActions, csrf: string, owner: string, problem: views.Banner | null): Html {
-  return html`<main class="main">${head("Import a pack", list, can, "drafts", null)}
+  return html`<main class="main">${head("Import a pack", list, can, "drafts", null, "importSkills")}
 ${views.banner(problem)}
 <p>Choose a zip of skill folders, such as a skill pack you were given. Each folder with a ${SKILL_FILE} (or an agent's AGENT.md) arrives as a draft, with its checks. Nothing is published: an admin of the skills bank reviews each draft as usual.</p>
 <ul class="facts">
@@ -573,7 +574,7 @@ function importedView(list: SkillList, can: SkillsActions, r: ImportResult): Htm
   );
   const refused = r.refused.map((x) => html`<li><strong>${x.folder}</strong><ul>${x.reasons.map((why) => html`<li>${why}</li>`)}</ul></li>`);
   const skipped = r.skippedFiles.map((f) => html`<li><code>${f.path}</code>: ${f.reason}</li>`);
-  return html`<main class="main">${head("Import a pack", list, can, "drafts", done)}
+  return html`<main class="main">${head("Import a pack", list, can, "drafts", done, "importSkills")}
 ${imported.length ? html`<h2>Imported as drafts</h2><ul class="index-list">${imported}</ul>` : ""}
 ${refused.length ? html`<h2>Not imported</h2><ul class="skill-checks warn">${refused}</ul>` : ""}
 ${skipped.length ? html`<h2>Files left out</h2><ul class="skill-checks">${skipped}</ul>` : ""}

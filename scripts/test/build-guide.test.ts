@@ -3,16 +3,17 @@
  * every anchor the docs check accepts is an id in the HTML, and the static
  * files get the web app's own security headers (spec 7.1), plus noindex.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { securityHeaders } from "../../packages/surfaces/web/src/respond";
+import { docsRoute, HELP } from "../../packages/surfaces/web/src/help";
 // @ts-expect-error: a plain .mjs build script, no type declarations
 import { guideBuild } from "../build-guide.mjs";
 // @ts-expect-error: a plain .mjs build script, no type declarations
 import { GUIDE, guidePages } from "../build-guide-llms.mjs";
 // @ts-expect-error: a plain .mjs build script, no type declarations
-import { anchors } from "../check-docs.mjs";
+import { anchors, helpProblems } from "../check-docs.mjs";
 
 const root = join(import.meta.dirname, "..", "..");
 
@@ -74,5 +75,39 @@ describe("public/_headers for the guide", () => {
 
   it("serves the markdown copies as markdown", () => {
     expect(block("/docs/*.md").get("content-type")).toBe("text/markdown; charset=utf-8");
+  });
+});
+
+describe("the app's Help and Learn more links (D163)", async () => {
+  const { files } = (await guideBuild()) as { files: Map<string, string> };
+  const pages = new Map((guidePages() as string[]).map((p) => [p, readFileSync(join(GUIDE, p), "utf8")]));
+
+  it("all go to a guide page and anchor that exist", () => {
+    expect(helpProblems(HELP, pages)).toEqual([]);
+  });
+
+  it("fail the docs check when a page or anchor doesn't exist", () => {
+    expect(helpProblems({ a: "web/gone.md", b: "web/connected-apps.md#gone", c: "web/connected-apps.md" }, pages)).toEqual([
+      "HELP.a in packages/surfaces/web/src/help.ts goes to web/gone.md, which isn't a guide page.",
+      "HELP.b in packages/surfaces/web/src/help.ts goes to web/connected-apps.md#gone, but web/connected-apps.md has no anchor #gone.",
+    ]);
+  });
+
+  it("point at the routes the build serves", () => {
+    for (const [topic, target] of Object.entries(HELP)) {
+      const route = docsRoute(target).split("#")[0]!.replace(/^\//, "");
+      const file = route.endsWith("/") ? `${route}index.html` : `${route}.html`;
+      expect(files.has(file), `${topic}: ${file}`).toBe(true);
+    }
+    expect(docsRoute("index.md")).toBe("/docs/");
+    expect(docsRoute("troubleshooting/index.md#x")).toBe("/docs/troubleshooting/#x");
+    expect(docsRoute("web/edit-a-page.md")).toBe("/docs/web/edit-a-page");
+  });
+
+  it("each topic is linked from somewhere in the app", () => {
+    const source = ["packages/surfaces/web/src", "apps/worker/src"]
+      .flatMap((dir) => readdirSync(join(root, dir)).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== "help.ts").map((f) => readFileSync(join(root, dir, f), "utf8")))
+      .join("\n");
+    for (const topic of Object.keys(HELP)) expect(source.includes(`"${topic}"`), topic).toBe(true);
   });
 });

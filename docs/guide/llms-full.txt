@@ -1162,9 +1162,15 @@ The web app has three parts side by side on a computer: the **memory banks panel
 - **☰** shows or hides the memory banks panel.
 - **10x Wiki** takes you home, to "Your memory banks".
 - The theme button switches between light and dark.
-- The **?** button lists the [keyboard shortcuts](keyboard-shortcuts.md).
+- The **?** button lists the [keyboard shortcuts](keyboard-shortcuts.md), with a link to this guide.
 - The panel button opens the page and memory bank panel.
-- **Your initial** opens the account menu. It shows "Signed in as *email*", **Theme** (**System**, **Light**, **Dark**), **Admin** (install admins only) and **Sign out**.
+- **Your initial** opens the account menu. It shows "Signed in as *email*", **Theme** (**System**, **Light**, **Dark**), **Connected apps**, **Help** (this guide), **Admin** (install admins only) and **Sign out**.
+
+## Help
+- **Help** in the account menu opens this guide, for the version your install runs.
+- Many screens have **Learn more** next to their title, such as Connected apps, Admin, a memory bank's History, Members and Health, and Skills. It opens the guide page about that screen.
+- Some messages have **Learn more** too, to the troubleshooting page that has the fix.
+- Before you sign in, the **Help** link at the bottom of the page opens the guide.
 
 ## The memory banks panel (left)
 - **Search…** at the top: typing filters the pages already shown by title. Press Enter to search every page's text (in the current memory bank). Press `/` to jump here.

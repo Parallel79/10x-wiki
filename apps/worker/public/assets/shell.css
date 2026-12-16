@@ -342,3 +342,11 @@ html.shelled body { overflow: hidden; }
 .guide .prose img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
 .guide .prose h2, .guide .prose h3 { scroll-margin-top: 72px; }
 .guide .prose [id] { scroll-margin-top: 72px; }
+
+/* Help and Learn more (D163): to the guide page about this screen, on this install's /docs/. */
+.learn-more { display: inline-flex; align-items: center; gap: 6px; font-size: .875rem; color: var(--muted); white-space: nowrap; }
+.learn-more:hover { color: var(--fg); }
+.learn-more .icon { width: 16px; height: 16px; }
+.page-head > .learn-more, .title-row > .learn-more { align-self: center; }
+.page-actions > .learn-more { margin-right: 4px; }
+.foot a[data-help] { font-weight: 500; }

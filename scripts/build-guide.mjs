@@ -20,11 +20,18 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = join(root, "apps/worker/public");
 
 /** The renderer (packages/surfaces/web/src/guide.ts) and the brand's licence notice, bundled to run here. */
-async function renderer() {
+let bundled;
+function renderer() {
+  bundled ??= bundle();
+  return bundled;
+}
+
+async function bundle() {
   const out = await build({
     absWorkingDir: root,
     stdin: {
-      contents: 'export { buildGuide } from "./packages/surfaces/web/src/guide.ts"; export { licenceNotice } from "./packages/brand/src/index.ts";',
+      contents:
+        'export { buildGuide } from "./packages/surfaces/web/src/guide.ts"; export { HELP } from "./packages/surfaces/web/src/help.ts"; export { licenceNotice } from "./packages/brand/src/index.ts";',
       resolveDir: root,
       loader: "ts",
     },
@@ -48,6 +55,11 @@ function assetVersion() {
 }
 
 const tree = () => execFileSync("git", ["rev-parse", "HEAD^{tree}"], { cwd: root, encoding: "utf8" }).trim();
+
+/** The app's Help and Learn more targets (D163): topic → guide page, for scripts/check-docs.mjs. */
+export async function helpTargets() {
+  return (await renderer()).HELP;
+}
 
 /** Every file of the guide as served, and what's wrong. Writes nothing. */
 export async function guideBuild({ assets = "check" } = {}) {

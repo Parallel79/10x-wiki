@@ -55,7 +55,7 @@ const random = () => {
 const setupCookie = (value: string) => `${SETUP_COOKIE}=${value}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600`;
 
 export async function setupPage(request: Request, env: Env, origin: string, o: SetupOptions): Promise<Response> {
-  const frame = { version: o.assetVersion };
+  const frame = { version: o.assetVersion, help: "setUpSignIn" as const };
   const url = new URL(request.url);
   const configured = isConfigured(env);
   if (request.method === "GET") {

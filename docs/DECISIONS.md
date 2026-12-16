@@ -2303,3 +2303,17 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Not yet:** the app doesn't link to the guide (stage 3: Help and Learn more); the current page isn't scrolled into view in a long menu.
 - **Tests:** `packages/surfaces/web/src/guide.test.ts` (links, anchors, the sanitiser, refused HTML, tables, the menu, every file's version, no inline script or style, nothing about the install); `scripts/test/build-guide.test.ts` (the real guide builds with no problem, every anchor resolves in the HTML, `_headers` match the app's). Under `wrangler dev`, signed out: `/docs/`, pages, a `.md`, both `llms` files at both places return 200 with the CSP and noindex; an unknown page is the Worker's 404.
 - **Docs:** none, because no guide page becomes untrue: this serves the guide as written.
+
+### D163. The app links to its guide: Help and Learn more (2026-12-15) — spec 7 and 12 and UI-SPEC change
+- **What:** stage 3 of `docs/DOCS-PLAN.md`. The guide each install serves (D162) is now reachable from the app (`docs/UI-SPEC.md` 2.8):
+  - **Help** in the account menu, after Connected apps, and a link to the guide at the end of the shortcuts list;
+  - **Help** at the top of the footer of every signed-out page, to the page about it: the sign-in and signed-out pages, not a member and sign-in failures, `/setup` and "not set up yet", and an AI app's consent, reach and refusal pages;
+  - **Learn more** inside the sign-in and signed-out cards too: they fill the window, so their footer is below the fold;
+  - **Learn more** on about 20 screens (Connected apps, a memory bank's History, Members and Health, every Admin tab, Restore, a clone link, Create, the skills screens), and on messages whose fix is in the guide (no access, sign-in failures, Not saved, Not undone, the Undo confirm step, the Allow page).
+- **One table:** `HELP` in `packages/surfaces/web/src/help.ts` maps a topic to a guide page, with an optional anchor, as the repo names it (`web/connected-apps.md`). `docsRoute` turns it into the served route (`/docs/web/connected-apps`). Views name a topic, never a path.
+- **The check:** `check-docs.mjs` check 1 fails when a target isn't a guide page or its anchor isn't on it, so renaming a page or a heading can't leave a dead link in the app. A test holds every route to a file the build writes, and every topic to a screen that uses it.
+- **Kept as it was:** the header's **?** button is still the keyboard shortcuts; Help is in the menu next to it. The plan named the shortcuts dialog for the link, so it gets one, at the end.
+- **Targets that will move in stage 5:** changing what an app may reach and the Allow page go to Connected apps until `web/change-what-an-app-may-reach.md` and `web/allow-an-app.md` exist; then only the table changes.
+- **No leaving step:** the guide is on the install's own origin and holds no page content.
+- **Tests:** `apps/worker/src/web-help.test.ts` opens each screen as the person who sees it and finds its link and target; the signed-out pages through the whole Worker. `scripts/test/build-guide.test.ts`: every target resolves, the check's failures, the routes, the topics.
+- **Docs:** `web/find-your-way-around.md`: the account menu (it also lacked Connected apps), the shortcuts list's link, and a new section, Help.

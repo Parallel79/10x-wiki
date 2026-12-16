@@ -6,6 +6,7 @@
 import { CLONE_SECONDS, type BundleInfo, type CloneLink, type DownloadReminder, type LastDownload, type RestoreChoice, type Restored } from "@10x-wiki/core";
 import { adminTabs, when } from "./forms";
 import { bundleHref, html, trusted, type Html, W } from "./html";
+import { learnMore } from "./help";
 import { banner, crumbs, ICON, type Banner } from "./views";
 
 const csrfField = (token: string) => html`<input type="hidden" name="csrf" value="${token}">`;
@@ -36,7 +37,7 @@ export function downloadView(v: DownloadView, now: Date): Html {
     : html`<p class="last-download warn">${ICON.alert}<span><strong>Nobody has downloaded a copy yet.</strong></span></p>`;
   const options = v.bundles.map((b) => html`<option value="${b.id}">${b.name}${b.personal ? " (personal)" : ""}</option>`);
   return html`<main class="main">
-<div class="page-head"><div><h1>Admin</h1></div></div>
+<div class="page-head"><div><h1>Admin</h1></div>${learnMore("download")}</div>
 ${adminTabs("download")}
 ${banner(v.done)}
 <section class="panel-section">
@@ -76,7 +77,7 @@ export function cloneCommand(c: CloneLink, folder: string): string {
 export function cloneView(c: CloneLink, folder: string, now: Date): Html {
   return html`<main class="main">
 ${crumbs(["Admin", "/admin/people"], ["Download", "/admin/download"], "Clone link")}
-<h1>Clone link for ${c.bundle.name}</h1>
+<div class="title-row"><h1>Clone link for ${c.bundle.name}</h1>${learnMore("clone")}</div>
 <div class="banner ok" role="status">${ICON.check}<div><strong>Here is the command. It's shown only this once.</strong><p>It is recorded in the audit log. If you lose it, get another.</p></div></div>
 <p>Run it in a terminal on a computer with git. It makes a folder called <code>${folder}</code> with the ${W.one}'s files and every change ever made to it.</p>
 <div class="copy-row"><label class="sr-only" for="clone-command">Clone command</label><input id="clone-command" type="text" readonly value="${cloneCommand(c, folder)}" spellcheck="false" autocomplete="off"><button class="btn small" type="button" data-copy="clone-command" hidden>${ICON.copy}Copy</button></div>
@@ -106,7 +107,7 @@ export function restoreView(f: RestoreForm): Html {
     : "";
   return html`<main class="main">
 ${crumbs(["Admin", "/admin/people"], ["Download", "/admin/download"], "Restore")}
-<h1>Restore ${W.aOne} from a zip</h1>
+<div class="title-row"><h1>Restore ${W.aOne} from a zip</h1>${learnMore("restore")}</div>
 ${banner(f.problem)}
 <p class="lede">Choose a zip that Download everything gave you. One of its ${W.many} comes back as a new ${W.one}, with its pages and sources as one change. Nothing that's already here is changed.</p>
 <ul class="facts">

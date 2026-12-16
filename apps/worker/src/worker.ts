@@ -347,7 +347,7 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
     }
     if (pathname === "/sign-in/done" && request.method === "GET") {
       const done = await finishWebSignIn(request, origin, token);
-      if (!done) return webPage(400, "Sign-in didn't work", views.signInFailed("This sign-in link no longer works. Start again.", "/sign-in"), signedOutFrame);
+      if (!done) return webPage(400, "Sign-in didn't work", views.signInFailed("This sign-in link no longer works. Start again.", "/sign-in"), { ...signedOutFrame, help: "signingIn" });
       return redirect(done.next, done.headers);
     }
     if (pathname === "/sign-out" && request.method === "POST") {
@@ -357,7 +357,7 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
       return redirect(providerSignOut(env, options, `${origin}/signed-out`) ?? "/signed-out", new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
     }
     // UI-SPEC 5: the signed-out page has shell.js forget the panel state kept in this browser.
-    if (pathname === "/signed-out" && request.method === "GET") return webPage(200, "Signed out", views.signedOut("/sign-in", signedOutFrame.licence), { ...signedOutFrame, clearState: true });
+    if (pathname === "/signed-out" && request.method === "GET") return webPage(200, "Signed out", views.signedOut("/sign-in", signedOutFrame.licence), { ...signedOutFrame, clearState: true, help: "signIn" });
     if (isWebPath(pathname)) return await webApp(request, env, origin, options, token);
     return webPage(404, "Not found", views.notFound(), signedOutFrame);
   } catch (error) {
@@ -368,7 +368,7 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
     if (error instanceof CimdFetchError) return refusalPage("This app could not be verified", "Try again later.", signedOutFrame);
     if (error instanceof NotConfigured) {
       if (pathname.startsWith("/authorize") || pathname === CALLBACK_ROUTE) return page(503, "Not set up yet", `<h1>Sign-in is not set up yet</h1><p>${escape(error.message)}</p>`, signedOutFrame);
-      return webPage(503, "Not set up yet", views.signInUnavailable(), signedOutFrame);
+      return webPage(503, "Not set up yet", views.signInUnavailable(), { ...signedOutFrame, help: "setUpSignIn" });
     }
     throw error;
   }
@@ -406,7 +406,7 @@ async function signInPage(request: Request, env: Env, options: HostOptions, toke
   const next = safeNext(new URL(request.url).searchParams.get("next"));
   if (await webSession(request, env, token)) return redirect(next);
   const start = next === "/" ? "/sign-in/start" : `/sign-in/start?next=${encodeURIComponent(next)}`;
-  const frame = pageFrame(env, options);
+  const frame = pageFrame(env, options, { help: "signIn" });
   return webPage(200, "Sign in", views.signIn(start, frame.licence), frame);
 }
 
@@ -454,7 +454,7 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
   const { core } = services(env, options, origin);
   const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
   const notMember = (email: string) =>
-    webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin), offer(env, options)), pageFrame(env, options), new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
+    webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin), offer(env, options)), pageFrame(env, options, { help: "signingIn" }), new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
   try {
     const principal = await core.authenticate(session.props);
     const res = await handleWeb(request, {
@@ -538,7 +538,7 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
 
   const code = url.searchParams.get("code");
   if (url.searchParams.get("error") || !code) {
-    if (web) return webPage(400, "Sign-in didn't work", views.signInFailed("Sign-in was cancelled, or the code didn't arrive.", "/sign-in"), frame, headers);
+    if (web) return webPage(400, "Sign-in didn't work", views.signInFailed("Sign-in was cancelled, or the code didn't arrive.", "/sign-in"), { ...frame, help: "signingIn" }, headers);
     headers.set("Location", deny("Sign-in was cancelled or failed."));
     return new Response(null, { status: 302, headers });
   }
@@ -553,12 +553,12 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
   } catch (error) {
     if (error instanceof IdentityError) {
       console.warn(JSON.stringify({ event: "sign_in_failed", failure: error.failure }));
-      if (web) return webPage(403, "Sign-in didn't work", views.signInFailed(error.message, "/sign-in"), frame, headers);
+      if (web) return webPage(403, "Sign-in didn't work", views.signInFailed(error.message, "/sign-in"), { ...frame, help: "signingIn" }, headers);
       return refusalPage("Sign-in failed", error.message, frame, deny(error.message), headers);
     }
     if (error instanceof Refused) {
       console.warn(JSON.stringify({ event: "sign_in_refused", code: error.code }));
-      if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, anotherEmail(env, options, origin), frame.licence), frame, headers);
+      if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, anotherEmail(env, options, origin), frame.licence), { ...frame, help: "signingIn" }, headers);
       return refusalPage("Not a member", error.message, frame, deny(`Not a member of this ${brand.productName}.`), headers);
     }
     throw error;
