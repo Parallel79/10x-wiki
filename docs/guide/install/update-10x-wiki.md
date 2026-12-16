@@ -3,6 +3,12 @@
 **Who this is for:** install admins, when a newer version is out.
 **Role needed:** install admin, and owner or admin of the Cloudflare account that runs this 10x Wiki.
 
+<a id="stay-current"></a>
+## Why update
+**Security fixes go to the newest release only.** A fix ships in the next release, and older releases don't get one. Updating is how your install gets it. The [releases page](https://github.com/Parallel79/10x-wiki/releases) lists each release, and the `stable` branch always holds the newest. See `SECURITY.md` in the repository.
+
+Before a big update, [download everything](../export/download-everything.md).
+
 ## If Cloudflare builds it from GitHub
 For an install made with [Install from GitHub](install-from-github.md). **Admin → Health → Version** says: "Cloudflare builds it from your copy of the 10x Wiki repository on GitHub."
 

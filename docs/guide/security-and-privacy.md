@@ -23,6 +23,7 @@ Who can see what, where your data lives, and what is recorded. For everyone. Ins
 | A member with no role on a memory bank | Nothing. They can't even tell it exists. |
 | The owner of a personal memory bank | Their own. |
 | An install admin | The member list, every memory bank's name and members, and the audit log. **Not** the content, until they give themselves a role, or download everything. |
+| Every member | The company's published skills, in the skills bank. Drafts only if they're a contributor or admin of the skills bank. |
 
 <a id="admins-and-content"></a>
 ### Install admins and content
@@ -34,6 +35,13 @@ Both are visible:
 - A role given on a shared memory bank shows in that memory bank's history, which its members can see, and in the audit log.
 - A role given on a personal memory bank, and every download, shows in the install's audit log. The owner isn't told each time.
 
+<a id="skills-bank"></a>
+### The skills bank
+- **Published skills are for everyone.** Every member reads them, and so does their AI, if its connection was given the skills bank.
+- **Publishing needs a person's yes.** An AI can only propose a draft. An admin of the skills bank approves it in the web app before anyone's AI uses it. No tool can approve or publish a skill.
+- A skill is instructions to an AI, but it never overrides what the person asks, or the rules for saving.
+- Publishing, rolling back and retiring a skill are in the audit log. See [Company skills](skills/use-a-company-skill.md).
+
 <a id="personal-memory-banks"></a>
 ### Personal memory banks
 A personal memory bank is like a work inbox: private from other members, but it belongs to the company. Its description in the app says so. See [Personal memory banks](members/personal-memory-banks.md).
@@ -41,7 +49,7 @@ A personal memory bank is like a work inbox: private from other members, but it 
 <a id="what-is-recorded"></a>
 ## What is recorded
 - **History:** every change to a memory bank, with who made it, when, and how (from an AI, from the web, or a membership change). See [See history](web/see-history.md).
-- **Audit log:** every invite, role change, removal, memory bank creation, download, clone link, restore and setting change. Install admins read it in **Admin → Audit log**. It's kept for the life of the install.
+- **Audit log:** every invite, role change, removal, memory bank creation, download, clone link, restore and setting change, every change to what a connection may reach, and every skill published, rolled back or retired. Install admins read it in **Admin → Audit log**. It's kept for the life of the install.
 - **Page reads:** how many times each page was opened on each day, for the last 30 days. It's counted when you open a page on the web, or your AI reads it. It never records who read it or at what time. Your AI's brief uses it to name a memory bank's most-read pages, with no numbers.
 - History and the audit log are a record for people to read. They are **not tamper-proof**: someone with the Cloudflare account could change them.
 
@@ -59,6 +67,12 @@ Deleting a page or removing a source takes it out of the memory bank, but **hist
 <a id="ai-access"></a>
 ## What your AI can do
 Your AI acts as you. It can do what your role allows, in the memory banks you have, and nothing more. Every change it makes is recorded under your name, marked as from an AI. You can [undo](web/undo-a-change.md) it.
+
+**You choose what each AI app may reach.** When you connect it, you choose which memory banks it may read and which it may change. By default it reads every memory bank you can read and changes only your personal one. It can never do more than your own role allows. Change it any time under [Connected apps](web/connected-apps.md#change-what-it-may-reach). No one else can change what your apps may reach. An install admin can only disconnect them.
+
+**Only allowed AI apps can connect.** Install admins choose the addresses AI apps may connect from: see [Allow an AI app](members/allow-an-ai-app.md).
+
+An AI app is never asked to grant access: member and role changes are in the web app only. A link your AI gives you to let it save somewhere grants nothing until you confirm on the page.
 
 <a id="secrets"></a>
 ## Tokens and secrets

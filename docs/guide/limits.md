@@ -23,6 +23,32 @@ The numbers 10x Wiki enforces. When you hit one, you get a message that names it
 | History shown | the latest 100 changes |
 | Audit log | 50 lines per page, with **Older** to see more |
 | Items per folder in the left panel | 300 |
+| Findings from a health check (your AI) | 200, most serious first; your AI can narrow them by kind or folder |
+| The brief your AI reads at the start of a conversation | about 2 KB of text: no page content |
+
+<a id="ai-apps"></a>
+## AI apps
+| Limit | Value |
+|---|---|
+| One request from an AI app | 4 MB. A bigger one is refused before it's read. Split a large save into several. |
+
+<a id="skills"></a>
+## Company skills
+| Limit | Value |
+|---|---|
+| A skill's `SKILL.md` (or an agent's `AGENT.md`) | 32 KB |
+| Any other file in a skill | 64 KB |
+| A whole skill | 256 KB, and at most 20 files |
+| A skill's name | 1 to 64 characters: lowercase letters, digits and single hyphens, such as `weekly-pipeline-review` |
+| A skill's description | 1,024 characters |
+
+<a id="obsidian"></a>
+## Obsidian sync
+| Limit | Value |
+|---|---|
+| Notes in one request | 100 to read (4 MB of content; the rest comes in the next request), 100 in one save |
+| Requests from one device | bursts of up to 120, then 2 a second, and 5,000 a day. Over that: "This device is syncing more than 10x Wiki allows. Try again in *n* seconds." |
+| Attachments (pictures, PDFs) | not synced |
 
 <a id="download-and-restore"></a>
 ## Download and restore

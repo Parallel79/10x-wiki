@@ -13,6 +13,7 @@ You don't need to know the tools. Ask in plain words, and mention **10x Wiki** t
 | You want to… | Ask something like | Tool it uses | Role needed |
 |---|---|---|---|
 | Check it's connected | "Is 10x Wiki working? Who am I signed in as?" | `ping`, `whoami` | member |
+| Catch up at the start of a conversation | "Catch me up on my 10x Wiki memory banks." Your AI also does this by itself when you talk about your work. | `brief` | member |
 | See your memory banks | "Which 10x Wiki memory banks can I use, and what's my role?" | `list_bundles` | member |
 | Ask a question | "What did we decide about pricing? Check the Leadership memory bank." | `get_guide`, `search`, `read`, `search_sources` | Viewer (searching sources: Contributor) |
 | Save what was decided | "Save what we just agreed about onboarding to Leadership." | `get_guide`, `read`, `save` | Contributor |

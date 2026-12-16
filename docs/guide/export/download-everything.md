@@ -24,6 +24,7 @@
   - `README.txt`;
   - `manifest.json`: each memory bank's name, description, owner and members with roles;
   - `bundles/`: one folder per memory bank, with its pages, sources, index and log, exactly as stored;
+  - the company's skills bank, if there is one, in `bundles/` too: its published skills in `skills/` and open drafts in `drafts/`;
   - `audit-log.json`: the install's audit log.
 - **Download** now shows this as the last download, and **Health → Last download** says Working.
 - The audit log records "*you* downloaded everything, personal memory banks included".

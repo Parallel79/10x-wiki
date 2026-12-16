@@ -62,7 +62,7 @@ Don't suggest workarounds around a role. Don't say install admins can't see cont
 
 <a id="be-honest"></a>
 ## 7. Be honest about status
-- Pages marked **Not yet verified**, **Not available yet** or **beta**: say so before giving the steps.
+- Pages marked **Not yet verified** or **Not available yet**: say so before giving the steps.
 - Features on [Coming later](coming-later.md) don't exist. Say so, and give today's way.
 - Only Claude on the web has been checked end to end. For other apps, say the steps should work but haven't been checked.
 
@@ -405,7 +405,7 @@ There are two kinds of role.
 | Role | Can do |
 |---|---|
 | **Member** | Sign in, use the memory banks they have a role on, and have a personal memory bank. |
-| **Admin** (install admin) | Everything a member can. Also: invite and remove people, set install roles, create memory banks, manage the members of any memory bank (personal ones too), read the audit log, download everything, get clone links, restore, check Health, change Settings, set up and repair sign-in. |
+| **Admin** (install admin) | Everything a member can. Also: invite and remove people, set install roles, create memory banks and the skills bank, manage the members of any memory bank (personal ones too), choose which AI apps may connect, read the audit log, download everything, get clone links, restore, check Health, change Settings, set up and repair sign-in. |
 
 **Memory bank role**, for one memory bank:
 
@@ -419,7 +419,31 @@ There are two kinds of role.
 - An install admin has no role on a memory bank by default, so they can't read it straight away. They can give themselves a role. That is recorded in the audit log and, for a shared memory bank, in its history, where its members see it.
 - A memory bank always has at least one Admin, and the install always has at least one install Admin.
 - The owner of a personal memory bank is always its Admin and can't share it. Only an install admin can give someone a role on it.
-- Your AI acts as you. It can never do more than your role allows.
+- Your AI acts as you. It can never do more than your role allows, and you can give it less: see [Connection and reach](#connection-and-reach).
+
+## Connection and reach
+A **connection** is one AI app signed in as you. Each one has its own **reach**: which memory banks it may read and which it may change.
+- You choose the reach when you connect. By default the app reads every memory bank you can read and changes only your personal one.
+- Reach never adds to your role. A memory bank you can only view can't be ticked to change.
+- Change it any time, without reconnecting: [Connected apps](web/connected-apps.md#change-what-it-may-reach). When your AI is stopped by its reach, it gives you a link to the Allow page, where you can let it save there.
+- Only you change your connections' reach. An install admin can disconnect them.
+- Install admins choose which AI apps may connect at all, by address: [Allow an AI app](members/allow-an-ai-app.md).
+
+## Unreviewed sources
+Your AI answers from pages first. When the pages don't answer, it can search the text of sources. Sources are **unreviewed**: no page has checked them. An answer drawn from one says so, cites the source, and offers to file it as a page.
+
+## Obsidian notes
+People can sync an Obsidian vault with a memory bank. Their notes become pages, as they are:
+- A **plain note** has no properties. The web app shows it, with its `[[wiki links]]` and callouts, but doesn't edit it: change it in Obsidian or through your AI.
+- Attachments (pictures, PDFs) aren't synced.
+- A change from Obsidian is in history like any other, marked **Obsidian**.
+
+## Company skills
+A **skill** is instructions your company approved for one task, such as a weekly pipeline review. An **agent** is a role that names the skills it uses.
+- They live in the **skills bank**, one per install. Every member reads its published skills.
+- A contributor or admin of the skills bank proposes a **draft**, in the web app or through their AI. An admin of the skills bank **publishes** it. Until then, no one's AI uses it.
+- Your AI follows a skill when the task fits, but never against what you ask, or the rules for saving.
+- A published skill can be rolled back to an earlier version or retired. See [Use a company skill](skills/use-a-company-skill.md).
 
 ## Change
 A **change** is one saved edit to a memory bank. It can touch one page or many: an AI filing a meeting may add a source and update five pages in one change.
@@ -427,6 +451,7 @@ A **change** is one saved edit to a memory bank. It can touch one page or many: 
 - Every change records **who** made it, **when**, **why** (a one-line summary) and **how**:
   - **AI**: through an AI app;
   - **Web**: in the web app;
+  - **Obsidian**: synced from an Obsidian vault, with the device's name;
   - **Members**: a membership change;
   - **Scheduled**: an unattended run. This is a planned feature, not built yet ([Coming later](coming-later.md)).
 
@@ -446,7 +471,7 @@ History shows what happened and who did it. It's not a tamper-proof audit record
 Two people (or a person and an AI) can edit the same page at once. The first save wins. The second is refused as **stale**, and nothing is lost: your text stays in the editor, and you choose to save over theirs or discard yours. See [Edit a page](web/edit-a-page.md#if-someone-else-changed-the-page).
 
 ## Audit log
-The install's own record of who invited, removed or gave roles to whom, who created memory banks, and who downloaded, cloned or restored. Only install admins can read it. See [Read the audit log](members/read-the-audit-log.md).
+The install's own record of who invited, removed or gave roles to whom, who created memory banks, and who downloaded, cloned or restored. It also records settings, changes to what a connection may reach, and skills published, rolled back or retired. Only install admins can read it. See [Read the audit log](members/read-the-audit-log.md).
 
 ## Download
 A zip of everything in the install, made by an install admin when they choose. It's **your company's own copy**: nothing makes it for you. See [Download everything](export/download-everything.md).
@@ -792,6 +817,12 @@ On paid Zero Trust plans, Cloudflare also lets you write a whole sign-in page in
 
 **Who this is for:** install admins, when a newer version is out.
 **Role needed:** install admin, and owner or admin of the Cloudflare account that runs this 10x Wiki.
+
+<a id="stay-current"></a>
+## Why update
+**Security fixes go to the newest release only.** A fix ships in the next release, and older releases don't get one. Updating is how your install gets it. The [releases page](https://github.com/Parallel79/10x-wiki/releases) lists each release, and the `stable` branch always holds the newest. See `SECURITY.md` in the repository.
+
+Before a big update, [download everything](../export/download-everything.md).
 
 ## If Cloudflare builds it from GitHub
 For an install made with [Install from GitHub](install-from-github.md). **Admin → Health → Version** says: "Cloudflare builds it from your copy of the 10x Wiki repository on GitHub."
@@ -1185,7 +1216,8 @@ The web app has three parts side by side on a computer: the **memory banks panel
 - A memory bank you aren't in at the moment may show "Loading…" for a second while its pages load.
 - Folders open as you click their arrow. Big folders show 300 items, then **Show 300 more**.
 - Drag the panel's edge to resize it, or use the arrow keys on it. Double-click the edge to reset the width.
-- The button at the bottom hides the panel.
+- **Skills**, under the tree, opens the company's skills. See [Browse the company's skills](../skills/browse-skills.md).
+- At the bottom: how many memory banks you're in, and a button that hides the panel.
 - The tree never shows the index, the log, or sources. Sources are reached from the pages that cite them.
 - 10x Wiki remembers which folders you opened, the panel's width and which panels are open, in this browser and for you only. Signing out clears it.
 
@@ -1195,7 +1227,7 @@ The web app has three parts side by side on a computer: the **memory banks panel
 - **Edit** for contributors and admins. Viewers see a **Viewer** chip instead.
 - The **Properties** block, then the page's text. See [Read a page](read-a-page.md).
 - The page's file path at the bottom.
-- The footer: "Connect your AI app to `https://…/mcp`." and the version, such as "10x Wiki 0.1.0".
+- The footer: "Connect your AI app to `https://…/mcp`." and the version your install runs, such as "10x Wiki 0.5.0". Under them, the edition, its copyright, and links to the licence, **Third-party notices**, **Source** (the code this version runs) and **Commercial licence**.
 
 ## The page and memory bank panel (right)
 Closed until you open it with **⋯** or the panel button (or Ctrl+Shift+\, Cmd+Shift+\ on a Mac).
@@ -1315,6 +1347,19 @@ The lock next to a property means "Kept exactly as filed. Ask your AI to change 
 - **Pictures are never loaded.** A placeholder names the picture instead. This stops a page from leaking what you read to another site.
 - A link 10x Wiki considers unsafe shows as plain text. One it can't open shows **This link can't be opened** ("Only web and email links can be followed from a page.").
 
+## Obsidian notes
+Some pages are people's own notes, synced from Obsidian. They show as Obsidian shows them, with these differences:
+- **No properties.** A plain note has no **Properties** block. Its title is its first `#` heading, or else its file name.
+- **[[Wiki links]]** open the note with that file name: `[[Launch plan]]` opens `Launch plan.md` in the same folder, or the path you wrote, such as `[[people/Ana]]`. `[[Launch plan|the launch]]` shows "the launch". If there's no such note, you see "There's no page…". A health check lists links like that.
+- **Callouts** (`> [!note]`, `> [!warning]` and the others) show as coloured boxes with their title.
+- **Embeds are never pulled in.** `![[a note]]` shows "Embedded note not shown here", with a link to the note. An embedded picture or file shows "Embedded file not shown", with its name: attachments aren't synced or shown.
+
+## Things an AI reads that the text doesn't show
+Nothing an AI reads is hidden from you:
+- **Hidden note in this page.** Text in a page that Markdown would hide (an HTML comment) shows in a box: "It doesn't show in the text, but an AI reading the page reads it."
+- **Link notes.** Titles on a page's links, which don't show in the text, are listed under it.
+- **Characters people can't see.** A source that holds them says "This source holds characters people can't see." They show as ⟨U+…⟩. The file keeps them, and an AI reading it reads them.
+
 ## Sources
 Opening a source shows it as filed: "Source, read-only. Kept exactly as it was filed, in raw/. Pages cite it; nobody edits it."
 
@@ -1322,6 +1367,7 @@ Opening a source shows it as filed: "Source, read-only. Kept exactly as it was f
 **Full log** shows the memory bank's log: one line per change, grouped by day, such as "save Onboarding steps: 1 page created (bo)". It's written by 10x Wiki and is read-only.
 
 ## If it didn't work
+- "This file's name has hidden characters": the file was saved before names were checked, and it can't be opened. A memory bank admin can delete it: see [Delete a page](delete-a-page.md#a-file-that-cant-be-opened).
 - "There's no page *path* in *memory bank*": [Reading and access](../troubleshooting/reading-and-access.md#no-such-page).
 - "You don't have access to that memory bank, or it doesn't exist": [Reading and access](../troubleshooting/reading-and-access.md#no-access).
 
@@ -1363,7 +1409,8 @@ Opening a source shows it as filed: "Source, read-only. Kept exactly as it was f
   - Locked parts are saved back exactly as they were.
 - **Pictures** show as "Image not shown: "*name*"."
 - **Properties other than the title and description** are locked. Ask your AI to change them.
-- A page with no properties block can't be edited here: "This page can't be opened in the editor. Change it from your AI."
+- **A page with no properties block can't be edited here,** such as a plain note synced from Obsidian. It has no **Edit** button. Ask your AI to change it: it keeps the note's format.
+- **Characters people can't see are taken out** of what you type and of your note, before saving. They could hide text from people that an AI still reads.
 - **Leaving with unsaved changes.** If you press Done, press Esc, or click a link, 10x Wiki asks "Done editing?" or "Leave this page?", with **Save**, **Discard my changes** and **Keep editing**. Closing the tab uses your browser's own warning.
 - **Your unsaved text lives only in the open tab.** 10x Wiki doesn't keep drafts anywhere.
 
@@ -1457,6 +1504,16 @@ Deleting is not permanent. The page leaves the page list and search, but stays i
 ## Undo it
 Open **History**, find the change, and press **Undo**. See [Undo a change](undo-a-change.md).
 
+<a id="a-file-that-cant-be-opened"></a>
+## A file that can't be opened
+A few files were saved before 10x Wiki checked names. If a file's name has characters people can't see, it can't be opened: a name like that can pass for another page's. Opening it shows "This file's name has hidden characters", with its name made visible.
+
+Only a memory bank admin can delete it:
+1. Find it. In **Admin** → **Health**, the **File names** line lists these files, with **Open the first**. Or open it from the memory bank's page list.
+2. Press **Delete it**.
+3. Read the question: "Delete this page?" (or "this source?"), its name, and "It stays in the memory bank's history and in any download. Only a memory bank admin can undo this, and undoing it brings the name back."
+4. Press **Delete**. Or press **Cancel**.
+
 ## If it didn't work
 - "Not deleted. The page changed after you opened Delete." Someone changed it in the meantime. Look at it again, then delete it if you still want to.
 - Sources (files in raw/) can't be deleted this way. A memory bank admin removes them: [Remove a source](remove-a-source.md).
@@ -1487,6 +1544,7 @@ Each change shows:
 - **How:**
   - **AI**: through an AI app;
   - **Web**: in the web app;
+  - **Obsidian**: synced from someone's Obsidian vault, with the name of their device;
   - **Members**: a membership change.
 - **Who and when:** such as "ana · 7 Dec, 05:04 UTC".
 - **Undo**, for contributors and admins. Not shown on membership changes.
@@ -1650,6 +1708,7 @@ You don't need to know the tools. Ask in plain words, and mention **10x Wiki** t
 | You want to… | Ask something like | Tool it uses | Role needed |
 |---|---|---|---|
 | Check it's connected | "Is 10x Wiki working? Who am I signed in as?" | `ping`, `whoami` | member |
+| Catch up at the start of a conversation | "Catch me up on my 10x Wiki memory banks." Your AI also does this by itself when you talk about your work. | `brief` | member |
 | See your memory banks | "Which 10x Wiki memory banks can I use, and what's my role?" | `list_bundles` | member |
 | Ask a question | "What did we decide about pricing? Check the Leadership memory bank." | `get_guide`, `search`, `read`, `search_sources` | Viewer (searching sources: Contributor) |
 | Save what was decided | "Save what we just agreed about onboarding to Leadership." | `get_guide`, `read`, `save` | Contributor |
@@ -1733,11 +1792,14 @@ Your AI sees the technical word **bundle** in its tools (`list_bundles`, `bundle
 
 ## What you should see
 - One line per memory bank: its name, its id (such as `artifacts:b-1a2b3c4d`), your role, its description and who it's for.
+- Only the memory banks this connection may read. When you connected, you chose what the app may reach: a memory bank you left out isn't listed, even if you belong to it.
+- Where you can change a memory bank but this connection may only read it, the role says so: "viewer through this connection (own role: contributor)". Your AI also says how to let it save there: open the link it gives you (the Allow page) or **Change** under [Connected apps](../web/connected-apps.md#change-what-it-may-reach). A higher role won't help.
 - Your personal memory bank, "Personal (*your email*)". It's made the first time you list them, if it didn't exist yet.
 - If you have none: "You don't belong to any memory bank yet. Ask an admin to add you."
 
 ## Good to know
-- Your AI only ever sees memory banks you have a role on.
+- Your AI only ever sees memory banks you have a role on, and only those this connection may read.
+- The company's skills bank isn't listed here. Your AI reaches it with `list_skills`: see [Use a company skill](../skills/use-a-company-skill.md).
 - Viewer means your AI can read but not save there. If it needs to save, ask a memory bank admin to make you a Contributor.
 
 ## If it didn't work
@@ -2372,6 +2434,11 @@ The catalog also shows each skill's **Used (30 / 90 days)** count.
 - Install admins see one more check under **Admin → Health**: that the 10x Wiki has one skills bank, and that it has an admin.
 - If this 10x Wiki keeps no usage counts, the page says "not used" isn't checked.
 
+## If it didn't work
+- **No Health tab under Skills:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
+- **Skills opens the catalog instead:** this 10x Wiki has no skills bank yet. An install admin [makes it](make-the-skills-bank.md).
+- "You can't do that here. Only the skills bank's admins can do that.": you opened the address directly, without being an admin of the skills bank.
+
 === page: members/create-a-memory-bank.md ===
 
 # Create a memory bank
@@ -2598,6 +2665,25 @@ It holds your own notes: what you file from your own chats, drafts, things not y
 
 Anyone given a role on your personal memory bank sees it described as "Personal notes of *you*."
 
+<a id="what-not-to-keep"></a>
+## What shouldn't I keep there?
+Treat it like a work inbox. Don't keep anything you wouldn't put in work email: it belongs to the company, and it's in every download.
+
+<a id="like-exchange"></a>
+## How this compares with a work mailbox
+The rules are the ones Microsoft Exchange uses for a work mailbox:
+
+| Microsoft Exchange | 10x Wiki |
+|---|---|
+| Admins can't open a mailbox by default | Install admins can't read a memory bank by default |
+| An admin can give someone Full Access. It's logged, and the owner isn't told | An install admin can give someone a role on a personal memory bank. It's recorded in the audit log, and the owner isn't sent a message |
+| eDiscovery can search and export every mailbox, and it's logged | Download everything includes personal memory banks, and it's recorded in the audit log |
+| Outlook doesn't tell the owner; companies say it in their own policy | 10x Wiki says it in every personal memory bank's description, and on the download page |
+
+Two differences:
+- Exchange keeps exports behind a separate eDiscovery role. In 10x Wiki, install admins can download, and every download is recorded.
+- Exchange keeps audit records for 90 days or a year, depending on the plan. 10x Wiki keeps them for the life of the install.
+
 ## Steps: give someone access to a personal memory bank (install admins)
 1. Open the account menu → **Admin** → **Memory banks**.
 2. Find "Personal (*email*)". The line says "Owner: *name* · giving anyone a role here is recorded in the audit log".
@@ -2653,13 +2739,25 @@ One line per event, newest first, with a time in UTC:
 | "sam got a clone link for Leadership" | A clone link was made. |
 | "sam restored memory bank Leadership from a download" | A restore. |
 | "sam changed what memory banks are called" | The word for memory banks was changed in Settings. |
+| "ana changed when pages in Leadership count as out of date" | A memory bank admin changed the Health tab's out-of-date setting. See [Check a memory bank](../ai/check-a-memory-bank.md). |
 | "sam let AI apps at cursor.sh connect" | An address was added to the AI apps that may connect. See [Allow an AI app](allow-an-ai-app.md). |
 | "sam stopped AI apps at cursor.sh connecting" | An address was taken off that list. |
+| "ana changed what claude.ai may reach: may now change Team; no longer reads Board" | Someone changed what one of their own AI connections may read or change, without reconnecting. See [Connected apps](../web/connected-apps.md#change-what-it-may-reach). |
+| "sam published the skill weekly-pipeline-review v2" | An admin of the skills bank published a skill or a new version. "(drafted and approved by the same person)" follows when they approved their own draft. See [Review and publish a skill](../skills/review-and-publish-a-skill.md). |
+| "sam rolled back the skill weekly-pipeline-review v3: rollback to v1's content" | A skill went back to an earlier version's content, as a new version. See [Roll back or retire a skill](../skills/roll-back-or-retire-a-skill.md). |
+| "sam retired the skill weekly-pipeline-review (was v3)" | A skill was taken out of use. |
 
 A **Failed** mark means the action was recorded but then didn't happen.
 
 ## Good to know
-- The audit log records membership, roles, memory banks, downloads, clone links, restores and settings. It doesn't record page edits: those are in each memory bank's History.
+- The audit log records:
+  - membership and roles, in the install and in each memory bank;
+  - memory banks created and restored, downloads and clone links;
+  - settings: the word for memory banks, AI apps allowed to connect, and each memory bank's out-of-date setting;
+  - changes to what a connection may reach;
+  - skills published, rolled back and retired.
+- It doesn't record page edits: those are in each memory bank's History. Skill drafts are in **Skills** → **History**.
+- The **Show** filters cover memberships, memory banks and downloads. Lines about settings, reach and skills show under **Everything**.
 - It's kept for the life of the install. It's a record for visibility, not a tamper-proof audit trail.
 - It's included in every [download](../export/download-everything.md), as `audit-log.json`.
 - If it's empty: "Nothing here yet". "Membership changes, role grants, new memory banks, downloads, clone links and restores are recorded here."
@@ -2724,6 +2822,7 @@ From the start the list is:
   - `README.txt`;
   - `manifest.json`: each memory bank's name, description, owner and members with roles;
   - `bundles/`: one folder per memory bank, with its pages, sources, index and log, exactly as stored;
+  - the company's skills bank, if there is one, in `bundles/` too: its published skills in `skills/` and open drafts in `drafts/`;
   - `audit-log.json`: the install's audit log.
 - **Download** now shows this as the last download, and **Health → Last download** says Working.
 - The audit log records "*you* downloaded everything, personal memory banks included".
@@ -2798,7 +2897,14 @@ A restore always makes a **new** memory bank. "Nothing that's already here is ch
 - Roles come back for people who are members of this 10x Wiki. Anyone else is listed, so you can invite them, then give them a role from the memory bank's Members tab.
 - A personal memory bank comes back as personal, with its owner.
 - **You get no role on it.** "As for any memory bank, you can't read it unless you have a role on it." If nobody has a role: "Nobody here has a role on it yet. Give someone a role from its Members tab."
-- The log keeps its old lines, plus a "restore" line. The audit log records "*you* restored memory bank *name* from a download".
+- **The log starts again,** with one "restore" line. The old log is kept as a source, `raw/restored-log-<date>.md`, so its lines can't pass for changes made here. The audit log records "*you* restored memory bank *name* from a download".
+
+<a id="the-skills-bank"></a>
+## The skills bank
+A download includes the company's skills bank. Restoring it works differently:
+- **Only when this 10x Wiki has no skills bank.** An install has one. Otherwise: "Nothing was restored. This 10x Wiki already has a skills bank, and an install has one only."
+- **Every skill comes back as a draft. Nothing is published,** so no one's AI uses a restored skill until an admin of the skills bank approves it again. A skill that had an open draft comes back as that draft.
+- The restore page counts pages and sources, so it shows 0 of each. The skills are under **Skills** → **Drafts**. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
 
 ## If it didn't work
 "Nothing was restored." means exactly that: nothing was created. The reason follows, such as:
@@ -3130,7 +3236,7 @@ A save checks only a page's path, size and characters. It doesn't refuse a page 
 
 ### "This page has no details block (frontmatter), so it can't be edited here. Ask your AI to fix the page first."
 Also, in the editor: "This page can't be opened in the editor. Change it from your AI."
-- **Fix:** ask your AI to add the page's properties, then edit it here.
+- **Fix:** ask your AI to make the change. If the page is a plain note synced from Obsidian, leave it that way: adding properties changes the note in Obsidian too. Otherwise you can ask your AI to add the page's properties, then edit it here.
 
 ### "Only wiki pages under memory/ can be edited here. The index and log are generated, and sources in raw/ are read-only."
 ### "Only wiki pages under memory/ can be deleted. Sources are removed by a memory bank admin."
@@ -3452,6 +3558,7 @@ Who can see what, where your data lives, and what is recorded. For everyone. Ins
 | A member with no role on a memory bank | Nothing. They can't even tell it exists. |
 | The owner of a personal memory bank | Their own. |
 | An install admin | The member list, every memory bank's name and members, and the audit log. **Not** the content, until they give themselves a role, or download everything. |
+| Every member | The company's published skills, in the skills bank. Drafts only if they're a contributor or admin of the skills bank. |
 
 <a id="admins-and-content"></a>
 ### Install admins and content
@@ -3463,6 +3570,13 @@ Both are visible:
 - A role given on a shared memory bank shows in that memory bank's history, which its members can see, and in the audit log.
 - A role given on a personal memory bank, and every download, shows in the install's audit log. The owner isn't told each time.
 
+<a id="skills-bank"></a>
+### The skills bank
+- **Published skills are for everyone.** Every member reads them, and so does their AI, if its connection was given the skills bank.
+- **Publishing needs a person's yes.** An AI can only propose a draft. An admin of the skills bank approves it in the web app before anyone's AI uses it. No tool can approve or publish a skill.
+- A skill is instructions to an AI, but it never overrides what the person asks, or the rules for saving.
+- Publishing, rolling back and retiring a skill are in the audit log. See [Company skills](skills/use-a-company-skill.md).
+
 <a id="personal-memory-banks"></a>
 ### Personal memory banks
 A personal memory bank is like a work inbox: private from other members, but it belongs to the company. Its description in the app says so. See [Personal memory banks](members/personal-memory-banks.md).
@@ -3470,7 +3584,7 @@ A personal memory bank is like a work inbox: private from other members, but it 
 <a id="what-is-recorded"></a>
 ## What is recorded
 - **History:** every change to a memory bank, with who made it, when, and how (from an AI, from the web, or a membership change). See [See history](web/see-history.md).
-- **Audit log:** every invite, role change, removal, memory bank creation, download, clone link, restore and setting change. Install admins read it in **Admin → Audit log**. It's kept for the life of the install.
+- **Audit log:** every invite, role change, removal, memory bank creation, download, clone link, restore and setting change, every change to what a connection may reach, and every skill published, rolled back or retired. Install admins read it in **Admin → Audit log**. It's kept for the life of the install.
 - **Page reads:** how many times each page was opened on each day, for the last 30 days. It's counted when you open a page on the web, or your AI reads it. It never records who read it or at what time. Your AI's brief uses it to name a memory bank's most-read pages, with no numbers.
 - History and the audit log are a record for people to read. They are **not tamper-proof**: someone with the Cloudflare account could change them.
 
@@ -3488,6 +3602,12 @@ Deleting a page or removing a source takes it out of the memory bank, but **hist
 <a id="ai-access"></a>
 ## What your AI can do
 Your AI acts as you. It can do what your role allows, in the memory banks you have, and nothing more. Every change it makes is recorded under your name, marked as from an AI. You can [undo](web/undo-a-change.md) it.
+
+**You choose what each AI app may reach.** When you connect it, you choose which memory banks it may read and which it may change. By default it reads every memory bank you can read and changes only your personal one. It can never do more than your own role allows. Change it any time under [Connected apps](web/connected-apps.md#change-what-it-may-reach). No one else can change what your apps may reach. An install admin can only disconnect them.
+
+**Only allowed AI apps can connect.** Install admins choose the addresses AI apps may connect from: see [Allow an AI app](members/allow-an-ai-app.md).
+
+An AI app is never asked to grant access: member and role changes are in the web app only. A link your AI gives you to let it save somewhere grants nothing until you confirm on the page.
 
 <a id="secrets"></a>
 ## Tokens and secrets
@@ -3522,6 +3642,32 @@ The numbers 10x Wiki enforces. When you hit one, you get a message that names it
 | History shown | the latest 100 changes |
 | Audit log | 50 lines per page, with **Older** to see more |
 | Items per folder in the left panel | 300 |
+| Findings from a health check (your AI) | 200, most serious first; your AI can narrow them by kind or folder |
+| The brief your AI reads at the start of a conversation | about 2 KB of text: no page content |
+
+<a id="ai-apps"></a>
+## AI apps
+| Limit | Value |
+|---|---|
+| One request from an AI app | 4 MB. A bigger one is refused before it's read. Split a large save into several. |
+
+<a id="skills"></a>
+## Company skills
+| Limit | Value |
+|---|---|
+| A skill's `SKILL.md` (or an agent's `AGENT.md`) | 32 KB |
+| Any other file in a skill | 64 KB |
+| A whole skill | 256 KB, and at most 20 files |
+| A skill's name | 1 to 64 characters: lowercase letters, digits and single hyphens, such as `weekly-pipeline-review` |
+| A skill's description | 1,024 characters |
+
+<a id="obsidian"></a>
+## Obsidian sync
+| Limit | Value |
+|---|---|
+| Notes in one request | 100 to read (4 MB of content; the rest comes in the next request), 100 in one save |
+| Requests from one device | bursts of up to 120, then 2 a second, and 5,000 a day. Over that: "This device is syncing more than 10x Wiki allows. Try again in *n* seconds." |
+| Attachments (pictures, PDFs) | not synced |
 
 <a id="download-and-restore"></a>
 ## Download and restore
@@ -3575,6 +3721,18 @@ None. The app calls them memory banks (or what your install chose). The AI tools
 ### Which AI apps work?
 Any app that can add an MCP connector with OAuth sign-in. Only Claude on the web has been checked end to end. See [Connect Claude](connect/claude.md), [Connect ChatGPT](connect/chatgpt.md) and [Connect another AI app](connect/other-mcp-clients.md).
 
+<a id="ai-only-reads"></a>
+### Why can my AI only read a memory bank I can change?
+When you connected it, you chose what it may change, and that memory bank wasn't ticked. Your AI gives you a link to let it save there. Or open [Connected apps](web/connected-apps.md#change-what-it-may-reach) and press **Change**. You don't need to reconnect.
+
+<a id="what-are-skills"></a>
+### What are company skills?
+Instructions your company approved for a task, such as a weekly pipeline review, that every member's AI can follow. Contributors of the skills bank propose them, and an admin of the skills bank approves each one before anyone's AI uses it. See [Use a company skill](skills/use-a-company-skill.md) and [Propose a skill](skills/propose-a-skill.md).
+
+<a id="ask-ai-for-help"></a>
+### Can my AI help me use 10x Wiki?
+Yes. If it's connected, ask it, for example "Using 10x Wiki, how do I invite someone?" It can read this guide's index from your install. See [What to ask your AI](ai/what-to-ask.md).
+
 <a id="ai-mistake"></a>
 ### My AI saved something wrong. What do I do?
 Undo it. From the web: [Undo a change](web/undo-a-change.md). Or ask your AI: [Undo with your AI](ai/undo-with-your-ai.md).
@@ -3623,15 +3781,25 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="admin"></a>**Admin.** Either an install admin (manages people, memory banks and the install) or a memory bank's Admin (manages that memory bank's members and sources). They are separate roles.
 
+<a id="agent"></a>**Agent (company agent).** A role from the skills bank, such as a deal desk, that names the skills it uses. Your AI takes it on when you ask. See [Company agents](skills/company-agents.md).
+
+<a id="allow-page"></a>**Allow page.** The page your AI's link opens to let one of your connections save in a memory bank. Nothing changes until you confirm on it.
+
+<a id="allowed-ai-app"></a>**Allowed AI app.** An address install admins let AI apps connect from, such as claude.ai. See [Allow an AI app](members/allow-an-ai-app.md).
+
 <a id="artifacts"></a>**Artifacts.** The Cloudflare storage that holds pages, sources and history.
 
-<a id="audit-log"></a>**Audit log.** The install's record of membership, download, restore and setting changes. Install admins read it.
+<a id="audit-log"></a>**Audit log.** The install's record of membership, download, restore and setting changes, reach changes and published skills. Install admins read it.
+
+<a id="brief"></a>**Brief.** What your AI reads at the start of a conversation: your memory banks, your role in each, and what changed lately. No page content.
 
 <a id="bundle"></a>**Bundle.** What the AI tools and addresses call a memory bank. Same thing.
 
 <a id="change"></a>**Change.** One save, undo, deletion or membership change, with who, when and how. Each has an id.
 
 <a id="clone-link"></a>**Clone link.** A ten-minute address that lets git copy one memory bank with its history.
+
+<a id="connection"></a>**Connection.** One AI app signed in as you, with what it may reach. Listed under [Connected apps](web/connected-apps.md).
 
 <a id="connector"></a>**Connector.** How an AI app connects to 10x Wiki. The address ends in `/mcp`.
 
@@ -3640,6 +3808,8 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 <a id="description"></a>**Description.** A page's one-line summary, up to 200 characters. Shown in search and the index.
 
 <a id="download-everything"></a>**Download everything.** A zip of every memory bank, made by an install admin. The only copy outside Cloudflare.
+
+<a id="draft"></a>**Draft.** A proposed skill, or a change to one, that no AI uses until an admin of the skills bank publishes it.
 
 <a id="frontmatter"></a>**Frontmatter (details block).** The block at the top of a page file that holds its properties.
 
@@ -3657,19 +3827,33 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="memory-bank"></a>**Memory bank.** A set of pages about one subject, with its own members. Your install may call it something else.
 
+<a id="obsidian-sync"></a>**Obsidian sync.** Keeping an Obsidian vault and a memory bank in step, through a plugin signed in as a device of yours.
+
 <a id="page"></a>**Page.** A Markdown file under `memory/`, with a title, description and sources.
 
 <a id="personal-memory-bank"></a>**Personal memory bank.** Each member's own memory bank. Other members can't see it; it belongs to the company.
 
+<a id="plain-note"></a>**Plain note.** A page with no properties block, usually a note synced from Obsidian. It's read on the web and changed in Obsidian or by your AI.
+
+<a id="publish"></a>**Publish.** An admin of the skills bank approving a draft, so every member's AI can use that skill.
+
+<a id="reach"></a>**Reach.** Which memory banks one connection may read and which it may change. You choose it when you connect, and change it under Connected apps. Never more than your own role.
+
 <a id="repair-sign-in"></a>**Repair sign-in.** Makes the Cloudflare sign-in app again. Members keep their roles.
 
 <a id="restore"></a>**Restore.** Makes a new memory bank from a Download everything zip.
+
+<a id="skill"></a>**Skill.** Company-approved instructions for one task, kept in the skills bank. Your AI follows a skill when the task fits it, but never against what you ask.
+
+<a id="skills-bank"></a>**Skills bank.** The one memory bank that holds the company's skills and agents. Every member reads its published skills.
 
 <a id="source"></a>**Source.** A raw file (notes, a transcript, a document) under `raw/`, that pages are written from. Read-only.
 
 <a id="stale"></a>**Stale save.** A save refused because someone changed the page since you opened it.
 
 <a id="undo"></a>**Undo.** A new change that puts back what a change replaced.
+
+<a id="unreviewed-source"></a>**Unreviewed source.** A source's text as it was filed, which no page has checked. Your AI can search sources, but says when an answer comes from one, cites it, and offers to file it as a page.
 
 <a id="viewer"></a>**Viewer.** A memory bank role that can only read.
 
@@ -3697,24 +3881,35 @@ Keeping memory banks in Google Drive instead of Cloudflare Artifacts.
 
 <a id="hosted-installer"></a>
 ## A hosted installer
-A public installer page anyone can use. Today, Parallel79 installs 10x Wiki, or a developer deploys it. See [Install 10x Wiki](install/install-10x-wiki.md).
+A public installer page anyone can use. Today, an install admin [installs from GitHub](install/install-from-github.md): fork the repository, then import it into Cloudflare.
 
 <a id="one-click-update"></a>
 ## One-click update
-Updating from Admin → Health with one button. Today, see [Update 10x Wiki](install/update-10x-wiki.md).
+- Updating from Admin → Health with one button. Today, see [Update 10x Wiki](install/update-10x-wiki.md).
+- An install from GitHub telling you a newer version is out. Today, GitHub says your fork is behind.
 
 <a id="editing"></a>
 ## More editing on the web
 - Editing a page's other properties (sources, type, aliases) on the web. Today, your AI changes them.
 - Editing tables on the web. Today, tables are locked in the editor.
+- Editing plain notes synced from Obsidian on the web. Today, edit them in Obsidian or through your AI.
 - Renaming and moving pages.
 - Comparing two versions of a page.
 - Comments.
 - Seeing `raw/` sources in the left panel.
+- Searching the text of sources in the web app. Today, your AI searches them: see [Ask a question](ai/ask-a-question.md).
 
 <a id="memory-banks"></a>
 ## Memory banks
 Renaming or deleting a memory bank.
+
+<a id="agents"></a>
+## Company agents that run on their own
+An agent from the skills bank that runs on a schedule. Today, an agent runs only when someone asks their AI for it: see [Company agents](skills/company-agents.md).
+
+<a id="obsidian"></a>
+## Obsidian
+Syncing attachments (pictures and PDFs). Today, only notes sync, and an embedded file shows as a placeholder on the web.
 
 <a id="erasing"></a>
 ## Erasing from history

@@ -21,6 +21,7 @@ Each change shows:
 - **How:**
   - **AI**: through an AI app;
   - **Web**: in the web app;
+  - **Obsidian**: synced from someone's Obsidian vault, with the name of their device;
   - **Members**: a membership change.
 - **Who and when:** such as "ana · 7 Dec, 05:04 UTC".
 - **Undo**, for contributors and admins. Not shown on membership changes.

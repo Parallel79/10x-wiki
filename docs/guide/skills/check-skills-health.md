@@ -20,3 +20,8 @@ The catalog also shows each skill's **Used (30 / 90 days)** count.
 ## Good to know
 - Install admins see one more check under **Admin → Health**: that the 10x Wiki has one skills bank, and that it has an admin.
 - If this 10x Wiki keeps no usage counts, the page says "not used" isn't checked.
+
+## If it didn't work
+- **No Health tab under Skills:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
+- **Skills opens the catalog instead:** this 10x Wiki has no skills bank yet. An install admin [makes it](make-the-skills-bank.md).
+- "You can't do that here. Only the skills bank's admins can do that.": you opened the address directly, without being an admin of the skills bank.

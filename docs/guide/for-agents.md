@@ -56,7 +56,7 @@ Don't suggest workarounds around a role. Don't say install admins can't see cont
 
 <a id="be-honest"></a>
 ## 7. Be honest about status
-- Pages marked **Not yet verified**, **Not available yet** or **beta**: say so before giving the steps.
+- Pages marked **Not yet verified** or **Not available yet**: say so before giving the steps.
 - Features on [Coming later](coming-later.md) don't exist. Say so, and give today's way.
 - Only Claude on the web has been checked end to end. For other apps, say the steps should work but haven't been checked.
 

@@ -674,10 +674,6 @@ export function reachNote(
   return `${head} To let it save there, the person opens ${links.connections ?? "Connected apps in the web app"} and presses Change.`;
 }
 
-/**
- * What this install calls a bundle (D75). Tool names and fields keep
- * "bundle"; the person should hear their own word.
- */
 /** The first line of get_guide("help") (D164, docs/DOCS-PLAN.md 3.5). */
 export const HELP_LINE = "This is the guide for helping a person with the app. When you work in a memory bank, the other topics come first.";
 
@@ -686,6 +682,10 @@ export function helpGuide(index: string | undefined): string {
   return index ? `${HELP_LINE}\n\n${index}` : `${HELP_LINE}\n\nThis install doesn't serve its user guide. Ask an install admin.`;
 }
 
+/**
+ * What this install calls a bundle (D75). Tool names and fields keep
+ * "bundle"; the person should hear their own word.
+ */
 export function wordsNote(t: Terms): string {
   return t.one.toLowerCase() === "bundle"
     ? "In this 10x Wiki, people call bundles \"bundles\"."

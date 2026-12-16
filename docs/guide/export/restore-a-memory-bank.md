@@ -24,7 +24,14 @@ A restore always makes a **new** memory bank. "Nothing that's already here is ch
 - Roles come back for people who are members of this 10x Wiki. Anyone else is listed, so you can invite them, then give them a role from the memory bank's Members tab.
 - A personal memory bank comes back as personal, with its owner.
 - **You get no role on it.** "As for any memory bank, you can't read it unless you have a role on it." If nobody has a role: "Nobody here has a role on it yet. Give someone a role from its Members tab."
-- The log keeps its old lines, plus a "restore" line. The audit log records "*you* restored memory bank *name* from a download".
+- **The log starts again,** with one "restore" line. The old log is kept as a source, `raw/restored-log-<date>.md`, so its lines can't pass for changes made here. The audit log records "*you* restored memory bank *name* from a download".
+
+<a id="the-skills-bank"></a>
+## The skills bank
+A download includes the company's skills bank. Restoring it works differently:
+- **Only when this 10x Wiki has no skills bank.** An install has one. Otherwise: "Nothing was restored. This 10x Wiki already has a skills bank, and an install has one only."
+- **Every skill comes back as a draft. Nothing is published,** so no one's AI uses a restored skill until an admin of the skills bank approves it again. A skill that had an open draft comes back as that draft.
+- The restore page counts pages and sources, so it shows 0 of each. The skills are under **Skills** → **Drafts**. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
 
 ## If it didn't work
 "Nothing was restored." means exactly that: nothing was created. The reason follows, such as:

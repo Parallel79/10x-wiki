@@ -19,6 +19,25 @@ It holds your own notes: what you file from your own chats, drafts, things not y
 
 Anyone given a role on your personal memory bank sees it described as "Personal notes of *you*."
 
+<a id="what-not-to-keep"></a>
+## What shouldn't I keep there?
+Treat it like a work inbox. Don't keep anything you wouldn't put in work email: it belongs to the company, and it's in every download.
+
+<a id="like-exchange"></a>
+## How this compares with a work mailbox
+The rules are the ones Microsoft Exchange uses for a work mailbox:
+
+| Microsoft Exchange | 10x Wiki |
+|---|---|
+| Admins can't open a mailbox by default | Install admins can't read a memory bank by default |
+| An admin can give someone Full Access. It's logged, and the owner isn't told | An install admin can give someone a role on a personal memory bank. It's recorded in the audit log, and the owner isn't sent a message |
+| eDiscovery can search and export every mailbox, and it's logged | Download everything includes personal memory banks, and it's recorded in the audit log |
+| Outlook doesn't tell the owner; companies say it in their own policy | 10x Wiki says it in every personal memory bank's description, and on the download page |
+
+Two differences:
+- Exchange keeps exports behind a separate eDiscovery role. In 10x Wiki, install admins can download, and every download is recorded.
+- Exchange keeps audit records for 90 days or a year, depending on the plan. 10x Wiki keeps them for the life of the install.
+
 ## Steps: give someone access to a personal memory bank (install admins)
 1. Open the account menu → **Admin** → **Memory banks**.
 2. Find "Personal (*email*)". The line says "Owner: *name* · giving anyone a role here is recorded in the audit log".

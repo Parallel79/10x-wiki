@@ -30,7 +30,7 @@ on this computer (or in this terminal), and keeps it only while it runs.
 
 Exit codes: 0 done (doctor: green), 1 failed, 2 bad arguments, 3 stopped by you,
 20 waiting for you (run the same command again when that step is done).
-Agents: read https://github.com/Parallel79/10x-wiki/blob/main/docs/guide/install-with-your-agent.md first.`;
+Agents: read https://github.com/Parallel79/10x-wiki/blob/stable/docs/guide/install-with-your-agent.md first.`;
 
 export async function main(argv: readonly string[], deps: Deps): Promise<number> {
   let parsed;
