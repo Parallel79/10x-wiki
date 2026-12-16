@@ -2,7 +2,8 @@
 // Checks a running Worker over Streamable HTTP.
 //   node scripts/smoke-mcp.mjs https://<worker>/mcp
 // Without a token: /mcp must refuse with a challenge, and OAuth discovery must answer.
-// With MCP_TOKEN set (an access token from a real sign-in): calls ping and whoami.
+// With MCP_TOKEN set (an access token from a real sign-in): calls ping and whoami,
+// then get_guide("help"), whose links must be on this install (D164).
 const url = process.argv[2] ?? "http://localhost:8787/mcp";
 const token = process.env.MCP_TOKEN;
 const origin = new URL(url).origin;
@@ -42,5 +43,14 @@ if (!token) {
     const { res, text } = await rpc(2, "tools/call", { name, arguments: {} });
     check(res.status === 200, `${name}: HTTP ${res.status}`);
     if (res.status === 200) console.log(`     ${parse(text).result.content[0].text}`);
+  }
+  const { res, text } = await rpc(3, "tools/call", { name: "get_guide", arguments: { topic: "help" } });
+  check(res.status === 200, `get_guide("help"): HTTP ${res.status}`);
+  if (res.status === 200) {
+    const help = parse(text).result.content[0].text;
+    const links = [...help.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
+    const elsewhere = links.filter((l) => !l.startsWith(`${origin}/docs/`));
+    check(links.length > 0 && elsewhere.length === 0, `get_guide("help"): ${links.length} links, all under ${origin}/docs/${elsewhere.length ? `; not: ${elsewhere.slice(0, 3).join(", ")}` : ""}`);
+    if (process.env.SHOW_HELP) console.log(help);
   }
 }

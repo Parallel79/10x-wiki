@@ -14,6 +14,7 @@ apps/worker/public/assets/editor.js
 apps/worker/public/assets/copy.js
 apps/worker/public/assets/shell.js
 apps/worker/src/assets.generated.ts
+apps/worker/src/guide.generated.ts
 
 # Built by scripts/build-guide.mjs from docs/guide (D162)
 apps/worker/public/docs/

@@ -107,6 +107,13 @@ export interface HostOptions {
   assetVersion?: string;
   /** Outgoing requests made for setup and Admin → Health (S8). Tests pass a fake Cloudflare. */
   fetch?: typeof fetch;
+  /** The user guide's index (llms.txt, links under /docs/), built at deploy, for get_guide("help") (D164). */
+  guideIndex?: string;
+}
+
+/** The guide's index with this install's address in front of its /docs/ links, for an AI in a chat (D164). */
+export function absoluteGuide(index: string, origin: string): string {
+  return index.replaceAll("](/docs/", `](${origin}/docs/`);
 }
 
 /** AGPL §13 source offer for this build. SOURCE_URL points a modified build at its own tree. */
@@ -280,6 +287,7 @@ async function mcp(
     productName: brand.productName,
     sourceUrl: sourceUrl(options.version, options.tree, env.SOURCE_URL),
     terms,
+    ...(options.guideIndex ? { guideIndex: absoluteGuide(options.guideIndex, new URL(resource).origin) } : {}),
     core,
     principal,
   }), {

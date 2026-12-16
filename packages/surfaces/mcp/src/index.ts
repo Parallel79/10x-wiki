@@ -28,6 +28,12 @@ export interface McpSurfaceOptions {
    * reads it once per request; without it, the default word.
    */
   terms?: Terms;
+  /**
+   * The user guide's index (its llms.txt) with this install's absolute
+   * links, for get_guide("help") (D164). Core doesn't hold the user guide:
+   * the host builds it. Without it, the topic says the guide isn't served.
+   */
+  guideIndex?: string;
   core: Core;
   /** Already authenticated by the host through core. */
   principal: Principal;
@@ -239,7 +245,7 @@ export function briefText(b: Brief, words: Terms, skills: readonly SkillSummary[
 const bundleId = z.string().min(1).describe('A bundle id from list_bundles, such as "artifacts:b-1a2b3c4d".');
 
 /** Builds a fresh MCP server for one signed-in person. The host calls this once per request. */
-export function createMcpServer({ version, title, productName, sourceUrl, terms, core, principal }: McpSurfaceOptions): McpServer {
+export function createMcpServer({ version, title, productName, sourceUrl, terms, guideIndex, core, principal }: McpSurfaceOptions): McpServer {
   const server = new McpServer(
     { name: "10x-wiki", version, title, websiteUrl: sourceUrl },
     { instructions: instructions(productName, terms ?? DEFAULT_TERMS, sourceUrl) },
@@ -321,13 +327,14 @@ export function createMcpServer({ version, title, productName, sourceUrl, terms,
     "get_guide",
     {
       title: "Get a procedure",
-      description: "The procedure to follow for a task. conventions: rules and page format for every task (read it before your first change). query: answering a question. save: filing what was decided in a conversation. sync: adding a source. meeting: filing a meeting. health-check: reviewing a bundle and fixing what health_check finds. Changes nothing.",
-      inputSchema: z.object({ topic: z.enum(TOPICS) }),
+      description: "The procedure to follow for a task. conventions: rules and page format for every task (read it before your first change). query: answering a question. save: filing what was decided in a conversation. sync: adding a source. meeting: filing a meeting. health-check: reviewing a bundle and fixing what health_check finds. help: the user guide's index, with links, for helping a person with the app itself (signing in, connecting, members, the web app). Changes nothing.",
+      inputSchema: z.object({ topic: z.enum([...TOPICS, "help"]) }),
       annotations: readOnly,
     },
     ({ topic }) =>
       tool(async () => {
-        const text = `${wordsNote(await core.terms(principal))}\n\n${core.guide(topic)}`;
+        const body = topic === "help" ? helpGuide(guideIndex) : core.guide(topic);
+        const text = `${wordsNote(await core.terms(principal))}\n\n${body}`;
         return { text, data: { topic, text } };
       }),
   );
@@ -671,6 +678,14 @@ export function reachNote(
  * What this install calls a bundle (D75). Tool names and fields keep
  * "bundle"; the person should hear their own word.
  */
+/** The first line of get_guide("help") (D164, docs/DOCS-PLAN.md 3.5). */
+export const HELP_LINE = "This is the guide for helping a person with the app. When you work in a memory bank, the other topics come first.";
+
+/** get_guide("help"): the user guide's index, as the host gave it (D164). */
+export function helpGuide(index: string | undefined): string {
+  return index ? `${HELP_LINE}\n\n${index}` : `${HELP_LINE}\n\nThis install doesn't serve its user guide. Ask an install admin.`;
+}
+
 export function wordsNote(t: Terms): string {
   return t.one.toLowerCase() === "bundle"
     ? "In this 10x Wiki, people call bundles \"bundles\"."

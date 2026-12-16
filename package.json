@@ -20,7 +20,7 @@
     "prepare:build": "node scripts/write-build-info.mjs && node scripts/sync-brand-assets.mjs",
     "typecheck": "npm run build:assets && tsc -b",
     "build": "node scripts/worker-name.mjs follow && npm run prepare:build && npm run check:layers && npm run build:assets && npm run build:guide && npm run typecheck",
-    "test": "npm run prepare:build && npm run build:assets && vitest run",
+    "test": "npm run prepare:build && npm run build:assets && npm run build:guide && vitest run",
     "check:licensing": "node scripts/check-licensing.mjs && node scripts/check-bundle-licences.mjs --check",
     "dev": "npm run dev -w @10x-wiki/worker",
     "deploy": "npm run build && npm run deploy -w @10x-wiki/worker",

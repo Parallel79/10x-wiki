@@ -9,6 +9,7 @@
 import { createAccessIdentity } from "@10x-wiki/adapter-cloudflare-access";
 import type { Env } from "./env";
 import { ASSET_VERSION } from "./assets.generated";
+import { GUIDE_INDEX } from "./guide.generated";
 import { BUILD_FROM_GIT, BUILD_TREE } from "./build-info.generated";
 import { createWorker, NotConfigured } from "./worker";
 
@@ -26,6 +27,7 @@ export default createWorker({
   tree: BUILD_TREE,
   fromGit: BUILD_FROM_GIT,
   assetVersion: ASSET_VERSION,
+  guideIndex: GUIDE_INDEX,
   identity(env, endSessions) {
     const missing = (["ACCESS_ISSUER", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET"] as const).filter((k) => !env[k]);
     if (missing.length) throw new NotConfigured(`Missing Worker secrets: ${missing.join(", ")}. See docs/IDENTITY.md.`);
