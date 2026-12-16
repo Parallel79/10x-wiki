@@ -2395,3 +2395,28 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
   - **The CLI's agent link** already points at the guide on `stable` (D165), the release it installs.
 - **Tests:** `packages/surfaces/web/src/guide.test.ts`, the site's copy: canonical routes, no `noindex`, assets under `/docs/assets/`, nothing at the root; an install's copy has no canonical link. `scripts/test/build-docs-zip.test.ts`: the zip's files, the stylesheets' paths, and that the site must be `https://<host>`.
 - **Docs:** none, because nothing an install shows changes; the guide's own pages are the same. The site's copy is the same text.
+
+## 2026-12-16 · Release 0.6.0
+
+### D169. 0.6.0-pilot: the user guide in every install (2026-12-16) — spec 4 change
+- **What:** 0.6.0 carries everything merged since `v0.5.0`, the stages of `docs/DOCS-PLAN.md`:
+  - the plan itself (PR #42);
+  - CI keeps the guide current, and every release decision has a "Docs:" line (D161; PR #43);
+  - every install serves its own user guide at `/docs/`, with `llms.txt`, `llms-full.txt` and a markdown copy of each page (D162; PR #44);
+  - the app links to it: Help in the account menu, and "Learn more" on the screens that need it (D163; PR #45);
+  - an AI reaches it with `get_guide("help")` (D164; PR #46);
+  - the guide catches up with what is built: out-of-date pages and new reference pages (D165; PR #47), then the new pages and a menu ordered by audience (D166; PR #48);
+  - screenshots on the pages, taken from the real app with `npm run screens` (D167; PR #49);
+  - a copy of the guide for 10xwiki.com, built as a release asset (D168; PR #50).
+
+  The tags are `v0.6.0-pilot` and `v0.6.0`. The GitHub pre-release carries the installer file, the docs zip `10x-wiki-docs-0.6.0.zip`, and `SHA256SUMS` for both (D168).
+- **Version:** a minor, `0.6.0`. `get_guide` takes a new topic, `help` (D164), a tool contract change. `VERSION` and the CLI package are `0.6.0`; the tag carries the label (D108). The spec's version line and scope now say 0.6.0 is built.
+- **What changes on a live install:**
+  - `/docs/` serves the guide for this version. It needs no sign-in and shows no install data (D162). Pages carry `noindex`.
+  - The account menu has Help, and some screens have "Learn more" (D163).
+  - The Allow page shows its question on one line again (D167).
+  - AI apps offer `get_guide("help")` after they reconnect or refresh their tool list. No output schema changes (D76). Nobody needs to sign in again.
+- **Checked live before the release:** each stage was live on 10x-wiki from `main` after its merge, and `/.well-known/10xwiki-source` named `main`'s tree each time. The guide's stage walks are in `docs/testing/guide/`.
+- **Not in this release:** the guide on 10xwiki.com. The site's pull request (Parallel79/10x-wiki-website#29) waits for this release's zip and Shahed's yes, because the site's README says the product is not shipped (D168).
+- **claudia** takes this release when `stable` moves, as for 0.5.0 (D160).
+- **Docs:** ai/check-a-memory-bank.md, ai/find-your-memory-banks.md, ai/start-a-conversation.md, ai/tools.md, ai/what-to-ask.md, coming-later.md, concepts.md, connect/obsidian.md, export/download-everything.md, export/restore-a-memory-bank.md, faq.md, for-agents.md, glossary.md, index.md, install/name-your-memory-banks.md, install/update-10x-wiki.md, limits.md, meetings/file-a-meeting.md, meetings/file-meetings-on-a-schedule.md, members/add-someone-to-a-memory-bank.md, members/invite-someone.md, members/personal-memory-banks.md, members/read-the-audit-log.md, security-and-privacy.md, skills/browse-skills.md, skills/check-skills-health.md, skills/review-and-publish-a-skill.md, troubleshooting/index.md, troubleshooting/obsidian-sync.md, troubleshooting/saving-and-editing.md, web/allow-an-app.md, web/change-what-an-app-may-reach.md, web/connected-apps.md, web/delete-a-page.md, web/edit-a-page.md, web/find-your-way-around.md, web/read-a-page.md, web/see-history.md, web/use-it-on-your-phone.md, whats-new.md
