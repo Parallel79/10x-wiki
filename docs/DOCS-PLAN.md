@@ -33,28 +33,28 @@ This covers spec 4 ("Built (0.5.0)") and decisions D119 to D160, plus older deci
 |---|---|---|---|
 | Sign-in | `web/sign-in-and-out.md`, `troubleshooting/signing-in.md` | ✅ | |
 | Connections, reach, allowed AI apps (D89) | `connect/*.md`, `web/connected-apps.md`, `members/allow-an-ai-app.md` | ✅ | |
-| Changing reach without reconnecting (D139 to D145) | `web/connected-apps.md`, `troubleshooting/connecting-your-ai.md#connection-not-given`, `members/create-a-memory-bank.md` | 🟡 | See 1.3 |
-| Finding memory banks | `ai/find-your-memory-banks.md` | 🟡 | Doesn't say a connection's reach can lower the role it shows, or about the Allow link (D129, D145) |
-| `brief` (D119, D128, D149) | none | ❌ | No page. Mentioned only in passing (`security-and-privacy.md`, `ai/check-a-memory-bank.md`, `skills/use-a-company-skill.md`). Missing from the table in `ai/what-to-ask.md` |
+| Changing reach without reconnecting (D139 to D145) | `web/connected-apps.md`, `troubleshooting/connecting-your-ai.md#connection-not-given`, `members/create-a-memory-bank.md` | ✅ 5a | The Allow page's own page is 5b (section 2) |
+| Finding memory banks | `ai/find-your-memory-banks.md` | ✅ 5a | |
+| `brief` (D119, D128, D149) | none | ❌ 5b | No page yet (`ai/start-a-conversation.md`). In the table in `ai/what-to-ask.md` since 5a |
 | Guides (`get_guide`) | `ai/what-to-ask.md#how-your-ai-knows-the-rules` | ✅ | |
 | Page search | `web/search.md` | ✅ | |
-| Source search, `search_sources` (D124 to D127) | `ai/ask-a-question.md`, `ai/what-to-ask.md`, `limits.md`, `web/search.md` | ✅ | Missing from the glossary ("unreviewed source") |
+| Source search, `search_sources` (D124 to D127) | `ai/ask-a-question.md`, `ai/what-to-ask.md`, `limits.md`, `web/search.md` | ✅ | In the glossary and concepts since 5a |
 | Read, save, changes, undo | `ai/*.md`, `web/*.md` | ✅ | |
 | Health check, Health tab, weekly report (D102 to D108, D157) | `ai/check-a-memory-bank.md`, `install/check-health.md` | ✅ | Brought up to date by D157 |
-| Web app: layout | `web/find-your-way-around.md` | 🟡 | No **Skills** link (bottom of the left panel, D150). No **Connected apps** in the account menu (D89). The footer example says "10x Wiki 0.1.0" |
-| Web app: reading Obsidian notes (D90, D94) | `web/read-a-page.md` | 🟡 | Doesn't cover `[[wikilinks]]`, callouts, `![[embeds]]` shown as placeholders, or plain notes without properties |
-| Web app: hidden notes and hidden characters (D87, D88) | `web/read-a-page.md` | 🟡 | No **Hidden note** block. No mention that hidden characters in sources are shown |
-| Web app: editing plain notes (D90) | `web/edit-a-page.md` | 🟡 | Doesn't say a note without frontmatter is read-only on the web, or that hidden characters are taken out of what you type (D87) |
-| Web app: delete a file the checks now refuse (D88) | `web/delete-a-page.md` | 🟡 | Missing |
+| Web app: layout | `web/find-your-way-around.md` | ✅ 5a | Connected apps and Help came with D163 |
+| Web app: reading Obsidian notes (D90, D94) | `web/read-a-page.md` | ✅ 5a | |
+| Web app: hidden notes and hidden characters (D87, D88) | `web/read-a-page.md` | ✅ 5a | |
+| Web app: editing plain notes (D90) | `web/edit-a-page.md` | ✅ 5a | |
+| Web app: delete a file the checks now refuse (D88) | `web/delete-a-page.md#a-file-that-cant-be-opened` | ✅ 5a | |
 | Member administration | `members/*.md` | ✅ | |
-| Audit log | `members/read-the-audit-log.md` | 🟡 | Last changed 7 December. Missing five lines the app writes: skill published, rolled back and retired (D147), "changed what *app* may reach" (D143), and "changed when pages in *bank* count as out of date" (D105). Its "Good to know" list of what's recorded is short too |
+| Audit log | `members/read-the-audit-log.md` | ✅ 5a | |
 | Install word (D75) | `install/name-your-memory-banks.md` | ✅ | |
-| Download everything (D56 to D59) | `export/download-everything.md` | 🟡 | Doesn't say the skills bank is in the zip |
-| Restore (D58, D87, D137, D147) | `export/restore-a-memory-bank.md` | 🟡 | **Wrong:** says the log "keeps its old lines". Since D87 a restore starts a new log and keeps the old one as a raw/ file. Missing: the skills bank restores only when the install has none, as drafts, with nothing published |
+| Download everything (D56 to D59) | `export/download-everything.md` | ✅ 5a | |
+| Restore (D58, D87, D137, D147) | `export/restore-a-memory-bank.md` | ✅ 5a | |
 | Clone link (D86) | `export/clone-a-memory-bank.md` | ✅ | |
 | Install from GitHub, `/setup`, the doctor (D113 to D118, D65, D66) | `install/*.md` | ✅ | |
-| Updating (D116, D122) | `install/update-10x-wiki.md` | 🟡 | Doesn't say security fixes go to the newest release only (D122). Still leads with the installer, which isn't available |
-| Obsidian sync and device sign-in (spec 8.1, D91 to D100) | none | ❌ | No page on connecting a vault, what syncs, device sign-in or rate limits. Mentioned only in `web/connected-apps.md` and `members/create-a-memory-bank.md`. Documented now (answer 4) |
+| Updating (D116, D122) | `install/update-10x-wiki.md` | ✅ 5a | It already led with Sync fork |
+| Obsidian sync and device sign-in (spec 8.1, D91 to D100) | none | ❌ 5b | No page yet (`connect/obsidian.md`). Its limits are in `limits.md` since 5a |
 | Scheduled meeting filing | `meetings/file-a-meeting.md`, `coming-later.md` | 🟡 | Disagrees with spec 4. See question 5 |
 | Skills bank (D132 to D152, D155, D156) | `skills/*.md` (10 pages) | ✅ | See 1.2 for gaps outside `skills/` |
 
@@ -67,17 +67,17 @@ This covers spec 4 ("Built (0.5.0)") and decisions D119 to D160, plus older deci
 | D134 AI proposes drafts with your role | `propose_skill` | `skills/propose-a-skill.md` | ✅ |
 | D135 Generic tools never touch the bank | `read` and `save` refuse it | `skills/use-a-company-skill.md` | ✅ (check the wording in the live walk) |
 | D136, D149 Instructions name `get_skill`; three tools; brief line | `list_skills`, `get_skill` | `skills/use-a-company-skill.md`, `ai/what-to-ask.md` | ✅ |
-| D137, D147 Restored bank comes back as drafts | Restore | `export/restore-a-memory-bank.md` | 🟡 missing |
+| D137, D147 Restored bank comes back as drafts | Restore | `export/restore-a-memory-bank.md#the-skills-bank` | ✅ 5a |
 | D138 Picking | When the AI uses a skill | `skills/use-a-company-skill.md` | ✅ |
 | D146 Settings names the bank | Admin → Bundles label, Health | `skills/make-the-skills-bank.md` | ✅ |
-| D147 Versions, rollback, audit | Roll back, Retire, audit lines | `skills/roll-back-or-retire-a-skill.md` ✅; `members/read-the-audit-log.md` 🟡 | 🟡 |
-| D148 Warnings, overlap, usage | Review, health | `skills/review-and-publish-a-skill.md`, `skills/check-skills-health.md` | ✅ (`check-skills-health.md` has no "If it didn't work" section) |
-| D150 Skills screens, fields editor | Skills screens | `skills/browse-skills.md`, `skills/write-a-skill-in-the-web.md` | ✅; layout page 🟡 (1.1) |
+| D147 Versions, rollback, audit | Roll back, Retire, audit lines | `skills/roll-back-or-retire-a-skill.md`, `members/read-the-audit-log.md` | ✅ 5a |
+| D148 Warnings, overlap, usage | Review, health | `skills/review-and-publish-a-skill.md`, `skills/check-skills-health.md` | ✅ ("If it didn't work" added in 5a) |
+| D150 Skills screens, fields editor | Skills screens | `skills/browse-skills.md`, `skills/write-a-skill-in-the-web.md`, `web/find-your-way-around.md` | ✅ |
 | D151 Agents | `get_agent` | `skills/company-agents.md` | ✅ |
 | D152 Import a pack | Skills → Drafts → Import | `skills/import-a-skill-pack.md` | ✅ |
 | D156 Read-only tick on connect and Change | Connect page | `connect/claude.md`, `connect/chatgpt.md`, `web/connected-apps.md` | ✅ |
-| Size and name limits (SKILLS-BANK 6.2: 32 KB `SKILL.md`, 64 KB a file, 256 KB a skill, 20 files, 64-character name, 1,024-character description) | Refusals | `limits.md` | ❌ |
-| Skills bank in the reference pages | | `glossary.md`, `concepts.md`, `security-and-privacy.md` | ❌ No entry for skill, skills bank, agent, draft or publish. `security-and-privacy.md` doesn't say approval is the one exception, or who reads skills |
+| Size and name limits (SKILLS-BANK 6.2: 32 KB `SKILL.md`, 64 KB a file, 256 KB a skill, 20 files, 64-character name, 1,024-character description) | Refusals | `limits.md#skills` | ✅ 5a |
+| Skills bank in the reference pages | | `glossary.md`, `concepts.md`, `security-and-privacy.md`, `faq.md` | ✅ 5a |
 
 The skills pages were written with the code (SK4 to SK7). They haven't been walked on a live install: manual checks 18 to 21 are open.
 
@@ -86,31 +86,33 @@ The skills pages were written with the code (SK4 to SK7). They haven't been walk
 | Decision | Page | Status |
 |---|---|---|
 | D139 Reach applies on the next request | `web/connected-apps.md#change-what-it-may-reach` | ✅ |
-| D140 Three ways to widen: Change, Allow page, New memory bank | `web/connected-apps.md`, `troubleshooting/connecting-your-ai.md`, `members/create-a-memory-bank.md` | ✅ The Allow page is one paragraph inside `connected-apps.md`. One task per page says it should have its own page (section 2) |
+| D140 Three ways to widen: Change, Allow page, New memory bank | `web/connected-apps.md`, `troubleshooting/connecting-your-ai.md`, `members/create-a-memory-bank.md` | ✅ The Allow page's own page is 5b (section 2) |
 | D141 New memory bank ticks your AI apps | `members/create-a-memory-bank.md` | ✅ |
 | D142 Install admins can't change someone's reach | `web/connected-apps.md` | ✅ |
-| D143 Reach changes in the audit log | `members/read-the-audit-log.md` | ❌ |
+| D143 Reach changes in the audit log | `members/read-the-audit-log.md` | ✅ 5a |
 | D144 No "every bank I can change, including later ones" | `web/connected-apps.md` (implied) | ✅ |
-| D145 The AI's refusals carry the Allow link | `troubleshooting/connecting-your-ai.md`, `connect/claude.md` | ✅; `ai/find-your-memory-banks.md` 🟡 |
+| D145 The AI's refusals carry the Allow link | `troubleshooting/connecting-your-ai.md`, `connect/claude.md`, `ai/find-your-memory-banks.md` | ✅ 5a |
 | D153 Release 0.4.1 | | — |
-| Reach in the reference pages | `glossary.md`, `concepts.md` | ❌ No "connection" or "reach" entry |
+| Reach in the reference pages | `glossary.md`, `concepts.md`, `security-and-privacy.md`, `faq.md` | ✅ 5a |
 
 ### 1.4 Other decisions, D119 to D160
 
 | Decision | Page | Status |
 |---|---|---|
-| D119 `brief` | none | ❌ (1.1) |
-| D120, D123, D131, D153, D160 Releases | none | ❌ No "What's new" page (section 2) |
+| D119 `brief` | none | ❌ 5b (1.1) |
+| D120, D123, D131, D153, D160 Releases | none | ❌ 5b No "What's new" page (section 2) |
 | D121 README | — | — |
-| D122 Security fixes to the newest release only | `install/update-10x-wiki.md` | ❌ |
+| D122 Security fixes to the newest release only | `install/update-10x-wiki.md#stay-current` | ✅ 5a |
 | D124 to D127 Source search | `ai/ask-a-question.md` and others | ✅ |
-| D128 Read counts | `security-and-privacy.md` | ✅; the brief page ❌ |
-| D129 Why an AI app may only read | `connect/claude.md`, `troubleshooting/connecting-your-ai.md` | ✅; `ai/find-your-memory-banks.md` 🟡 |
+| D128 Read counts | `security-and-privacy.md` | ✅; the brief page ❌ 5b |
+| D129 Why an AI app may only read | `connect/claude.md`, `troubleshooting/connecting-your-ai.md`, `ai/find-your-memory-banks.md` | ✅ 5a |
 | D130, D158, D159 Dev only | — | — |
-| D154 Artifacts no longer called beta | `for-agents.md` rule 7 still names "**beta**" marks | 🟡 small |
+| D154 Artifacts no longer called beta | `for-agents.md` rule 7 | ✅ 5a |
 | D157 Health-check guide | | ✅ |
 
 ### 1.5 Other gaps found on the way
+
+**All done in 5a** (D165), except where a line says otherwise.
 
 - `limits.md`:
   - missing the MCP request body limit of 4 MiB (D86);
@@ -122,9 +124,9 @@ The skills pages were written with the code (SK4 to SK7). They haven't been walk
   - missing source search in the web app (D127), editing plain notes on the web (D90), a Git install learning that a newer version exists (D116), agents that run on their own (D151), and attachments in Obsidian sync.
 - `security-and-privacy.md`: no skills bank, no reach.
 - `faq.md`: nothing on skills or reach.
-- `install-with-your-agent.md` and `apps/cli/src/main.ts` point agents at the guide on GitHub's `main` branch, which can be ahead of the release they install. Point them at `stable`, or at the install's `/llms.txt` once it's served.
-- `docs/guide/VERIFICATION.md` and `STAGE1-INVENTORY.md` are working notes. The build skips them with an all-capitals name rule. Move them to `docs/testing/guide/`.
-- `docs/user-guide/` (4 pages, 7 images): what to keep is in section 5, stage 6.
+- `install-with-your-agent.md` and `apps/cli/src/main.ts` point agents at the guide on GitHub's `main` branch, which can be ahead of the release they install. Point them at `stable`, or at the install's `/llms.txt` once it's served. (5a: the CLI's help points at `stable`; the page itself has no link to `main`.)
+- `docs/guide/VERIFICATION.md` and `STAGE1-INVENTORY.md` are working notes. The build skips them with an all-capitals name rule. Move them to `docs/testing/guide/`. (Done in stage 1.)
+- `docs/user-guide/` (4 pages, 7 images): what to keep is in section 5, stage 5. (5a: folded in and deleted.)
 
 ---
 

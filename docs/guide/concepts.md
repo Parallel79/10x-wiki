@@ -49,7 +49,7 @@ There are two kinds of role.
 | Role | Can do |
 |---|---|
 | **Member** | Sign in, use the memory banks they have a role on, and have a personal memory bank. |
-| **Admin** (install admin) | Everything a member can. Also: invite and remove people, set install roles, create memory banks, manage the members of any memory bank (personal ones too), read the audit log, download everything, get clone links, restore, check Health, change Settings, set up and repair sign-in. |
+| **Admin** (install admin) | Everything a member can. Also: invite and remove people, set install roles, create memory banks and the skills bank, manage the members of any memory bank (personal ones too), choose which AI apps may connect, read the audit log, download everything, get clone links, restore, check Health, change Settings, set up and repair sign-in. |
 
 **Memory bank role**, for one memory bank:
 
@@ -63,7 +63,31 @@ There are two kinds of role.
 - An install admin has no role on a memory bank by default, so they can't read it straight away. They can give themselves a role. That is recorded in the audit log and, for a shared memory bank, in its history, where its members see it.
 - A memory bank always has at least one Admin, and the install always has at least one install Admin.
 - The owner of a personal memory bank is always its Admin and can't share it. Only an install admin can give someone a role on it.
-- Your AI acts as you. It can never do more than your role allows.
+- Your AI acts as you. It can never do more than your role allows, and you can give it less: see [Connection and reach](#connection-and-reach).
+
+## Connection and reach
+A **connection** is one AI app signed in as you. Each one has its own **reach**: which memory banks it may read and which it may change.
+- You choose the reach when you connect. By default the app reads every memory bank you can read and changes only your personal one.
+- Reach never adds to your role. A memory bank you can only view can't be ticked to change.
+- Change it any time, without reconnecting: [Connected apps](web/connected-apps.md#change-what-it-may-reach). When your AI is stopped by its reach, it gives you a link to the Allow page, where you can let it save there.
+- Only you change your connections' reach. An install admin can disconnect them.
+- Install admins choose which AI apps may connect at all, by address: [Allow an AI app](members/allow-an-ai-app.md).
+
+## Unreviewed sources
+Your AI answers from pages first. When the pages don't answer, it can search the text of sources. Sources are **unreviewed**: no page has checked them. An answer drawn from one says so, cites the source, and offers to file it as a page.
+
+## Obsidian notes
+People can sync an Obsidian vault with a memory bank. Their notes become pages, as they are:
+- A **plain note** has no properties. The web app shows it, with its `[[wiki links]]` and callouts, but doesn't edit it: change it in Obsidian or through your AI.
+- Attachments (pictures, PDFs) aren't synced.
+- A change from Obsidian is in history like any other, marked **Obsidian**.
+
+## Company skills
+A **skill** is instructions your company approved for one task, such as a weekly pipeline review. An **agent** is a role that names the skills it uses.
+- They live in the **skills bank**, one per install. Every member reads its published skills.
+- A contributor or admin of the skills bank proposes a **draft**, in the web app or through their AI. An admin of the skills bank **publishes** it. Until then, no one's AI uses it.
+- Your AI follows a skill when the task fits, but never against what you ask, or the rules for saving.
+- A published skill can be rolled back to an earlier version or retired. See [Use a company skill](skills/use-a-company-skill.md).
 
 ## Change
 A **change** is one saved edit to a memory bank. It can touch one page or many: an AI filing a meeting may add a source and update five pages in one change.
@@ -71,6 +95,7 @@ A **change** is one saved edit to a memory bank. It can touch one page or many: 
 - Every change records **who** made it, **when**, **why** (a one-line summary) and **how**:
   - **AI**: through an AI app;
   - **Web**: in the web app;
+  - **Obsidian**: synced from an Obsidian vault, with the device's name;
   - **Members**: a membership change;
   - **Scheduled**: an unattended run. This is a planned feature, not built yet ([Coming later](coming-later.md)).
 
@@ -90,7 +115,7 @@ History shows what happened and who did it. It's not a tamper-proof audit record
 Two people (or a person and an AI) can edit the same page at once. The first save wins. The second is refused as **stale**, and nothing is lost: your text stays in the editor, and you choose to save over theirs or discard yours. See [Edit a page](web/edit-a-page.md#if-someone-else-changed-the-page).
 
 ## Audit log
-The install's own record of who invited, removed or gave roles to whom, who created memory banks, and who downloaded, cloned or restored. Only install admins can read it. See [Read the audit log](members/read-the-audit-log.md).
+The install's own record of who invited, removed or gave roles to whom, who created memory banks, and who downloaded, cloned or restored. It also records settings, changes to what a connection may reach, and skills published, rolled back or retired. Only install admins can read it. See [Read the audit log](members/read-the-audit-log.md).
 
 ## Download
 A zip of everything in the install, made by an install admin when they choose. It's **your company's own copy**: nothing makes it for you. See [Download everything](export/download-everything.md).

@@ -16,6 +16,18 @@ None. The app calls them memory banks (or what your install chose). The AI tools
 ### Which AI apps work?
 Any app that can add an MCP connector with OAuth sign-in. Only Claude on the web has been checked end to end. See [Connect Claude](connect/claude.md), [Connect ChatGPT](connect/chatgpt.md) and [Connect another AI app](connect/other-mcp-clients.md).
 
+<a id="ai-only-reads"></a>
+### Why can my AI only read a memory bank I can change?
+When you connected it, you chose what it may change, and that memory bank wasn't ticked. Your AI gives you a link to let it save there. Or open [Connected apps](web/connected-apps.md#change-what-it-may-reach) and press **Change**. You don't need to reconnect.
+
+<a id="what-are-skills"></a>
+### What are company skills?
+Instructions your company approved for a task, such as a weekly pipeline review, that every member's AI can follow. Contributors of the skills bank propose them, and an admin of the skills bank approves each one before anyone's AI uses it. See [Use a company skill](skills/use-a-company-skill.md) and [Propose a skill](skills/propose-a-skill.md).
+
+<a id="ask-ai-for-help"></a>
+### Can my AI help me use 10x Wiki?
+Yes. If it's connected, ask it, for example "Using 10x Wiki, how do I invite someone?" It can read this guide's index from your install. See [What to ask your AI](ai/what-to-ask.md).
+
 <a id="ai-mistake"></a>
 ### My AI saved something wrong. What do I do?
 Undo it. From the web: [Undo a change](web/undo-a-change.md). Or ask your AI: [Undo with your AI](ai/undo-with-your-ai.md).

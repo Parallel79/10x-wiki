@@ -31,6 +31,19 @@ The lock next to a property means "Kept exactly as filed. Ask your AI to change 
 - **Pictures are never loaded.** A placeholder names the picture instead. This stops a page from leaking what you read to another site.
 - A link 10x Wiki considers unsafe shows as plain text. One it can't open shows **This link can't be opened** ("Only web and email links can be followed from a page.").
 
+## Obsidian notes
+Some pages are people's own notes, synced from Obsidian. They show as Obsidian shows them, with these differences:
+- **No properties.** A plain note has no **Properties** block. Its title is its first `#` heading, or else its file name.
+- **[[Wiki links]]** open the note with that file name: `[[Launch plan]]` opens `Launch plan.md` in the same folder, or the path you wrote, such as `[[people/Ana]]`. `[[Launch plan|the launch]]` shows "the launch". If there's no such note, you see "There's no page…". A health check lists links like that.
+- **Callouts** (`> [!note]`, `> [!warning]` and the others) show as coloured boxes with their title.
+- **Embeds are never pulled in.** `![[a note]]` shows "Embedded note not shown here", with a link to the note. An embedded picture or file shows "Embedded file not shown", with its name: attachments aren't synced or shown.
+
+## Things an AI reads that the text doesn't show
+Nothing an AI reads is hidden from you:
+- **Hidden note in this page.** Text in a page that Markdown would hide (an HTML comment) shows in a box: "It doesn't show in the text, but an AI reading the page reads it."
+- **Link notes.** Titles on a page's links, which don't show in the text, are listed under it.
+- **Characters people can't see.** A source that holds them says "This source holds characters people can't see." They show as ⟨U+…⟩. The file keeps them, and an AI reading it reads them.
+
 ## Sources
 Opening a source shows it as filed: "Source, read-only. Kept exactly as it was filed, in raw/. Pages cite it; nobody edits it."
 
@@ -38,5 +51,6 @@ Opening a source shows it as filed: "Source, read-only. Kept exactly as it was f
 **Full log** shows the memory bank's log: one line per change, grouped by day, such as "save Onboarding steps: 1 page created (bo)". It's written by 10x Wiki and is read-only.
 
 ## If it didn't work
+- "This file's name has hidden characters": the file was saved before names were checked, and it can't be opened. A memory bank admin can delete it: see [Delete a page](delete-a-page.md#a-file-that-cant-be-opened).
 - "There's no page *path* in *memory bank*": [Reading and access](../troubleshooting/reading-and-access.md#no-such-page).
 - "You don't have access to that memory bank, or it doesn't exist": [Reading and access](../troubleshooting/reading-and-access.md#no-access).

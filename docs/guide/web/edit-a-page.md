@@ -34,7 +34,8 @@
   - Locked parts are saved back exactly as they were.
 - **Pictures** show as "Image not shown: "*name*"."
 - **Properties other than the title and description** are locked. Ask your AI to change them.
-- A page with no properties block can't be edited here: "This page can't be opened in the editor. Change it from your AI."
+- **A page with no properties block can't be edited here,** such as a plain note synced from Obsidian. It has no **Edit** button. Ask your AI to change it: it keeps the note's format.
+- **Characters people can't see are taken out** of what you type and of your note, before saving. They could hide text from people that an AI still reads.
 - **Leaving with unsaved changes.** If you press Done, press Esc, or click a link, 10x Wiki asks "Done editing?" or "Leave this page?", with **Save**, **Discard my changes** and **Keep editing**. Closing the tab uses your browser's own warning.
 - **Your unsaved text lives only in the open tab.** 10x Wiki doesn't keep drafts anywhere.
 

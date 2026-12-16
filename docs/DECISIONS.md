@@ -2327,3 +2327,28 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Not now:** an optional `page` input that returns one page's markdown (3.5's later option). Wait until an AI needs it.
 - **Tests:** `packages/surfaces/mcp/src/tools.test.ts`: the topic's text and data, the no-guide case, the other topics, the enum and description, unchanged instructions, and the output schemas. `apps/worker/src/worker.test.ts`: the built index links only under `/docs/`, every link gets the install's address, and an AI connected through the whole Worker gets it.
 - **Docs:** `for-agents.md` says the topic exists. `ai/what-to-ask.md` adds a row and the seventh topic.
+
+### D165. Guide catch-up, stage 5a: out-of-date pages and reference pages (2026-12-16)
+- **What:** stage 5a of `docs/DOCS-PLAN.md`. Every 🟡 in its coverage audit (section 1) that doesn't wait on question 5 is fixed, and so are the reference pages' ❌ and section 1.5. The new pages are 5b. The plan allowed the split.
+  - **The web app:** the Skills link and the footer (`web/find-your-way-around.md`). Obsidian notes, hidden notes, link notes and hidden characters (`web/read-a-page.md`). Plain notes can't be edited on the web, and hidden characters are taken out of what you type (`web/edit-a-page.md`). Deleting a file whose name can't be opened (`web/delete-a-page.md`). The Obsidian chip in history (`web/see-history.md`).
+  - **Your AI:** a connection's reach can lower the role `list_bundles` shows, and the Allow link (`ai/find-your-memory-banks.md`). `brief` in the table of `ai/what-to-ask.md`.
+  - **Admins:** the audit log's skills, reach and out-of-date lines (`members/read-the-audit-log.md`). The skills bank in a download, and how it restores: only when the install has none, every skill as a draft (`export/*.md`). A restore starts a new log and keeps the old one as a source; the page said it kept its lines. Security fixes go to the newest release only (`install/update-10x-wiki.md`). "If it didn't work" for the skills bank's health.
+  - **Reference:** skills, reach, connections, plain notes and unreviewed sources in the glossary, concepts, FAQ and security and privacy. AI-app, skills and Obsidian limits in `limits.md`. Five planned features in `coming-later.md`, and the hosted installer line, wrong since D118.
+- **Folded in and deleted:** `docs/user-guide/`. The work-mailbox comparison and "What shouldn't I keep there?" are in `members/personal-memory-banks.md`. Its install pages were for the installer, which isn't available, and its screenshots were from 5 December.
+- **Agents:** `npx 10x-wiki`'s help points at the guide on `stable`, the release it installs, not `main`.
+- **Checked:** each page was read against the code. The screens were walked under `wrangler dev` with the dev sign-in. Notes: `docs/testing/guide/STAGE5A-WALK.md`. The guide says what the app does where the walk found it differs from what was planned:
+  - a `[[wiki link]]` is matched by file name in the same folder;
+  - a link to a missing note isn't marked;
+  - a skills-bank restore reports 0 pages and 0 sources.
+
+  Those three are for a later fix.
+- **Left for 5b:** `whats-new.md`, `connect/obsidian.md`, the brief's page, the Allow page and reach pages, the tools reference, the reordering by audience. Scheduled meeting filing waits on question 5.
+- **Docs:**
+  - `ai/find-your-memory-banks.md`, `ai/what-to-ask.md`;
+  - `coming-later.md`, `concepts.md`, `faq.md`, `for-agents.md`, `glossary.md`, `limits.md`, `security-and-privacy.md`;
+  - `export/download-everything.md`, `export/restore-a-memory-bank.md`;
+  - `install/update-10x-wiki.md`;
+  - `members/personal-memory-banks.md`, `members/read-the-audit-log.md`;
+  - `skills/check-skills-health.md`;
+  - `troubleshooting/saving-and-editing.md`;
+  - `web/delete-a-page.md`, `web/edit-a-page.md`, `web/find-your-way-around.md`, `web/read-a-page.md`, `web/see-history.md`.

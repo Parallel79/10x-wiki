@@ -32,7 +32,8 @@ The web app has three parts side by side on a computer: the **memory banks panel
 - A memory bank you aren't in at the moment may show "Loading…" for a second while its pages load.
 - Folders open as you click their arrow. Big folders show 300 items, then **Show 300 more**.
 - Drag the panel's edge to resize it, or use the arrow keys on it. Double-click the edge to reset the width.
-- The button at the bottom hides the panel.
+- **Skills**, under the tree, opens the company's skills. See [Browse the company's skills](../skills/browse-skills.md).
+- At the bottom: how many memory banks you're in, and a button that hides the panel.
 - The tree never shows the index, the log, or sources. Sources are reached from the pages that cite them.
 - 10x Wiki remembers which folders you opened, the panel's width and which panels are open, in this browser and for you only. Signing out clears it.
 
@@ -42,7 +43,7 @@ The web app has three parts side by side on a computer: the **memory banks panel
 - **Edit** for contributors and admins. Viewers see a **Viewer** chip instead.
 - The **Properties** block, then the page's text. See [Read a page](read-a-page.md).
 - The page's file path at the bottom.
-- The footer: "Connect your AI app to `https://…/mcp`." and the version, such as "10x Wiki 0.1.0".
+- The footer: "Connect your AI app to `https://…/mcp`." and the version your install runs, such as "10x Wiki 0.5.0". Under them, the edition, its copyright, and links to the licence, **Third-party notices**, **Source** (the code this version runs) and **Commercial licence**.
 
 ## The page and memory bank panel (right)
 Closed until you open it with **⋯** or the panel button (or Ctrl+Shift+\, Cmd+Shift+\ on a Mac).

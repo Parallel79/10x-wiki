@@ -23,6 +23,16 @@ Deleting is not permanent. The page leaves the page list and search, but stays i
 ## Undo it
 Open **History**, find the change, and press **Undo**. See [Undo a change](undo-a-change.md).
 
+<a id="a-file-that-cant-be-opened"></a>
+## A file that can't be opened
+A few files were saved before 10x Wiki checked names. If a file's name has characters people can't see, it can't be opened: a name like that can pass for another page's. Opening it shows "This file's name has hidden characters", with its name made visible.
+
+Only a memory bank admin can delete it:
+1. Find it. In **Admin** → **Health**, the **File names** line lists these files, with **Open the first**. Or open it from the memory bank's page list.
+2. Press **Delete it**.
+3. Read the question: "Delete this page?" (or "this source?"), its name, and "It stays in the memory bank's history and in any download. Only a memory bank admin can undo this, and undoing it brings the name back."
+4. Press **Delete**. Or press **Cancel**.
+
 ## If it didn't work
 - "Not deleted. The page changed after you opened Delete." Someone changed it in the meantime. Look at it again, then delete it if you still want to.
 - Sources (files in raw/) can't be deleted this way. A memory bank admin removes them: [Remove a source](remove-a-source.md).

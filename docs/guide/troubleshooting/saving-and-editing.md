@@ -87,7 +87,7 @@ A save checks only a page's path, size and characters. It doesn't refuse a page 
 
 ### "This page has no details block (frontmatter), so it can't be edited here. Ask your AI to fix the page first."
 Also, in the editor: "This page can't be opened in the editor. Change it from your AI."
-- **Fix:** ask your AI to add the page's properties, then edit it here.
+- **Fix:** ask your AI to make the change. If the page is a plain note synced from Obsidian, leave it that way: adding properties changes the note in Obsidian too. Otherwise you can ask your AI to add the page's properties, then edit it here.
 
 ### "Only wiki pages under memory/ can be edited here. The index and log are generated, and sources in raw/ are read-only."
 ### "Only wiki pages under memory/ can be deleted. Sources are removed by a memory bank admin."
