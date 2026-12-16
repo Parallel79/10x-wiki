@@ -7,6 +7,7 @@
 import type { HealthItem, HealthReport, HealthStatus, UpdateNotice } from "@10x-wiki/core";
 import { adminTabs, when } from "./forms";
 import { html, trusted, type Html, W } from "./html";
+import { learnMore } from "./help";
 import { banner, ICON, type Banner } from "./views";
 
 const csrfField = (token: string) => html`<input type="hidden" name="csrf" value="${token}">`;
@@ -67,7 +68,7 @@ ${v.deepDone ? html`<p class="note">Checked with the token you pasted. It wasn't
 </section>`
     : "";
   return html`<main class="main">
-<div class="page-head"><div><h1>Admin</h1></div></div>
+<div class="page-head"><div><h1>Admin</h1></div>${learnMore("installHealth")}</div>
 ${adminTabs("health")}
 ${banner(v.problem)}
 ${summary(v.report, now)}

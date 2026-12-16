@@ -8,6 +8,7 @@
  */
 import { isRaw, showHidden, shownPath, type BundleActions, type BundleSummary, type ChangeRecord, type FrontmatterValue, type SearchHit, type Terms } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
+import { helpHref, learnMore, type HelpTopic } from "./help";
 import { SHELL_ICON, VIEWER_TIP } from "./shell";
 
 /**
@@ -88,6 +89,8 @@ export interface Frame {
   readonly notice?: Html | null;
   /** Name, copyright and licence links. On every page the host fills this in. */
   readonly licence?: LicenceNotice;
+  /** The guide page a signed-out page's footer links to as Help (D163). Absent: the guide's home. */
+  readonly help?: HelpTopic;
 }
 
 function wordmark(notice: LicenceNotice): Html {
@@ -109,7 +112,7 @@ function header(frame: Frame & { email: string }, title: string): Html {
 ${panel}${mark}<span class="top-title">${title}</span><span class="top-spacer"></span>
 ${frame.aside ? html`<a class="icon-btn hide-phone btn-right" href="#right" id="btn-right" aria-controls="right" aria-label="Page and ${W.one} panel" title="Page and ${W.one}">${SHELL_ICON.panelRight}</a>` : ""}<button class="icon-btn hide-phone theme-toggle js-only" type="button" data-theme-toggle aria-label="Switch theme">${SHELL_ICON.moon}${SHELL_ICON.sun}</button>
 <button class="icon-btn hide-phone js-only" type="button" data-action="shortcuts" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">${SHELL_ICON.help}</button>
-${frame.aside ? html`<a class="icon-btn show-phone btn-right" href="#right" id="btn-right-phone" aria-controls="right" aria-label="Page and ${W.one}">${SHELL_ICON.more}</a>` : ""}<details class="account"><summary aria-label="Account"><span class="avatar" aria-hidden="true">${initial}</span><span class="who">${frame.email}</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><div class="theme-choice js-only"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div><a href="/account/connections">${ICON.link}Connected apps</a>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
+${frame.aside ? html`<a class="icon-btn show-phone btn-right" href="#right" id="btn-right-phone" aria-controls="right" aria-label="Page and ${W.one}">${SHELL_ICON.more}</a>` : ""}<details class="account"><summary aria-label="Account"><span class="avatar" aria-hidden="true">${initial}</span><span class="who">${frame.email}</span></summary><div class="account-menu"><p>Signed in as ${frame.email}</p><div class="theme-choice js-only"><span id="theme-l">Theme</span><div class="theme-seg" role="radiogroup" aria-labelledby="theme-l"><button type="button" role="radio" data-theme-set="system">System</button><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div><a href="/account/connections">${ICON.link}Connected apps</a><a href="${helpHref("home")}" data-help="home">${SHELL_ICON.help}Help</a>${frame.admin ? html`<a href="/admin/people">${ICON.shield}Admin</a>` : ""}<form method="post" action="/sign-out"><button class="btn ghost block" type="submit">Sign out</button></form></div></details>
 </div></header>`;
 }
 
@@ -117,6 +120,7 @@ ${frame.aside ? html`<a class="icon-btn show-phone btn-right" href="#right" id="
 const mod = trusted('<span data-mod>Ctrl+</span>');
 const shortcuts = html`<dialog class="dialog" id="keys" aria-labelledby="keys-h"><div class="dialog-in"><h2 id="keys-h">Keyboard shortcuts</h2>
 <dl class="keys"><dt><kbd class="kbd">${mod}S</kbd></dt><dd>Save, while editing</dd><dt><kbd class="kbd">e</kbd></dt><dd>Edit this page</dd><dt><kbd class="kbd">Esc</kbd></dt><dd>Done editing; close a panel or this box</dd><dt><kbd class="kbd">/</kbd></dt><dd>Search in the panel</dd><dt><kbd class="kbd">${mod}\\</kbd></dt><dd>Show or hide the ${W.many} panel</dd><dt><kbd class="kbd">${mod}Shift+\\</kbd></dt><dd>Show or hide the page and ${W.one} panel</dd><dt><kbd class="kbd">?</kbd></dt><dd>This list</dd><dt><kbd class="kbd">↑ ↓ ← →</kbd></dt><dd>Move in the tree, open and close folders. Type a letter to jump.</dd></dl>
+<p class="note">More in the <a href="${helpHref("home")}" data-help="home">user guide</a>.</p>
 <div class="actions"><button class="btn" type="button" data-action="close-dialog">Close</button></div></div></dialog>`;
 
 /** Licence block. AGPL §13: the source link is the running version's source. */
@@ -130,8 +134,10 @@ function footer(frame: Frame): Html {
 <p>${n.copyright}</p>
 <p>Licensed under <a href="${n.licenseUrl}">${n.licenseId}</a>. <a href="${n.noticeUrl}">Third-party notices</a>. <a href="${n.sourceUrl}">Source</a>. <a href="${n.commercialUrl}">Commercial licence</a>.</p>`
     : html``;
-  if (!n && !connect && !version) return html``;
-  return html`<footer class="foot">${connect}${version}${legal}</footer>`;
+  // Signed out, there's no account menu: the footer links to the guide (D163).
+  const help = frame.email === undefined ? html`<p><a href="${helpHref(frame.help ?? "home")}" data-help="${frame.help ?? "home"}">Help</a></p>` : "";
+  if (!n && !connect && !version && !help) return html``;
+  return html`<footer class="foot">${help}${connect}${version}${legal}</footer>`;
 }
 
 /**
@@ -246,10 +252,12 @@ export interface Banner {
   readonly kind: "ok" | "warn";
   readonly title: string;
   readonly lines?: readonly (string | Html)[];
+  /** A "Learn more" link to the guide page that has the fix (D163). */
+  readonly help?: HelpTopic;
 }
 
 export const banner = (b: Banner | null | undefined) =>
-  b ? html`<div class="banner ${b.kind}" role="${b.kind === "warn" ? "alert" : "status"}">${b.kind === "ok" ? ICON.check : ICON.alert}<div><strong>${b.title}</strong>${(b.lines ?? []).map((l) => html`<p>${l}</p>`)}</div></div>` : "";
+  b ? html`<div class="banner ${b.kind}" role="${b.kind === "warn" ? "alert" : "status"}">${b.kind === "ok" ? ICON.check : ICON.alert}<div><strong>${b.title}</strong>${(b.lines ?? []).map((l) => html`<p>${l}</p>`)}${b.help ? html`<p>${learnMore(b.help)}</p>` : ""}</div></div>` : "";
 
 const actionLink = (href: string, icon: Html, label: string, cls = "btn small ghost") => html`<a class="${cls}" href="${href}">${icon}${label}</a>`;
 
@@ -513,6 +521,8 @@ interface MessageOptions {
   readonly actions?: readonly { label: string; href: string; ghost?: boolean; block?: boolean; icon?: Html }[];
   /** Fills the window (no header above it). */
   readonly full?: boolean;
+  /** A "Learn more" link to the guide page that has the fix (D163). */
+  readonly help?: HelpTopic;
 }
 
 export function message(o: MessageOptions): Html {
@@ -520,7 +530,8 @@ export function message(o: MessageOptions): Html {
   const actions = o.actions?.length
     ? html`<div class="actions">${o.actions.map((a) => html`<a class="btn${a.ghost ? " ghost" : ""}${a.block ? " block" : ""}" href="${a.href}">${a.icon ?? ""}${a.label}</a>`)}</div>`
     : "";
-  return html`<main class="center${o.full ? " full" : ""}"><div class="message">${icon}<h1>${o.title}</h1>${o.lines.map((l) => (typeof l === "string" ? html`<p>${l}</p>` : l))}${actions}</div></main>`;
+  const help = o.help ? html`<p class="small">${learnMore(o.help)}</p>` : "";
+  return html`<main class="center${o.full ? " full" : ""}"><div class="message">${icon}<h1>${o.title}</h1>${o.lines.map((l) => (typeof l === "string" ? html`<p>${l}</p>` : l))}${actions}${help}</div></main>`;
 }
 
 export const notAllowed = (why: string, back: { label: string; href: string }) =>
@@ -538,7 +549,7 @@ export const formExpired = () =>
 export const NO_ACCESS_TITLE = `You don't have access to that ${W.one}, or it doesn't exist`;
 
 export const noAccess = () =>
-  message({ icon: "lock", title: NO_ACCESS_TITLE, lines: [`If you need it, ask the ${W.one}'s admin to add you.`], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }] });
+  message({ icon: "lock", title: NO_ACCESS_TITLE, lines: [`If you need it, ask the ${W.one}'s admin to add you.`], actions: [{ label: `Your ${W.many}`, href: "/", ghost: true }], help: "readingAndAccess" });
 
 export const noPage = (b: BundleSummary, path: string) =>
   message({ icon: "file", title: `There's no page ${path} in ${b.name}`, lines: [`It may have been renamed or deleted. The ${W.one}'s index lists every page.`], actions: [{ label: "Open the index", href: bundleHref(b.id), ghost: true }] });
@@ -581,10 +592,11 @@ export const signIn = (start: string, notice: LicenceNotice) =>
     title: "Sign in",
     lines: ["Use your work email. We'll send you a one-time code to confirm it's you.", html`<p class="small">Only members of this ${notice.productName} can sign in. Your company runs it in its own Cloudflare account, and Cloudflare Access sends the code.</p>`],
     actions: [{ label: "Continue with email", href: start, block: true, icon: ICON.mail }],
+    help: "signIn",
   });
 
 export const signedOut = (signInHref: string, notice: LicenceNotice) =>
-  message({ full: true, badge: wordmark(notice), title: "You're signed out", lines: ["Sign in again to carry on. Your bundles are as you left them."], actions: [{ label: "Sign in", href: signInHref, block: true }] });
+  message({ full: true, badge: wordmark(notice), title: "You're signed out", lines: ["Sign in again to carry on. Your bundles are as you left them."], actions: [{ label: "Sign in", href: signInHref, block: true }], help: "signIn" });
 
 export const notMember = (email: string, retry: string, notice: LicenceNotice) =>
   message({
@@ -594,10 +606,11 @@ export const notMember = (email: string, retry: string, notice: LicenceNotice) =
     title: `${email} isn't a member of this ${notice.productName}`,
     lines: ["Ask an admin to invite you. If you use a different email for work, sign in with that one."],
     actions: [{ label: "Sign in with another email", href: retry }],
+    help: "signingIn",
   });
 
 export const signInFailed = (reason: string, retry: string) =>
-  message({ full: true, icon: "alert", warn: true, title: "Sign-in didn't work", lines: [reason], actions: [{ label: "Try again", href: retry }] });
+  message({ full: true, icon: "alert", warn: true, title: "Sign-in didn't work", lines: [reason], actions: [{ label: "Try again", href: retry }], help: "signingIn" });
 
 export const signInUnavailable = () =>
   message({
@@ -607,4 +620,5 @@ export const signInUnavailable = () =>
     title: "Sign-in is not set up yet",
     lines: ["Whoever installed this 10x Wiki finishes setting it up on its setup page. It takes about five minutes and needs the Cloudflare account that runs it."],
     actions: [{ label: "Set up sign-in", href: "/setup" }],
+    help: "setUpSignIn",
   });

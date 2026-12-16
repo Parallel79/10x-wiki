@@ -4,6 +4,9 @@
 // 1. llms-full.txt isn't what scripts/build-guide-llms.mjs builds now, or a
 //    page won't build into the HTML the Worker serves (scripts/build-guide.mjs,
 //    D162): raw HTML, a comment, a link or image the guide can't serve.
+//    It fails too when one of the app's Help or Learn more links (HELP in
+//    packages/surfaces/web/src/help.ts, D163) goes to a page or anchor the
+//    guide doesn't have.
 // 2. A guide page isn't in llms.txt, or llms.txt lists a page that doesn't exist.
 // 3. A link in the guide is broken: a page, an #anchor (an <a id> or a
 //    heading), or an image; or it leaves the guide; or an image is remote or
@@ -104,6 +107,20 @@ const EXTERNAL = /^(https?:|mailto:)/i;
  * files: Map of path (relative to docs/guide) → text, for every .md page and llms.txt.
  * others: other files in the guide (images, llms-full.txt), relative paths.
  */
+/**
+ * The app's Help and Learn more targets (D163) that don't resolve: each is a
+ * guide page, with an optional #anchor. help: topic → target; files: path → text.
+ */
+export function helpProblems(help, files) {
+  const found = [];
+  for (const [topic, target] of Object.entries(help)) {
+    const [path, anchor] = target.split("#", 2);
+    if (!files.has(path)) found.push(`HELP.${topic} in packages/surfaces/web/src/help.ts goes to ${target}, which isn't a guide page.`);
+    else if (anchor && !anchors(files.get(path)).has(anchor)) found.push(`HELP.${topic} in packages/surfaces/web/src/help.ts goes to ${target}, but ${path} has no anchor #${anchor}.`);
+  }
+  return found;
+}
+
 export function linkProblems(files, others = new Set()) {
   const found = [];
   const anchorsOf = new Map();
@@ -304,8 +321,9 @@ if (main) {
   const committed = existsSync(join(GUIDE, "llms-full.txt")) ? readFileSync(join(GUIDE, "llms-full.txt"), "utf8") : "";
   if (committed !== buildLlmsFull().text) found.push("llms-full.txt is out of date. Run node scripts/build-guide-llms.mjs and commit it.");
   // The HTML is built at deploy, not committed (D162): here it only has to build.
-  const { guideBuild } = await import("./build-guide.mjs");
+  const { guideBuild, helpTargets } = await import("./build-guide.mjs");
   found.push(...(await guideBuild()).problems.map((p) => `the served guide won't build: ${p}`));
+  found.push(...helpProblems(await helpTargets(), new Map(pages.map((p) => [p, readFileSync(join(GUIDE, p), "utf8")]))));
 
   // 3: links.
   const files = new Map(pages.map((p) => [p, readFileSync(join(GUIDE, p), "utf8")]));

@@ -13,6 +13,7 @@
 import { DEFAULT_STALE_DAYS, MAX_STALE_DAYS, Refused, fixPrompt, weeklyCheckPrompt, type BundleActions, type BundleId, type BundleSummary, type Finding, type HealthCheckReport, type Severity } from "@10x-wiki/core";
 import { actionsFor, field, readableSummary, titlesOf, type Ctx } from "./context";
 import { bundleHref, html, W, type Html } from "./html";
+import { learnMore } from "./help";
 import { page, redirect } from "./respond";
 import * as views from "./views";
 
@@ -104,7 +105,7 @@ export function healthTab(v: HealthTab): Html {
   const empty = v.report.findings.length === 0 && v.report.more === 0;
   return html`<main class="main">
 ${views.crumbs([W.Many, "/"], [b.name, bundleHref(b.id)], "Health")}
-<h1>${b.name}</h1>
+<div class="title-row"><h1>${b.name}</h1>${learnMore("bankHealth")}</div>
 ${views.bundleTabs(b.id, "health", v.can)}
 ${views.banner(v.done)}
 ${summary(v.report)}

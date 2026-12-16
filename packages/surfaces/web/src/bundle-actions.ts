@@ -145,8 +145,8 @@ async function edit(ctx: Ctx, bundle: BundleId, path: string, known: (b: BundleS
       };
       return again(409, { theirs, baseRevision: current.revision });
     }
-    if (error.code === "bad_format") return again(400, { problem: { kind: "warn", title: "Not saved.", lines: error.message.replace(/^Nothing was saved\.\s*/, "").split("\n").filter(Boolean) } });
-    if (error.code === "locked") return again(409, { problem: { kind: "warn", title: `Not saved. Someone else is saving to this ${W.one} right now.`, lines: ["Your text is below. Save again in a moment."] } });
+    if (error.code === "bad_format") return again(400, { problem: { kind: "warn", title: "Not saved.", lines: error.message.replace(/^Nothing was saved\.\s*/, "").split("\n").filter(Boolean), help: "savingAndEditing" } });
+    if (error.code === "locked") return again(409, { problem: { kind: "warn", title: `Not saved. Someone else is saving to this ${W.one} right now.`, lines: ["Your text is below. Save again in a moment."], help: "savingAndEditing" } });
     if (error.code === "unavailable") return again(503, { problem: { kind: "warn", title: "Not saved. Storage isn't answering right now.", lines: ["Your text is below. Save again in a minute."] } });
     if (error.code === "not_found") return again(409, { problem: { kind: "warn", title: "Not saved. This page was deleted while you were editing.", lines: ["Your text is below. Copy it, then make a new page with it, or bring the page back with Undo in History."] } });
     throw error;
@@ -319,7 +319,7 @@ async function undo(ctx: Ctx, bundle: BundleId, change: string, known: (b: Bundl
     await app.core.undo(app.principal, bundle, change, WEB);
   } catch (error) {
     if (error instanceof Refused && ["conflict", "already_undone", "bad_format", "not_found"].includes(error.code)) {
-      return historyPage(ctx, bundle, known, { kind: "warn", title: "Not undone.", lines: [error.message] }, 409);
+      return historyPage(ctx, bundle, known, { kind: "warn", title: "Not undone.", lines: [error.message], help: "undoTrouble" }, 409);
     }
     throw error;
   }

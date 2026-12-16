@@ -9,6 +9,7 @@
  */
 import { changeKind, DEFAULT_TERMS, isRaw, shownPath, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type ReachChangeItem, type TermKey, type Terms } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
+import { learnMore, type HelpTopic } from "./help";
 import { banner, bundleTabs, crumbs, ICON, ROLE, type Banner, type InPlace } from "./views";
 
 const csrfField = (token: string) => html`<input type="hidden" name="csrf" value="${token}">`;
@@ -85,6 +86,7 @@ export function editView(f: EditForm, now: Date): Html {
     ? banner({
         kind: "warn",
         title: "Not saved. Someone changed this page while you were editing.",
+        help: "savingAndEditing",
         lines: [
           `${f.theirs.by.split("@")[0]}${f.theirs.trigger === "ai" ? "'s AI" : f.theirs.trigger === "obsidian" ? "'s Obsidian" : ""} saved it at ${when(f.theirs.at, now)}. Your text is below, exactly as you left it. Their version is under it.`,
           "Copy anything you want to keep from theirs into yours, then save. Saving replaces their version; it stays in the page's history, and Undo brings it back.",
@@ -179,8 +181,8 @@ ${editor(f.body, "Page", "Write the page. Say where it came from and when, for e
 
 // ── Confirm steps ─────────────────────────────────────────────────────────
 
-const confirmBox = (icon: Html, warn: boolean, title: string, lines: (string | Html)[], form: Html) =>
-  html`<main class="center"><div class="message"><div class="badge-icon${warn ? " warn" : ""}">${icon}</div><h1>${title}</h1>${lines.map((l) => html`<p>${l}</p>`)}${form}</div></main>`;
+const confirmBox = (icon: Html, warn: boolean, title: string, lines: (string | Html)[], form: Html, help?: HelpTopic) =>
+  html`<main class="center"><div class="message"><div class="badge-icon${warn ? " warn" : ""}">${icon}</div><h1>${title}</h1>${lines.map((l) => html`<p>${l}</p>`)}${form}${help ? html`<p class="small">${learnMore(help)}</p>` : ""}</div></main>`;
 
 export function deleteConfirm(b: BundleSummary, path: string, title: string, revision: string, csrf: string): Html {
   return confirmBox(
@@ -222,6 +224,7 @@ export function undoConfirm(b: BundleSummary, change: string, found: ChangeRecor
     found ? `Undo “${found.meta.summary}”?` : "Undo this change?",
     lines,
     html`<form class="actions" method="post" action="${bundleHref(b.id)}/undo/${encodeURIComponent(change)}">${csrfField(csrf)}<button class="btn" type="submit">Undo this change</button><a class="btn ghost" href="${bundleHref(b.id)}/history">Cancel</a></form>`,
+    "undo",
   );
 }
 
@@ -277,7 +280,7 @@ export function historyView(h: HistoryView, now: Date): Html {
   const list = rows.length ? html`<ul class="history">${rows}</ul>` : html`<div class="empty"><h2>No changes yet</h2><p>Changes appear here when pages are saved, from your AI or here.</p></div>`;
   return html`<main class="main">
 ${crumbs([W.Many, "/"], [b.name, bundleHref(b.id)], ...(h.page ? [[h.page.title, bundleHref(b.id, h.page.path)] as const, "History"] : ["History"]))}
-<h1>${h.page ? `History of ${h.page.title}` : b.name}</h1>
+<div class="title-row"><h1>${h.page ? `History of ${h.page.title}` : b.name}</h1>${learnMore("history")}</div>
 ${h.page ? "" : bundleTabs(b.id, "history", h.can)}
 ${banner(h.done)}
 ${list}
@@ -347,7 +350,7 @@ export function membersView(m: MembersView): Html {
   const trail = b.kind === "skills" ? crumbs(["Skills", "/skills"], "Members") : crumbs([W.Many, "/"], m.can.read ? [b.name, bundleHref(b.id)] : b.name, "Members");
   return html`<main class="main">
 ${trail}
-<h1>${b.name}</h1>
+<div class="title-row"><h1>${b.name}</h1>${learnMore(b.kind === "skills" ? "makeSkillsBank" : "members")}</div>
 ${bundleTabs(b.id, "members", m.can, undefined, m.members.length)}
 ${banner(m.done)}
 ${m.invited ? inviteBox(m.invited) : ""}
@@ -396,7 +399,7 @@ export function peopleView(v: PeopleView): Html {
     });
   const shared = v.bundles.filter((b) => !b.personal);
   return html`<main class="main">
-<div class="page-head"><div><h1>Admin</h1><p class="lede">Who belongs to this 10x Wiki, its ${W.many}, and the audit log. Being an admin gives you no role in any ${W.one}; if you give yourself one, that is recorded.</p></div></div>
+<div class="page-head"><div><h1>Admin</h1><p class="lede">Who belongs to this 10x Wiki, its ${W.many}, and the audit log. Being an admin gives you no role in any ${W.one}; if you give yourself one, that is recorded.</p></div>${learnMore("people")}</div>
 ${adminTabs("people", v.people.length, v.bundles.length)}
 ${banner(v.done)}
 ${v.invited ? inviteBox(v.invited) : ""}
@@ -428,7 +431,7 @@ export function bundlesView(v: BundlesView, now: Date): Html {
     return html`<li><div><div class="name">${b.name}${b.personal ? html` <span class="chip personal">${former ? "Personal · left" : "Personal"}</span>` : ""}${b.kind === "skills" ? html` <span class="chip role">Skills</span>` : ""}</div><div class="meta">${meta}</div></div><a class="btn small ghost" href="${bundleHref(b.id)}/members">${ICON.users}Members</a></li>`;
   });
   return html`<main class="main">
-<div class="page-head"><div><h1>Admin</h1></div><a class="btn small" href="/admin/bundles/new">${ICON.plus}Create ${W.one}</a></div>
+<div class="page-head"><div><h1>Admin</h1></div><div class="page-actions">${learnMore("banks")}<a class="btn small" href="/admin/bundles/new">${ICON.plus}Create ${W.one}</a></div></div>
 ${adminTabs("bundles", v.people, v.bundles.length)}
 ${banner(v.done)}
 <ul class="admin-list spaced">${rows}</ul>
@@ -464,7 +467,7 @@ ${f.apps.map(box)}
 export function newBundleView(f: NewBundleForm, now: Date = new Date()): Html {
   return html`<main class="main">
 ${crumbs(["Admin", "/admin/people"], [W.Many, "/admin/bundles"], "Create")}
-<h1>Create ${W.one}</h1>
+<div class="title-row"><h1>Create ${W.one}</h1>${learnMore("banks")}</div>
 ${banner(f.problem)}
 <form class="form" method="post" action="/admin/bundles/new">${csrfField(f.csrf)}
 <label class="field"><span class="label">Name</span><input type="text" name="name" value="${f.name}" required maxlength="80"><span class="hint">Must differ from every other ${W.one}'s name. People and AIs pick ${W.many} by name.</span></label>
@@ -495,7 +498,7 @@ export function settingsView(f: SettingsForm): Html {
   const isDefault = f.current.one === DEFAULT_TERMS.one && f.current.many === DEFAULT_TERMS.many;
   const say = (k: TermKey) => termWord(k, f.current);
   return html`<main class="main">
-<div class="page-head"><div><h1>Admin</h1></div></div>
+<div class="page-head"><div><h1>Admin</h1></div>${learnMore("settings")}</div>
 ${adminTabs("settings")}
 ${banner(f.done)}
 <section class="panel spaced settings">
@@ -511,7 +514,7 @@ ${banner(f.done)}
 </section>
 <section class="panel spaced settings" id="apps">
 <h2>AI apps that may connect</h2>
-<p>An AI app connects by sending people's access to its own address. Only apps at these addresses may connect. Anyone can name an app anything, so the address is what counts.</p>
+<p>An AI app connects by sending people's access to its own address. Only apps at these addresses may connect. Anyone can name an app anything, so the address is what counts. ${learnMore("allowedApps")}</p>
 <ul class="hosts">${f.hosts.map((h) => html`<li><code>${h}</code><form method="post" action="/admin/settings#apps">${csrfField(f.csrf)}<input type="hidden" name="host" value="${h}"><button class="btn small ghost danger-text" type="submit" name="do" value="remove_host" aria-label="Stop allowing ${h}">Remove</button></form></li>`)}</ul>
 ${f.hosts.length ? "" : html`<p class="note">No AI app can connect.</p>`}
 <form class="form tight" method="post" action="/admin/settings#apps">${csrfField(f.csrf)}
@@ -599,7 +602,7 @@ export function auditView(entries: readonly AuditEntry[], filter: AuditFilter, o
   const option = (v: AuditFilter, label: string) => html`<option value="${v}"${selected(v === filter)}>${label}</option>`;
   const rows = shown.map((e) => html`<li><time datetime="${e.time}">${when(e.time, now)}</time><span>${auditLine(e)}</span></li>`);
   return html`<main class="main">
-<div class="page-head"><div><h1>Admin</h1></div></div>
+<div class="page-head"><div><h1>Admin</h1></div>${learnMore("auditLog")}</div>
 ${adminTabs("audit")}
 <form class="filters" method="get" action="/admin/audit"><label class="sr-only" for="audit-show">Show</label><select id="audit-show" name="show">${option("", "Everything")}${option("personal", `Personal ${W.one} access`)}${option("members", "Members and roles")}${option("bundles", `${W.Many} created`)}${option("downloads", "Downloads, clone links and restores")}</select><button class="btn small ghost" type="submit">Show</button></form>
 ${rows.length ? html`<ul class="audit">${rows}</ul>` : html`<div class="empty"><h2>Nothing here yet</h2><p>Membership changes, role grants, new ${W.many}, downloads, clone links and restores are recorded here.</p></div>`}

@@ -35,6 +35,7 @@ export type { LicenceNotice } from "./views";
 export type { WebApp, WebOps } from "./context";
 export { renderMarkdown, sanitize, linkTarget } from "./markdown";
 export { html, escape, type Html } from "./html";
+export { HELP, helpHref, docsRoute, type HelpTopic } from "./help";
 export { CSP, csp, securityHeaders, page, redirect } from "./respond";
 export { leaveHref };
 export { zipStream, openZip, ZipRefused } from "./zip";

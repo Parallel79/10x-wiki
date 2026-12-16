@@ -1,5 +1,5 @@
 import type { ConsentDescription } from "@cloudflare/workers-oauth-provider";
-import type { LicenceNotice } from "@10x-wiki/surface-web";
+import { helpHref, type HelpTopic, type LicenceNotice } from "@10x-wiki/surface-web";
 
 /** Everything that came from a client or a person is escaped. */
 export const escape = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -12,6 +12,8 @@ export const escape = (value: string) => value.replace(/[&<>"']/g, (char) => `&#
 export interface Look {
   readonly licence: LicenceNotice;
   readonly version: string;
+  /** The guide page the footer's Help opens (D163). Absent: connecting your AI, what these pages are about. */
+  readonly help?: HelpTopic;
 }
 
 /**
@@ -52,7 +54,8 @@ function layout(title: string, body: string, look: Look): string {
 <a class="brand" href="/"><b><span>${escape(n.markLead)}</span> ${escape(n.markRest)}</b></a>
 ${body}
 </div></main>
-<footer class="foot"><p>${escape(n.editionName)}</p>
+<footer class="foot"><p><a href="${escape(helpHref(look.help ?? "connectingYourAi"))}">Help</a></p>
+<p>${escape(n.editionName)}</p>
 <p>${escape(n.copyright)}</p>
 <p>Licensed under <a href="${escape(n.licenseUrl)}">${escape(n.licenseId)}</a>. <a href="${escape(n.noticeUrl)}">Third-party notices</a>. <a href="${escape(n.sourceUrl)}">Source</a>. <a href="${escape(n.commercialUrl)}">Commercial licence</a>.</p></footer>
 </div></body></html>`;

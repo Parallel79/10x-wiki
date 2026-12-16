@@ -169,7 +169,7 @@ Layout and screens: `docs/UI-SPEC.md` (app shell, left file tree, content pane, 
 - Download everything, a 10-minute read-only clone link per bundle, and restore a bundle from the zip into a new bundle (install admins; D56 to D59, D86).
 - Admin → Health, the doctor (install admins; D66); the version in the footer and the update notice (install admins; D67); first-run sign-in setup at `/setup` (D65).
 - **Skills**, for every member: the skills bank's catalog, a skill, the editor, drafts, the review with its diff, history and health; Roll back and Retire with a confirm step (docs/SKILLS-BANK.md 6.9, D150). **Import a pack** under **Skills → Drafts**: a zip of skill folders, each skill a draft, all in one change; what's refused is listed (D152).
-- **The user guide** at `/docs/`, public on every install and kept out of search engines, for the version the install runs (D162). Static files built at deploy from `docs/guide` by `scripts/build-guide.mjs`, never committed, and served without running the Worker: each page as HTML in the app's shell (`docs/UI-SPEC.md` 2.7) and as markdown (`/docs/<page>.md`), and `llms.txt` and `llms-full.txt` at `/docs/` and at the root. The app doesn't link to it yet.
+- **The user guide** at `/docs/`, public on every install and kept out of search engines, for the version the install runs (D162). Static files built at deploy from `docs/guide` by `scripts/build-guide.mjs`, never committed, and served without running the Worker: each page as HTML in the app's shell (`docs/UI-SPEC.md` 2.7) and as markdown (`/docs/<page>.md`), and `llms.txt` and `llms-full.txt` at `/docs/` and at the root. The app links to it: **Help** in the account menu and on signed-out pages, and **Learn more** on screens and messages, from one table of targets that the docs check holds to the guide (`docs/UI-SPEC.md` 2.8, D163).
 - Works at phone width. Parallel79 style; light and dark follow the system.
 - Saves use section 6, including the stale-revision refusal, shown in plain words without losing the person's text. What a person types has hidden characters taken out instead of being refused (D87).
 - Every form that changes something checks its origin and a per-session token (D52). Buttons come from core's role table, which core also checks (D51).
@@ -261,7 +261,7 @@ Artifacts is the only backend and nothing copies it elsewhere, so a copy must ex
 ## 12. Tests
 Automated tests run in CI on every pull request (`.github/workflows/ci.yml`). Checks that need a live install, a real AI app or a person's judgement are in `docs/testing/manual-checks.md`.
 
-The user guide (`docs/guide`) is checked on every pull request too (`scripts/check-docs.mjs`, `.github/workflows/docs.yml`, D161): `llms.txt` lists every page, `llms-full.txt` is current, every page builds into the HTML the install serves (D162), every link and anchor resolves, and a change to what people or AIs see changes the guide or says "Docs: none, because …".
+The user guide (`docs/guide`) is checked on every pull request too (`scripts/check-docs.mjs`, `.github/workflows/docs.yml`, D161): `llms.txt` lists every page, `llms-full.txt` is current, every page builds into the HTML the install serves (D162), every Help and Learn more target in the app is a guide page (D163), every link and anchor resolves, and a change to what people or AIs see changes the guide or says "Docs: none, because …".
 
 The MVP's acceptance tests:
 
