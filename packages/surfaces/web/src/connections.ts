@@ -88,7 +88,7 @@ export function changeReachView(v: ChangeReachView): Html {
   const writeBox = (b: ReachChoice) =>
     html`<li><label class="choice"><input type="checkbox" name="write" value="${b.id}"${checked(v.reach.write.includes(b.id))}> <span>${label(b)}</span></label></li>`;
   return html`<main class="main">
-<div class="page-head"><div><h1>What may <strong>${name}</strong> reach?</h1></div>${learnMore("connectedApps")}</div>
+<div class="page-head"><div><h1>What may <strong>${name}</strong> reach?</h1></div>${learnMore("reach")}</div>
 <section class="panel spaced">
 <p>Connected ${v.session.created.slice(0, 10)}. It can never do more than you can.</p>
 <form method="post" action="/account/connections">${csrfField(v.csrf)}<input type="hidden" name="do" value="change"><input type="hidden" name="session" value="${v.session.id}">
@@ -179,7 +179,7 @@ const linkDoesntWork = () =>
     title: "That link doesn't work for you",
     lines: [`It's for the person whose app it is, and for a ${W.one} they can change. You can see what your own apps may reach under Connected apps.`],
     actions: [{ label: "Connected apps", href: "/account/connections", ghost: true }],
-    help: "connectedApps",
+    help: "allow",
   });
 
 /**
@@ -226,7 +226,7 @@ export async function allowRoute(ctx: Ctx, grant: string): Promise<Response> {
         `Its changes are saved as yours, and everyone in that ${W.one} sees them.`,
         html`<form method="post" action="${action}">${csrfField(app.csrf)}<div class="actions"><button class="btn" type="submit">Allow</button><a class="btn ghost" href="/account/connections">Cancel</a></div></form>`,
       ],
-      help: "connectedApps",
+      help: "allow",
     }),
     ctx.frame,
   );

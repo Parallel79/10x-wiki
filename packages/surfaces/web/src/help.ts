@@ -21,6 +21,8 @@ export const HELP = {
   connectingYourAi: "troubleshooting/connecting-your-ai.md",
   // Account.
   connectedApps: "web/connected-apps.md",
+  reach: "web/change-what-an-app-may-reach.md",
+  allow: "web/allow-an-app.md",
   // A memory bank.
   members: "members/add-someone-to-a-memory-bank.md",
   history: "web/see-history.md",

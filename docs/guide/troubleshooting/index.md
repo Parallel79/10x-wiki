@@ -18,6 +18,7 @@ AI apps report 10x Wiki's refusals as "Refused (*code*): *message*". The code is
 | Inviting people, roles, creating memory banks, settings | [Members and memory banks](members-and-memory-banks.md) |
 | Download everything, clone links, restore | [Download and restore](download-and-restore.md) |
 | The setup page, repair, the installer, updates, Admin → Health | [Setup, install and health](setup-install-and-health.md) |
+| The 10x Wiki Sync plugin in Obsidian | [Obsidian sync](obsidian-sync.md) |
 | A memory bank's Health tab, or a health check through your AI | [Check a memory bank](../ai/check-a-memory-bank.md#if-it-didnt-work) |
 
 ## Most common

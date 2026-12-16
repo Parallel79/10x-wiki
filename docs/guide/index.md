@@ -30,11 +30,13 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 | Know what it costs and what you need | [What it costs](start-here/what-it-costs.md), [Before you begin](start-here/before-you-begin.md) |
 | Understand the words | [Concepts](concepts.md), [Glossary](glossary.md) |
 | Install it, or finish setting it up | [Install from GitHub](install/install-from-github.md), [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md), [Install with your agent](install-with-your-agent.md) (not available yet) |
-| Connect your AI app | [Claude](connect/claude.md), [ChatGPT](connect/chatgpt.md), [Other AI apps](connect/other-mcp-clients.md) |
+| See what's new in this version | [What's new](whats-new.md) |
+| Connect your AI app | [Claude](connect/claude.md), [ChatGPT](connect/chatgpt.md), [Other AI apps](connect/other-mcp-clients.md), [Obsidian](connect/obsidian.md) |
+| Let an AI app change a memory bank | [Change what an app may reach](web/change-what-an-app-may-reach.md), [Let an app change a memory bank](web/allow-an-app.md) |
 | Use the web app | [Find your way around](web/find-your-way-around.md) |
-| Ask your AI to read or save | [What to ask your AI](ai/what-to-ask.md) |
+| Ask your AI to read or save | [What to ask your AI](ai/what-to-ask.md), [Start a conversation](ai/start-a-conversation.md) |
 | Add people, give roles | [Invite someone](members/invite-someone.md), [Change a role](members/change-a-role.md) |
-| File a meeting | [File a meeting](meetings/file-a-meeting.md) |
+| File a meeting | [File a meeting](meetings/file-a-meeting.md), [File meetings on a schedule](meetings/file-meetings-on-a-schedule.md) |
 | Share how your company does things with everyone's AI | [Use a company skill](skills/use-a-company-skill.md), [Make the skills bank](skills/make-the-skills-bank.md), [Write a skill](skills/write-a-skill-in-the-web.md) |
 | Keep your own copy | [Download everything](export/download-everything.md) |
 | Fix a message you got | [Troubleshooting](troubleshooting/index.md) |
@@ -43,26 +45,28 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 
 ## All pages
 
-**Start here:** [What it costs](start-here/what-it-costs.md) · [Before you begin](start-here/before-you-begin.md) · [Concepts](concepts.md)
+The same groups as the menu.
 
-**Install and set up (install admins):** [Install from GitHub](install/install-from-github.md) · [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Name your memory banks](install/name-your-memory-banks.md)
+**Start here:** [What's new](whats-new.md) · [Concepts](concepts.md)
 
-**Connect your AI:** [Claude](connect/claude.md) · [ChatGPT](connect/chatgpt.md) · [Other AI apps](connect/other-mcp-clients.md) · [Reconnect](connect/reconnect.md) · [Connected apps](web/connected-apps.md)
+**Connect your AI app:** [Connect Claude](connect/claude.md) · [Connect ChatGPT](connect/chatgpt.md) · [Connect another AI app](connect/other-mcp-clients.md) · [Reconnect your AI](connect/reconnect.md) · [Sync Obsidian](connect/obsidian.md) · [Connected apps](web/connected-apps.md) · [Change what an app may reach](web/change-what-an-app-may-reach.md) · [Let an app change a memory bank](web/allow-an-app.md)
 
-**Use the web app:** [Sign in and out](web/sign-in-and-out.md) · [Find your way around](web/find-your-way-around.md) · [Browse](web/browse.md) · [Search](web/search.md) · [Read a page](web/read-a-page.md) · [Edit a page](web/edit-a-page.md) · [Create a page or folder](web/create-a-page-or-folder.md) · [Delete a page](web/delete-a-page.md) · [See history](web/see-history.md) · [Undo a change](web/undo-a-change.md) · [Remove a source](web/remove-a-source.md) · [Use it on your phone](web/use-it-on-your-phone.md) · [Keyboard shortcuts](web/keyboard-shortcuts.md)
+**Work through your AI:** [What to ask your AI](ai/what-to-ask.md) · [Start a conversation](ai/start-a-conversation.md) · [Check the connection](ai/check-the-connection.md) · [Find your memory banks](ai/find-your-memory-banks.md) · [Ask a question](ai/ask-a-question.md) · [Save from a conversation](ai/save-from-a-conversation.md) · [Add a source](ai/add-a-source.md) · [File a meeting](meetings/file-a-meeting.md) · [File meetings on a schedule](meetings/file-meetings-on-a-schedule.md) · [See what changed](ai/see-what-changed.md) · [Undo with your AI](ai/undo-with-your-ai.md) · [Check a memory bank](ai/check-a-memory-bank.md)
 
-**Use it from your AI:** [What to ask](ai/what-to-ask.md) · [Check the connection](ai/check-the-connection.md) · [Find your memory banks](ai/find-your-memory-banks.md) · [Ask a question](ai/ask-a-question.md) · [Save from a conversation](ai/save-from-a-conversation.md) · [Add a source](ai/add-a-source.md) · [See what changed](ai/see-what-changed.md) · [Undo with your AI](ai/undo-with-your-ai.md) · [Check a memory bank](ai/check-a-memory-bank.md)
+**Company skills:** [Use a company skill](skills/use-a-company-skill.md) · [Company agents](skills/company-agents.md) · [Propose a skill with your AI](skills/propose-a-skill.md) · [Browse the company's skills](skills/browse-skills.md) · [Write a skill in the web app](skills/write-a-skill-in-the-web.md)
 
-**Memory banks and members:** [Create a memory bank](members/create-a-memory-bank.md) · [Invite someone](members/invite-someone.md) · [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Personal memory banks](members/personal-memory-banks.md) · [Read the audit log](members/read-the-audit-log.md) · [Allow an AI app](members/allow-an-ai-app.md)
+**Use the web app:** [Sign in and out](web/sign-in-and-out.md) · [Find your way around](web/find-your-way-around.md) · [Browse](web/browse.md) · [Search](web/search.md) · [Read a page](web/read-a-page.md) · [Edit a page](web/edit-a-page.md) · [Create a page or folder](web/create-a-page-or-folder.md) · [Delete a page](web/delete-a-page.md) · [See history](web/see-history.md) · [Undo a change](web/undo-a-change.md) · [Use it on your phone](web/use-it-on-your-phone.md) · [Keyboard shortcuts](web/keyboard-shortcuts.md)
 
-**Meetings:** [File a meeting](meetings/file-a-meeting.md)
+**Memory bank admins:** [Add someone to a memory bank](members/add-someone-to-a-memory-bank.md) · [Change a role](members/change-a-role.md) · [Remove someone from a memory bank](members/remove-someone-from-a-memory-bank.md) · [Remove a source](web/remove-a-source.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Import a skill pack](skills/import-a-skill-pack.md) · [Check the skills bank's health](skills/check-skills-health.md)
 
-**Company skills:** [Use a company skill](skills/use-a-company-skill.md) · [Propose a skill with your AI](skills/propose-a-skill.md) · [Make the skills bank](skills/make-the-skills-bank.md) · [Browse the company's skills](skills/browse-skills.md) · [Write a skill in the web app](skills/write-a-skill-in-the-web.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Company agents](skills/company-agents.md) · [Import a skill pack](skills/import-a-skill-pack.md) · [Check the skills bank's health](skills/check-skills-health.md)
+**Install and run (install admins):** [What it costs](start-here/what-it-costs.md) · [Before you begin](start-here/before-you-begin.md) · [Install from GitHub](install/install-from-github.md) · [Install 10x Wiki](install/install-10x-wiki.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Update 10x Wiki](install/update-10x-wiki.md)
 
-**Download and restore:** [Download everything](export/download-everything.md) · [Clone a memory bank](export/clone-a-memory-bank.md) · [Restore a memory bank](export/restore-a-memory-bank.md)
+**People and memory banks (install admins):** [Invite someone](members/invite-someone.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Create a memory bank](members/create-a-memory-bank.md) · [Make the skills bank](skills/make-the-skills-bank.md) · [Personal memory banks](members/personal-memory-banks.md) · [Name your memory banks](install/name-your-memory-banks.md) · [Allow an AI app](members/allow-an-ai-app.md) · [Read the audit log](members/read-the-audit-log.md)
 
-**Troubleshooting:** [All messages](troubleshooting/index.md)
+**Copies of your data:** [Download everything](export/download-everything.md) · [Clone a memory bank](export/clone-a-memory-bank.md) · [Restore a memory bank](export/restore-a-memory-bank.md)
 
-**Reference:** [Security and privacy](security-and-privacy.md) · [Limits](limits.md) · [FAQ](faq.md) · [Glossary](glossary.md) · [Coming later](coming-later.md)
+**For agents:** [How to guide a person](for-agents.md) · [Tools reference](ai/tools.md) · [Install 10x Wiki with your agent](install-with-your-agent.md) · [Every page in one file](llms-full.txt)
 
-**For AI agents:** [How to guide a person](for-agents.md) · [Install 10x Wiki with your agent](install-with-your-agent.md) · [llms.txt](llms.txt)
+**Troubleshooting (by exact message):** [Troubleshooting home](troubleshooting/index.md) · [Signing in](troubleshooting/signing-in.md) · [Connecting your AI](troubleshooting/connecting-your-ai.md) · [Reading and access](troubleshooting/reading-and-access.md) · [Saving and editing](troubleshooting/saving-and-editing.md) · [Undo](troubleshooting/undo.md) · [Members and memory banks](troubleshooting/members-and-memory-banks.md) · [Download and restore](troubleshooting/download-and-restore.md) · [Setup, install and health](troubleshooting/setup-install-and-health.md) · [Obsidian sync](troubleshooting/obsidian-sync.md)
+
+**Reference:** [Security and privacy](security-and-privacy.md) · [Limits](limits.md) · [Questions people ask](faq.md) · [Glossary](glossary.md) · [Coming later](coming-later.md)

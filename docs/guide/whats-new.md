@@ -1,0 +1,42 @@
+# What's new
+
+**Who this is for:** everyone. Each release, newest first: what people and their AI apps see that's new.
+
+The version your install runs is at the bottom of every page, here and in the web app. To move to a newer one, see [Update 10x Wiki](install/update-10x-wiki.md).
+
+## Next release (not released yet)
+- **This guide is in the app.** Every install serves the guide for the version it runs at `/docs/`, open to anyone, with each page as markdown too and the whole guide at `/llms.txt`.
+- **Help and Learn more.** **Help** is in the account menu and the footer of every signed-out page. **Learn more** links on about 20 screens and messages open the page about them.
+- **Your AI can find this guide.** Ask your AI for help with the app: it calls `get_guide("help")` and gets this guide's index, with this install's links. Apps see the new topic after they reconnect.
+- **New pages:** [Start a conversation](ai/start-a-conversation.md), [Sync Obsidian](connect/obsidian.md), [Change what an app may reach](web/change-what-an-app-may-reach.md), [Let an app change a memory bank](web/allow-an-app.md), [File meetings on a schedule](meetings/file-meetings-on-a-schedule.md) and the [Tools reference](ai/tools.md).
+
+## 0.5.0 (15 December)
+- **Company skills.** An install admin makes one skills bank. Contributors write skills and agents, in the web app or with their AI, and an admin of the skills bank approves each one before anyone's AI uses it. See [Use a company skill](skills/use-a-company-skill.md) and [Make the skills bank](skills/make-the-skills-bank.md).
+- **Four new AI tools:** `list_skills`, `get_skill`, `get_agent` and `propose_skill`. Apps see them after they reconnect.
+- **Skill packs.** Import a zip of skill folders as drafts for review. See [Import a skill pack](skills/import-a-skill-pack.md).
+- **The skills bank's health,** under Skills: unused skills, owners who left, old drafts and overlaps. See [Check the skills bank's health](skills/check-skills-health.md).
+- **A memory bank's health** is described in the guide: [Check a memory bank](ai/check-a-memory-bank.md).
+- Nobody needs to sign in again.
+
+## 0.4.1 (15 December)
+- **Change what an AI app may reach without reconnecting.** Connected apps has a **Change** button for each of your apps. See [Change what an app may reach](web/change-what-an-app-may-reach.md).
+- **Allow links.** When an app may only read a memory bank you can change, your AI's refusal links to a page where you let it. See [Let an app change a memory bank](web/allow-an-app.md).
+- **A new memory bank** offers to let your AI apps change it.
+
+## 0.4.0 (14 December)
+- **Search sources.** When the pages don't answer, your AI can search the sources in raw/ with `search_sources`. Contributors and admins only. An answer from a source says it's unreviewed and offers to file it as a page. See [Ask a question](ai/ask-a-question.md).
+- **Most read.** The brief names the pages read most in each memory bank over 30 days, with no one recorded.
+- **Why your AI may only read.** Where a connection, not your role, keeps an AI app to reading, `list_bundles` and the brief say so and how to fix it.
+
+## 0.3.1 (14 December)
+- A new README, and a security policy: fixes go to the newest release only. See [Update 10x Wiki](install/update-10x-wiki.md#stay-current).
+- Nothing else changes.
+
+## 0.3.0 (11 December)
+- **The brief.** At the start of a conversation about your work, your AI calls `brief` once: your memory banks, what changed lately and what's read most. See [Start a conversation](ai/start-a-conversation.md).
+- **Install from GitHub** is the documented way to install. See [Install from GitHub](install/install-from-github.md).
+
+## Earlier
+- **0.2.2 (10 December):** install from GitHub, and the `stable` branch that installs follow.
+- **0.2.1 (9 December):** your company's name and logo on the sign-in page. See [Brand the sign-in page](install/brand-the-sign-in-page.md).
+- **0.2.0 (9 December):** a memory bank's health check, in the web app and through `health_check`.

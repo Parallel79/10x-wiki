@@ -62,4 +62,4 @@ Their pages and changes stay. Their personal memory bank stays, and an install a
 
 <a id="scheduled"></a>
 ### Can my meetings be filed automatically?
-Not yet. Today you ask your AI. See [File a meeting](meetings/file-a-meeting.md) and [Coming later](coming-later.md#scheduled-filing).
+Partly. A scheduled task in your AI app can prepare each day's meetings, and your AI saves them after you say yes: see [File meetings on a schedule](meetings/file-meetings-on-a-schedule.md). Filing with no one saying yes, through its own address, is on [Coming later](coming-later.md#scheduled-filing).

@@ -4,7 +4,7 @@ Planned, not built. None of this works today. Don't plan around a date: there is
 
 <a id="scheduled-filing"></a>
 ## Scheduled meeting filing
-An AI that files your meetings on a schedule, without you asking, through its own connector address with an allow-list of memory banks. Today, [ask your AI to file a meeting](meetings/file-a-meeting.md).
+An AI that files your meetings on a schedule with no one at the keyboard, through its own connector address with an allow-list of memory banks, recorded as **Scheduled**. Today, [ask your AI to file a meeting](meetings/file-a-meeting.md), or [file meetings on a schedule](meetings/file-meetings-on-a-schedule.md) with your AI app's scheduled task, which saves after your yes.
 
 <a id="nightly-backup"></a>
 ## Nightly backup
