@@ -5,7 +5,8 @@ import { IdentityError, INSTALL, type Identity, type Principal } from "@10x-wiki
 import { memberRegistry } from "@10x-wiki/adapter-member-registry";
 import { getOAuthApi } from "@cloudflare/workers-oauth-provider";
 import type { Env } from "./env";
-import { checkGrant, createWorker, MAX_MCP_BODY, MCP_ROUTE, services, type HostOptions } from "./worker";
+import { absoluteGuide, checkGrant, createWorker, MAX_MCP_BODY, MCP_ROUTE, services, type HostOptions } from "./worker";
+import { GUIDE_INDEX } from "./guide.generated";
 
 const ORIGIN = "https://wiki.test";
 const CLIENT_REDIRECT = "https://client.test/callback";
@@ -693,6 +694,37 @@ async function tool(token: string, name: string, args: Record<string, unknown> =
   const result = json.result as { isError?: boolean; content: { text: string }[]; structuredContent?: Record<string, any> };
   return { error: result.isError ? result.content[0]!.text : null, data: result.structuredContent ?? {}, text: result.content[0]?.text ?? "" };
 }
+
+describe("get_guide(\"help\"): the guide's index with this install's links (D164)", () => {
+  it("the index built at deploy links only under /docs/, and every link gets the install's address", () => {
+    const links = [...GUIDE_INDEX.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]!);
+    expect(links.length).toBeGreaterThan(50);
+    expect(links.filter((l) => !l.startsWith("/docs/"))).toEqual([]);
+    const absolute = absoluteGuide(GUIDE_INDEX, ORIGIN);
+    const after = [...absolute.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]!);
+    expect(after).toEqual(links.map((l) => `${ORIGIN}${l}`));
+    expect(absolute).toContain(`](${ORIGIN}/docs/for-agents.md)`);
+    expect(absolute).toContain(`](${ORIGIN}/docs/llms-full.txt)`);
+  });
+
+  it("an AI gets the index from the Worker, with the address it connected to", async () => {
+    worker = createWorker({ ...normalOptions, guideIndex: GUIDE_INDEX });
+    const { access_token: token } = await connect("ana@example.com");
+    const help = await tool(token, "get_guide", { topic: "help" });
+    expect(help.error).toBeNull();
+    const [words, line, ...rest] = help.text.split("\n\n");
+    expect(words).toMatch(/^In this 10x Wiki, people call bundles/);
+    expect(line).toBe("This is the guide for helping a person with the app. When you work in a memory bank, the other topics come first.");
+    expect(rest.join("\n\n")).toBe(absoluteGuide(GUIDE_INDEX, ORIGIN));
+    expect(help.text).not.toMatch(/\]\(\/docs\//);
+    expect(help.data).toEqual({ topic: "help", text: help.text });
+  });
+
+  it("a host that passes no index says the guide isn't served", async () => {
+    const { access_token: token } = await connect("ana@example.com");
+    expect((await tool(token, "get_guide", { topic: "help" })).text).toMatch(/This install doesn't serve its user guide\. Ask an install admin\.$/);
+  });
+});
 
 describe("spec 8 tools end to end: OAuth, /mcp, core, Artifacts (S4)", () => {
   const page = (title: string, body: string) =>

@@ -1,6 +1,6 @@
 # For AI agents: how to guide a person through 10x Wiki
 
-This page is for an AI agent (Claude, ChatGPT or another) helping a person use 10x Wiki. Follow it whenever you give someone steps from this guide. Index of every page: [llms.txt](llms.txt). Every page in one file: [llms-full.txt](llms-full.txt).
+This page is for an AI agent (Claude, ChatGPT or another) helping a person use 10x Wiki. Follow it whenever you give someone steps from this guide. Index of every page: [llms.txt](llms.txt). Every page in one file: [llms-full.txt](llms-full.txt). If you're connected to 10x Wiki, `get_guide("help")` gives you the same index, with links to this install's own copy of the guide.
 
 This page is about **helping a person with the app**. When you work inside a memory bank with the 10x Wiki tools (reading, saving, undoing), follow the procedures `get_guide` returns. They come first.
 

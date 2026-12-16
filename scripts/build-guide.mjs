@@ -9,6 +9,10 @@
 // deploy` (build.command), after scripts/build-assets.mjs, whose asset
 // version the pages use. scripts/check-docs.mjs calls guideBuild() to fail on
 // a page that won't build.
+//
+// It also writes apps/worker/src/guide.generated.ts (not committed): the
+// root llms.txt, for the MCP tool get_guide("help") (D164). The host puts
+// its own origin in front of the links.
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -80,6 +84,10 @@ if (main) {
     for (const p of problems) console.error(`build-guide: ${p}`);
     process.exit(1);
   }
+  writeFileSync(
+    join(root, "apps/worker/src/guide.generated.ts"),
+    `// Written by scripts/build-guide.mjs. Not committed.\n// The user guide's index (llms.txt, links under /docs/), for get_guide("help") (D164).\nexport const GUIDE_INDEX = ${JSON.stringify(files.get("llms.txt"))};\n`,
+  );
   rmSync(join(PUBLIC, "docs"), { recursive: true, force: true });
   for (const [path, text] of files) {
     mkdirSync(dirname(join(PUBLIC, path)), { recursive: true });

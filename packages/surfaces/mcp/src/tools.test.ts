@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMcpHandler } from "@modelcontextprotocol/server";
-import { Refused, type Core } from "@10x-wiki/core";
-import { BRIEF_BYTES, BRIEF_NOTE, briefReachNote, briefText, createMcpServer, instructions, PROPOSED, REPORT_NOTE, SKILL_NOTE, skillBlock, skillsText, SOURCE_NOTE, UNTRUSTED_NOTE } from "./index";
+import { DEFAULT_TERMS, Refused, type Core } from "@10x-wiki/core";
+import { BRIEF_BYTES, BRIEF_NOTE, briefReachNote, briefText, createMcpServer, HELP_LINE, helpGuide, instructions, PROPOSED, REPORT_NOTE, SKILL_NOTE, skillBlock, skillsText, SOURCE_NOTE, UNTRUSTED_NOTE, wordsNote } from "./index";
 
 // Exercises the real MCP request path: initialize, tools/list, tools/call.
 // Uses the protocol library's own web-standard handler, not the Cloudflare host.
@@ -550,5 +550,106 @@ describe("company skills (docs/SKILLS-BANK.md 6.6, SK4)", () => {
     expect(skillsText({ bank: null, role: null, skills: [] } as never)).toMatch(/no skills bank/);
     expect(skillsText({ bank: "b", role: null, skills: [], notGiven: "This connection wasn't given the skills bank." } as never)).toBe("This connection wasn't given the skills bank.");
     expect(PROPOSED).toBe("Saved as a draft. An admin of the skills bank must approve it in the web app before anyone's AI uses it.");
+  });
+});
+
+describe("get_guide(\"help\"): the user guide's index (D164)", () => {
+  const index = "# 10x Wiki user guide\n\n- [For AI agents](https://wiki.test/docs/for-agents.md): how to guide a person.\n- [Every page](https://wiki.test/docs/llms-full.txt)\n";
+  const sourceUrl = "https://example.com/source";
+  const server = (guideIndex?: string) => {
+    const h = createMcpHandler(() => createMcpServer({ version: "test", title: "t", productName: "10x Wiki", sourceUrl, ...(guideIndex ? { guideIndex } : {}), core, principal }));
+    return (r: Request) => h.fetch(r);
+  };
+  const init = { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "0" } };
+
+  it("returns the install's word, the line, then the index the host gave, with its absolute links", async () => {
+    const res = await rpc(server(index), 1, "tools/call", { name: "get_guide", arguments: { topic: "help" } });
+    const text = res.result.content[0].text as string;
+    expect(text).toBe(`${wordsNote({ one: "team space", many: "team spaces" })}\n\n${HELP_LINE}\n\n${index}`);
+    expect(text.split("\n\n")[1]).toBe("This is the guide for helping a person with the app. When you work in a memory bank, the other topics come first.");
+    expect(text).toContain("](https://wiki.test/docs/for-agents.md)");
+    expect(text).not.toMatch(/\]\(\/docs\//);
+    expect(res.result.structuredContent).toEqual({ topic: "help", text });
+  });
+
+  it("says so when the host has no guide to give", async () => {
+    const res = await rpc(server(), 1, "tools/call", { name: "get_guide", arguments: { topic: "help" } });
+    expect(res.result.isError).toBeFalsy();
+    expect(res.result.content[0].text).toContain(`${HELP_LINE}\n\nThis install doesn't serve its user guide. Ask an install admin.`);
+    expect(helpGuide("")).toBe(helpGuide(undefined));
+  });
+
+  it("the other topics still come from core, and an unknown topic is still refused", async () => {
+    const h = server(index);
+    const conventions = await rpc(h, 1, "tools/call", { name: "get_guide", arguments: { topic: "conventions" } });
+    expect(conventions.result.content[0].text).toMatch(/\n\nRules for every task in a 10x Wiki bundle\.$/);
+    expect(conventions.result.content[0].text).not.toContain(HELP_LINE);
+    const unknown = await rpc(h, 2, "tools/call", { name: "get_guide", arguments: { topic: "nonsense" } });
+    expect(unknown.error ?? unknown.result.isError).toBeTruthy();
+  });
+
+  it("help is one more input value, and the description says what it's for; the instructions don't change", async () => {
+    const withGuide = server(index);
+    const without = server();
+    const a = await rpc(withGuide, 1, "initialize", init);
+    const b = await rpc(without, 1, "initialize", init);
+    expect(a.result.instructions).toBe(b.result.instructions);
+    expect(a.result.instructions).toBe(instructions("10x Wiki", DEFAULT_TERMS, sourceUrl));
+    expect(a.result.instructions).toContain("The full procedures are in get_guide: conventions, query, save, sync, meeting, health-check.");
+    const list = await rpc(withGuide, 2, "tools/list", {});
+    const guide = list.result.tools.find((t: { name: string }) => t.name === "get_guide");
+    expect(guide.inputSchema.properties.topic.enum).toEqual(["conventions", "sync", "query", "save", "meeting", "health-check", "help"]);
+    expect(guide.description).toMatch(/ help: the user guide's index, with links, for helping a person with the app itself \(signing in, connecting, members, the web app\)\. Changes nothing\.$/);
+    expect(guide.outputSchema).toBeUndefined(); // D76
+  });
+
+  it("ping and whoami keep the output schemas apps cached (D76)", async () => {
+    const list = await rpc(server(index), 1, "tools/list", {});
+    const schemas = Object.fromEntries(list.result.tools.filter((t: { outputSchema?: unknown }) => t.outputSchema).map((t: { name: string; outputSchema: unknown }) => [t.name, t.outputSchema]));
+    expect(schemas).toMatchInlineSnapshot(`
+      {
+        "ping": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "properties": {
+            "ok": {
+              "const": true,
+              "type": "boolean",
+            },
+            "service": {
+              "const": "10x-wiki",
+              "type": "string",
+            },
+            "version": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "ok",
+            "service",
+            "version",
+          ],
+          "type": "object",
+        },
+        "whoami": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "properties": {
+            "email": {
+              "type": "string",
+            },
+            "type": {
+              "const": "person",
+              "type": "string",
+            },
+          },
+          "required": [
+            "email",
+            "type",
+          ],
+          "type": "object",
+        },
+      }
+    `);
   });
 });
