@@ -10,7 +10,7 @@ One shared memory your team's AI can read and write, stored as plain Markdown fi
 [![Latest release](https://img.shields.io/github/v/release/Parallel79/10x-wiki?include_prereleases&sort=semver)](https://github.com/Parallel79/10x-wiki/releases)
 [![CI](https://github.com/Parallel79/10x-wiki/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Parallel79/10x-wiki/actions/workflows/ci.yml)
 
-[Website](https://10xwiki.com/) · [Docs](docs/guide/index.md) · [Apply for the pilot](https://tally.so/r/peK79q)
+[Website](https://10xwiki.com/) · [Docs](https://10xwiki.com/docs/) · [Apply for the pilot](https://tally.so/r/peK79q)
 
 </div>
 
