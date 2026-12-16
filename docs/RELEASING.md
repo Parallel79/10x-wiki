@@ -13,6 +13,8 @@ How a version of 10x Wiki is released. Each step that reaches outside the repo (
 0. **Guide.** Every install serves `docs/guide` for its own version, so it must be true on the day of the release (D161).
    - Read the decisions since the last release's tag against the guide. Fix every page they make untrue, in a pull request into `main` or in the release's own.
    - `node scripts/check-docs.mjs --docs-line` lists the guide pages changed since the last release, as the line the release decision needs.
+   - Add the release to `docs/guide/whats-new.md`: move "Next release" under the new version and date.
+   - Run `npm run screens` (it needs Chrome on your computer) and look at the changed images in `docs/guide/images/`. Commit them in the same pull request. CI doesn't take screenshots, but `check-docs` fails on an image that no page shows or that `screens.json` doesn't make (D167).
 1. **Version.** In one pull request into `main`:
    - `apps/worker/src/version.ts`: `VERSION`, plain digits (`0.2.2`). The label, such as `-pilot`, is only in the tag (D108).
    - `apps/cli/package.json` and its entry in `package-lock.json`: the same version.

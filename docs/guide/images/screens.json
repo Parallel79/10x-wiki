@@ -1,0 +1,20 @@
+{
+  "about": "The guide's screenshots (D167, docs/DOCS-PLAN.md 3.7). `npm run screens` takes each one from the real app under wrangler.screens.jsonc, seeded with /__dev/seed and /__dev/skills, and writes <name>-desktop.png (1280 px wide) and <name>-phone.png (390 px), light theme. In a path, {Leadership} is that memory bank's id and {grant} is ana's AI connection. `click` opens something first. `page` is the guide page that shows it: scripts/check-docs.mjs fails on an image no page uses.",
+  "screens": [
+    { "name": "account-menu", "as": "ana@example.com", "path": "/", "click": "details.account > summary", "sizes": ["desktop", "phone"], "page": "web/find-your-way-around.md" },
+    { "name": "read-a-page", "as": "ana@example.com", "path": "/b/{Leadership}/memory/pricing.md", "sizes": ["desktop", "phone"], "page": "web/read-a-page.md" },
+    { "name": "history", "as": "ana@example.com", "path": "/b/{Leadership}/history", "sizes": ["desktop"], "page": "web/see-history.md" },
+    { "name": "members", "as": "ana@example.com", "path": "/b/{Leadership}/members", "sizes": ["desktop"], "page": "members/add-someone-to-a-memory-bank.md" },
+    { "name": "bank-health", "as": "ana@example.com", "path": "/b/{Leadership}/health", "sizes": ["desktop"], "page": "ai/check-a-memory-bank.md" },
+    { "name": "connected-apps", "as": "ana@example.com", "path": "/account/connections", "sizes": ["desktop"], "page": "web/connected-apps.md" },
+    { "name": "change-reach", "as": "ana@example.com", "path": "/account/connections?change={grant}", "sizes": ["desktop"], "page": "web/change-what-an-app-may-reach.md" },
+    { "name": "allow", "as": "ana@example.com", "path": "/account/connections/{grant}/allow?bundle={Leadership}", "sizes": ["desktop"], "page": "web/allow-an-app.md" },
+    { "name": "admin-people", "as": "sam@example.com", "path": "/admin/people", "sizes": ["desktop"], "page": "members/invite-someone.md" },
+    { "name": "admin-settings", "as": "sam@example.com", "path": "/admin/settings", "sizes": ["desktop"], "page": "install/name-your-memory-banks.md" },
+    { "name": "audit-log", "as": "sam@example.com", "path": "/admin/audit", "sizes": ["desktop"], "page": "members/read-the-audit-log.md" },
+    { "name": "admin-download", "as": "sam@example.com", "path": "/admin/download", "sizes": ["desktop"], "page": "export/download-everything.md" },
+    { "name": "skills", "as": "ana@example.com", "path": "/skills", "sizes": ["desktop"], "page": "skills/browse-skills.md" },
+    { "name": "skill-review", "as": "sam@example.com", "path": "/skills/s/weekly-pipeline-review/draft", "sizes": ["desktop"], "page": "skills/review-and-publish-a-skill.md" },
+    { "name": "phone-page", "as": "ana@example.com", "path": "/b/{Leadership}/memory/handbook.md", "click": "#btn-left", "sizes": ["phone"], "page": "web/use-it-on-your-phone.md" }
+  ]
+}

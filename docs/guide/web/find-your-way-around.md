@@ -13,6 +13,8 @@ The web app has three parts side by side on a computer: the **memory banks panel
 - The panel button opens the page and memory bank panel.
 - **Your initial** opens the account menu. It shows "Signed in as *email*", **Theme** (**System**, **Light**, **Dark**), **Connected apps**, **Help** (this guide), **Admin** (install admins only) and **Sign out**.
 
+![The web app with the account menu open: Signed in as, Theme, Connected apps, Help and Sign out](../images/account-menu-desktop.png)
+
 ## Help
 - **Help** in the account menu opens this guide, for the version your install runs.
 - Many screens have **Learn more** next to their title, such as Connected apps, Admin, a memory bank's History, Members and Health, and Skills. It opens the guide page about that screen.

@@ -2364,3 +2364,21 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Docs:**
   - new: `whats-new.md`, `ai/start-a-conversation.md`, `ai/tools.md`, `connect/obsidian.md`, `meetings/file-meetings-on-a-schedule.md`, `troubleshooting/obsidian-sync.md`, `web/allow-an-app.md`, `web/change-what-an-app-may-reach.md`;
   - changed: `llms.txt`, `index.md`, `coming-later.md`, `faq.md`, `for-agents.md`, `meetings/file-a-meeting.md`, `troubleshooting/index.md`, `web/connected-apps.md`.
+
+### D167. The guide's screenshots: Playwright, from the real app, at each release (2026-12-16) — spec 12 and 13 change
+- **What:** stage 6 of `docs/DOCS-PLAN.md` (3.7). 15 screens, listed in `docs/guide/images/screens.json`, each shown on the guide page about it (17 images: two at phone width as well).
+- **The new library:** `playwright-core` 1.66.0, a dev dependency only, pinned exactly (answer 6). It doesn't download a browser: `scripts/screens.mjs` drives the Chrome installed on the computer (`channel: "chrome"`, or `CHROME=<path>`). Nothing in the Worker, core or a surface imports it; `layers.json` covers workspace packages, and scripts aren't one.
+- **How (`npm run screens`):**
+  - Starts `wrangler dev -c wrangler.screens.jsonc` with a fresh, empty state in a temporary folder, so every run starts from the same seed (`/__dev/seed`, `/__dev/skills`).
+  - Connects an AI app as ana through OAuth, the way an app would, so Connected apps, Change and the Allow page have something to show.
+  - Signs each person in once and reuses it, so Connected apps shows one browser, not one per screen.
+  - Takes each screen at 1280 px (desktop) and/or 390 px (phone, at 2x), light theme, and writes `docs/guide/images/<name>-<size>.png`.
+  - Only example.com people and sample pages appear: screenshots of the app, not mock-ups (D121). `loadScreens` refuses anyone else.
+- **Chosen screens:** the account menu (and on a phone), a page (desktop and phone), the phone drawer, History, Members, a memory bank's Health tab, Connected apps, Change, the Allow page, Admin → People, Settings, Audit log and Download, the skills catalog and a draft's review. Admin → Health is left out: under `wrangler dev` sign-in isn't set up, so it shows "Broken", which would mislead.
+- **Kept current:**
+  - `check-docs` check 3 fails when an image `screens.json` makes doesn't exist or no page shows it, when a screen's page doesn't show it, or when `docs/guide/images` holds an image `screens.json` doesn't make (`screenProblems`). Alt text was already required.
+  - `docs/RELEASING.md` step 0 reruns `npm run screens` and updates `whats-new.md`.
+  - Not in CI: wrangler dev and a browser there are slow and flaky (3.7).
+- **Licence:** `REUSE.toml` marks `docs/guide/images/**` as `AGPL-3.0-only AND LicenseRef-10x-Brand`, because the pictures show the brand (as `favicon.svg` is the brand's).
+- **Fixed on the way:** the Allow page's question and its "Allowed" and "Already allowed" lines were passed to `views.message` without their own `<p>`. `message` puts an `Html` line in as it is, so each bold name became a line of its own, on every screen width. They now carry their `<p>`, as `stuckView`'s does. The test checks it.
+- **Docs:** `ai/check-a-memory-bank.md`, `export/download-everything.md`, `install/name-your-memory-banks.md`, `members/add-someone-to-a-memory-bank.md`, `members/invite-someone.md`, `members/read-the-audit-log.md`, `skills/browse-skills.md`, `skills/review-and-publish-a-skill.md`, `web/allow-an-app.md`, `web/change-what-an-app-may-reach.md`, `web/connected-apps.md`, `web/find-your-way-around.md`, `web/read-a-page.md`, `web/see-history.md`, `web/use-it-on-your-phone.md`: each shows its screenshot.

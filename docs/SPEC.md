@@ -261,7 +261,7 @@ Artifacts is the only backend and nothing copies it elsewhere, so a copy must ex
 ## 12. Tests
 Automated tests run in CI on every pull request (`.github/workflows/ci.yml`). Checks that need a live install, a real AI app or a person's judgement are in `docs/testing/manual-checks.md`.
 
-The user guide (`docs/guide`) is checked on every pull request too (`scripts/check-docs.mjs`, `.github/workflows/docs.yml`, D161): `llms.txt` lists every page, `llms-full.txt` is current, every page builds into the HTML the install serves (D162), every Help and Learn more target in the app is a guide page (D163), every link and anchor resolves, and a change to what people or AIs see changes the guide or says "Docs: none, because …".
+The user guide (`docs/guide`) is checked on every pull request too (`scripts/check-docs.mjs`, `.github/workflows/docs.yml`, D161): `llms.txt` lists every page, `llms-full.txt` is current, every page builds into the HTML the install serves (D162), every Help and Learn more target in the app is a guide page (D163), every link and anchor resolves, every screenshot `docs/guide/images/screens.json` makes exists and a page shows it (D167), and a change to what people or AIs see changes the guide or says "Docs: none, because …". The screenshots themselves are taken by `npm run screens` (Playwright with the local Chrome, a dev dependency), not in CI.
 
 The MVP's acceptance tests:
 
@@ -284,7 +284,7 @@ D1 to D3 are throwaway code run to check the interfaces fit Drive (`docs/DRIVE-F
 
 ## 13. Releases and licence
 - **Branches and tags (D116, `docs/RELEASING.md`):** work and pull requests on `main`; `stable` is the default branch and holds only released code. Each release is tagged twice (`v<version>-pilot` and `v<version>`) with a GitHub pre-release carrying the installer file and `SHA256SUMS`. `VERSION` holds plain numbers; the tag carries the label (D108). A new tool is a minor version; no new feature, tool or setting is a patch (D117, D120).
-- **Docs (D161):** before a release, the guide is read against the decisions since the last one. Each release decision has a "Docs:" line naming the guide pages changed since the last release, which CI checks.
+- **Docs (D161):** before a release, the guide is read against the decisions since the last one. Each release decision has a "Docs:" line naming the guide pages changed since the last release, which CI checks. The release reruns `npm run screens` and updates `whats-new.md` (D167).
 - **Security fixes** go to the newest release only (D122, `SECURITY.md`).
 - **Licence:** AGPL-3.0-only; the AGPL build is 10x Wiki Community Edition. Contributions need the CLA, which promises the AGPL core stays under an OSI licence. A commercial licence is offered separately (`COMMERCIAL-LICENSE.md`). Every page and the MCP server instructions carry the AGPL source offer, a link to the exact tree the install runs. `scripts/check-licensing.mjs` checks the notices. Counsel has not yet reviewed the CLA, trademark policy or commercial terms.
 

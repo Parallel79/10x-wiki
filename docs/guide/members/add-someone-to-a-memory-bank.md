@@ -25,6 +25,8 @@
 - They're listed under **Members**.
 - The memory bank's History and log show "members: *email* is now Viewer", visible to its members. The install's audit log records it too.
 
+![A memory bank's Members tab: Add someone, with an email and a role, then each member with their role, Save and Remove](../images/members-desktop.png)
+
 ## If it didn't work
 - "Nothing changed." with "*email* isn't a member of this 10x Wiki yet. Only an install admin can invite someone new."
 - "Only an install admin can give someone access to a personal memory bank."

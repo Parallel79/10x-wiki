@@ -17,6 +17,8 @@
    - **Downloads, clone links and restores**
 4. At the bottom, press **Older entries** to see more. Entries come 50 at a time.
 
+![Admin → Audit log: a filter, then each line with its time in UTC and what happened](../images/audit-log-desktop.png)
+
 ## What you should see
 One line per event, newest first, with a time in UTC:
 

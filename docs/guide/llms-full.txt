@@ -524,6 +524,8 @@ Every AI app you connect, every Obsidian device you sign in, and every browser y
 
 If you don't recognise an AI app, disconnect it.
 
+![Connected apps: an AI app with Change and Disconnect, the Obsidian section, and the browsers signed in to the web app](../images/connected-apps-desktop.png)
+
 ## Change what it may reach
 Press **Change** next to an AI app or Obsidian device to choose which memory banks it may read and change. It applies from the app's next request: you don't reconnect. See [Change what an app may reach](change-what-an-app-may-reach.md).
 
@@ -578,6 +580,8 @@ Each AI app and Obsidian device has its own **reach**: the memory banks it may r
 4. Under **It may change**, tick each memory bank it may save to. Only memory banks you can change yourself are listed. "Its changes are saved as yours, and everyone in that memory bank sees them."
 5. Press **Save**. Or press **Cancel**.
 
+![The Change page: "What may claude.ai reach?", with It may read and It may change, and Save and Cancel](../images/change-reach-desktop.png)
+
 ## What you should see
 - **Saved.** "It applies to the app's next request." You don't need to disconnect or reconnect.
 - An app connected before this was possible may say "It applies within the hour, when the app next renews its access."
@@ -615,6 +619,8 @@ When your AI can't save in a memory bank you can change, it says why and gives y
 2. Read the question: "Let it change this?" and "Let *app* (it calls itself *name*), connected *date*, change *memory bank*?" Check that's the app you were just using.
 3. Press **Allow**. Or press **Cancel**.
 4. Ask your AI to save again.
+
+![The Allow page: "Let it change this?", naming the app by its address and the memory bank, with Allow and Cancel](../images/allow-desktop.png)
 
 ## What you should see
 - **Allowed**: "*app* can change *memory bank* from its next request." An older connection may say "within the hour, when it next renews its access".
@@ -1059,6 +1065,8 @@ A health check reads every page and source in one memory bank and lists what's w
 
 The checks run each time the tab opens. Nothing is kept.
 
+![A memory bank's Health tab: how many errors and warnings, then each error with its page and what to do](../images/bank-health-desktop.png)
+
 ## Have your AI fix it
 1. In the **Health** tab, under **Fix with your AI**, choose **Copy**. Or ask your AI yourself: **"Run a health check on Leadership and help me fix what it finds."**
 2. Paste it into your AI app. It calls `health_check`, then shows you the counts and the top problems in about ten lines.
@@ -1241,6 +1249,8 @@ To change your draft, ask your AI to change it and propose it again: the new dra
 2. The **Catalog** lists each published skill: its name, what it does, its version and when it was published.
 3. Select a skill's name to read it.
 
+![Skills: the catalog of published skills, each with what it does, its version, owner and date, and the Drafts and History tabs](../images/skills-desktop.png)
+
 ## What you should see
 - The skill's steps, as a formatted page.
 - **When an AI uses it:** the requests it's for ("Use when"), the ones it isn't ("Not for"), the memory banks it reads, and its owner.
@@ -1351,6 +1361,8 @@ The web app has three parts side by side on a computer: the **memory banks panel
 - The **?** button lists the [keyboard shortcuts](keyboard-shortcuts.md), with a link to this guide.
 - The panel button opens the page and memory bank panel.
 - **Your initial** opens the account menu. It shows "Signed in as *email*", **Theme** (**System**, **Light**, **Dark**), **Connected apps**, **Help** (this guide), **Admin** (install admins only) and **Sign out**.
+
+![The web app with the account menu open: Signed in as, Theme, Connected apps, Help and Sign out](../images/account-menu-desktop.png)
 
 ## Help
 - **Help** in the account menu opens this guide, for the version your install runs.
@@ -1494,6 +1506,8 @@ All times in the app are in UTC, for example "7 Dec, 05:04 UTC".
 
 The lock next to a property means "Kept exactly as filed. Ask your AI to change it." Only the title and description can be changed in the web app, by contributors and admins.
 
+![A page in the web app: its title and description, the Edit button, its Properties with its source, then its text](../images/read-a-page-desktop.png)
+
 ## Links and pictures
 - A link to another page or source in the same memory bank opens it directly.
 - A link to a website or email address first shows **You are leaving this memory bank**, with the full address.
@@ -1501,6 +1515,8 @@ The lock next to a property means "Kept exactly as filed. Ask your AI to change 
   - Press **Continue to *site*** to go, or **Back to the page**.
 - **Pictures are never loaded.** A placeholder names the picture instead. This stops a page from leaking what you read to another site.
 - A link 10x Wiki considers unsafe shows as plain text. One it can't open shows **This link can't be opened** ("Only web and email links can be followed from a page.").
+
+![The same page on a phone, with the Edit button at the top](../images/read-a-page-phone.png)
 
 ## Obsidian notes
 Some pages are people's own notes, synced from Obsidian. They show as Obsidian shows them, with these differences:
@@ -1704,6 +1720,8 @@ Each change shows:
 - **Who and when:** such as "ana · 7 Dec, 05:04 UTC".
 - **Undo**, for contributors and admins. Not shown on membership changes.
 
+![A memory bank's History: each change with its summary, who made it, how (AI, Web or Obsidian) and when](../images/history-desktop.png)
+
 ## Good to know
 - History shows the latest **100** changes. There's no paging further back yet.
 - There's no side-by-side view of what changed inside a page. Open the page to see it as it is now.
@@ -1765,9 +1783,13 @@ Each change shows:
 4. **To edit** (contributors and admins): tap **Edit**. The toolbar wraps onto more than one line. The save bar sits above the keyboard. Tap **Save**, then **Done**.
 5. **To search:** open ☰ and type in **Search…**, then tap search on your keyboard.
 
+![On a phone, the memory banks panel open over a page, with search, Page and Folder buttons, and the memory banks and folders](../images/phone-page-phone.png)
+
 ## What you should see
 - The same pages and buttons as on a computer, stacked for a narrow screen.
 - Signing in on your phone doesn't sign you out on your computer.
+
+![On a phone, the account menu open from your initial at the top right](../images/account-menu-phone.png)
 
 ## Good to know
 - If someone else saved the page while you edited, tap **Their version** to see it ([Edit a page](edit-a-page.md#if-someone-else-changed-the-page)).
@@ -1845,6 +1867,8 @@ Focus the memory banks panel's edge (Tab to it), then use ← and →. Hold Shif
 - A banner confirming it, such as "*email* is now a Viewer on *memory bank*."
 - They're listed under **Members**.
 - The memory bank's History and log show "members: *email* is now Viewer", visible to its members. The install's audit log records it too.
+
+![A memory bank's Members tab: Add someone, with an email and a role, then each member with their role, Save and Remove](../images/members-desktop.png)
 
 ## If it didn't work
 - "Nothing changed." with "*email* isn't a member of this 10x Wiki yet. Only an install admin can invite someone new."
@@ -1958,6 +1982,8 @@ Focus the memory banks panel's edge (Tab to it), then use ← and →. Hold Shif
 3. Then either:
    - **Approve and publish.** If there are warnings, tick **I've read these warnings** first.
    - **Send back** with what should change. Its authors see your comment on the draft.
+
+![A draft's review: its changes against the published version on the left, and Approve and publish and Send back on the right](../images/skill-review-desktop.png)
 
 ## What you should see
 - After approving: the skill's page, "Every member's AI uses it from their next request.", and a new version under **Versions**.
@@ -2549,6 +2575,8 @@ If the notice says "Ask whoever installed this 10x Wiki to update it.", this ins
 5. Press **Invite**.
 6. Press **Copy link**, and send them the link yourself, by email or chat. The suggested message under it is ready to paste.
 
+![Admin → People: Invite someone, with an email, an install role and an optional memory bank, then each person with Save, Apps and Remove](../images/admin-people-desktop.png)
+
 ## What you should see
 - A box: "*email* is now a member of this 10x Wiki." (or "…is now a Viewer on *memory bank*."), then "Send them this link. They sign in with that email and a one-time code."
 - The **Sign-in link** and a suggested message, such as "I've added you to Leadership on our 10x Wiki. Sign in with *email* here: *link*".
@@ -2754,6 +2782,8 @@ The word is used everywhere in the web app: headings, buttons, messages. Connect
 
 To go back to the default, open the same page and choose **Go back to "memory bank"**. That button appears only once you've chosen another word.
 
+![Admin → Settings: the word for memory banks, and the AI apps that may connect](../images/admin-settings-desktop.png)
+
 ## What you should see
 - Every page now uses your word, such as "Your team spaces" and "Create team space".
 - The audit log records the change, in your new word, for example "sam changed what team spaces are called". It doesn't record the old word.
@@ -2818,6 +2848,8 @@ From the start the list is:
    - **Downloads, clone links and restores**
 4. At the bottom, press **Older entries** to see more. Entries come 50 at a time.
 
+![Admin → Audit log: a filter, then each line with its time in UTC and what happened](../images/audit-log-desktop.png)
+
 ## What you should see
 One line per event, newest first, with a time in UTC:
 
@@ -2878,6 +2910,8 @@ A **Failed** mark means the action was recorded but then didn't happen.
 3. Press **Download everything (zip)**.
 4. Wait for your browser to finish downloading. Don't close the tab until it's done.
 5. Move the zip to your safe place.
+
+![Admin → Download: what the zip holds, the notes about personal memory banks and backups, and Download everything (zip)](../images/admin-download-desktop.png)
 
 ## What you should see
 - A zip file. Inside:

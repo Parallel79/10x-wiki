@@ -19,6 +19,8 @@ Each AI app and Obsidian device has its own **reach**: the memory banks it may r
 4. Under **It may change**, tick each memory bank it may save to. Only memory banks you can change yourself are listed. "Its changes are saved as yours, and everyone in that memory bank sees them."
 5. Press **Save**. Or press **Cancel**.
 
+![The Change page: "What may claude.ai reach?", with It may read and It may change, and Save and Cancel](../images/change-reach-desktop.png)
+
 ## What you should see
 - **Saved.** "It applies to the app's next request." You don't need to disconnect or reconnect.
 - An app connected before this was possible may say "It applies within the hour, when the app next renews its access."

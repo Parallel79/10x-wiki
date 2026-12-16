@@ -15,6 +15,8 @@ When your AI can't save in a memory bank you can change, it says why and gives y
 3. Press **Allow**. Or press **Cancel**.
 4. Ask your AI to save again.
 
+![The Allow page: "Let it change this?", naming the app by its address and the memory bank, with Allow and Cancel](../images/allow-desktop.png)
+
 ## What you should see
 - **Allowed**: "*app* can change *memory bank* from its next request." An older connection may say "within the hour, when it next renews its access".
 - Under **Connected apps**, the app's line lists that memory bank under what it may change.
