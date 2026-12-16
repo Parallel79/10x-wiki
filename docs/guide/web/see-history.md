@@ -26,6 +26,8 @@ Each change shows:
 - **Who and when:** such as "ana · 7 Dec, 05:04 UTC".
 - **Undo**, for contributors and admins. Not shown on membership changes.
 
+![A memory bank's History: each change with its summary, who made it, how (AI, Web or Obsidian) and when](../images/history-desktop.png)
+
 ## Good to know
 - History shows the latest **100** changes. There's no paging further back yet.
 - There's no side-by-side view of what changed inside a page. Open the page to see it as it is now.

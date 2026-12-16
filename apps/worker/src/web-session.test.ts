@@ -609,7 +609,7 @@ describe("the Allow page, linked from the AI's refusal (D145; CONNECTION-REACH C
     const res = await browser.get(link);
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain("Let <strong>client.test</strong> (it calls itself Test AI), connected");
+    expect(html).toContain("<p>Let <strong>client.test</strong> (it calls itself Test AI), connected");
     expect(html).toContain("change <strong>Team</strong>?");
     expect(html).toContain("Its changes are saved as yours, and everyone in that memory bank sees them.");
     expect(html).toContain(">Allow</button>");
@@ -622,9 +622,9 @@ describe("the Allow page, linked from the AI's refusal (D145; CONNECTION-REACH C
     const { app, team, browser, link } = await setUp();
     const done = await browser.submit(link, link, {});
     expect(done.status).toBe(200);
-    expect(await done.text()).toContain("can change <strong>Team</strong> from its next request.");
+    expect(await done.text()).toMatch(/<p><strong>client\.test<\/strong> \(it calls itself Test AI\) can change <strong>Team<\/strong> from its next request\.<\/p>/);
     expect((await save(app.access_token, team)).error).toBeNull();
-    expect(await (await browser.get(link)).text()).toContain("can already change <strong>Team</strong>.");
+    expect(await (await browser.get(link)).text()).toContain("can already change <strong>Team</strong>.</p>");
     expect(await (await browser.get("/admin/audit")).text()).toContain("changed what <strong>client.test</strong> may reach: may now change Team");
   });
 

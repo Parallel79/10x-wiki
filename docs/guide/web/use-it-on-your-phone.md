@@ -15,9 +15,13 @@
 4. **To edit** (contributors and admins): tap **Edit**. The toolbar wraps onto more than one line. The save bar sits above the keyboard. Tap **Save**, then **Done**.
 5. **To search:** open ☰ and type in **Search…**, then tap search on your keyboard.
 
+![On a phone, the memory banks panel open over a page, with search, Page and Folder buttons, and the memory banks and folders](../images/phone-page-phone.png)
+
 ## What you should see
 - The same pages and buttons as on a computer, stacked for a narrow screen.
 - Signing in on your phone doesn't sign you out on your computer.
+
+![On a phone, the account menu open from your initial at the top right](../images/account-menu-phone.png)
 
 ## Good to know
 - If someone else saved the page while you edited, tap **Their version** to see it ([Edit a page](edit-a-page.md#if-someone-else-changed-the-page)).

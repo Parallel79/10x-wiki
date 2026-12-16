@@ -10,7 +10,8 @@
 // 2. A guide page isn't in llms.txt, or llms.txt lists a page that doesn't exist.
 // 3. A link in the guide is broken: a page, an #anchor (an <a id> or a
 //    heading), or an image; or it leaves the guide; or an image is remote or
-//    has no alt text.
+//    has no alt text. And the screenshots (D167): an image screens.json
+//    makes that doesn't exist or no page shows, or an image it doesn't make.
 // 4. A release (a change to VERSION in apps/worker/src/version.ts) adds no
 //    decision with a "Docs:" line, or that line doesn't match the guide pages
 //    changed since the last release.
@@ -162,6 +163,41 @@ export function linkProblems(files, others = new Set()) {
         else if (!anchorsFor(target).has(anchor)) found.push(`${where}: ${target} has no anchor #${anchor}.`);
       }
     }
+  }
+  return found;
+}
+
+/**
+ * The screenshots (D167, docs/DOCS-PLAN.md 3.7): every image screens.json
+ * makes exists and a page shows it, each screen's page shows one of its
+ * images, and every image in docs/guide/images is one screens.json makes, so
+ * `npm run screens` can make it again.
+ * screens: screens.json's list; files: path → text; others: other guide files.
+ */
+export function screenProblems(screens, files, others) {
+  const found = [];
+  const shown = new Map();
+  for (const [file, text] of files) {
+    for (const l of links(text)) {
+      if (!l.image || EXTERNAL.test(l.target)) continue;
+      const target = posix.normalize(posix.join(posix.dirname(file), decodeURI(l.target.split("#")[0])));
+      if (!shown.has(target)) shown.set(target, new Set());
+      shown.get(target).add(file);
+    }
+  }
+  const made = new Set();
+  for (const screen of screens) {
+    const images = (screen.sizes ?? []).map((size) => `images/${screen.name}-${size}.png`);
+    for (const image of images) {
+      made.add(image);
+      if (!others.has(image)) found.push(`docs/guide/${image} is in screens.json but doesn't exist. Run npm run screens.`);
+      else if (!shown.has(image)) found.push(`docs/guide/${image} isn't shown on any page. Show it, or take ${screen.name} out of screens.json.`);
+    }
+    if (screen.page && !files.has(screen.page)) found.push(`screens.json: ${screen.name}'s page ${screen.page} isn't a guide page.`);
+    else if (screen.page && !images.some((i) => shown.get(i)?.has(screen.page))) found.push(`screens.json: ${screen.page} doesn't show ${screen.name}.`);
+  }
+  for (const other of others) {
+    if (/^images\/.*\.(png|jpe?g|webp|svg)$/i.test(other) && !made.has(other)) found.push(`docs/guide/${other} isn't made by screens.json, so npm run screens can't remake it. Add it there, or delete it.`);
   }
   return found;
 }
@@ -335,6 +371,8 @@ if (main) {
       .map((p) => p.slice("docs/guide/".length)),
   );
   found.push(...linkProblems(files, others));
+  const screens = join(GUIDE, "images/screens.json");
+  if (existsSync(screens)) found.push(...screenProblems(JSON.parse(readFileSync(screens, "utf8")).screens, files, others));
 
   // 4 and 5: against the base.
   const base = baseOf(process.argv[2], root);

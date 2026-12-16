@@ -208,11 +208,11 @@ export async function allowRoute(ctx: Ctx, grant: string): Promise<Response> {
       throw error;
     }
     const when = saved.applies === "next_request" ? "from its next request" : "within the hour, when it next renews its access";
-    return page(200, "Allowed", views.message({ icon: "check", title: "Allowed", lines: [html`${who} can change <strong>${target.name}</strong> ${when}.`], actions: [back] }), ctx.frame);
+    return page(200, "Allowed", views.message({ icon: "check", title: "Allowed", lines: [html`<p>${who} can change <strong>${target.name}</strong> ${when}.</p>`], actions: [back] }), ctx.frame);
   }
   const reach = session.reach!;
   if (reach.write === "all" || reach.write.includes(bundle)) {
-    return page(200, "Already allowed", views.message({ icon: "check", title: "Already allowed", lines: [html`${who} can already change <strong>${target.name}</strong>.`], actions: [back] }), ctx.frame);
+    return page(200, "Already allowed", views.message({ icon: "check", title: "Already allowed", lines: [html`<p>${who} can already change <strong>${target.name}</strong>.</p>`], actions: [back] }), ctx.frame);
   }
   const action = `/account/connections/${encodeURIComponent(grant)}/allow?bundle=${encodeURIComponent(bundle)}`;
   return page(
@@ -222,7 +222,7 @@ export async function allowRoute(ctx: Ctx, grant: string): Promise<Response> {
       icon: "lock",
       title: "Let it change this?",
       lines: [
-        html`Let ${who}, connected ${shortDate(session.created, ctx.now)}, change <strong>${target.name}</strong>?`,
+        html`<p>Let ${who}, connected ${shortDate(session.created, ctx.now)}, change <strong>${target.name}</strong>?</p>`,
         `Its changes are saved as yours, and everyone in that ${W.one} sees them.`,
         html`<form method="post" action="${action}">${csrfField(app.csrf)}<div class="actions"><button class="btn" type="submit">Allow</button><a class="btn ghost" href="/account/connections">Cancel</a></div></form>`,
       ],

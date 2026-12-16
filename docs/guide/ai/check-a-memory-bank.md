@@ -16,6 +16,8 @@ A health check reads every page and source in one memory bank and lists what's w
 
 The checks run each time the tab opens. Nothing is kept.
 
+![A memory bank's Health tab: how many errors and warnings, then each error with its page and what to do](../images/bank-health-desktop.png)
+
 ## Have your AI fix it
 1. In the **Health** tab, under **Fix with your AI**, choose **Copy**. Or ask your AI yourself: **"Run a health check on Leadership and help me fix what it finds."**
 2. Paste it into your AI app. It calls `health_check`, then shows you the counts and the top problems in about ten lines.

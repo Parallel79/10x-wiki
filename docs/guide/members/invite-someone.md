@@ -16,6 +16,8 @@
 5. Press **Invite**.
 6. Press **Copy link**, and send them the link yourself, by email or chat. The suggested message under it is ready to paste.
 
+![Admin → People: Invite someone, with an email, an install role and an optional memory bank, then each person with Save, Apps and Remove](../images/admin-people-desktop.png)
+
 ## What you should see
 - A box: "*email* is now a member of this 10x Wiki." (or "…is now a Viewer on *memory bank*."), then "Send them this link. They sign in with that email and a one-time code."
 - The **Sign-in link** and a suggested message, such as "I've added you to Leadership on our 10x Wiki. Sign in with *email* here: *link*".

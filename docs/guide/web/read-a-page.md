@@ -23,6 +23,8 @@
 
 The lock next to a property means "Kept exactly as filed. Ask your AI to change it." Only the title and description can be changed in the web app, by contributors and admins.
 
+![A page in the web app: its title and description, the Edit button, its Properties with its source, then its text](../images/read-a-page-desktop.png)
+
 ## Links and pictures
 - A link to another page or source in the same memory bank opens it directly.
 - A link to a website or email address first shows **You are leaving this memory bank**, with the full address.
@@ -30,6 +32,8 @@ The lock next to a property means "Kept exactly as filed. Ask your AI to change 
   - Press **Continue to *site*** to go, or **Back to the page**.
 - **Pictures are never loaded.** A placeholder names the picture instead. This stops a page from leaking what you read to another site.
 - A link 10x Wiki considers unsafe shows as plain text. One it can't open shows **This link can't be opened** ("Only web and email links can be followed from a page.").
+
+![The same page on a phone, with the Edit button at the top](../images/read-a-page-phone.png)
 
 ## Obsidian notes
 Some pages are people's own notes, synced from Obsidian. They show as Obsidian shows them, with these differences:

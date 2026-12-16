@@ -364,6 +364,8 @@ One pull request each, on its own branch from `main`, in this order. Each starts
 
 **Done when:** `npm run screens` makes every image from a clean checkout, every image is used and has alt text, `reuse lint` passes, and I show three pages with their images at both widths.
 
+**Status:** built (D167). 15 screens, 17 images. A clean checkout made every image in two minutes. Admin → Health is left out: under `wrangler dev` it shows sign-in as broken.
+
 ### Stage 7: 10xwiki.com (needs the site repository's name)
 - Attach the release asset `10x-wiki-docs-<version>.zip`, add the step to RELEASING.md, and publish to the site.
 - Point the README's Docs link at the site, and the CLI's agent link at `/llms.txt` or `stable`.

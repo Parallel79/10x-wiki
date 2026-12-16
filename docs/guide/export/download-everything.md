@@ -19,6 +19,8 @@
 4. Wait for your browser to finish downloading. Don't close the tab until it's done.
 5. Move the zip to your safe place.
 
+![Admin → Download: what the zip holds, the notes about personal memory banks and backups, and Download everything (zip)](../images/admin-download-desktop.png)
+
 ## What you should see
 - A zip file. Inside:
   - `README.txt`;

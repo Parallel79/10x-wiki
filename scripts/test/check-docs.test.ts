@@ -16,6 +16,7 @@ import {
   guidePaths,
   indexProblems,
   linkProblems,
+  screenProblems,
   links,
   pullRequestProblems,
   releaseProblems,
@@ -48,7 +49,9 @@ describe("the guide as it stands", () => {
   });
 
   it("has no broken links (check 3)", () => {
-    expect(linkProblems(files, new Set(["llms-full.txt"]))).toEqual([]);
+    const screens = JSON.parse(read("images/screens.json")).screens as { name: string; sizes: string[] }[];
+    const images = screens.flatMap((s) => s.sizes.map((z) => `images/${s.name}-${z}.png`));
+    expect(linkProblems(files, new Set(["llms-full.txt", ...images]))).toEqual([]);
   });
 });
 
@@ -100,6 +103,36 @@ describe("check 3: links", () => {
     const found: string[] = linkProblems(broken, others);
     expect(found).toEqual([expect.stringContaining(message)]);
     expect(found[0]).toMatch(/^index\.md:\d+: /);
+  });
+});
+
+describe("check 3: screenshots (D167)", () => {
+  const files = new Map([
+    ["web/edit.md", "# Edit\n![The editor](../images/editor-desktop.png)\n"],
+    ["web/phone.md", "# Phone\n![The editor on a phone](../images/editor-phone.png)\n"],
+  ]);
+  const screens = [{ name: "editor", sizes: ["desktop", "phone"], page: "web/edit.md" }];
+  const others = new Set(["images/editor-desktop.png", "images/editor-phone.png", "images/screens.json"]);
+
+  it("passes when every image exists, is shown, and is made by screens.json", () => {
+    expect(screenProblems(screens, files, others)).toEqual([]);
+  });
+
+  it.each([
+    ["an image screens.json makes that doesn't exist", screens, files, new Set(["images/editor-desktop.png"]), "editor-phone.png is in screens.json but doesn't exist"],
+    ["an image no page shows", screens, new Map([["web/edit.md", files.get("web/edit.md")!]]), others, "editor-phone.png isn't shown on any page"],
+    ["an image screens.json doesn't make", screens, files, new Set([...others, "images/old.png"]), "images/old.png isn't made by screens.json"],
+    ["a screen whose page doesn't show it", [{ ...screens[0]!, page: "web/phone.md", sizes: ["desktop"] }], files, new Set(["images/editor-desktop.png"]), "web/phone.md doesn't show editor"],
+    ["a screen whose page isn't in the guide", [{ ...screens[0]!, page: "web/gone.md" }], files, others, "web/gone.md isn't a guide page"],
+  ])("fails %s", (_name, list, pages, have, message) => {
+    expect(screenProblems(list, pages, have)).toEqual([expect.stringContaining(message)]);
+  });
+
+  it("holds for the guide as it stands", () => {
+    const list = JSON.parse(readFileSync(join(GUIDE, "images/screens.json"), "utf8")).screens;
+    const pages = new Map(guidePages().map((p: string) => [p, readFileSync(join(GUIDE, p), "utf8")]));
+    const images = new Set(list.flatMap((s: { name: string; sizes: string[] }) => s.sizes.map((z) => `images/${s.name}-${z}.png`)));
+    expect(screenProblems(list, pages, images)).toEqual([]);
   });
 });
 

@@ -8,6 +8,8 @@
 2. The **Catalog** lists each published skill: its name, what it does, its version and when it was published.
 3. Select a skill's name to read it.
 
+![Skills: the catalog of published skills, each with what it does, its version, owner and date, and the Drafts and History tabs](../images/skills-desktop.png)
+
 ## What you should see
 - The skill's steps, as a formatted page.
 - **When an AI uses it:** the requests it's for ("Use when"), the ones it isn't ("Not for"), the memory banks it reads, and its owner.

@@ -23,3 +23,10 @@ path = ["**/dejavu-serif-*.woff2", "**/LICENSE-DejaVu.txt"]
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright (c) 2003 Bitstream, Inc."
 SPDX-License-Identifier = "Bitstream-Vera"
+
+# The guide's screenshots (D167): pictures of the running app, with its brand.
+[[annotations]]
+path = "docs/guide/images/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2026 1617289 B.C. Ltd."
+SPDX-License-Identifier = "AGPL-3.0-only AND LicenseRef-10x-Brand"

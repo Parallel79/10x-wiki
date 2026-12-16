@@ -16,6 +16,8 @@ Every AI app you connect, every Obsidian device you sign in, and every browser y
 
 If you don't recognise an AI app, disconnect it.
 
+![Connected apps: an AI app with Change and Disconnect, the Obsidian section, and the browsers signed in to the web app](../images/connected-apps-desktop.png)
+
 ## Change what it may reach
 Press **Change** next to an AI app or Obsidian device to choose which memory banks it may read and change. It applies from the app's next request: you don't reconnect. See [Change what an app may reach](change-what-an-app-may-reach.md).
 
