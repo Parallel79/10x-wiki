@@ -94,7 +94,7 @@ These still hold.
 | Customer owns the stack | Each customer installs into their own Cloudflare account |
 | Artifacts is the only memory store built | Other adapters exist as interfaces only |
 | Web app is core, and edits | Replaced the exchange-only reader and approver |
-| App ships inside each install | 10xwiki.com is the front door (docs, updates); it never serves customer content. Each install also serves the user guide for the version it runs, at `/docs/` (D162) |
+| App ships inside each install | 10xwiki.com is the front door (docs, updates); it never serves customer content. Each install also serves the user guide for the version it runs, at `/docs/` (D162). 10xwiki.com/docs/ serves the newest release's guide from the release asset `10x-wiki-docs-<version>.zip`, the only copy with canonical links and without `noindex` (D168) |
 | Raw files may stay in Google Drive | The user's AI reads them with its own Drive connection; our server has no Drive integration |
 | Visible and reversible is enough | No approvals, proposals or `propose` tool. One exception: in the skills bank an admin approves every published skill, because a skill steers every agent (docs/SKILLS-BANK.md, D132) |
 | Meeting automation is a scheduled task in the user's AI | Runs as a person; up to about an hour's lag accepted |

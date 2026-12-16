@@ -66,7 +66,7 @@ export async function helpTargets() {
 }
 
 /** Every file of the guide as served, and what's wrong. Writes nothing. */
-export async function guideBuild({ assets = "check" } = {}) {
+export async function guideBuild({ assets = "check", site } = {}) {
   const { buildGuide, licenceNotice } = await renderer();
   const pages = new Map(guidePages().map((p) => [p, readFileSync(join(GUIDE, p), "utf8")]));
   const version = versionOf();
@@ -74,6 +74,7 @@ export async function guideBuild({ assets = "check" } = {}) {
     version,
     assetVersion: assets === "check" ? "check" : assetVersion(),
     licence: licenceNotice(version, tree()),
+    ...(site ? { site } : {}),
   });
 }
 

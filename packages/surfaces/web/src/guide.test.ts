@@ -191,4 +191,37 @@ describe("buildGuide", () => {
   it("knows nothing about the install", () => {
     for (const [path, text] of files) expect(text, path).not.toMatch(/data-install|signed in as|@[a-z0-9-]+\.[a-z]{2,}/i);
   });
+
+  it("has no canonical link in an install's copy", () => {
+    for (const [path, text] of htmlFiles) expect(text, path).not.toContain('rel="canonical"');
+  });
+
+  describe("the site's copy (D168)", () => {
+    const site = buildGuide(pages, LLMS, FULL, { ...frame, site: "https://10xwiki.com" });
+    const siteHtml = [...site.files].filter(([p]) => p.endsWith(".html"));
+
+    it("writes only under docs/: the site keeps its own root llms.txt", () => {
+      expect(site.problems).toEqual([]);
+      expect([...site.files.keys()].filter((p) => !p.startsWith("docs/"))).toEqual([]);
+      expect(site.files.has("docs/llms.txt")).toBe(true);
+    });
+
+    it("gives each page a canonical link to its route on the site, with no noindex", () => {
+      expect(site.files.get("docs/web/edit-a-page.html")).toContain('<link rel="canonical" href="https://10xwiki.com/docs/web/edit-a-page">');
+      expect(site.files.get("docs/index.html")).toContain('<link rel="canonical" href="https://10xwiki.com/docs/">');
+      expect(site.files.get("docs/troubleshooting/index.html")).toContain('<link rel="canonical" href="https://10xwiki.com/docs/troubleshooting/">');
+      for (const [path, text] of siteHtml) expect(text, path).not.toContain("noindex");
+    });
+
+    it("loads the app's assets from /docs/assets/, and links the site's home and the source", () => {
+      for (const [path, text] of siteHtml) {
+        expect(text, path).toContain('href="/docs/assets/app.css?v=abc123"');
+        expect(text, path).toContain('<script src="/docs/assets/shell.js?v=abc123"></script>');
+        expect(text, path).not.toMatch(/"\/assets\//);
+        expect(text, path).toContain('<a class="btn ghost small" href="/">10xwiki.com</a>');
+        expect(text, path).toContain(`<a href="${licence.sourceUrl}">Source</a>`);
+        expect(text, path).toContain("This guide is for 10x Wiki 9.8.7, the newest release.");
+      }
+    });
+  });
 });

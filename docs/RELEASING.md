@@ -26,7 +26,8 @@ How a version of 10x Wiki is released. Each step that reaches outside the repo (
    - the plain tag `v0.2.2`. The footer's Source link and the MCP instructions name `…/tree/v<VERSION>`, so AGPL §13 needs it.
 5. **GitHub release** on the labelled tag, a pre-release while it is a pilot:
    - the CLI installer, built with `npm run build -w 10x-wiki` at `M`, attached as `10x-wiki-<version>-pilot.mjs` (no `v`, as since 0.1.0);
-   - `SHA256SUMS` for it.
+   - the user guide for the site, built at `M` with `npm run build:assets && node scripts/build-docs-zip.mjs`, attached as `10x-wiki-docs-<version>.zip` (D168);
+   - `SHA256SUMS` for both.
 6. **Move `stable` to `M`:**
 
    ```
@@ -38,6 +39,7 @@ How a version of 10x Wiki is released. Each step that reaches outside the repo (
 7. **Check.**
    - A fork's GitHub page offers **Sync fork**, and syncing it brings `M`.
    - Each Cloudflare Worker built from Git that follows `stable` redeploys by itself.
+8. **The guide on 10xwiki.com** (D168). In `Parallel79/10x-wiki-website`, in a pull request into its `main`: delete `docs/`, unzip `10x-wiki-docs-<version>.zip` at the repository's root, and update `docs/`'s `lastmod` in `sitemap.xml`. Hostinger deploys the site's `main`. Then check that `https://10xwiki.com/docs/` says the new version at the bottom of the page.
 
 ## Setting up `stable` (once)
 1. `git push origin <latest release's merge commit>:refs/heads/stable`.
