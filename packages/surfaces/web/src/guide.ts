@@ -244,7 +244,18 @@ export interface GuideFrame {
   readonly assetVersion: string;
   readonly licence: LicenceNotice;
   readonly nav: readonly NavSection[];
+  /**
+   * The public copy on the product's site (docs/DOCS-PLAN.md 3.4), such as
+   * "https://10xwiki.com": pages carry a canonical link there and may be
+   * indexed, the app's assets are under /docs/assets/, and links go to the
+   * site's home and the source on GitHub. Installs leave it out: their copy
+   * stays noindex, with no canonical link.
+   */
+  readonly site?: string;
 }
+
+/** A guide page's route under /docs/, as served: `.md` dropped, a folder's index at the folder. */
+const routeOf = (path: string) => (path === "index.md" ? "" : path.endsWith("/index.md") ? path.slice(0, -"index.md".length) : path.slice(0, -".md".length));
 
 function navHtml(frame: GuideFrame, path: string): Html {
   const sections = frame.nav.map(
@@ -265,20 +276,26 @@ export function guideDocument(path: string, title: string, body: string, frame: 
   const home = relativeRoute(path, "index.md");
   const mdHref = path.split("/").pop()!;
   const section = frame.nav.find((s) => s.pages.some((p) => p.path === path))?.name;
+  const site = frame.site;
+  const assets = site ? "/docs/assets" : "/assets";
+  const head = site ? html`<link rel="canonical" href="${site}/docs/${routeOf(path)}">` : html`<meta name="robots" content="noindex">`;
+  const open = site ? html`<a class="btn ghost small" href="/">${new URL(site).host}</a>` : html`<a class="btn ghost small" href="/">Open ${n.productName}</a>`;
+  const whose = site ? "the newest release" : "the version this install runs";
+  const word = site ? "an install may use another word" : "your install may use another word";
   return html`<!doctype html>
-<html lang="en" class="no-js shelled"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<html lang="en" class="no-js shelled"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer">${head}
 <title>${/user guide$/i.test(title) ? title : `${title} · ${n.productName} user guide`}</title>
-<link rel="stylesheet" href="/assets/app.css?v=${v}">
-<link rel="stylesheet" href="/assets/shell.css?v=${v}">
-<link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${assets}/app.css?v=${v}">
+<link rel="stylesheet" href="${assets}/shell.css?v=${v}">
+<link rel="icon" href="${assets}/icons/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="text/markdown" href="${mdHref}">
-<script src="/assets/shell.js?v=${v}"></script>
+<script src="${assets}/shell.js?v=${v}"></script>
 </head><body>
 <div class="app shelled guide">
 <a class="skip" href="#content">Skip to page</a>
 <header class="top"><div class="top-in">
 <a class="icon-btn btn-left" href="#left" id="btn-left" aria-controls="left" aria-label="Guide contents">${SHELL_ICON.menu}</a><a class="brand" href="${home}"><b><span>${n.markLead}</span> ${n.markRest}</b></a><span class="top-title">${title}</span><span class="top-spacer"></span>
-<a class="btn ghost small" href="/">Open ${n.productName}</a>
+${open}
 <button class="icon-btn hide-phone theme-toggle js-only" type="button" data-theme-toggle aria-label="Switch theme">${SHELL_ICON.moon}${SHELL_ICON.sun}</button>
 </div></header>
 <div class="shell" id="shell">
@@ -289,10 +306,10 @@ ${navHtml(frame, path)}
 <div class="page-head"><div><h1>${title}</h1><p class="guide-meta">${n.productName} ${frame.version} user guide · <a href="${mdHref}">${ICON.file}Markdown</a></p></div></div>
 <div class="prose">${trusted(body)}</div>
 </main>
-<footer class="foot"><p>This guide is for ${n.productName} ${frame.version}, the version this install runs. It says "memory bank"; your install may use another word.</p>
+<footer class="foot"><p>This guide is for ${n.productName} ${frame.version}, ${whose}. It says "memory bank"; ${word}.</p>
 <p>${n.editionName} ${frame.version}</p>
 <p>${n.copyright}</p>
-<p>Licensed under <a href="${n.licenseUrl}">${n.licenseId}</a>. <a href="${n.noticeUrl}">Third-party notices</a>. <a href="/source">Source</a>. <a href="${n.commercialUrl}">Commercial licence</a>.</p></footer>
+<p>Licensed under <a href="${n.licenseUrl}">${n.licenseId}</a>. <a href="${n.noticeUrl}">Third-party notices</a>. <a href="${site ? n.sourceUrl : "/source"}">Source</a>. <a href="${n.commercialUrl}">Commercial licence</a>.</p></footer>
 </div>
 </div>
 <a class="scrim" id="scrim" href="#" tabindex="-1" aria-hidden="true"></a>
@@ -330,9 +347,12 @@ export function buildGuide(pages: ReadonlyMap<string, string>, llms: string, llm
   // llms.txt says which version it describes, after its summary. At the root its links point under /docs/.
   const stamped = llms.replace(/^(>[^\n]*\n)/m, `$1\n${note}\n`);
   files.set("docs/llms.txt", stamped);
-  files.set("llms.txt", stamped.replace(/\]\((?!https?:|mailto:|#|\/)([^)]+)\)/g, "](/docs/$1)"));
   const fullStamped = llmsFull.replace(/^(# [^\n]*\n)/, `$1\n${note}\n`);
   files.set("docs/llms-full.txt", fullStamped);
-  files.set("llms-full.txt", fullStamped);
+  // The site has its own root llms.txt: its copy of the guide stays under /docs/.
+  if (!frame.site) {
+    files.set("llms.txt", stamped.replace(/\]\((?!https?:|mailto:|#|\/)([^)]+)\)/g, "](/docs/$1)"));
+    files.set("llms-full.txt", fullStamped);
+  }
   return { files, problems };
 }

@@ -372,4 +372,10 @@ One pull request each, on its own branch from `main`, in this order. Each starts
 
 **Done when:** the next release's zip is attached and 10xwiki.com/docs/ serves it, with the version on every page.
 
+**Status:** the 10x Wiki side is built (D168): the zip, the site build and the release steps. Still waiting on two things:
+- the first release with the script (0.6.0);
+- Shahed's yes for the site's pull request in `Parallel79/10x-wiki-website`, because the site says the product isn't shipped yet.
+
+The README's Docs link moves after that.
+
 Stages 2 to 4 add features, so the next release is a minor one (0.6.0). Its decision is the first with a "Docs:" line.
