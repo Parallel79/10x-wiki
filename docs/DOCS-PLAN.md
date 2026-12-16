@@ -10,7 +10,7 @@ Goal: every install serves the guide for its own version as HTML, with an agent 
 2. **Public on every install**, with `X-Robots-Tag: noindex`.
 3. **10xwiki.com shows the newest release's docs.** The site has its own private repository. Stage 7 needs its name and how it deploys.
 4. **Obsidian is documented now**, marked "Not yet verified" until the live week (O7).
-5. **Scheduled meeting filing:** not answered yet. It only affects stage 5. Until then, the proposal stands: a page "File meetings on a schedule" that works like the weekly report, says plainly what the server doesn't enforce, and leaves S9's own address on Coming later.
+5. **Scheduled meeting filing:** answered on 16 December (D171): the page as written. "File meetings on a schedule" works like the weekly report: a scheduled run prepares, and saves only after the person's yes. It says plainly what the server doesn't enforce, and S9's own address stays on Coming later.
 6. **Playwright is accepted** as a dev-only dependency, with its own decision in stage 6. Screenshots go only where a button is hard to find, about 15 screens, unless you say otherwise.
 7. **The per-PR rule is a hard fail** (check 5 in section 4). The escape is a "Docs: none, because …" line in the pull request's description or in one of its new decisions.
 
@@ -55,7 +55,7 @@ This covers spec 4 ("Built (0.5.0)") and decisions D119 to D160, plus older deci
 | Install from GitHub, `/setup`, the doctor (D113 to D118, D65, D66) | `install/*.md` | ✅ | |
 | Updating (D116, D122) | `install/update-10x-wiki.md` | ✅ 5a | It already led with Sync fork |
 | Obsidian sync and device sign-in (spec 8.1, D91 to D100) | `connect/obsidian.md`, `troubleshooting/obsidian-sync.md`, `limits.md#obsidian` | ✅ 5b | Marked Not yet verified until the live week (O7) |
-| Scheduled meeting filing | `meetings/file-meetings-on-a-schedule.md`, `meetings/file-a-meeting.md`, `coming-later.md`, `faq.md` | ✅ 5b | Written to question 5's standing proposal, which is still unanswered: it saves only after the person's yes. Agrees with spec 4 ("through the guides"); S9's own address stays on Coming later |
+| Scheduled meeting filing | `meetings/file-meetings-on-a-schedule.md`, `meetings/file-a-meeting.md`, `coming-later.md`, `faq.md` | ✅ 5b | Written to question 5's proposal, approved as written (D171): it saves only after the person's yes. Agrees with spec 4 ("through the guides"); S9's own address stays on Coming later |
 | Skills bank (D132 to D152, D155, D156) | `skills/*.md` (10 pages) | ✅ | See 1.2 for gaps outside `skills/` |
 
 ### 1.2 Skills bank, D132 to D152
@@ -140,7 +140,7 @@ Four groups of readers, plus reference pages for everyone. A page appears in one
 **Members: using it with your AI app**
 - Connect: Claude · ChatGPT · Other AI apps · Reconnect · **New:** Obsidian (`connect/obsidian.md`, answer 4)
 - Your connections: Connected apps · **New:** Change what an app may reach (`web/change-what-an-app-may-reach.md`) · **New:** Let an app change a memory bank, the Allow page (`web/allow-an-app.md`)
-- Work through your AI: What to ask · **New:** Start a conversation, the brief (`ai/start-a-conversation.md`) · Check the connection · Find your memory banks · Ask a question · Save from a conversation · Add a source · File a meeting · **New:** File meetings on a schedule (question 5) · See what changed · Undo with your AI · Check a memory bank
+- Work through your AI: What to ask · **New:** Start a conversation, the brief (`ai/start-a-conversation.md`) · Check the connection · Find your memory banks · Ask a question · Save from a conversation · Add a source · File a meeting · **New:** File meetings on a schedule (question 5, D171) · See what changed · Undo with your AI · Check a memory bank
 - Company skills: Use a company skill · Company agents · Propose a skill with your AI
 
 **Members: using the web app**
@@ -342,7 +342,7 @@ One pull request each, on its own branch from `main`, in this order. Each starts
 
 ### Stage 5: content catch-up
 - Fix every 🟡 in section 1.
-- Write each new page in section 2, including the Obsidian page (answer 4) and, once answered, question 5's.
+- Write each new page in section 2, including the Obsidian page (answer 4) and question 5's (D171).
 - Reorder `llms.txt`, `index.md` and the docs menu by audience.
 - Update the glossary and concepts.
 - Fold in `docs/user-guide/`, then delete it:

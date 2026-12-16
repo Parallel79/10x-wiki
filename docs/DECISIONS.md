@@ -2429,3 +2429,8 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Found on the way:** the site's server, LiteSpeed, ignores `AddCharset`, so the guide's `.md` and `.txt` files went out with no charset. The site's PR #30 sets the type and charset as a header for every `.md` and `.txt` file.
 - **Kept as it was:** the README's other links go to single guide pages on GitHub, next to the code they describe. The CLI's agent link already points at the guide on `stable` (D165).
 - **Docs:** none, because the guide's pages don't change; only where the README sends people.
+
+### D171. Scheduled meeting filing: the page as written (2026-12-16)
+- **What:** Shahed answered question 5 of `docs/DOCS-PLAN.md`: approve the wording of `meetings/file-meetings-on-a-schedule.md` as written in stage 5b (D166).
+- **What that settles:** filing meetings on a schedule works like the weekly report. A scheduled task in the person's AI app prepares each day's meetings and saves nothing. The person reads it and says yes in a chat, and only then does the AI save. The page says plainly what the server doesn't enforce, and S9, filing on its own, stays on Coming later.
+- **Docs:** none, because the page already says this; only the plan's question is closed.
