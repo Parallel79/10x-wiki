@@ -435,6 +435,7 @@ describe("changing what a connection may reach (D139–D143; CONNECTION-REACH CR
     expect(list).toContain(`href="${change.replace(/&/g, "&#38;")}">Change</a>`);
     const form = await (await browser.get(change)).text();
     expect(form).toContain("What may <strong>client.test</strong> reach?");
+    expect(form).toContain('<a class="learn-more" href="/docs/web/change-what-an-app-may-reach" data-help="reach">');
     expect(form).toMatch(/name="read" value="all" checked/);
     const ticks = Object.fromEntries([...form.matchAll(/name="write" value="([^"]+)"( checked)?/g)].map((m) => [m[1]!.replace(/&#58;/g, ":"), !!m[2]]));
     expect(ticks).toEqual({ [team]: false, [personal]: true });
@@ -612,6 +613,7 @@ describe("the Allow page, linked from the AI's refusal (D145; CONNECTION-REACH C
     expect(html).toContain("change <strong>Team</strong>?");
     expect(html).toContain("Its changes are saved as yours, and everyone in that memory bank sees them.");
     expect(html).toContain(">Allow</button>");
+    expect(html).toContain('<a class="learn-more" href="/docs/web/allow-an-app" data-help="allow">');
     expect((await save(app.access_token, team)).error).toMatch(/read_only/);
     expect((await registry().sessionKey("ana@example.com", grantOf(app.access_token)))!.reach!.write).not.toContain(team);
   });

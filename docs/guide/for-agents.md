@@ -22,7 +22,7 @@ Don't give steps for a task their role can't do. See [rule 6](#send-to-admin).
 ## 3. Use troubleshooting by exact message
 - Ask them to read you the message word for word, or copy it in (a message isn't a secret).
 - Find it in the [troubleshooting pages](troubleshooting/index.md). Each entry's heading is the exact message, with *italics* where names or numbers change.
-- AI tool refusals look like "Refused (*code*): *message*". Search by the message.
+- AI tool refusals look like "Refused (*code*): *message*". Search by the message. Every code is in the [Tools reference](ai/tools.md#refusals).
 - If no entry matches, say so, and suggest an install admin open **Admin → Health**.
 
 <a id="no-secrets"></a>

@@ -33,9 +33,9 @@ This covers spec 4 ("Built (0.5.0)") and decisions D119 to D160, plus older deci
 |---|---|---|---|
 | Sign-in | `web/sign-in-and-out.md`, `troubleshooting/signing-in.md` | ✅ | |
 | Connections, reach, allowed AI apps (D89) | `connect/*.md`, `web/connected-apps.md`, `members/allow-an-ai-app.md` | ✅ | |
-| Changing reach without reconnecting (D139 to D145) | `web/connected-apps.md`, `troubleshooting/connecting-your-ai.md#connection-not-given`, `members/create-a-memory-bank.md` | ✅ 5a | The Allow page's own page is 5b (section 2) |
+| Changing reach without reconnecting (D139 to D145) | `web/connected-apps.md`, `troubleshooting/connecting-your-ai.md#connection-not-given`, `members/create-a-memory-bank.md` | ✅ 5a, 5b | The Allow page: `web/allow-an-app.md`; Change: `web/change-what-an-app-may-reach.md` (5b) |
 | Finding memory banks | `ai/find-your-memory-banks.md` | ✅ 5a | |
-| `brief` (D119, D128, D149) | none | ❌ 5b | No page yet (`ai/start-a-conversation.md`). In the table in `ai/what-to-ask.md` since 5a |
+| `brief` (D119, D128, D149) | `ai/start-a-conversation.md`, `ai/what-to-ask.md` | ✅ 5b | |
 | Guides (`get_guide`) | `ai/what-to-ask.md#how-your-ai-knows-the-rules` | ✅ | |
 | Page search | `web/search.md` | ✅ | |
 | Source search, `search_sources` (D124 to D127) | `ai/ask-a-question.md`, `ai/what-to-ask.md`, `limits.md`, `web/search.md` | ✅ | In the glossary and concepts since 5a |
@@ -54,8 +54,8 @@ This covers spec 4 ("Built (0.5.0)") and decisions D119 to D160, plus older deci
 | Clone link (D86) | `export/clone-a-memory-bank.md` | ✅ | |
 | Install from GitHub, `/setup`, the doctor (D113 to D118, D65, D66) | `install/*.md` | ✅ | |
 | Updating (D116, D122) | `install/update-10x-wiki.md` | ✅ 5a | It already led with Sync fork |
-| Obsidian sync and device sign-in (spec 8.1, D91 to D100) | none | ❌ 5b | No page yet (`connect/obsidian.md`). Its limits are in `limits.md` since 5a |
-| Scheduled meeting filing | `meetings/file-a-meeting.md`, `coming-later.md` | 🟡 | Disagrees with spec 4. See question 5 |
+| Obsidian sync and device sign-in (spec 8.1, D91 to D100) | `connect/obsidian.md`, `troubleshooting/obsidian-sync.md`, `limits.md#obsidian` | ✅ 5b | Marked Not yet verified until the live week (O7) |
+| Scheduled meeting filing | `meetings/file-meetings-on-a-schedule.md`, `meetings/file-a-meeting.md`, `coming-later.md`, `faq.md` | ✅ 5b | Written to question 5's standing proposal, which is still unanswered: it saves only after the person's yes. Agrees with spec 4 ("through the guides"); S9's own address stays on Coming later |
 | Skills bank (D132 to D152, D155, D156) | `skills/*.md` (10 pages) | ✅ | See 1.2 for gaps outside `skills/` |
 
 ### 1.2 Skills bank, D132 to D152
@@ -86,7 +86,7 @@ The skills pages were written with the code (SK4 to SK7). They haven't been walk
 | Decision | Page | Status |
 |---|---|---|
 | D139 Reach applies on the next request | `web/connected-apps.md#change-what-it-may-reach` | ✅ |
-| D140 Three ways to widen: Change, Allow page, New memory bank | `web/connected-apps.md`, `troubleshooting/connecting-your-ai.md`, `members/create-a-memory-bank.md` | ✅ The Allow page's own page is 5b (section 2) |
+| D140 Three ways to widen: Change, Allow page, New memory bank | `web/connected-apps.md`, `troubleshooting/connecting-your-ai.md`, `members/create-a-memory-bank.md` | ✅ 5b `web/allow-an-app.md` |
 | D141 New memory bank ticks your AI apps | `members/create-a-memory-bank.md` | ✅ |
 | D142 Install admins can't change someone's reach | `web/connected-apps.md` | ✅ |
 | D143 Reach changes in the audit log | `members/read-the-audit-log.md` | ✅ 5a |
@@ -99,12 +99,12 @@ The skills pages were written with the code (SK4 to SK7). They haven't been walk
 
 | Decision | Page | Status |
 |---|---|---|
-| D119 `brief` | none | ❌ 5b (1.1) |
-| D120, D123, D131, D153, D160 Releases | none | ❌ 5b No "What's new" page (section 2) |
+| D119 `brief` | `ai/start-a-conversation.md` | ✅ 5b |
+| D120, D123, D131, D153, D160 Releases | `whats-new.md` | ✅ 5b |
 | D121 README | — | — |
 | D122 Security fixes to the newest release only | `install/update-10x-wiki.md#stay-current` | ✅ 5a |
 | D124 to D127 Source search | `ai/ask-a-question.md` and others | ✅ |
-| D128 Read counts | `security-and-privacy.md` | ✅; the brief page ❌ 5b |
+| D128 Read counts | `security-and-privacy.md` | ✅; the brief page ✅ 5b |
 | D129 Why an AI app may only read | `connect/claude.md`, `troubleshooting/connecting-your-ai.md`, `ai/find-your-memory-banks.md` | ✅ 5a |
 | D130, D158, D159 Dev only | — | — |
 | D154 Artifacts no longer called beta | `for-agents.md` rule 7 | ✅ 5a |

@@ -3,7 +3,7 @@
 **Who this is for:** anyone who wants a meeting's decisions, owners and dates in the wiki.
 **Role needed:** Contributor or Admin on each memory bank the meeting is filed to.
 
-> **Today you file each meeting by asking your AI.** Filing meetings automatically on a schedule, with no one at the keyboard, is planned but not built. See [Coming later](../coming-later.md).
+> **You file each meeting by asking your AI.** To have your AI app prepare each day's meetings for you, see [File meetings on a schedule](file-meetings-on-a-schedule.md). Filing with no one at the keyboard is planned but not built: see [Coming later](../coming-later.md#scheduled-filing).
 
 ## Before you start
 - Your AI app is connected ([Connect Claude](../connect/claude.md)).
