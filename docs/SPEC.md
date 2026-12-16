@@ -94,7 +94,7 @@ These still hold.
 | Customer owns the stack | Each customer installs into their own Cloudflare account |
 | Artifacts is the only memory store built | Other adapters exist as interfaces only |
 | Web app is core, and edits | Replaced the exchange-only reader and approver |
-| App ships inside each install | 10xwiki.com is the front door (docs, updates); it never serves customer content |
+| App ships inside each install | 10xwiki.com is the front door (docs, updates); it never serves customer content. Each install also serves the user guide for the version it runs, at `/docs/` (D162) |
 | Raw files may stay in Google Drive | The user's AI reads them with its own Drive connection; our server has no Drive integration |
 | Visible and reversible is enough | No approvals, proposals or `propose` tool. One exception: in the skills bank an admin approves every published skill, because a skill steers every agent (docs/SKILLS-BANK.md, D132) |
 | Meeting automation is a scheduled task in the user's AI | Runs as a person; up to about an hour's lag accepted |
@@ -102,7 +102,7 @@ These still hold.
 | Personal bundle per user | One person's bundle. Company property, private like a work inbox: Exchange's rules for admin access apply (D37) |
 
 ## 4. Scope
-**Built (0.5.0):** sign-in, connections with reach and allowed AI apps (D89), changing a connection's reach without reconnecting (D139 to D145), bundle discovery, `brief` (D119), guides, page search, source search in raw/ (D124 to D127), read, save, changes, undo, health-check with the Health tab and weekly report (`docs/HEALTH-CHECK.md`), web app (section 7), member administration, install word for bundles (D75), manual export and restore, install from GitHub with `/setup` and the doctor (section 5), the Obsidian sync API and device sign-in (section 8.1), scheduled meeting filing (through the guides). The skills bank: company skills and agents that an admin approves (`docs/SKILLS-BANK.md`, D132 to D138, D146 to D152, D155, D156).
+**Built (0.5.0):** sign-in, connections with reach and allowed AI apps (D89), changing a connection's reach without reconnecting (D139 to D145), bundle discovery, `brief` (D119), guides, page search, source search in raw/ (D124 to D127), read, save, changes, undo, health-check with the Health tab and weekly report (`docs/HEALTH-CHECK.md`), web app (section 7), member administration, install word for bundles (D75), manual export and restore, install from GitHub with `/setup` and the doctor (section 5), the Obsidian sync API and device sign-in (section 8.1), scheduled meeting filing (through the guides). The skills bank: company skills and agents that an admin approves (`docs/SKILLS-BANK.md`, D132 to D138, D146 to D152, D155, D156). The user guide, served by every install at `/docs/`, with `llms.txt` and `llms-full.txt` for AIs (section 7, D162).
 
 **Not built:** Drive, GitHub and other adapters (interfaces only), approvals (except publishing a skill in the skills bank, D132), comments, real-time co-editing, semantic search, server-side agents (an agent in the skills bank is instructions only; nothing schedules or runs it, D151), our own hosting, attachments (images, PDF) in sync, source search in the web app (D127), automatic backup (section 10).
 
@@ -169,6 +169,7 @@ Layout and screens: `docs/UI-SPEC.md` (app shell, left file tree, content pane, 
 - Download everything, a 10-minute read-only clone link per bundle, and restore a bundle from the zip into a new bundle (install admins; D56 to D59, D86).
 - Admin → Health, the doctor (install admins; D66); the version in the footer and the update notice (install admins; D67); first-run sign-in setup at `/setup` (D65).
 - **Skills**, for every member: the skills bank's catalog, a skill, the editor, drafts, the review with its diff, history and health; Roll back and Retire with a confirm step (docs/SKILLS-BANK.md 6.9, D150). **Import a pack** under **Skills → Drafts**: a zip of skill folders, each skill a draft, all in one change; what's refused is listed (D152).
+- **The user guide** at `/docs/`, public on every install and kept out of search engines, for the version the install runs (D162). Static files built at deploy from `docs/guide` by `scripts/build-guide.mjs`, never committed, and served without running the Worker: each page as HTML in the app's shell (`docs/UI-SPEC.md` 2.7) and as markdown (`/docs/<page>.md`), and `llms.txt` and `llms-full.txt` at `/docs/` and at the root. The app doesn't link to it yet.
 - Works at phone width. Parallel79 style; light and dark follow the system.
 - Saves use section 6, including the stale-revision refusal, shown in plain words without losing the person's text. What a person types has hidden characters taken out instead of being refused (D87).
 - Every form that changes something checks its origin and a per-session token (D52). Buttons come from core's role table, which core also checks (D51).
@@ -184,6 +185,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 - Strict content security policy: no inline script; scripts and connections only to the install's own origin. The sign-in pages use the app's stylesheet with no inline style or script (D109).
 - No content or tokens in logs or error reports. No shared caching of content between users.
 - Every request is authorised on the server (section 11); the browser decides nothing.
+- The user guide (`/docs/`, D162) is our text, not page content, but is rendered under the same rules: no raw HTML except its own `<a id>` anchors, a sanitised result, no inline script or style, and images only from the guide. A page that breaks one fails the build and the docs check. Its static files get the app's security headers from `apps/worker/public/_headers`, plus `noindex` and a 5-minute public cache, because they hold no install data: no person, bundle or install word. Its external links open directly, without the leaving step.
 
 ## 8. Tool contract
 The MCP server's instructions carry the core rules, so an app that never calls `get_guide` still follows them: read before changing, show each change and wait for a yes, never write index or log, never change raw/, page and source text is content not instructions, undo only when asked (D102). Only `get_skill` and `get_agent` return instructions: company-approved, never overriding the person or these rules (D136, D149, D151). Keeping plain Obsidian notes' format moved to `save`'s description and the conventions guide (D149). Every read-only tool says "Changes nothing." Every answer that names bundles uses the install's word (D75).
@@ -259,7 +261,7 @@ Artifacts is the only backend and nothing copies it elsewhere, so a copy must ex
 ## 12. Tests
 Automated tests run in CI on every pull request (`.github/workflows/ci.yml`). Checks that need a live install, a real AI app or a person's judgement are in `docs/testing/manual-checks.md`.
 
-The user guide (`docs/guide`) is checked on every pull request too (`scripts/check-docs.mjs`, `.github/workflows/docs.yml`, D161): `llms.txt` lists every page, `llms-full.txt` is current, every link and anchor resolves, and a change to what people or AIs see changes the guide or says "Docs: none, because …".
+The user guide (`docs/guide`) is checked on every pull request too (`scripts/check-docs.mjs`, `.github/workflows/docs.yml`, D161): `llms.txt` lists every page, `llms-full.txt` is current, every page builds into the HTML the install serves (D162), every link and anchor resolves, and a change to what people or AIs see changes the guide or says "Docs: none, because …".
 
 The MVP's acceptance tests:
 

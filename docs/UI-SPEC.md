@@ -184,6 +184,13 @@ Undo, members and export are therefore never in the main reading view.
 - Without JavaScript, ☰ is a `<details>` that shows the tree inline above the page. It's clumsy but it works.
 - Tablet (768 to 1023 px): the left panel docks as on desktop but starts collapsed. The right panel is an overlay.
 
+### 2.7 The user guide (D162)
+- `/docs/` serves the user guide in the same shell, signed in or not. The pages are static files, so nothing in them depends on who is looking.
+- **Header:** ☰, the brand (linking to the guide's home), the page title, **Open 10x Wiki** (to `/`), and the theme toggle.
+- **Left panel:** the guide's contents, in `llms.txt`'s sections and order: a small heading per section, then its pages. The current page is highlighted. There's no search, no New buttons and no right panel. The foot says "User guide" and the version.
+- **Content pane:** a breadcrumb (User guide / section), the page title as h1, a line with the version and a link to the page as markdown, then the page. The footer says which version the guide is for, that it says "memory bank" where the install may use another word, and carries the licence notice.
+- **Phone:** the panel is the drawer from 2.6. Without JavaScript, ☰ opens it as in the app.
+
 ## 3. Properties block
 
 - **Rows:** every top-level frontmatter field, in the file's order, with friendly labels where we have them. These are the labels today's details use: Sources, Also called, Kind, Filed. Fields we don't know show their own key.

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Keeps the user guide (docs/guide) current (D161). Fails when:
 //
-// 1. llms-full.txt isn't what scripts/build-guide-llms.mjs builds now.
+// 1. llms-full.txt isn't what scripts/build-guide-llms.mjs builds now, or a
+//    page won't build into the HTML the Worker serves (scripts/build-guide.mjs,
+//    D162): raw HTML, a comment, a link or image the guide can't serve.
 // 2. A guide page isn't in llms.txt, or llms.txt lists a page that doesn't exist.
 // 3. A link in the guide is broken: a page, an #anchor (an <a id> or a
 //    heading), or an image; or it leaves the guide; or an image is remote or
@@ -301,6 +303,9 @@ if (main) {
   found.push(...indexProblems(pages, listedPages(llms)));
   const committed = existsSync(join(GUIDE, "llms-full.txt")) ? readFileSync(join(GUIDE, "llms-full.txt"), "utf8") : "";
   if (committed !== buildLlmsFull().text) found.push("llms-full.txt is out of date. Run node scripts/build-guide-llms.mjs and commit it.");
+  // The HTML is built at deploy, not committed (D162): here it only has to build.
+  const { guideBuild } = await import("./build-guide.mjs");
+  found.push(...(await guideBuild()).problems.map((p) => `the served guide won't build: ${p}`));
 
   // 3: links.
   const files = new Map(pages.map((p) => [p, readFileSync(join(GUIDE, p), "utf8")]));

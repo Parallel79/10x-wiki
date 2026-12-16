@@ -55,7 +55,7 @@
   // else: the storage check (Q2), the git tree for the AGPL source offer,
   // the brand logo, and the editor, copy-link and shell scripts bundled into
   // public/assets (S6).
-  "build": { "command": "node scripts/worker-name.mjs check && node scripts/write-build-info.mjs && node scripts/sync-brand-assets.mjs && node scripts/build-assets.mjs", "watch_dir": "packages/surfaces/web-editor/src" },
+  "build": { "command": "node scripts/worker-name.mjs check && node scripts/write-build-info.mjs && node scripts/sync-brand-assets.mjs && node scripts/build-assets.mjs && node scripts/build-guide.mjs", "watch_dir": "packages/surfaces/web-editor/src" },
   // Our own console lines carry event codes only. Invocation logs are off:
   // they record each request's URL, which holds search words and page paths
   // (spec 7.1: no content in logs).
