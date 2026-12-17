@@ -1522,7 +1522,7 @@ The lock next to a property means "Kept exactly as filed. Ask your AI to change 
 ## Obsidian notes
 Some pages are people's own notes, synced from Obsidian. They show as Obsidian shows them, with these differences:
 - **No properties.** A plain note has no **Properties** block. Its title is its first `#` heading, or else its file name.
-- **[[Wiki links]]** open the note with that file name: `[[Launch plan]]` opens `Launch plan.md` in the same folder, or the path you wrote, such as `[[people/Ana]]`. `[[Launch plan|the launch]]` shows "the launch". If there's no such note, you see "There's no page…". A health check lists links like that.
+- **[[Wiki links]]** open the note with that file name, as Obsidian finds it: `[[Launch plan]]` opens `Launch plan.md` in the same folder, or elsewhere in the memory bank if it isn't there. `[[people/Ana]]` opens the path you wrote. `[[Launch plan|the launch]]` shows "the launch". If there's no such note, the words are grey with a dotted underline and aren't a link. A health check lists links like that.
 - **Callouts** (`> [!note]`, `> [!warning]` and the others) show as coloured boxes with their title.
 - **Embeds are never pulled in.** `![[a note]]` shows "Embedded note not shown here", with a link to the note. An embedded picture or file shows "Embedded file not shown", with its name: attachments aren't synced or shown.
 

@@ -265,6 +265,23 @@ describe("page view", () => {
     expect(res.html).toContain("There&#39;s no page memory/pricing-2026.md in Leadership");
     expect(res.html).toContain(`href="${b(s.leadership)}">Open the index</a>`);
   });
+
+  it("[[wikilinks]] go where Obsidian finds them, and one to no page is marked missing, not a link", async () => {
+    const s = await install();
+    await s.core.save(ana, { bundle: s.leadership, summary: "save: links", changes: [
+      { path: "memory/people/ana.md", content: page("Ana", "Leads sales."), baseRevision: null },
+      { path: "memory/hub.md", content: page("Hub", "See [[discounts]], [[ana|our lead]], [[Nowhere|the plan]] and [[index]]."), baseRevision: null },
+    ] }, ai);
+    const { html } = await get(s.core, bo, `${b(s.leadership)}/memory/hub.md`);
+    const article = html.slice(html.indexOf('<div class="prose">'), html.indexOf("</article>"));
+    expect(article).toContain(`<a href="${b(s.leadership)}/memory/discounts.md">discounts</a>`);
+    // By file name in another folder, as Obsidian does: not a guess beside this page.
+    expect(article).toContain(`<a href="${b(s.leadership)}/memory/people/ana.md">our lead</a>`);
+    expect(article).toContain('<span class="wikilink-missing">the plan</span>');
+    expect(article).not.toContain("Nowhere.md");
+    // The generated index is a page a link may name.
+    expect(article).toContain(`<a href="${b(s.leadership)}/memory/index.md">index</a>`);
+  });
 });
 
 describe("spec 7.1 on a hostile page", () => {

@@ -5,7 +5,7 @@
  * role table lets write, and only then is editor.js loaded (answer 4).
  */
 import { INDEX, isPage, LOG, readFrontmatter, splitPage, titleOf, type BundleSummary } from "@10x-wiki/core";
-import { actionsFor, indexOf, type Ctx } from "./context";
+import { actionsFor, indexOf, pagesIn, type Ctx } from "./context";
 import * as forms from "./forms";
 import { trusted } from "./html";
 import { renderMarkdown } from "./markdown";
@@ -26,9 +26,9 @@ export async function renderPage(
   const fm = readFrontmatter(content);
   const { title, description } = titleOf(path, content);
   const cites = fm && Array.isArray(fm.data.sources) && fm.data.sources.some((s) => typeof s === "string" && s.startsWith("memory/"));
-  const index = cites ? await indexOf(ctx, b.id) : null;
-  const titles = new Map([...(index ?? [])].map(([p, e]) => [p, e.title]));
-  const body = trusted(renderMarkdown(fm ? fm.body : content, { bundle: b.id, path, title })); // sanitised
+  const index = await indexOf(ctx, b.id);
+  const titles = cites ? new Map([...(index ?? [])].map(([p, e]) => [p, e.title])) : new Map<string, string>();
+  const body = trusted(renderMarkdown(fm ? fm.body : content, { bundle: b.id, path, title, pages: pagesIn(index) })); // sanitised
   const can = actionsFor(ctx, b);
   // A page without a details block can't be edited here (the edit route says why).
   const parts = can.write && editablePage(path) ? splitPage(content) : null;

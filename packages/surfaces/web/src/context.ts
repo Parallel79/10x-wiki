@@ -3,7 +3,7 @@
  * who may do what: core does, through the calls below and the one role
  * table (bundleActions) that also decides which buttons a page shows.
  */
-import { bundleActions, INDEX, parseIndex, Refused, type BundleActions, type IndexEntry, type BundleId, type BundleSummary, type Core, type HostCheck, type InstallRole, type Principal } from "@10x-wiki/core";
+import { bundleActions, INDEX, LOG, parseIndex, Refused, type BundleActions, type IndexEntry, type BundleId, type BundleSummary, type Core, type HostCheck, type InstallRole, type Principal } from "@10x-wiki/core";
 import * as views from "./views";
 
 export interface WebApp {
@@ -108,6 +108,14 @@ export async function indexFor(app: WebApp, bundle: BundleId): Promise<Map<strin
     throw error;
   }
 }
+
+/**
+ * The bundle's pages, from its index, for finding where a [[wikilink]] goes
+ * and marking one that goes nowhere. Undefined without an index: links then
+ * go to the path they name.
+ */
+export const pagesIn = (index: ReadonlyMap<string, IndexEntry> | null): ReadonlySet<string> | undefined =>
+  index ? new Set([...index.keys(), INDEX, LOG]) : undefined;
 
 export async function titlesOf(ctx: Ctx, bundle: BundleId): Promise<Map<string, string>> {
   return new Map([...((await indexOf(ctx, bundle)) ?? [])].map(([p, e]) => [p, e.title]));
