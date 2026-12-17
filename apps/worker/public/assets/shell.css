@@ -332,13 +332,33 @@ html.shelled body { overflow: hidden; }
 /* The user guide (D162, packages/surfaces/web/src/guide.ts): the app's shell, with the guide's menu in the left panel. */
 .guide-nav { padding: 4px 8px 16px; list-style: none; margin: 0; }
 .guide-nav ul { list-style: none; margin: 0; padding: 0; }
-.guide-nav .guide-sec + .guide-sec { margin-top: 12px; }
-.guide-nav .guide-sec > p { margin: 0; padding: 6px 8px 4px; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.guide-nav .row { padding-left: 8px; user-select: auto; }
+/* The menu's groups (D172): one <details> each, the one holding the page open; its sections are small headings inside. */
+.guide-nav .guide-group + .guide-group { margin-top: 2px; }
+.guide-nav summary { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 8px; border-radius: 8px; font-size: .9rem; font-weight: 600; color: var(--fg); cursor: pointer; list-style: none; }
+.guide-nav summary::-webkit-details-marker { display: none; }
+.guide-nav summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 0 2px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s ease; }
+.guide-nav details[open] > summary::before { transform: rotate(45deg); }
+.guide-nav summary:hover { background: var(--secondary); }
+.guide-nav summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.guide-nav details > ul, .guide-nav details > .guide-sec { margin-left: 12px; padding-left: 6px; border-left: 1px solid var(--border); }
+.guide-nav details[open] { padding-bottom: 8px; }
+.guide-nav .guide-sec > p { margin: 0; padding: 10px 8px 2px; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.guide-nav .row { padding-left: 8px; min-height: 30px; user-select: auto; }
 .guide-nav .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .guide .guide-meta { margin: 6px 0 0; font-size: .85rem; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .guide .guide-meta a { display: inline-flex; align-items: center; gap: 4px; }
 .guide .guide-meta .icon { width: 14px; height: 14px; }
+/* Previous and Next under each page, in the menu's order (D172). */
+.guide .guide-pager { display: flex; gap: 12px; max-width: 44rem; margin: 40px 0 8px; padding-top: 20px; border-top: 1px solid var(--border); }
+.guide .guide-pager a { flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; color: var(--fg); text-decoration: none; }
+.guide .guide-pager a:hover { border-color: var(--primary); }
+.guide .guide-pager a span { font-size: .8rem; color: var(--muted); }
+.guide .guide-pager a b { font-weight: 600; color: var(--primary); }
+.guide .guide-pager .prev span::before { content: "← "; }
+.guide .guide-pager .next { text-align: right; margin-left: auto; }
+.guide .guide-pager .next span::after { content: " →"; }
+@media (max-width: 767px) { .guide .guide-pager { flex-direction: column; } .guide .guide-pager .next { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .guide-nav summary::before { transition: none; } }
 .guide .prose img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
 .guide .prose h2, .guide .prose h3 { scroll-margin-top: 72px; }
 .guide .prose [id] { scroll-margin-top: 72px; }

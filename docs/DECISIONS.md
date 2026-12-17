@@ -2434,3 +2434,15 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **What:** Shahed answered question 5 of `docs/DOCS-PLAN.md`: approve the wording of `meetings/file-meetings-on-a-schedule.md` as written in stage 5b (D166).
 - **What that settles:** filing meetings on a schedule works like the weekly report. A scheduled task in the person's AI app prepares each day's meetings and saves nothing. The person reads it and says yes in a chat, and only then does the AI save. The page says plainly what the server doesn't enforce, and S9, filing on its own, stays on Coming later.
 - **Docs:** none, because the page already says this; only the plan's question is closed.
+
+## 2026-12-17 · The guide's menu
+
+### D172. The guide's menu: four groups, and a Get started path (2026-12-17) — UI-SPEC change
+- **What:** Shahed found the guide's menu was one long list: 12 sections and 87 pages, all open at once. The menu now has four groups, **Get started**, **Use 10x Wiki**, **Manage it (admins)** and **Help and reference**, each with its own sections. Each group is a `<details>`: the one holding the page starts open, the others closed, so the menu shows about 20 lines rather than 100. It works without script, and the CSP is unchanged.
+- **Get started is the path from nothing to a working AI.** A new page, `get-started.md`, has three steps: 1. install and set up (fork, deploy, set up sign-in, invite people); 2. sign in on the web; 3. connect your AI app (MCP). Each step says who it's for, what you need, the short version of the steps, and how you know it's done, and it links to the full page. Invited members start at step 2. The group's sections hold those full pages in that order: the install pages, signing in and finding your way around, then the connect pages, Check the connection and What to ask your AI. The guide's home starts with the same three steps.
+- **Previous and Next** end each page, in the menu's order. Through Get started, they walk the steps.
+- **The breadcrumb** shows the group and the section: User guide / Get started / 1. Install and set up.
+- **Where it's written:** `llms.txt` stays the menu's source (UI-SPEC 2.7): a group is a `##` heading and a section a `###` heading. Agents read the same groups. Page paths and anchors don't move, as `for-agents.md` promises.
+- **What moved:** Concepts, What it costs, Before you begin, Sign in and out, Find your way around, Check the connection and What to ask your AI now sit in Get started. What's new moved to Reference. Install 10x Wiki, which covers the ways to install that aren't available yet, moved to Run your install. Nothing was dropped.
+- **Docs:** new page `get-started.md`; `index.md` (Get started, and All pages in the new groups); `llms.txt` and `llms-full.txt`.
+

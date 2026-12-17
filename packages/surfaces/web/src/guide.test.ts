@@ -25,15 +25,23 @@ const LLMS = `# 10x Wiki user guide
 
 > The guide.
 
-## Start here
+## Get started
 
 - [Home](index.md): what it is.
+
+### 1. The words
+
 - [Concepts](concepts.md): the words.
 
-## Use the web app
+## Use 10x Wiki
+
+### Use the web app
 
 - [Edit a page](web/edit-a-page.md): change a page.
 - [Troubleshooting](troubleshooting/index.md): when it goes wrong.
+- [Every page in one file](llms-full.txt): all of it.
+
+## Empty
 `;
 const FULL = "# 10x Wiki user guide: everything\n\nAll of it.\n";
 
@@ -122,10 +130,10 @@ describe("sanitizeGuide", () => {
 });
 
 describe("navFromLlms", () => {
-  it("reads llms.txt's sections and pages, in order", () => {
+  it("reads llms.txt's groups, their own pages and their sections, in order; only .md pages, no empty group", () => {
     expect(navFromLlms(LLMS)).toEqual([
-      { name: "Start here", pages: [{ title: "Home", path: "index.md" }, { title: "Concepts", path: "concepts.md" }] },
-      { name: "Use the web app", pages: [{ title: "Edit a page", path: "web/edit-a-page.md" }, { title: "Troubleshooting", path: "troubleshooting/index.md" }] },
+      { name: "Get started", pages: [{ title: "Home", path: "index.md" }], sections: [{ name: "1. The words", pages: [{ title: "Concepts", path: "concepts.md" }] }] },
+      { name: "Use 10x Wiki", pages: [], sections: [{ name: "Use the web app", pages: [{ title: "Edit a page", path: "web/edit-a-page.md" }, { title: "Troubleshooting", path: "troubleshooting/index.md" }] }] },
     ]);
   });
 });
@@ -179,6 +187,28 @@ describe("buildGuide", () => {
     expect(edit).toContain('<link rel="alternate" type="text/markdown" href="edit-a-page.md">');
     expect(edit).toContain("<title>Edit a page · 10x Wiki user guide</title>");
     expect(files.get("docs/index.html")).toContain("<title>10x Wiki user guide</title>");
+  });
+
+  it("groups the menu (D172): the group holding the page starts open, the others closed, each section under its heading", () => {
+    const edit = files.get("docs/web/edit-a-page.html")!;
+    expect(edit).toContain('<li class="guide-group"><details><summary>Get started</summary><ul><li><a class="row" href="../"><span class="name">Home</span></a></li></ul><div class="guide-sec"><p>1. The words</p>');
+    expect(edit).toContain('<li class="guide-group"><details open><summary>Use 10x Wiki</summary><div class="guide-sec"><p>Use the web app</p>');
+    expect(edit).not.toContain("Every page in one file");
+    expect(edit).not.toContain("Empty");
+    expect(files.get("docs/index.html")).toContain("<details open><summary>Get started</summary>");
+  });
+
+  it("shows where a page sits: group and section in the breadcrumb, none on the home page", () => {
+    expect(files.get("docs/web/edit-a-page.html")).toContain('<a href="../">User guide</a><span aria-hidden="true">/</span><span>Use 10x Wiki</span><span aria-hidden="true">/</span><span>Use the web app</span></nav>');
+    expect(files.get("docs/concepts.html")).toContain('<a href="./">User guide</a><span aria-hidden="true">/</span><span>Get started</span><span aria-hidden="true">/</span><span>1. The words</span></nav>');
+    expect(files.get("docs/index.html")).toContain('<a href="./">User guide</a></nav>');
+  });
+
+  it("ends each page with Previous and Next, in the menu's order across groups", () => {
+    const pager = (p: string) => /<nav class="guide-pager"[^>]*>(.*?)<\/nav>/.exec(files.get(p)!)?.[1] ?? null;
+    expect(pager("docs/index.html")).toBe('<a class="next" href="concepts" rel="next"><span>Next</span><b>Concepts</b></a>');
+    expect(pager("docs/concepts.html")).toBe('<a class="prev" href="./" rel="prev"><span>Previous</span><b>Home</b></a><a class="next" href="web/edit-a-page" rel="next"><span>Next</span><b>Edit a page</b></a>');
+    expect(pager("docs/troubleshooting/index.html")).toBe('<a class="prev" href="../web/edit-a-page" rel="prev"><span>Previous</span><b>Edit a page</b></a>');
   });
 
   it("stamps llms.txt with the version, and points the root copy under /docs/", () => {
