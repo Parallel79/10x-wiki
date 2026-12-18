@@ -214,7 +214,9 @@ async function restore(ctx: Ctx): Promise<Response> {
     return page(200, "Restored", exportViews.restoredView(outcome), ctx.frame);
   } catch (error) {
     if (!(error instanceof Refused) || !["bad_format", "not_found", "unavailable"].includes(error.code)) throw error;
-    return form({ kind: "warn", title: "Nothing was restored.", lines: error.message.split("\n").map((l) => l.replace(/^- /, "")).filter(Boolean) }, error.code === "unavailable" ? 503 : 400);
+    // The banner's title says "Nothing was restored." already; core's refusals often start with it too.
+    const lines = error.message.replace(/^Nothing was restored\.\s*/, "").split("\n").map((l) => l.replace(/^- /, "")).filter(Boolean);
+    return form({ kind: "warn", title: "Nothing was restored.", lines }, error.code === "unavailable" ? 503 : 400);
   }
 }
 
