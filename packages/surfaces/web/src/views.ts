@@ -6,7 +6,7 @@
  * theme; UI-SPEC 4), the editor and the copy-link button where needed.
  * Reading works without any of them.
  */
-import { isRaw, showHidden, shownPath, type BundleActions, type BundleSummary, type ChangeRecord, type FrontmatterValue, type SearchHit, type Terms } from "@10x-wiki/core";
+import { isFolderMarker, isRaw, markerFolder, showHidden, shownPath, type BundleActions, type BundleSummary, type ChangeRecord, type FrontmatterValue, type SearchHit, type Terms } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
 import { helpHref, learnMore, type HelpTopic } from "./help";
 import { SHELL_ICON, VIEWER_TIP } from "./shell";
@@ -272,7 +272,8 @@ export function bundleView(b: BundleSummary, me: string, items: readonly IndexIt
   const changes = recent.length
     ? html`<ul class="changes">${recent.map((c) => {
         const page = c.paths.find((p) => p.startsWith("memory/") && p !== "memory/index.md" && p !== "memory/log.md");
-        const label = page ? (titles.get(page) ?? page.slice("memory/".length)) : c.meta.summary;
+        // A New folder change (D174) names the folder, never its .keep.
+        const label = page ? (isFolderMarker(page) ? `Folder ${markerFolder(page)}` : (titles.get(page) ?? page.slice("memory/".length))) : c.meta.summary;
         const href = page && titles.has(page) ? bundleHref(b.id, page) : bundleHref(b.id, "memory/log.md");
         return html`<li><a href="${href}">${label}</a><small>${c.meta.summary} · ${c.meta.actor.split("@")[0]} · <time datetime="${c.meta.time}">${shortDate(c.meta.time, now)}</time></small></li>`;
       })}</ul>`

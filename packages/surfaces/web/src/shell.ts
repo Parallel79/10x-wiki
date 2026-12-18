@@ -72,8 +72,12 @@ interface Level {
   readonly pages: readonly { path: string; title: string; description: string | null }[];
 }
 
-/** One level of a bundle: the folders directly in it (A to Z), then its pages (A to Z by title). */
-export function levelOf(index: Index, folder: string): Level {
+/**
+ * One level of a bundle: the folders directly in it (A to Z), then its pages
+ * (A to Z by title). Folders come from page paths, and from `kept`, the
+ * folders kept by a `.keep` (D174), so an empty folder shows too.
+ */
+export function levelOf(index: Index, folder: string, kept: readonly string[] = []): Level {
   const prefix = `memory/${folder ? `${folder}/` : ""}`;
   const folders = new Set<string>();
   const pages: { path: string; title: string; description: string | null }[] = [];
@@ -84,6 +88,8 @@ export function levelOf(index: Index, folder: string): Level {
     if (slash >= 0) folders.add(rest.slice(0, slash));
     else pages.push({ path, title: e.title, description: e.description });
   }
+  const under = folder ? `${folder}/` : "";
+  for (const k of kept) if (k.startsWith(under) && k.length > under.length) folders.add(k.slice(under.length).split("/")[0]!);
   return {
     folders: [...folders].sort((a, b) => a.localeCompare(b)),
     pages: pages.sort((a, b) => a.title.localeCompare(b.title) || a.path.localeCompare(b.path)),
@@ -97,9 +103,9 @@ const indent = (level: number) => `l${Math.min(Math.max(level - 1, 1), 6)}`;
  * The <li> items of one level, from `after` on. `level` is the items'
  * aria-level: 2 for a bundle's top level, one more per folder.
  */
-export function levelItems(bundle: string, index: Index, folder: string, at: TreeAt | null, after = 0): Html {
+export function levelItems(bundle: string, index: Index, folder: string, at: TreeAt | null, after = 0, kept: readonly string[] = []): Html {
   const level = 2 + (folder ? folder.split("/").length : 0);
-  const { folders, pages } = levelOf(index, folder);
+  const { folders, pages } = levelOf(index, folder, kept);
   const total = folders.length + pages.length;
   if (!total) return html`<li class="empty-level ${indent(level)}" role="none">${folder ? "No pages here" : "No pages yet"}</li>`;
   const here = at && at.bundle === bundle ? at : null;
@@ -113,7 +119,7 @@ export function levelItems(bundle: string, index: Index, folder: string, at: Tre
       const path = folder ? `${folder}/${item.folder}` : item.folder;
       const open = openPath !== null && (openPath === path || openPath.startsWith(`${path}/`));
       items.push(html`<li role="treeitem" aria-level="${level}" aria-setsize="${total}" aria-posinset="${pos}" aria-expanded="${open ? "true" : "false"}" data-kind="folder" data-bundle="${bundle}" data-folder="${path}">
-<div class="row ${indent(level)}"><span class="twisty">${SHELL_ICON.chev}</span>${SHELL_ICON.folder}<span class="name">${item.folder}</span></div>${open ? html`<ul role="group">${levelItems(bundle, index, path, at)}</ul>` : ""}</li>`);
+<div class="row ${indent(level)}"><span class="twisty">${SHELL_ICON.chev}</span>${SHELL_ICON.folder}<span class="name">${item.folder}</span></div>${open ? html`<ul role="group">${levelItems(bundle, index, path, at, 0, kept)}</ul>` : ""}</li>`);
     } else {
       const p = item.page;
       const current = here?.current && here.path === p.path;
@@ -139,6 +145,10 @@ export interface PanelInput {
   readonly at: TreeAt | null;
   /** The current bundle's index, when `at` is set and core let us read it. Undefined: not read (it loads in the browser). */
   readonly index?: Index;
+  /** The current bundle's folders kept by a `.keep` (D174), read with its index. */
+  readonly folders?: readonly string[];
+  /** The session's form token, for New folder's POST (D52). */
+  readonly csrf?: string;
   /** Whether core's role table lets the person write in a bundle: New page and New folder act only there. */
   readonly canWrite?: (b: BundleSummary) => boolean;
   /** Install admins get New bundle, a plain link to the existing form (works without the script). */
@@ -160,7 +170,7 @@ export function leftPanel(p: PanelInput): Html {
     const current = here && p.at!.path === "" && p.at!.current;
     const chips = html`${b.personal ? html`<span class="chip personal">personal</span>` : ""}${b.role === "viewer" ? html`<span class="chip role" title="${VIEWER_TIP}">Viewer</span><span class="sr-only">: ${VIEWER_TIP}</span>` : ""}`;
     return html`<li role="treeitem" aria-level="1" aria-setsize="${sorted.length}" aria-posinset="${i + 1}" aria-expanded="${loaded ? "true" : "false"}" data-kind="bundle" data-bundle="${b.id}" data-folder=""${p.canWrite?.(b) ? trusted(" data-write") : ""}>
-<a class="row bundle-row" href="${bundleHref(b.id)}"${current ? trusted(' aria-current="page"') : ""}><span class="twisty">${SHELL_ICON.chev}</span><span class="name">${b.name}</span>${chips}</a>${loaded ? html`<ul role="group">${levelItems(b.id, p.index ?? null, "", p.at)}</ul>` : ""}</li>`;
+<a class="row bundle-row" href="${bundleHref(b.id)}"${current ? trusted(' aria-current="page"') : ""}><span class="twisty">${SHELL_ICON.chev}</span><span class="name">${b.name}</span>${chips}</a>${loaded ? html`<ul role="group">${levelItems(b.id, p.index ?? null, "", p.at, 0, p.folders ?? [])}</ul>` : ""}</li>`;
   });
   const tree = sorted.length
     ? html`<ul class="tree" role="tree" aria-label="${W.Many} and pages" id="tree">${bundles}</ul>`
@@ -170,7 +180,7 @@ export function leftPanel(p: PanelInput): Html {
 <div class="drawer-top"><b><span>${markLead}</span> ${markRest}</b><a class="icon-btn" href="#" data-action="close-drawer" aria-label="Close the panel">${SHELL_ICON.x}</a></div>
 <form class="panel-search" role="search" method="get" action="/search" id="tree-search">${SHELL_ICON.search}<input type="search" name="q" id="tree-filter" placeholder="Search…" aria-label="Filter pages by title. Enter searches ${scope ? `this ${W.one}` : "everything"}." autocomplete="off" maxlength="200">${scope ? html`<input type="hidden" name="b" value="${scope}">` : ""}<span class="kbd" aria-hidden="true">/</span></form>
 <div class="panel-actions" id="panel-actions"${p.canCreateBundle ? "" : trusted(" hidden")}><a class="btn ghost small js-only" id="new-page" href="#" hidden>${SHELL_ICON.filePlus}<span class="sr-only">New </span>Page</a><button class="btn ghost small js-only" type="button" id="new-folder" aria-expanded="false" aria-controls="new-folder-form" hidden>${SHELL_ICON.folderPlus}<span class="sr-only">New </span>Folder</button>${p.canCreateBundle ? html`<a class="btn ghost small" id="new-bundle" href="/admin/bundles/new" title="Create ${W.aOne}">${SHELL_ICON.bundlePlus}<span class="sr-only">New </span>${W.One}</a>` : ""}</div>
-<form class="new-folder js-only" id="new-folder-form" hidden novalidate><label for="new-folder-name">New folder in <span id="new-folder-where"></span></label><div class="new-folder-row"><input type="text" id="new-folder-name" maxlength="80" autocomplete="off" spellcheck="false" placeholder="for example: customers" aria-describedby="new-folder-hint"><button class="btn small" type="submit">Add</button><button class="btn ghost small" type="button" data-action="cancel-folder">Cancel</button></div><p class="hint" id="new-folder-hint">Lower-case letters, digits and hyphens. Nothing is saved until you save its first page.</p></form>
+<form class="new-folder js-only" id="new-folder-form" hidden novalidate>${p.csrf ? html`<input type="hidden" name="csrf" value="${p.csrf}">` : ""}<label for="new-folder-name">New folder in <span id="new-folder-where"></span></label><div class="new-folder-row"><input type="text" id="new-folder-name" name="name" maxlength="80" autocomplete="off" spellcheck="false" placeholder="for example: customers" aria-describedby="new-folder-hint"><button class="btn small" type="submit">Add</button><button class="btn ghost small" type="button" data-action="cancel-folder">Cancel</button></div><p class="hint" id="new-folder-hint">Lower-case letters, digits and hyphens. The folder stays, empty, until you add pages.</p></form>
 </div>
 <p class="filter-note" id="filter-note" hidden></p>
 <div class="tree-wrap">${tree}</div>

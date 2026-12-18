@@ -2467,3 +2467,25 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Screenshots:** `npm run screens` was run at this release. The images differed only in the demo data's dates and in antialiasing, so the 0.6.0 images stay.
 - **claudia** takes this release when `stable` moves, as for 0.6.0 (D169). **10xwiki.com/docs/** takes it from the docs zip, in a pull request into `Parallel79/10x-wiki-website` (D168).
 - **Docs:** get-started.md, index.md, web/read-a-page.md, whats-new.md
+
+## 2026-12-18 · New folder makes a folder
+
+### D174. New folder saves an empty folder, kept by a .keep (2026-12-18) — spec 6 and 7 and UI-SPEC change
+- **What Shahed found:** New folder in the web app didn't make a folder. It added a placeholder to the tree and opened New page, and the folder was gone on reload unless a page was saved in it. The person was forced to write a page to get a folder. Expected: a folder that stays, with no page in it.
+- **Why it worked that way:** git keeps no empty folders, core refused hidden files and anything under `memory/` that isn't a `.md` page, and the tree is built from `memory/index.md`, which lists pages only (UI-SPEC 2.2 as first built).
+- **Chosen (Shahed, of three):** an empty marker file, `memory/<folder>/.keep`. Not chosen: a folder page (`<folder>/<folder>.md`, Obsidian's folder note), which needs no core change but puts a page nobody wrote in the folder, the index and every AI's view; and remembering the folder in the browser only, which other people and devices wouldn't see.
+- **Core:**
+  - `pathProblem` and `shapeProblem` allow one hidden file, `.keep`, as the last part of a path inside a folder of `memory/` (not `memory/.keep`, not raw/). `isFolderMarker` and `markerFolder` name it. It isn't a page (`isPage` is false), so the index, search, health notes, the brief and Obsidian sync (which takes `.md` notes only) leave it out, and `isStuck` doesn't flag it.
+  - A save may write one, but only empty: text in it is refused as bad format. So an AI can make a folder with `save`; no tool, input or output schema changes.
+  - `createFolder(principal, {bundle, folder}, acting)`: authorised as `write`; the folder's last part follows the file-name rule (lower-case letters, digits, hyphens); refused if the folder already holds anything. One change under the bundle lock, summary "Added folder <path>", kind `save`, and the log line says "folder added" instead of "no pages changed".
+  - `folders(principal, bundle)`: the folders kept by a `.keep`, read through `storage.list` (one tree object read per folder on Artifacts), authorised as `read`.
+  - Undo works as for any change: it takes the `.keep` away. Pages saved in the folder since stay, and so does the folder while it holds them. The log says "folder removed" (or "folder added back" for undoing that undo).
+- **Web:**
+  - `POST /b/<bundle>/folder` (`csrf`, `parent`, `name`), with the host's origin and token checks. With `Accept: application/json` it answers `{state, folder?, message?}`; without, it redirects to the bundle. GET is 405. A missing bundle and one with no role get the same answer (A4). `folder` joins the action words.
+  - The panel's New folder form carries the session's token, posts, reloads the level it went into, chooses the new folder (so Page and Folder act on it next) and says "Folder <name> added." A refusal shows under the field. The placeholder ("empty: add a page to keep it") is gone.
+  - The tree and the tree route add the folders from `folders` to those from page paths. An empty folder opens to "No pages here".
+  - A `.keep` never shows: its address answers "No such page", and History, Recent changes and the Undo step say "Folder <path>".
+- **Not in this change:** deleting a folder from the tree (UI-SPEC 10 still lists it), and taking the `.keep` away when a page is saved in the folder; it does no harm and keeps the folder after its last page is deleted.
+- **Also found:** before this change, the first page of a new folder did save. Its Description is required, and the browser's "Please fill out this field." is easy to miss.
+- **Tests:** `packages/core/src/pages.test.ts` (which paths are a `.keep`); `apps/worker/src/wiki.test.ts` on the memory and Artifacts adapters (the change, index, log, folders, nested folders, refusals by name, role and existence, an AI's non-empty `.keep`, undo); `apps/worker/src/web-shell.test.ts` (the route's answers and headers, the tree and the panel, refusals alike for no role and no bundle, 405, the redirect, the `.keep` address, History). Walked under `wrangler dev` with Playwright: a folder, a folder inside it, both after a reload, a duplicate, undo.
+- **Docs:** `web/create-a-page-or-folder.md`.

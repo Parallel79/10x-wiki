@@ -25,7 +25,7 @@ import { authorise, bundleRoles, SKILLS_BANK_ONLY } from "./authorise";
 import { fileNameFor, newPageContent, setFrontmatterValue, splitPage } from "./edit";
 import { Refused, refusalFrom } from "./errors";
 import { appendLog, parseIndex, renderIndex, type IndexEntry } from "./generated";
-import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, citedSources, encodingProblem, hiddenText, isStuck, pageProblems, pathProblem, readPathProblem, SEARCH_FORMAT, searchText, shownPath, titleOf, utf8Length, withoutHidden } from "./pages";
+import { GENERATED, INDEX, isPage, isRaw, LOG, MAX_CHANGE_BYTES, MAX_PAGE_BYTES, MAX_PAGES_PER_CHANGE, MAX_RAW_BYTES, citedSources, encodingProblem, hiddenText, FOLDER_MARKER, isFolderMarker, isStuck, markerFolder, pageProblems, pathProblem, readPathProblem, SEARCH_FORMAT, searchText, shownPath, titleOf, utf8Length, withoutHidden } from "./pages";
 import { changeTimes, filesFromStorage, noteFor } from "./notes";
 import { countRead } from "./reads";
 import { clearSources, updateSources } from "./sources";
@@ -352,6 +352,8 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
               created: restoredPages.filter((r) => r.content !== null && before.get(r.path)?.after === null).length,
               changed: restoredPages.filter((r) => r.content !== null && before.get(r.path)?.after !== null).length,
               deleted: restoredPages.filter((r) => r.content === null).length,
+              // An undone New folder (D174) changes no page: say what it did.
+              ...(!restoredPages.length && restored.some((r) => isFolderMarker(r.path)) ? { detail: restored.some((r) => isFolderMarker(r.path) && r.content === null) ? "folder removed" : "folder added back" } : {}),
             });
             return [generatedEdit(INDEX, renderIndex(generated.name, entries), generated.index), generatedEdit(LOG, log, generated.log)];
           },
@@ -509,6 +511,42 @@ export async function createPage(deps: WikiDeps, principal: Principal, input: Cr
   const content = withoutHidden(newPageContent({ type: input.type, title: input.title, description: input.description, body: input.body, today }));
   const saved = await save(deps, principal, { bundle: input.bundle, changes: [{ path, content, baseRevision: null }], summary: withoutHidden(input.summary?.trim() || `Created ${input.title.trim()}`) }, acting);
   return { ...saved, path };
+}
+
+/** A new folder's own name: core's file-name rule, without the .md. */
+const FOLDER_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Makes an empty folder under memory/ (D174): one change that adds the
+ * folder's empty `.keep`, so it stays until it's undone, with or without
+ * pages. `folder` is the path under memory/, such as "clients/acme"; its
+ * last part follows the file-name rule (lower-case letters, digits and
+ * hyphens). Refused if the folder already holds anything.
+ */
+export async function createFolder(deps: WikiDeps, principal: Principal, input: { bundle: BundleId; folder: string }, acting: Acting): Promise<Saved & { folder: string }> {
+  const { ctx } = await authorise(deps, principal, acting.onBehalfOf ?? null, input.bundle, "write");
+  const folder = input.folder.trim().replace(/^memory\//, "").replace(/\/+$/, "");
+  const path = `memory/${folder}/${FOLDER_MARKER}`;
+  const name = folder.split("/").pop() ?? "";
+  const bad = folder ? pathProblem(path) : "Give the folder a name.";
+  if (bad) throw new Refused("bad_format", `Nothing was saved. ${bad}`, [path]);
+  if (!FOLDER_NAME.test(name)) throw new Refused("bad_format", "Nothing was saved. Use lower-case letters, digits and hyphens for the folder's name, such as customers or q1-plans.", [path]);
+  return deps.coordination
+    .withBundleLock(input.bundle, async () => {
+      if ((await deps.storage.list(ctx, input.bundle, `memory/${folder}/`)).length) {
+        throw new Refused("bad_format", `There's already a folder called ${folder} in this ${W.one}.`, [path]);
+      }
+      const saved = await writeChange(deps, ctx, input.bundle, [{ path, content: "", baseRevision: null }], { summary: `Added folder ${folder}`, sourceId: null, acting, detail: "folder added" });
+      return { ...saved, folder };
+    })
+    .catch(refusalFrom);
+}
+
+/** The folders kept by a `.keep` (D174), as paths under memory/, A to Z. Changes nothing. */
+export async function folders(deps: WikiDeps, principal: Principal, bundle: BundleId): Promise<string[]> {
+  const { ctx } = await authorise(deps, principal, null, bundle, "read");
+  const refs = await deps.storage.list(ctx, bundle, "memory/").catch(refusalFrom);
+  return refs.filter((r) => isFolderMarker(r.path)).map((r) => markerFolder(r.path)).sort();
 }
 
 /** Deletes a page through save. The revision must be the one the person saw. */
@@ -715,7 +753,9 @@ export function validate(input: SaveInput, limits: ChangeLimits = SAVE_LIMITS): 
     total += size;
     if (size > (isRaw(c.path) ? MAX_RAW_BYTES : MAX_PAGE_BYTES)) problems.push(`${c.path}: too large (${Math.ceil(size / 1024)} KB).`);
     if (isPage(c.path)) problems.push(...pageProblems(c.path, c.content).problems);
-    else {
+    else if (isFolderMarker(c.path)) {
+      if (c.content !== "") problems.push(`${c.path}: a folder's .keep is empty. Write the text in a page instead.`);
+    } else {
       const encoding = encodingProblem(c.content);
       if (encoding) problems.push(`${c.path}: ${encoding}`);
     }

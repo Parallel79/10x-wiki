@@ -32,7 +32,7 @@ export type { ReachChoice, ReachSaved, ReachWanted } from "./connections";
 export { TOPICS, aiRules, fixPrompt, weeklyCheckPrompt, type Topic } from "./guides";
 /** Pure helpers for surfaces that show pages (the web app). They read text; they decide nothing. */
 export { readFrontmatter, type Frontmatter, type Value as FrontmatterValue } from "./frontmatter";
-export { INDEX, LOG, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT, utf8Length } from "./pages";
+export { INDEX, LOG, isFolderMarker, markerFolder, isPage, isRaw, isStuck, shownPath, showHidden, titleOf, plainText, SEARCH_FORMAT, utf8Length } from "./pages";
 /** Source search (RAW-SEARCH.md, D124–D126). */
 export { MAX_SOURCE_RESULTS, MAX_SOURCE_SNIPPET, MAX_SOURCE_TITLE, PER_SOURCE, SOURCE_FORMAT, SOURCE_RESULTS } from "./sources";
 export type { SourceResult, SourceResults } from "./source-search";
@@ -133,6 +133,10 @@ export interface Core {
   editPage(principal: Principal, input: EditPageInput, acting: Acting): Promise<Saved | null>;
   createPage(principal: Principal, input: CreatePageInput, acting: Acting): Promise<Saved & { path: string }>;
   deletePage(principal: Principal, input: { bundle: BundleId; path: string; baseRevision: string }, acting: Acting): Promise<Saved>;
+  /** An empty folder under memory/, kept by its `.keep` (D174). */
+  createFolder(principal: Principal, input: { bundle: BundleId; folder: string }, acting: Acting): Promise<Saved & { folder: string }>;
+  /** The folders kept by a `.keep`, for the tree (D174). Read-only. */
+  folders(principal: Principal, bundle: BundleId): Promise<string[]>;
   /** Bundle admins, in the web app: delete a file whose path the checks now refuse (FIX-PLAN D-L). */
   deleteStuck(principal: Principal, bundle: BundleId, path: string, acting: Acting): Promise<Saved>;
   installRole(principal: Principal): Promise<InstallRole | null>;
@@ -289,6 +293,8 @@ export function createCore(coreDeps: CoreDeps): Core {
     editPage: (principal, input, acting) => wiki.editPage(deps, principal, input, acting),
     createPage: (principal, input, acting) => wiki.createPage(deps, principal, input, acting),
     deletePage: (principal, input, acting) => wiki.deletePage(deps, principal, input, acting),
+    createFolder: (principal, input, acting) => wiki.createFolder(deps, principal, input, acting),
+    folders: (principal, bundle) => wiki.folders(deps, principal, bundle),
     deleteStuck: (principal, bundle, path, acting) => wiki.deleteStuck(deps, principal, bundle, path, acting),
     installRole: (principal) => members.installRole(deps, principal),
     bundleMembers: (principal, bundle) => members.bundleMembers(deps, principal, bundle),

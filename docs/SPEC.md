@@ -141,7 +141,7 @@ These still hold.
 
 ## 6. Write path
 Same for AI, web app and Obsidian sync.
-1. Authorise; validate the change and base revisions, and that `source_id` is not already filed in the bundle. Any note is a page (D90): a save checks path, size and encoding, plus the content checks that protect readers (no hidden characters, no remote images, one-line `title`, `description` and `type` when there is frontmatter; D87, D90). Frontmatter is kept byte for byte. Limits: a page at most 256 KB, a source at most 5 MB, a change at most 100 pages and 20 MB (D33); an MCP request body at most 4 MiB (D86).
+1. Authorise; validate the change and base revisions, and that `source_id` is not already filed in the bundle. Any note is a page (D90): a save checks path, size and encoding, plus the content checks that protect readers (no hidden characters, no remote images, one-line `title`, `description` and `type` when there is frontmatter; D87, D90). Frontmatter is kept byte for byte. One file under `memory/` isn't a page: an empty `.keep` inside a folder, which keeps a folder that has no pages (git keeps no empty folders). It's the only hidden file allowed, it must be empty, and it's never in the index, search, the brief or Obsidian sync (D174). Limits: a page at most 256 KB, a source at most 5 MB, a change at most 100 pages and 20 MB (D33); an MCP request body at most 4 MiB (D86).
 2. Take the bundle lock.
 3. Core builds the change set, including regenerated index and log.
 4. `applyChange` with the `ChangeMeta` of section 2.2. The kind (save, sync, undo, remove, members, restore) is set by core; the summary is the caller's words, kept and shown but never parsed (D85). A summary that starts with a kind's name (`members:`, `remove:`, `restore:`, `undo:`) is refused.
@@ -158,7 +158,7 @@ Layout and screens: `docs/UI-SPEC.md` (app shell, left file tree, content pane, 
 - Browse and search bundles the person can access. Viewing a page counts one read for the brief's most-read line (D128).
 - View and edit pages in an editor that hides Markdown. Preserve frontmatter and links exactly. The editor edits pages with frontmatter; a plain note without it is read-only in the web app for now (D90).
 - Obsidian syntax renders: `[[wikilinks]]` (with alias and heading), callouts, and `![[embeds]]` as placeholders that never load (D94).
-- Create and delete pages and folders.
+- Create pages and folders, and delete pages. **New folder** saves the folder at once, empty, kept by its `.keep`, so it stays with or without pages; undo takes it away. A folder without one goes with its last page (D174).
 - History and undo, with the trigger and the Obsidian device shown on each change.
 - Remove a filed source from raw/ (bundle admins; logged, undoable, kept in history; D36). Delete a file whose old path the checks now refuse (bundle admins; D88).
 - Health tab per bundle: the health-check report, a prompt to copy for fixes, a weekly-report prompt, and the out-of-date threshold (D105, D106).

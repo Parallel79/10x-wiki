@@ -7,7 +7,7 @@
  * what each role may do (bundleActions), so a person sees only what core
  * would let them do.
  */
-import { changeKind, DEFAULT_TERMS, isRaw, shownPath, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type ReachChangeItem, type TermKey, type Terms } from "@10x-wiki/core";
+import { changeKind, DEFAULT_TERMS, isFolderMarker, isRaw, markerFolder, shownPath, TERM_LIMIT, termWord, type AuditEntry, type BundleActions, type BundleInfo, type BundleSummary, type ChangeRecord, type FrontmatterValue, type Member, type ReachChangeItem, type TermKey, type Terms } from "@10x-wiki/core";
 import { bundleHref, html, longDate, shortDate, trusted, type Html, W } from "./html";
 import { learnMore, type HelpTopic } from "./help";
 import { banner, bundleTabs, crumbs, ICON, ROLE, type Banner, type InPlace } from "./views";
@@ -209,13 +209,18 @@ export function stuckConfirm(b: BundleSummary, path: string, csrf: string): Html
 }
 
 export function undoConfirm(b: BundleSummary, change: string, found: ChangeRecord | null, titles: ReadonlyMap<string, string>, now: Date, csrf: string): Html {
-  const pages = (found?.paths ?? []).filter((p) => p.startsWith("memory/") && p !== "memory/index.md" && p !== "memory/log.md");
+  const all = (found?.paths ?? []).filter((p) => p.startsWith("memory/") && p !== "memory/index.md" && p !== "memory/log.md");
+  const pages = all.filter((p) => !isFolderMarker(p));
+  // A New folder change (D174): its .keep isn't a page.
+  const kept = all.filter(isFolderMarker).map(markerFolder);
   const names = pages.map((p) => titles.get(p) ?? p.slice("memory/".length));
   const sources = (found?.paths ?? []).filter((p) => p.startsWith("raw/")).length;
   const lines: string[] = [];
   if (found) {
     const what = names.length === 1 ? `1 page` : `${names.length} pages`;
-    lines.push(names.length ? `This puts back ${what} as they were before ${when(found.meta.time, now)}: ${names.join(", ")}.${sources ? " Sources it filed stay." : ""}` : `This reverses the change made ${when(found.meta.time, now)}.`);
+    if (names.length) lines.push(`This puts back ${what} as they were before ${when(found.meta.time, now)}: ${names.join(", ")}.${sources ? " Sources it filed stay." : ""}`);
+    else if (kept.length) lines.push(`This takes away the folder ${kept.join(", ")}, added ${when(found.meta.time, now)}. Pages saved in it since then stay, and so does the folder while it holds them.`);
+    else lines.push(`This reverses the change made ${when(found.meta.time, now)}.`);
   } else lines.push("This reverses that change, as long as no later change touched the same pages.");
   lines.push("The undo is a new change in the history. It can be undone too.");
   return confirmBox(
@@ -273,7 +278,7 @@ export function historyView(h: HistoryView, now: Date): Html {
     const undo = undoable(c, h.can) && !undone ? html`<a class="btn small ghost" href="${bundleHref(b.id)}/undo/${encodeURIComponent(c.id)}">${ICON.undo}Undo</a>` : "";
     return html`<li${undone ? trusted(' class="undone"') : ""}><div><div class="what">${c.meta.summary}</div>${
       pages.length || sources
-        ? html`<div class="pages">${pages.map((p) => (h.titles.has(p) ? html`<a href="${bundleHref(b.id, p)}">${h.titles.get(p)}</a>` : html`<span>${p.slice("memory/".length)}</span>`))}${sources ? html`<span class="small">+${sources} source${sources === 1 ? "" : "s"}</span>` : ""}</div>`
+        ? html`<div class="pages">${pages.map((p) => (h.titles.has(p) ? html`<a href="${bundleHref(b.id, p)}">${h.titles.get(p)}</a>` : html`<span>${isFolderMarker(p) ? `Folder ${markerFolder(p)}` : p.slice("memory/".length)}</span>`))}${sources ? html`<span class="small">+${sources} source${sources === 1 ? "" : "s"}</span>` : ""}</div>`
         : ""
     }<div class="meta">${changeChips(c)}${c.meta.actor.split("@")[0]} · <time datetime="${c.meta.time}">${when(c.meta.time, now)}</time></div></div><div>${undone ? html`<div class="state">Undone</div>` : undo}</div></li>`;
   });

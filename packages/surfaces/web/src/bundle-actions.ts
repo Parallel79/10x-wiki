@@ -19,9 +19,9 @@ import { fragment, page, redirect, securityHeaders } from "./respond";
 import { levelItems, validFolder } from "./shell";
 import * as views from "./views";
 
-export type Action = "edit" | "new" | "delete" | "history" | "undo" | "remove" | "members" | "tree" | "health";
-export const ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "history", "undo", "remove", "members", "tree", "health"]);
-export const POST_ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "undo", "remove", "members", "health"]);
+export type Action = "edit" | "new" | "delete" | "history" | "undo" | "remove" | "members" | "tree" | "health" | "folder";
+export const ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "history", "undo", "remove", "members", "tree", "health", "folder"]);
+export const POST_ACTIONS: ReadonlySet<string> = new Set<Action>(["edit", "new", "delete", "undo", "remove", "members", "health", "folder"]);
 
 const WEB = { trigger: "web" } as const;
 /** A page body from the editor, JSON-encoded so its line endings arrive as they were. */
@@ -46,6 +46,8 @@ export async function route(ctx: Ctx, bundle: BundleId, action: Action, path: st
       return members(ctx, bundle);
     case "tree":
       return tree(ctx, bundle, path);
+    case "folder":
+      return newFolder(ctx, bundle, path, known);
     case "health":
       if (path) throw new Refused("not_found", "No such page.");
       return health.route(ctx, bundle, known);
@@ -66,8 +68,68 @@ async function tree(ctx: Ctx, bundle: BundleId, path: string): Promise<Response>
   const afterText = ctx.url.searchParams.get("after") ?? "0";
   const after = /^\d{1,6}$/.test(afterText) ? Number(afterText) : -1;
   if (path || after < 0 || !validFolder(folder)) return page(404, "Not found", views.notFound(), ctx.frame);
-  const index = await indexOf(ctx, bundle);
-  return fragment(levelItems(bundle, index, folder, null, after), ctx.frame.terms);
+  const [index, kept] = await Promise.all([indexOf(ctx, bundle), ctx.app.core.folders(ctx.app.principal, bundle)]);
+  return fragment(levelItems(bundle, index, folder, null, after, kept), ctx.frame.terms);
+}
+
+// ── New folder (D174) ─────────────────────────────────────────────────────
+
+export interface FolderAnswer {
+  readonly state: "created" | "bad_format" | "read_only" | "no_access" | "locked" | "unavailable";
+  /** The new folder's path under memory/, after created. */
+  readonly folder?: string;
+  /** Core's own words, for a refusal. */
+  readonly message?: string;
+}
+
+function folderJson(status: number, body: FolderAnswer): Response {
+  const h = securityHeaders();
+  h.set("content-type", "application/json; charset=utf-8");
+  return new Response(JSON.stringify(body), { status, headers: h });
+}
+
+/**
+ * POST /b/<bundle>/folder: New folder in the left panel (UI-SPEC 2.2).
+ * Fields: csrf, parent (the folder it goes in, "" for the top) and name.
+ * Core makes the folder with its `.keep` and checks the name again. The
+ * shell script asks with Accept: application/json and gets a short answer;
+ * any other POST gets the bundle view, or the usual refusal page. GET is 405.
+ */
+async function newFolder(ctx: Ctx, bundle: BundleId, path: string, known: (b: BundleSummary) => void): Promise<Response> {
+  if (!ctx.post || path) return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "POST" }));
+  const { app } = ctx;
+  const parent = field(ctx, "parent", 300).trim();
+  const name = field(ctx, "name", 80).trim();
+  const folder = parent ? `${parent}/${name}` : name;
+  // Malformed input is answered alike for every bundle, before core is asked.
+  if (!validFolder(parent)) {
+    if (ctx.json) return folderJson(400, { state: "bad_format", message: "That isn't a folder." });
+    throw new Refused("bad_format", "That isn't a folder.");
+  }
+  if (!ctx.json) {
+    await allowed(ctx, bundle, "write", known);
+    await app.core.createFolder(app.principal, { bundle, folder }, WEB);
+    return redirect(bundleHref(bundle));
+  }
+  try {
+    const made = await app.core.createFolder(app.principal, { bundle, folder }, WEB);
+    return folderJson(200, { state: "created", folder: made.folder });
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    switch (error.code) {
+      case "bad_format":
+        return folderJson(400, { state: "bad_format", message: error.message.replace(/^Nothing was saved\.\s*/, "").trim() });
+      case "read_only":
+      case "no_access":
+        return folderJson(403, { state: error.code, message: error.message });
+      case "locked":
+        return folderJson(409, { state: "locked", message: `Someone else is saving to this ${W.one} right now. Try again in a moment.` });
+      case "unavailable":
+        return folderJson(503, { state: "unavailable", message: "Storage isn't answering right now. Try again in a minute." });
+      default:
+        throw error;
+    }
+  }
 }
 
 /** The bundle, once core lets the person read it, and what they may do there. Refuses when the role table says no. */
