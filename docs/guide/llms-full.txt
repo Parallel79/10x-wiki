@@ -3802,6 +3802,12 @@ The plugin's messages appear as a notice at the top of Obsidian, or in the statu
 
 The version your install runs is at the bottom of every page, here and in the web app. To move to a newer one, see [Update 10x Wiki](install/update-10x-wiki.md).
 
+## 0.6.1 (17 December)
+- **A Get started path.** A new page, [Get started](get-started.md), takes you from nothing to your AI answering from your memory banks in three steps: install and set up, sign in on the web, connect your AI app. Invited members start at step 2.
+- **This guide's menu has four groups:** Get started, Use 10x Wiki, Manage it (admins), and Help and reference. Only the group you're in starts open. Previous and Next links end every page, and the breadcrumb shows the group and section. No page moved address.
+- **Wiki links to no page are marked.** In the web app, a `[[link]]` to a page that doesn't exist shows as grey text with a dotted underline and isn't a link. A link by file name finds the page in any folder, as Obsidian does. See [Read a page](web/read-a-page.md).
+- Nobody needs to sign in again.
+
 ## 0.6.0 (16 December)
 - **This guide is in the app.** Every install serves the guide for the version it runs at `/docs/`, open to anyone, with each page as markdown too and the whole guide at `/llms.txt`.
 - **Help and Learn more.** **Help** is in the account menu and the footer of every signed-out page. **Learn more** links on about 20 screens and messages open the page about them.
