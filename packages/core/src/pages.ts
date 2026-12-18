@@ -23,6 +23,17 @@ export const isPage = (path: string) => path.startsWith("memory/") && path.endsW
 export const isRaw = (path: string) => path.startsWith("raw/");
 
 /**
+ * The one file that isn't a page under memory/: an empty `.keep` that keeps
+ * a folder with no pages (D174). Git keeps no empty folders. It must sit in
+ * a folder, never at memory/ itself, and is never a page: not in the index,
+ * search, the brief or Obsidian sync.
+ */
+export const FOLDER_MARKER = ".keep";
+export const isFolderMarker = (path: string) => path.startsWith("memory/") && path.endsWith(`/${FOLDER_MARKER}`) && path.length > "memory/".length + FOLDER_MARKER.length + 1;
+/** The folder a marker keeps, as a path under memory/: "clients/acme" for memory/clients/acme/.keep. */
+export const markerFolder = (path: string) => path.slice("memory/".length, -(FOLDER_MARKER.length + 1));
+
+/**
  * The shape every path has (security review AZ7). Invisible characters and
  * other spellings of the same name are refused, so a page can't pass for
  * another one in the tree, index or History.
@@ -32,8 +43,9 @@ export function shapeProblem(path: string): string | null {
   if (/[\\\u0000-\u001f\u007f]/.test(path)) return "A path may not contain backslashes or control characters.";
   if (/[\p{Cf}\p{Zl}\p{Zp}]|(?! )\p{Zs}/u.test(path)) return "A path may not contain invisible characters, or spaces other than a plain space.";
   if (path.normalize("NFC") !== path) return "A path must be in Unicode NFC form (an accented letter written as one character).";
-  if (path.split("/").some((p) => p === "" || p === "." || p === ".." || p.startsWith("."))) {
-    return "A path is folder names and a file name joined by '/', with no empty, '.' or '..' parts, and no hidden files.";
+  const parts = path.split("/");
+  if (parts.some((p, i) => p === "" || p === "." || p === ".." || (p.startsWith(".") && !(i === parts.length - 1 && isFolderMarker(path))))) {
+    return "A path is folder names and a file name joined by '/', with no empty, '.' or '..' parts, and no hidden files except a folder's .keep.";
   }
   return null;
 }
@@ -49,7 +61,7 @@ export function pathProblem(path: string): string | null {
   if (bad) return bad;
   if (GENERATED.includes(path)) return `${path} is generated after every change. Don't write it.`;
   if (isRaw(path)) return path.split("/").length >= 2 ? null : "A source goes inside raw/, for example raw/2026-12-04-board-call.md.";
-  if (path.startsWith("memory/")) return path.endsWith(".md") ? null : "Wiki pages are markdown files ending in .md.";
+  if (path.startsWith("memory/")) return path.endsWith(".md") || isFolderMarker(path) ? null : "Wiki pages are markdown files ending in .md.";
   return "Pages go under memory/ and sources under raw/.";
 }
 

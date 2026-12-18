@@ -359,7 +359,19 @@
       void reopen(tree);
     }
 
-    wirePanelActions(tree);
+    wirePanelActions(tree, {
+      // After New folder: the level it went into, loaded again from the server, and the new folder chosen.
+      async reload(li: HTMLElement): Promise<void> {
+        li.setAttribute("aria-expanded", "true");
+        void remember(li, true);
+        await load(li);
+      },
+      pick(li: HTMLElement): void {
+        select(li);
+        focus(li);
+        li.scrollIntoView({ block: "nearest" });
+      },
+    });
 
     // ── Clicks in the panel ───────────────────────────────────────────────
     left.addEventListener("click", (e) => {
@@ -1216,8 +1228,8 @@
   // ── New page and New folder in the panel (UI-SPEC 2.2) ─────────────────
   // They act on the selected folder, or on the current page's folder, in a
   // bundle the role table lets the person write in (data-write, from the
-  // server). A new folder is only a name until its first page is saved.
-  function wirePanelActions(tree: HTMLElement | null): void {
+  // server). New folder saves the folder at once, with its .keep (D174).
+  function wirePanelActions(tree: HTMLElement | null, treeOps: { reload(li: HTMLElement): Promise<void>; pick(li: HTMLElement): void }): void {
     const box = document.getElementById("panel-actions");
     const newPage = document.getElementById("new-page") as HTMLAnchorElement | null;
     const newFolder = document.getElementById("new-folder");
@@ -1275,47 +1287,61 @@
       e.stopPropagation();
       closeForm();
     });
+    const say = (text: string) => {
+      if (!hint) return;
+      hint.textContent = text;
+      hint.setAttribute("role", "alert");
+    };
+    let busy = false;
     folderForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (busy) return;
       const name = nameInput.value.trim();
-      // Core's own file-name rule, checked again by core when the first page is saved.
+      // Core's own folder-name rule, checked again by core.
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) || !target) {
-        if (hint) {
-          hint.textContent = "Use lower-case letters, digits and hyphens, such as customers or q1-plans.";
-          hint.setAttribute("role", "alert");
-        }
+        say("Use lower-case letters, digits and hyphens, such as customers or q1-plans.");
         nameInput.setAttribute("aria-invalid", "true");
         return;
       }
-      const folder = target.folder ? `${target.folder}/${name}` : name;
-      location.assign(`/b/${encodeURIComponent(target.bundle)}/new?folder=${encodeURIComponent(folder)}`);
+      nameInput.removeAttribute("aria-invalid");
+      const { bundle, folder: parent } = target;
+      const csrf = (folderForm.elements.namedItem("csrf") as HTMLInputElement | null)?.value ?? "";
+      const submit = folderForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+      busy = true;
+      submit?.setAttribute("disabled", "");
+      void (async () => {
+        try {
+          const res = await fetch(`/b/${encodeURIComponent(bundle)}/folder`, {
+            method: "POST",
+            credentials: "same-origin",
+            redirect: "manual",
+            headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ csrf, parent, name }).toString(),
+          });
+          if (res.type === "opaqueredirect" || res.status === 0 || res.status === 401) return say("You've been signed out. Reload the page to sign in again.");
+          const answer = (await res.json().catch(() => null)) as { state?: string; folder?: string; message?: string } | null;
+          if (!answer || answer.state !== "created" || !answer.folder) {
+            say(answer?.message ?? (res.status === 403 ? "The form expired. Reload the page and try again." : "The folder wasn't made. Try again."));
+            return;
+          }
+          const made = answer.folder;
+          closeForm();
+          const holder = Array.from(tree.querySelectorAll<HTMLElement>("[role=treeitem]")).find((li) => li.dataset.bundle === bundle && (li.dataset.folder ?? "") === parent && li.dataset.kind !== "page");
+          if (holder) {
+            await treeOps.reload(holder);
+            const li = Array.from(tree.querySelectorAll<HTMLElement>('[data-kind="folder"]')).find((n) => n.dataset.bundle === bundle && n.dataset.folder === made);
+            if (li) treeOps.pick(li);
+          }
+          update();
+          toast(`Folder ${made.split("/").pop() ?? made} added.`);
+        } catch {
+          say("The folder wasn't made. Check your connection and try again.");
+        } finally {
+          busy = false;
+          submit?.removeAttribute("disabled");
+        }
+      })();
     });
-
-    // On New page opened for a folder that has no page yet: a placeholder where it will be.
-    const m = /^\/b\/([^/]+)\/new$/.exec(location.pathname);
-    const asked = new URLSearchParams(location.search).get("folder") ?? "";
-    if (m && asked) {
-      const bundle = decodeURIComponent(m[1]!);
-      const parentFolder = asked.split("/").slice(0, -1).join("/");
-      const place = (): boolean => {
-        const parent = Array.from(tree.querySelectorAll<HTMLElement>("[role=treeitem]")).find((li) => li.dataset.bundle === bundle && (li.dataset.folder ?? "") === parentFolder && li.dataset.kind !== "page");
-        const group = parent?.querySelector<HTMLElement>(":scope > [role=group]");
-        if (!parent || !group?.querySelector("[role=treeitem], .empty-level") || parent.getAttribute("aria-expanded") !== "true") return false;
-        if (Array.from(tree.querySelectorAll<HTMLElement>('[data-kind="folder"]')).some((li) => li.dataset.bundle === bundle && li.dataset.folder === asked)) return true;
-        const level = Math.min(Number(parent.getAttribute("aria-level") ?? "1"), 6);
-        const row = el("li", `empty-level folder-placeholder l${level}`);
-        row.setAttribute("role", "none");
-        row.append(el("strong", "", asked.split("/").pop() ?? asked), " · empty: add a page to keep it");
-        group.prepend(row);
-        return true;
-      };
-      // Its parent may still be loading (remembered levels open after the page).
-      if (!place()) {
-        const watch = new MutationObserver(() => place() && watch.disconnect());
-        watch.observe(tree, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-expanded"] });
-        setTimeout(() => watch.disconnect(), 10_000);
-      }
-    }
   }
 
   // ── Toast: short news, also read out (Copy link) ───────────────────────

@@ -14,7 +14,7 @@
  * carries the strict headers in respond.ts; the only script is our own,
  * from /assets.
  */
-import { bundleActions as roleTable, INDEX, LOG, isInstallAdmin, isPage, isRaw, isStuck, Refused, titleOf, type BundleId, type BundleSummary, type Core, type InstallRole } from "@10x-wiki/core";
+import { bundleActions as roleTable, INDEX, LOG, isFolderMarker, isInstallAdmin, isPage, isRaw, isStuck, Refused, titleOf, type BundleId, type BundleSummary, type Core, type InstallRole } from "@10x-wiki/core";
 import * as admin from "./admin";
 import * as connections from "./connections";
 import { reminderBanner } from "./export-views";
@@ -93,7 +93,8 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
   // One level of the tree, fetched by the shell script: a fragment, so no panel around it.
   const fragment = route?.action === "tree";
   // The edit POST from the shell script answers in a line of JSON (UI-SPEC 2.4): no page, so no panels.
-  const json = post && route?.action === "edit" && (request.headers.get("accept") ?? "").includes("application/json");
+  // New folder's POST answers the same way (D174).
+  const json = post && (route?.action === "edit" || route?.action === "folder") && (request.headers.get("accept") ?? "").includes("application/json");
   const [user, terms] = await Promise.all([userKey(app.principal.id), app.core.terms(app.principal)]);
   const base: views.Frame = {
     version: app.version,
@@ -169,7 +170,9 @@ async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>, inst
     const bundles = await app.core.listBundles(app.principal);
     const at: TreeAt | null = route && bundles.some((b) => b.id === route.bundle) ? { bundle: route.bundle, path: route.path, current: route.action === null || route.action === "edit" } : null;
     let index: Index | undefined;
-    if (at) index = await indexFor(app, at.bundle).catch(() => undefined); // the page reports a refusal; the tree loads it later
+    let folders: readonly string[] | undefined;
+    // The page reports a refusal; the tree loads it later.
+    if (at) [index, folders] = await Promise.all([indexFor(app, at.bundle).catch(() => undefined), app.core.folders(app.principal, at.bundle).catch(() => undefined)]);
     const canWrite = (b: BundleSummary) => roleTable(b.role, installRole, b.personal).write;
     return leftPanel({
       bundles,
@@ -177,7 +180,8 @@ async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>, inst
       at,
       canWrite,
       canCreateBundle: isInstallAdmin(installRole),
-      ...(index !== undefined ? { index } : {}),
+      ...(index !== undefined ? { index, folders: folders ?? [] } : {}),
+      csrf: app.csrf,
       ...(app.licence ? { markLead: app.licence.markLead, markRest: app.licence.markRest } : {}),
     });
   } catch (error) {
@@ -362,6 +366,11 @@ async function pageView(ctx: Ctx, bundle: BundleId, path: string, known: (b: Bun
   if (ctx.post) return page(405, "Not allowed", views.notFound(), ctx.frame);
   const { app } = ctx;
   if (path === INDEX) return new Response(null, { status: 303, headers: { ...Object.fromEntries(securityHeaders()), location: bundleHref(bundle) } });
+  // A folder's .keep (D174) isn't a page: the same answer as a page that isn't there.
+  if (isFolderMarker(path)) {
+    known(await readableSummary(ctx, bundle));
+    throw new Refused("not_found", "No such page.");
+  }
   // A person viewing the page: counted for the brief's most-read line (RAW-SEARCH.md 6.10). Core counts memory/ pages only.
   const read = app.core.read(app.principal, bundle, path, { count: true });
   // The summary is needed for the not-found page too, once core has let us in.

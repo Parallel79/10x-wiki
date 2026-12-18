@@ -117,13 +117,13 @@ Phone (< 768 px)
 - **Buttons:** **New page** and **New folder** act on the selected folder, or on the current page's folder. They are shown only when the role table gives `write` on that bundle.
 - **Tree:**
   - Top level: every bundle from `listBundles`. The personal bundle comes first, marked "personal". Then the others A to Z.
-  - Inside a bundle: folders from the page paths under `memory/` (`memory/people/ana.md` gives folder `people`). Folders come first (A to Z by name), then pages (A to Z by title, from the index).
+  - Inside a bundle: folders from the page paths under `memory/` (`memory/people/ana.md` gives folder `people`), and the empty folders kept by a `.keep`, from core's `folders` (D174). Folders come first (A to Z by name), then pages (A to Z by title, from the index).
   - A page shows its title. Its description is the tooltip. A page the index marks "needs fixing" gets a small warning mark.
   - The current page is highlighted, and its folders are open.
 - **Expand and collapse:** click the arrow, or use the keys (section 6). Bundles and folders keep their open state (section 5).
 - **Resizable:** drag the edge (from 200 to 480 px; double-click resets to 280 px), or use Shift+arrow keys on the focused edge. **Collapsible:** a button or Mod-\ hides it entirely, and the content pane takes the width.
-- **New folder:** in storage a folder exists only while it holds a page (git keeps no empty folders). New folder asks for a name (lower-case letters, digits and hyphens: core's own file-name rule, checked again by core). It then adds a placeholder in the tree, "empty: add a page to keep it", and opens New page with the folder filled in. If no page is saved, the placeholder is gone on reload. Nothing is written until the first page is saved through the existing `createPage`.
-- **Not in the tree:** `memory/index.md`, `memory/log.md` (answer 1) and raw/ (answer 2).
+- **New folder (D174):** asks for a name (lower-case letters, digits and hyphens: core's own file-name rule, checked again by core) and saves the folder at once, through core's `createFolder`: one change that adds the folder's empty `memory/<folder>/.keep` (git keeps no empty folders). The script posts it, reloads the level it went into, chooses the new folder and says "Folder *name* added." A refusal (a folder that's there, a bad name) shows under the field. The folder stays, empty or not, until its change is undone. History, the log and the Undo step name it "Folder *name*", never its `.keep`.
+- **Not in the tree:** `memory/index.md`, `memory/log.md` (answer 1), raw/ (answer 2) and a folder's `.keep`, whose address answers as a page that isn't there (D174).
 
 ### 2.3 Content pane
 - **Reading (default):** the same server rendering as today: sanitised Markdown, image placeholders, the leaving step, and headings from h2.
@@ -217,6 +217,7 @@ Undo, members and export are therefore never in the main reading view.
   - It sends the usual headers (`no-store, private`) and refuses POST with 405.
   - `tree` joins the action words. Bundle files sit under `memory/` and `raw/`, so it can't clash with a file (D53).
 - **One response variant:** the JSON answer of the edit POST (section 2.4). It's the same route, checks and core call.
+- **New folder (D174):** `POST /b/<bundle>/folder` with `csrf`, `parent` and `name`, form-encoded, with the usual origin and token checks. With `Accept: application/json` it answers `{state, folder?, message?}`; otherwise it redirects to the bundle. GET is 405. `folder` joins the action words. It calls core's `createFolder`; the tree route and the panel also call `folders`, a read authorised like `read`. These are the only core functions added for the web app since this layout.
 - **Scripts:**
   - A new `shell.js` handles the tree, panels, resizing, drawer, shortcuts and fetch-save. It's built by `scripts/build-assets.mjs`, content-hashed (D55), and covered by the asset build test (no `eval`, no `new Function`, no style injection, no source map).
   - **No new libraries.** `layers.json` is unchanged.

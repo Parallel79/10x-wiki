@@ -596,6 +596,49 @@ for (const [name, make] of adapters) {
     });
   });
 
+  describe(`empty folders, kept by a .keep (D174): ${name}`, () => {
+    const web = { trigger: "web" } as const;
+    it("makes an empty folder as one change that stays, isn't a page, and is listed for the tree", async () => {
+      const s = await setup(make);
+      const made = await s.core.createFolder(ana, { bundle: s.bundle, folder: "clients" }, web);
+      expect(made.folder).toBe("clients");
+      expect(Object.keys(made.revisions)).toContain("memory/clients/.keep");
+      expect((await s.core.read(ana, s.bundle, "memory/clients/.keep")).content).toBe("");
+      expect(await s.core.folders(ana, s.bundle)).toEqual(["clients"]);
+      expect(await s.core.folders(bo, s.bundle)).toEqual(["clients"]); // a viewer sees the tree
+      // Not a page: not in the index; the log says what happened.
+      expect((await s.core.read(ana, s.bundle, "memory/index.md")).content).not.toContain(".keep");
+      expect((await s.core.read(ana, s.bundle, "memory/log.md")).content).toContain("Added folder clients: folder added (ana)");
+      const { changes } = await s.core.changes(ana);
+      expect(changes[0]).toMatchObject({ meta: { summary: "Added folder clients", trigger: "web", kind: "save" } });
+      // A folder inside it, and a page saved into it later, leave it where it is.
+      await s.core.createFolder(ana, { bundle: s.bundle, folder: "clients/acme" }, web);
+      await s.core.save(ana, { bundle: s.bundle, summary: "save: a", changes: [create("memory/clients/a.md", page("A", "a"))] }, ai);
+      expect(await s.core.folders(ana, s.bundle)).toEqual(["clients", "clients/acme"]);
+    });
+
+    it("refuses a folder that's there, a bad name, and anyone who can't change pages", async () => {
+      const s = await setup(make);
+      await s.core.save(ana, { bundle: s.bundle, summary: "save: a", changes: [create("memory/people/a.md", page("A", "a"))] }, ai);
+      expect((await refusedWith(s.core.createFolder(ana, { bundle: s.bundle, folder: "people" }, web), "bad_format")).message).toContain("already a folder called people");
+      for (const folder of ["", "Clients", "q1 plans", "a/../b", ".hidden", "a/.keep", "café"]) await refusedWith(s.core.createFolder(ana, { bundle: s.bundle, folder }, web), "bad_format");
+      await refusedWith(s.core.createFolder(bo, { bundle: s.bundle, folder: "clients" }, web), "read_only");
+      for (const who of [cy, dan]) await refusedWith(s.core.createFolder(who, { bundle: s.bundle, folder: "clients" }, web), "no_access");
+      await refusedWith(s.core.folders(cy, s.bundle), "no_access");
+      expect(await s.core.folders(ana, s.bundle)).toEqual([]);
+    });
+
+    it("a .keep saved by an AI must be empty; undo takes the folder away, and the log says so", async () => {
+      const s = await setup(make);
+      await refusedWith(s.core.save(ana, { bundle: s.bundle, summary: "save: k", changes: [create("memory/notes/.keep", "text")] }, ai), "bad_format");
+      await refusedWith(s.core.save(ana, { bundle: s.bundle, summary: "save: k", changes: [create("memory/.keep", "")] }, ai), "bad_format");
+      const made = await s.core.createFolder(ana, { bundle: s.bundle, folder: "notes" }, web);
+      await s.core.undo(ana, s.bundle, made.changeId, web);
+      expect(await s.core.folders(ana, s.bundle)).toEqual([]);
+      expect((await s.core.read(ana, s.bundle, "memory/log.md")).content).toContain("- **undo** Added folder notes: folder removed (ana)");
+    });
+  });
+
   describe(`gate A4, non-members and viewers: ${name}`, () => {
     it("a viewer reads and searches, but cannot save or undo", async () => {
       const s = await setup(make);

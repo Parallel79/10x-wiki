@@ -229,6 +229,74 @@ describe("GET /b/<bundle>/tree (UI-SPEC answer 3)", () => {
   });
 });
 
+describe("POST /b/<bundle>/folder: New folder (D174)", () => {
+  /** A POST as the host hands it over, after its origin and token checks. */
+  async function post(core: Core, who: Principal, path: string, fields: Record<string, string>, json = true) {
+    const res = await handleWeb(new Request(new URL(path, ORIGIN), { method: "POST", headers: json ? { accept: "application/json" } : {} }), { core, principal: who, csrf: CSRF, version: "t", mcpUrl: `${ORIGIN}/mcp`, form: new URLSearchParams({ csrf: CSRF, ...fields }) });
+    return { status: res.status, headers: res.headers, text: await res.text() };
+  }
+
+  it("makes the folder at once; it shows in the tree and the panel, empty, and stays", async () => {
+    const s = await install();
+    const made = await post(s.core, bo, b(s.leadership, "/folder"), { parent: "", name: "clients" });
+    expect(made.status).toBe(200);
+    expect(made.headers.get("content-type")).toContain("application/json");
+    expect(made.headers.get("cache-control")).toBe("no-store, private");
+    expect(JSON.parse(made.text)).toEqual({ state: "created", folder: "clients" });
+    expect(JSON.parse((await post(s.core, bo, b(s.leadership, "/folder"), { parent: "clients", name: "acme" })).text)).toEqual({ state: "created", folder: "clients/acme" });
+    const top = (await get(s.core, bo, `${b(s.leadership, "/tree")}?folder=`)).html;
+    expect([...top.matchAll(/data-(?:folder|path)="([^"]+)"/g)].map((m) => m[1])).toEqual(["clients", "decisions", "people", "projects", "memory/pricing.md"]);
+    const clients = (await get(s.core, bo, `${b(s.leadership, "/tree")}?folder=clients`)).html;
+    expect(clients).toContain('data-folder="clients/acme"');
+    expect((await get(s.core, bo, `${b(s.leadership, "/tree")}?folder=clients/acme`)).html).toContain("No pages here");
+    // The page's own panel lists it too, and its form carries the session's token.
+    const nav = panel((await get(s.core, bo, b(s.leadership))).html);
+    expect(nav).toContain('data-folder="clients"');
+    expect(nav).toContain(`<input type="hidden" name="csrf" value="${CSRF}">`);
+    expect(nav).not.toContain(".keep");
+  });
+
+  it("says why not: a folder that's there, a bad name, a viewer; the same for no role and no bundle (A4)", async () => {
+    const s = await install();
+    const answer = async (who: Principal, bundle: string, fields: Record<string, string>) => {
+      const res = await post(s.core, who, b(bundle, "/folder"), fields);
+      return { status: res.status, ...(JSON.parse(res.text) as { state: string; message?: string }) };
+    };
+    expect(await answer(bo, s.leadership, { parent: "", name: "people" })).toMatchObject({ status: 400, state: "bad_format", message: expect.stringContaining("already a folder called people") });
+    for (const name of ["People", "q1 plans", "..", ".keep", ""]) expect(await answer(bo, s.leadership, { parent: "", name })).toMatchObject({ status: 400, state: "bad_format" });
+    expect(await answer(bo, s.leadership, { parent: "../raw", name: "x" })).toMatchObject({ status: 400 });
+    expect(await answer(cy, s.leadership, { parent: "", name: "clients" })).toMatchObject({ status: 403, state: "read_only" });
+    const noRole = await answer(bo, s.board, { parent: "", name: "clients" });
+    expect(noRole).toMatchObject({ status: 403, state: "no_access" });
+    expect(await answer(bo, "no-such-bundle", { parent: "", name: "clients" })).toEqual(noRole);
+    expect((await get(s.core, ana, `${b(s.board, "/tree")}?folder=`)).html).not.toContain("clients");
+  });
+
+  it("refuses GET; a POST without the JSON header goes back to the bundle", async () => {
+    const s = await install();
+    const res = await get(s.core, bo, b(s.leadership, "/folder"));
+    expect(res.status).toBe(405);
+    expect(res.headers.get("allow")).toBe("POST");
+    const plain = await post(s.core, bo, b(s.leadership, "/folder"), { parent: "", name: "clients" }, false);
+    expect(plain.status).toBe(303);
+    expect(plain.headers.get("location")).toBe(b(s.leadership));
+  });
+
+  it("a folder's .keep isn't a page: opening it answers as a page that isn't there", async () => {
+    const s = await install();
+    await post(s.core, bo, b(s.leadership, "/folder"), { parent: "", name: "clients" });
+    const keep = await get(s.core, bo, b(s.leadership, "/memory/clients/.keep"));
+    const missing = await get(s.core, bo, b(s.leadership, "/memory/clients/nothing.md"));
+    expect(keep.status).toBe(404);
+    expect(keep.status).toBe(missing.status);
+    expect(keep.html).toContain("no page memory/clients/.keep");
+    // History names the folder, not its .keep.
+    const history = (await get(s.core, bo, b(s.leadership, "/history"))).html;
+    expect(history).toContain("Folder clients");
+    expect(history).not.toContain("clients/.keep");
+  });
+});
+
 /** The right panel, cut out of a page. */
 const right = (html: string) => html.slice(html.indexOf('<aside class="right"'), html.indexOf("</aside>", html.indexOf('<aside class="right"')) + 8);
 

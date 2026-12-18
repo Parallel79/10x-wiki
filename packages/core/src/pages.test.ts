@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFrontmatter } from "./frontmatter";
 import { appendLog, NOTE, parseIndex, renderIndex } from "./generated";
-import { citedSources, encodingProblem, hiddenText, isStuck, showHidden, shownPath, withoutHidden, MAX_PAGE_BYTES, MAX_SEARCH_INPUT, pageProblems, pathProblem, plainText, readPathProblem, remoteImages, searchText, titleOf, utf8Length } from "./pages";
+import { citedSources, encodingProblem, hiddenText, isFolderMarker, isPage, isStuck, markerFolder, showHidden, shownPath, withoutHidden, MAX_PAGE_BYTES, MAX_SEARCH_INPUT, pageProblems, pathProblem, plainText, readPathProblem, remoteImages, searchText, titleOf, utf8Length } from "./pages";
 import { setFrontmatterValue } from "./edit";
 
 const good = `---
@@ -98,6 +98,14 @@ describe("page format (D90: any note is a page)", () => {
     ["memory/../raw/x.md", expect.stringContaining("no empty, '.' or '..' parts")],
     ["memory//a.md", expect.stringContaining("no empty")],
     ["memory/.hidden.md", expect.stringContaining("hidden")],
+    // A folder's .keep (D174): only that name, only as the last part, only inside a folder of memory/.
+    ["memory/clients/.keep", null],
+    ["memory/clients/acme/.keep", null],
+    ["memory/.keep", expect.stringContaining("hidden")],
+    ["memory/.keep/a.md", expect.stringContaining("hidden")],
+    ["memory/clients/.keeps", expect.stringContaining("hidden")],
+    ["memory/clients/.gitkeep", expect.stringContaining("hidden")],
+    ["raw/clients/.keep", expect.stringContaining("hidden")],
     ["memory\\a.md", "A path may not contain backslashes or control characters."],
     ["memory/Meeting notes/2026-12-08 Kick-off.md", null],
     ["memory/Équipe/Réunion du lundi.md", null],
@@ -115,6 +123,12 @@ describe("page format (D90: any note is a page)", () => {
   ])("path %j: refused for reading and writing (AZ7)", (path, problem) => {
     expect(pathProblem(path)).toContain(problem);
     expect(readPathProblem(path)).toContain(problem);
+  });
+
+  it("knows a folder's .keep, and the folder it keeps (D174)", () => {
+    expect([isFolderMarker("memory/a/.keep"), isFolderMarker("memory/a/b/.keep"), isFolderMarker("memory/.keep"), isFolderMarker("raw/a/.keep"), isFolderMarker("memory/a/keep")]).toEqual([true, true, false, false, false]);
+    expect(markerFolder("memory/a/b/.keep")).toBe("a/b");
+    expect([isPage("memory/a/.keep"), isStuck("memory/a/.keep")]).toEqual([false, false]);
   });
 
   it("reads the generated pages and any raw/ or memory/ path, and nothing outside them", () => {
