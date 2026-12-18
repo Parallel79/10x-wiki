@@ -2446,3 +2446,24 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **What moved:** Concepts, What it costs, Before you begin, Sign in and out, Find your way around, Check the connection and What to ask your AI now sit in Get started. What's new moved to Reference. Install 10x Wiki, which covers the ways to install that aren't available yet, moved to Run your install. Nothing was dropped.
 - **Docs:** new page `get-started.md`; `index.md` (Get started, and All pages in the new groups); `llms.txt` and `llms-full.txt`.
 
+
+## 2026-12-17 · Release 0.6.1
+
+### D173. 0.6.1-pilot: a Get started path, and wiki links to no page marked (2026-12-17) — spec 4 change
+- **What:** 0.6.1 carries everything merged since `v0.6.0`:
+  - the README's Docs link goes to 10xwiki.com/docs/ (D170; PR #52);
+  - scheduled meeting filing: the page as written (D171; PR #53);
+  - the page view marks a `[[wiki link]]` to no page, and finds a link by file name in any folder, as Obsidian does (PR #54, no decision: it makes the page view do what SPEC.md section 7 and D94 already describe);
+  - the guide's menu in four groups, and a Get started path: install, sign in on the web, connect your AI app (D172; PR #55).
+
+  The tags are `v0.6.1-pilot` and `v0.6.1`. The GitHub pre-release carries the installer file, the docs zip `10x-wiki-docs-0.6.1.zip`, and `SHA256SUMS` for both (D168).
+- **Version:** a patch, `0.6.1`. No tool, output schema or setting changes. `VERSION` and the CLI package are `0.6.1`; the tag carries the label (D108). The spec's version line and scope now say 0.6.1 is built.
+- **What changes on a live install:**
+  - `/docs/` has the new menu, the Get started page, and Previous and Next on every page. Page addresses and anchors don't move (D172).
+  - `get_guide("help")` returns the same index in the new groups. Its shape doesn't change.
+  - In the page view, a wiki link to no page is grey with a dotted underline and isn't a link. The two "their version" panels after a stale save do the same.
+  - Nobody needs to sign in again, and AI apps don't need to reconnect.
+- **Checked before the release:** CI's build, guide and spec checks passed on #54 and #55. 10x-wiki runs `main` with both: `/.well-known/10xwiki-source` names `main`'s tree, and `/docs/` serves the four groups and Previous and Next.
+- **Screenshots:** `npm run screens` was run at this release. The images differed only in the demo data's dates and in antialiasing, so the 0.6.0 images stay.
+- **claudia** takes this release when `stable` moves, as for 0.6.0 (D169). **10xwiki.com/docs/** takes it from the docs zip, in a pull request into `Parallel79/10x-wiki-website` (D168).
+- **Docs:** get-started.md, index.md, web/read-a-page.md, whats-new.md
