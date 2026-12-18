@@ -130,14 +130,21 @@ export function restoredView(r: Restored): Html {
   const skipped = r.skipped.length
     ? html`<div class="banner warn" role="status">${ICON.alert}<div><strong>${r.skipped.length === 1 ? "One role wasn't" : `${r.skipped.length} roles weren't`} given back</strong><p>${r.contentWritten ? `These people aren't members of this 10x Wiki. Invite them from People, then give them a role from the ${W.one}'s Members tab.` : `The ${W.one}'s content couldn't be written, so no roles were given.`}</p><ul>${r.skipped.map((x) => html`<li>${x.email} (${ROLE[x.role] ?? x.role})</li>`)}</ul></div></div>`
     : "";
-  const what = `${r.pages} page${r.pages === 1 ? "" : "s"} and ${r.sources} source${r.sources === 1 ? "" : "s"}`;
+  // A skills bank has skills, not pages or sources, and they all come back as drafts (D137).
+  const skills = r.skillDrafts;
+  const noun = skills === undefined ? W.one : "skills bank";
+  const what = skills === undefined ? `${r.pages} page${r.pages === 1 ? "" : "s"} and ${r.sources} source${r.sources === 1 ? "" : "s"}` : `${skills} skill${skills === 1 ? "" : "s"}, all as drafts`;
+  const drafts =
+    skills === undefined || skills === 0
+      ? ""
+      : html`<p>None is published, so no one's AI uses ${skills === 1 ? "it" : "them"} yet. An admin of the skills bank reviews and publishes each one from Skills, Drafts.</p>`;
   return html`<main class="main">
 ${crumbs(["Admin", "/admin/people"], ["Download", "/admin/download"], "Restore")}
 <h1>Restored ${r.bundle.name}</h1>
 ${
   r.contentWritten
-    ? html`<div class="banner ok" role="status">${ICON.check}<div><strong>${r.bundle.name} is a new ${W.one} with ${what}.</strong>${r.renamedFrom ? html`<p>${W.AOne} called ${r.renamedFrom} is already here, so the restored one has a new name.</p>` : ""}${roles}</div></div>`
-    : html`<div class="banner warn" role="alert">${ICON.alert}<div><strong>The ${W.one} was created, but its content couldn't be written.</strong><p>Storage didn't answer. Nothing else changed. Try the restore again; the empty ${W.one} can stay or be ignored.</p></div></div>`
+    ? html`<div class="banner ok" role="status">${ICON.check}<div><strong>${r.bundle.name} is a new ${noun} with ${what}.</strong>${drafts}${r.renamedFrom ? html`<p>${W.AOne} called ${r.renamedFrom} is already here, so the restored one has a new name.</p>` : ""}${roles}</div></div>`
+    : html`<div class="banner warn" role="alert">${ICON.alert}<div><strong>The ${noun} was created, but its content couldn't be written.</strong><p>Storage didn't answer. Nothing else changed. Try the restore again; the empty ${noun} can stay or be ignored.</p></div></div>`
 }
 ${skipped}
 ${r.roles.length ? "" : html`<p>Nobody here has a role on it yet. Give someone a role from its Members tab.</p>`}

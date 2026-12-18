@@ -18,7 +18,7 @@ import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, Memor
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
 import { registryAudit, registryPermissions, registrySettings } from "@10x-wiki/adapter-member-registry";
-import { createCore, type Core, type Principal } from "@10x-wiki/core";
+import { SKILLS_BANK_KEY, createCore, type Core, type Principal } from "@10x-wiki/core";
 import { INSTALL, type Identity } from "@10x-wiki/interfaces";
 import { handleWeb, zipStream } from "@10x-wiki/surface-web";
 import type { Env } from "./env";
@@ -335,6 +335,30 @@ for (const [name, make] of adapters) {
       expect(again).toContain("1 draft imported."); // forecast, now owned by ana
       expect(again).toContain("A draft of pipeline is already open.");
       expect((await s.core.skillsBankChanges(sam)).changes.map((c) => c.meta.summary).filter((x) => x.startsWith("import:"))).toEqual(["import: founder.zip (1 draft)", "import: founder.zip (1 draft)"]);
+    }, LONG);
+
+    it("restore a skills bank (Admin → Restore): the page counts its skills as drafts, not pages; a refusal says 'Nothing was restored.' once", async () => {
+      const s = await withBank(make);
+      await s.core.saveDraft(ana, { name: "pipeline", files: [{ path: "SKILL.md", content: skillMd("pipeline") }, { path: "tests.md", content: TESTS }] }, ai);
+      const files: Record<string, string> = {};
+      for await (const f of (await s.core.downloadEverything(sam)).entries) files[f.path] = f.content;
+      const folder = (JSON.parse(files["manifest.json"]!) as { bundles: { folder: string; kind?: string }[] }).bundles.find((b) => b.kind === "skills")!.folder;
+      const zip = await zipOf(files);
+      // Refused while the install has a skills bank: the reason, without the title said twice.
+      const refused = await web(s.core, sam, "/admin/restore", { bundle: folder }, zip);
+      expect(refused.status).toBe(400);
+      expect(main(refused.html)).toContain("already has a skills bank");
+      expect(main(refused.html).split("Nothing was restored.").length - 1).toBe(1);
+      // An install without one restores it: every skill as a draft, none published.
+      await s.settings.set({ principal: sam, credential: null }, SKILLS_BANK_KEY, null);
+      const core = createCore({ version: "t", identity, ...s, now: () => new Date("2026-12-14T10:00:00Z") });
+      const done = await web(core, sam, "/admin/restore", { bundle: folder }, zip);
+      expect(done.status).toBe(200);
+      const shown = main(done.html);
+      expect(shown).toContain("is a new skills bank with 1 skill, all as drafts.");
+      expect(shown).toMatch(/None is published, so no one(&#39;|')s AI uses it yet\./);
+      expect(shown).not.toContain("0 pages");
+      expect((await core.listSkills(bo)).skills).toEqual([]);
     }, LONG);
   });
 }

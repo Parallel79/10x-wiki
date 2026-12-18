@@ -29,9 +29,9 @@ A restore always makes a **new** memory bank. "Nothing that's already here is ch
 <a id="the-skills-bank"></a>
 ## The skills bank
 A download includes the company's skills bank. Restoring it works differently:
-- **Only when this 10x Wiki has no skills bank.** An install has one. Otherwise: "Nothing was restored. This 10x Wiki already has a skills bank, and an install has one only."
+- **Only when this 10x Wiki has no skills bank.** An install has one. Otherwise you see "Nothing was restored." and the reason: "This 10x Wiki already has a skills bank, and an install has one only."
 - **Every skill comes back as a draft. Nothing is published,** so no one's AI uses a restored skill until an admin of the skills bank approves it again. A skill that had an open draft comes back as that draft.
-- The restore page counts pages and sources, so it shows 0 of each. The skills are under **Skills** → **Drafts**. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
+- The restore page says "*name* is a new skills bank with *n* skills, all as drafts. None is published, so no one's AI uses them yet." The skills are under **Skills** → **Drafts**. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
 
 ## If it didn't work
 "Nothing was restored." means exactly that: nothing was created. The reason follows, such as:
