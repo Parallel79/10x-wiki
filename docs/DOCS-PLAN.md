@@ -132,6 +132,8 @@ The skills pages were written with the code (SK4 to SK7). They haven't been walk
 
 ## 2. Audiences and table of contents
 
+> **Superseded for the menu by D172** (17 December): the menu now has four groups, Get started (a three-step path with `get-started.md`), Use 10x Wiki, Manage it (admins) and Help and reference. `llms.txt` holds them. The audiences below still say who each page is for.
+
 Four groups of readers, plus reference pages for everyone. A page appears in one group, in the menu and in `llms.txt`. Paths don't change. **New** marks a page to write.
 
 **Everyone: start here**

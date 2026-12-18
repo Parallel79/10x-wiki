@@ -206,26 +206,63 @@ export function renderGuidePage(text: string, path: string): { title: string; bo
   return { title: title.replace(/[*`]/g, ""), body, problems: env.problems };
 }
 
-// ── The menu: llms.txt's sections, in its order ────────────────────────────
+// ── The menu: llms.txt's groups and sections, in its order (D172) ─────────
 
+export interface NavPage {
+  readonly path: string;
+  readonly title: string;
+}
 export interface NavSection {
   readonly name: string;
-  readonly pages: readonly { readonly path: string; readonly title: string }[];
+  readonly pages: readonly NavPage[];
+}
+/** A "## Group" of llms.txt: its own pages first, then its "### Section"s. */
+export interface NavGroup {
+  readonly name: string;
+  readonly pages: readonly NavPage[];
+  readonly sections: readonly NavSection[];
 }
 
-/** llms.txt as the guide's menu: each "## Section" and the .md pages under it. */
-export function navFromLlms(llms: string): NavSection[] {
-  const out: { name: string; pages: { path: string; title: string }[] }[] = [];
+/**
+ * llms.txt as the guide's menu: each "## Group", the .md pages right under
+ * it, and its "### Section"s with theirs. Links that aren't .md pages (such
+ * as llms-full.txt) stay out of the menu.
+ */
+export function navFromLlms(llms: string): NavGroup[] {
+  const out: { name: string; pages: NavPage[]; sections: { name: string; pages: NavPage[] }[] }[] = [];
+  let section: { name: string; pages: NavPage[] } | null = null;
   for (const line of llms.split(/\r?\n/)) {
-    const h = /^##\s+(.+?)\s*$/.exec(line);
+    const h = /^(##|###)\s+(.+?)\s*$/.exec(line);
     if (h) {
-      out.push({ name: h[1]!, pages: [] });
+      if (h[1] === "##") {
+        out.push({ name: h[2]!, pages: [], sections: [] });
+        section = null;
+      } else if (out.length) {
+        section = { name: h[2]!, pages: [] };
+        out[out.length - 1]!.sections.push(section);
+      }
       continue;
     }
     const item = /^-\s+\[([^\]]+)\]\(([^)#\s]+\.md)\)/.exec(line);
-    if (item && out.length) out[out.length - 1]!.pages.push({ title: item[1]!, path: item[2]! });
+    if (!item || !out.length) continue;
+    (section ?? out[out.length - 1]!).pages.push({ title: item[1]!, path: item[2]! });
   }
-  return out.filter((s) => s.pages.length);
+  return out
+    .map((g) => ({ ...g, sections: g.sections.filter((s) => s.pages.length) }))
+    .filter((g) => g.pages.length || g.sections.length);
+}
+
+/** Every page in the menu, in its order: what Previous and Next follow. */
+export const navOrder = (nav: readonly NavGroup[]): NavPage[] => nav.flatMap((g) => [...g.pages, ...g.sections.flatMap((s) => s.pages)]);
+
+/** Where a page sits in the menu: its group, and its section if it has one. */
+function placeOf(nav: readonly NavGroup[], path: string): { group: NavGroup; section: NavSection | null } | null {
+  for (const group of nav) {
+    if (group.pages.some((p) => p.path === path)) return { group, section: null };
+    const section = group.sections.find((s) => s.pages.some((p) => p.path === path));
+    if (section) return { group, section };
+  }
+  return null;
 }
 
 /** From one page to another, as a relative HTML route. */
@@ -243,7 +280,7 @@ export interface GuideFrame {
   /** The stylesheet and script version (?v=), as the app's pages use. */
   readonly assetVersion: string;
   readonly licence: LicenceNotice;
-  readonly nav: readonly NavSection[];
+  readonly nav: readonly NavGroup[];
   /**
    * The public copy on the product's site (docs/DOCS-PLAN.md 3.4), such as
    * "https://10xwiki.com": pages carry a canonical link there and may be
@@ -258,15 +295,29 @@ export interface GuideFrame {
 const routeOf = (path: string) => (path === "index.md" ? "" : path.endsWith("/index.md") ? path.slice(0, -"index.md".length) : path.slice(0, -".md".length));
 
 function navHtml(frame: GuideFrame, path: string): Html {
-  const sections = frame.nav.map(
-    (s) => html`<li class="guide-sec"><p>${s.name}</p><ul>${s.pages.map((p) => html`<li><a class="row" href="${relativeRoute(path, p.path)}"${p.path === path ? trusted(' aria-current="page"') : ""}><span class="name">${p.title}</span></a></li>`)}</ul></li>`,
+  const link = (p: NavPage) => html`<li><a class="row" href="${relativeRoute(path, p.path)}"${p.path === path ? trusted(' aria-current="page"') : ""}><span class="name">${p.title}</span></a></li>`;
+  const here = placeOf(frame.nav, path)?.group;
+  // One <details> per group: the one holding this page starts open, the others closed. It works without script.
+  const groups = frame.nav.map(
+    (g) => html`<li class="guide-group"><details${g === here ? trusted(" open") : ""}><summary>${g.name}</summary>${g.pages.length ? html`<ul>${g.pages.map(link)}</ul>` : ""}${g.sections.map((s) => html`<div class="guide-sec"><p>${s.name}</p><ul>${s.pages.map(link)}</ul></div>`)}</details></li>`,
   );
   const n = frame.licence;
   return html`<nav class="left" id="left" aria-label="User guide">
 <div class="left-head"><div class="drawer-top"><b><span>${n.markLead}</span> ${n.markRest}</b><a class="icon-btn" href="#" data-action="close-drawer" aria-label="Close the panel">${SHELL_ICON.x}</a></div></div>
-<div class="tree-wrap"><ul class="tree guide-nav">${sections}</ul></div>
+<div class="tree-wrap"><ul class="tree guide-nav">${groups}</ul></div>
 <div class="left-foot"><span>User guide ${frame.version}</span><button class="icon-btn hide-phone js-only" type="button" data-action="toggle-left" aria-label="Hide the panel">${SHELL_ICON.panelLeft}</button></div>
 </nav>`;
+}
+
+/** Previous and Next, in the menu's order: through Get started, they're its steps. */
+function pagerHtml(frame: GuideFrame, path: string): Html | "" {
+  const order = navOrder(frame.nav);
+  const i = order.findIndex((p) => p.path === path);
+  if (i < 0) return "";
+  const prev = order[i - 1];
+  const next = order[i + 1];
+  if (!prev && !next) return "";
+  return html`<nav class="guide-pager" aria-label="Previous and next page">${prev ? html`<a class="prev" href="${relativeRoute(path, prev.path)}" rel="prev"><span>Previous</span><b>${prev.title}</b></a>` : ""}${next ? html`<a class="next" href="${relativeRoute(path, next.path)}" rel="next"><span>Next</span><b>${next.title}</b></a>` : ""}</nav>`;
 }
 
 /** One whole guide page: the app's shell, the guide's menu, the page, and the licence footer. */
@@ -275,7 +326,7 @@ export function guideDocument(path: string, title: string, body: string, frame: 
   const v = frame.assetVersion;
   const home = relativeRoute(path, "index.md");
   const mdHref = path.split("/").pop()!;
-  const section = frame.nav.find((s) => s.pages.some((p) => p.path === path))?.name;
+  const place = placeOf(frame.nav, path);
   const site = frame.site;
   const assets = site ? "/docs/assets" : "/assets";
   const head = site ? html`<link rel="canonical" href="${site}/docs/${routeOf(path)}">` : html`<meta name="robots" content="noindex">`;
@@ -302,9 +353,10 @@ ${open}
 ${navHtml(frame, path)}
 <div class="content" id="content" tabindex="-1">
 <main class="main">
-<nav class="crumbs" aria-label="Breadcrumb"><a href="${home}">User guide</a>${section && path !== "index.md" ? html`<span aria-hidden="true">/</span><span>${section}</span>` : ""}</nav>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="${home}">User guide</a>${place && path !== "index.md" ? html`<span aria-hidden="true">/</span><span>${place.group.name}</span>${place.section ? html`<span aria-hidden="true">/</span><span>${place.section.name}</span>` : ""}` : ""}</nav>
 <div class="page-head"><div><h1>${title}</h1><p class="guide-meta">${n.productName} ${frame.version} user guide · <a href="${mdHref}">${ICON.file}Markdown</a></p></div></div>
 <div class="prose">${trusted(body)}</div>
+${pagerHtml(frame, path)}
 </main>
 <footer class="foot"><p>This guide is for ${n.productName} ${frame.version}, ${whose}. It says "memory bank"; ${word}.</p>
 <p>${n.editionName} ${frame.version}</p>
