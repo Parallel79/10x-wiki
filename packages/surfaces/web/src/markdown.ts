@@ -36,7 +36,7 @@ export interface RenderContext {
    * does (by file name anywhere). Without it, a link goes to the path it
    * names, beside the page.
    */
-  readonly pages?: ReadonlySet<string>;
+  readonly pages?: ReadonlySet<string> | undefined;
 }
 
 interface State {

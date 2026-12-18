@@ -9,7 +9,7 @@
  * would refuse; the POST is refused by core in any case.
  */
 import { INDEX, isPage, isRaw, isStuck, LOG, readFrontmatter, Refused, splitPage, titleOf, type BundleId, type BundleRole, type BundleSummary } from "@10x-wiki/core";
-import { actionsFor, field, indexOf, readableSummary, summaryOf, titlesOf, type Ctx } from "./context";
+import { actionsFor, field, indexOf, pagesIn, readableSummary, summaryOf, titlesOf, type Ctx } from "./context";
 import * as forms from "./forms";
 import * as health from "./bundle-health";
 import { bundleHref, trusted, W } from "./html";
@@ -138,7 +138,7 @@ async function edit(ctx: Ctx, bundle: BundleId, path: string, known: (b: BundleS
       const latest = (await app.core.changes(app.principal, { bundles: [bundle], path, since: "1970-01-01T00:00:00Z", limit: 1 })).changes[0];
       const theirsFm = readFrontmatter(current.content);
       const theirs = {
-        html: trusted(renderMarkdown(theirsFm ? theirsFm.body : current.content, { bundle, path, title: shown.title })),
+        html: trusted(renderMarkdown(theirsFm ? theirsFm.body : current.content, { bundle, path, title: shown.title, pages: pagesIn(await indexOf(ctx, bundle)) })),
         by: latest?.meta.actor ?? "someone",
         at: latest?.meta.time ?? ctx.now.toISOString(),
         trigger: latest?.meta.trigger ?? "ai",
@@ -199,7 +199,7 @@ async function editAnswer(ctx: Ctx, bundle: BundleId, path: string): Promise<Res
         if (!current) return json(409, { state: "deleted" }); // deleted right after the clash
         const latest = (await app.core.changes(app.principal, { bundles: [bundle], path, since: "1970-01-01T00:00:00Z", limit: 1 })).changes[0];
         const fm = readFrontmatter(current.content);
-        const theirsHtml = renderMarkdown(fm ? fm.body : current.content, { bundle, path, title: titleOf(path, current.content).title });
+        const theirsHtml = renderMarkdown(fm ? fm.body : current.content, { bundle, path, title: titleOf(path, current.content).title, pages: pagesIn(await indexOf(ctx, bundle)) });
         return json(409, { state: "stale", revision: current.revision, at: latest?.meta.time ?? ctx.now.toISOString(), by: latest?.meta.actor ?? "someone", trigger: latest?.meta.trigger ?? "ai", theirsHtml });
       }
       case "read_only":
