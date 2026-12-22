@@ -45,6 +45,7 @@ Invited by an install admin? Start at step 2.
 | Set it up from the start | [Get started](get-started.md) |
 | Know what it costs and what you need | [What it costs](start-here/what-it-costs.md), [Before you begin](start-here/before-you-begin.md) |
 | Understand the words | [Concepts](concepts.md), [Glossary](glossary.md) |
+| Choose names before you set up | [Naming your wiki](start-here/naming-your-wiki.md) |
 | Install it, or finish setting it up | [Install from GitHub](install/install-from-github.md), [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md), [Install with your agent](install-with-your-agent.md) (not available yet) |
 | See what's new in this version | [What's new](whats-new.md) |
 | Connect your AI app | [Claude](connect/claude.md), [ChatGPT](connect/chatgpt.md), [Other AI apps](connect/other-mcp-clients.md), [Obsidian](connect/obsidian.md) |
@@ -67,7 +68,7 @@ The same groups as the menu.
 
 [Get started](get-started.md) · [Concepts](concepts.md)
 
-**1. Install and set up:** [Before you begin](start-here/before-you-begin.md) · [What it costs](start-here/what-it-costs.md) · [Install from GitHub](install/install-from-github.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md)
+**1. Install and set up:** [Before you begin](start-here/before-you-begin.md) · [What it costs](start-here/what-it-costs.md) · [Naming your wiki](start-here/naming-your-wiki.md) · [Install from GitHub](install/install-from-github.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md)
 
 **2. Sign in on the web:** [Sign in and out](web/sign-in-and-out.md) · [Find your way around](web/find-your-way-around.md)
 
@@ -127,6 +128,8 @@ You need:
 - an email address you can open now: Cloudflare sends sign-in codes to it.
 
 No programming, and nothing to install on your computer. More in [Before you begin](start-here/before-you-begin.md).
+
+Choose your names first. The install's name and memory bank names can't be changed later: [Naming your wiki](start-here/naming-your-wiki.md).
 
 1. **Make your copy and deploy it.** On GitHub, fork `Parallel79/10x-wiki` with only the `stable` branch. In Cloudflare, go to **Workers & Pages** → **Create** → **Import a repository**, and choose your fork. Keep the build command `npm run build`, turn **preview builds off**, and leave **Cloudflare Access off**. Press **Deploy**. Full steps: [Install from GitHub](install/install-from-github.md).
 2. **Set up sign-in.** Open your new address. It says **Sign-in is not set up yet**. Choose **Set up sign-in** and follow the page: check Workers Paid, turn on Zero Trust (free), make a setup token in Cloudflare, paste it, and type your email. Then delete the token, as the page says. Full steps: [Set up sign-in](install/set-up-sign-in.md).
@@ -391,6 +394,68 @@ Connecting an AI app to 10x Wiki costs nothing extra on our side. Your AI app's 
 - [Before you begin](before-you-begin.md)
 - [Limits](../limits.md)
 
+=== page: start-here/naming-your-wiki.md ===
+
+# Naming your wiki
+
+**Who this is for:** the person installing 10x Wiki, and install admins about to create memory banks. Read it before you type any name.
+**Role needed:** none to read it. Naming the install needs the Cloudflare account; naming a memory bank needs an install admin.
+
+Three different names are involved. People mix them up, and then every "save this to ___" is a guess. Pick all three on purpose, before you set up.
+
+## The three names
+
+| Name | What it's for | Where it shows up | Change it later? |
+|---|---|---|---|
+| **Install name** (the Worker's name) | Your 10x Wiki's address | Only in the address: `name.your-account.workers.dev` | **Treat it as permanent.** Sign-in, every AI connection and the Obsidian plugin use the address, and the install's storage is named after it. |
+| **Connector label** | What *you* call 10x Wiki inside your AI app | In your AI app's list of connectors. Some apps, such as Claude Code, also put it in front of each tool's name. | It's your AI app's setting, not 10x Wiki's. **Check before relying on this:** whether your app lets you edit it. If not, remove the connector and add it again. |
+| **Memory bank name** | The one people say: "save this to Sales" | The web app, your AI's answers, download folders, the audit log | **No.** There's no way to rename a memory bank yet, with or without pages in it. |
+
+Not the same as these: the *word* for memory banks, such as "team space". An install admin can change that word at any time ([Name your memory banks](../install/name-your-memory-banks.md)).
+
+## Why it matters
+Your AI picks a memory bank by its name. It reads the list of names you can use, then matches what you said. Your colleagues do the same when they hear you. If a name sounds like another name you already use, the AI or a colleague picks the wrong one.
+
+**An example.** A team calls its install `wiki`, names the connector "Wiki", and names its main memory bank "Wiki" too. They also keep notes in another app they call "the wiki". Now "Save this to the wiki" could mean the memory bank, any memory bank on that connector, or the other app.
+
+With better names, the install is `acme-memory`, the connector is "Acme company memory", and the memory banks are "Playbook" and "Leadership". "Save this to Playbook" can only mean one thing.
+
+Your AI always shows you what it will save, and where, and waits for your yes. Read the memory bank's name before you say yes.
+
+## Choosing a good memory bank name
+- **Short.** One or two words.
+- **Easy to say aloud.** Try it in "save this to ___".
+- **Clearly unlike every name you already use:** people, products, projects, clients, AI assistant names, and other memory banks.
+- **Not a near-homophone or a one-letter variant** of another name: not "Sales" and "Sails", not "Ops" and "Op".
+- **Not an everyday word** you also use in requests, such as "brain", "notes", "memory" or "wiki". "Save these notes to Notes" is a guess.
+- **Stable.** Describe what it holds ("Product"), not this quarter's project. You can't rename it later.
+
+Each memory bank also gets a line on what goes in it and who it's for. Your AI reads those too, so make them specific.
+
+## A pairing tip
+Give the connector a plain, descriptive label, such as "Acme company memory". Give each memory bank a distinct one-word name, such as "Playbook". Then the connector and the memory banks never blur.
+
+The install name only needs to be a clean address. Lower-case letters, digits and dashes, such as `acme-memory`.
+
+## Before you set up
+1. List the names you already say in your AI chats: people, products, projects, clients, assistants, other apps and other memory banks.
+2. Say each candidate memory bank name out loud in "save this to ___".
+3. Check it doesn't sound like anything on your list, or like another candidate.
+4. Choose the install name first, because it can't be changed: you type it in [Install from GitHub](../install/install-from-github.md), step 6.
+5. Write the connector label down, so everyone in the company uses the same one.
+
+## If you already picked a bad name
+- **A memory bank's name.** You can't rename it. You can:
+  - make a new memory bank with a better name ([Create a memory bank](../members/create-a-memory-bank.md)) and ask your AI to copy the pages across. Nothing is moved by itself;
+  - stop each AI app from reading the old one: in [Change what an app may reach](../web/change-what-an-app-may-reach.md), choose **Only these** and leave it unticked. Then that app can't pick it;
+  - take people off the old one ([Remove someone from a memory bank](../members/remove-someone-from-a-memory-bank.md)). A memory bank can't be deleted yet.
+- **The connector label.** Change it in your AI app, if it lets you. Otherwise remove the connector and add it again: you sign in again, and choose what it may reach again. **Check before relying on this:** how your AI app does it.
+- **The install name.** Keep it. Never delete the Worker to start again under a new name: deleting a Worker deletes its members, roles and audit log.
+
+## Next
+- [Install from GitHub](../install/install-from-github.md)
+- [Create a memory bank](../members/create-a-memory-bank.md)
+
 === page: install/install-from-github.md ===
 
 # Install from GitHub
@@ -406,6 +471,7 @@ You make your own copy of the 10x Wiki repository on GitHub (a fork), and Cloudf
 - A Cloudflare account on the **Workers Paid** plan. See [What it costs](../start-here/what-it-costs.md).
 - A GitHub account.
 - An email address you can open now. You'll sign in with it.
+- Your names chosen: the install, the connector, the memory banks. See [Naming your wiki](../start-here/naming-your-wiki.md).
 - **Moving an install you already have?** Don't delete its Worker to make a new one. Deleting a Worker deletes its member list, roles, connected apps and audit log; only the memory banks survive. Connect the existing Worker instead: in Cloudflare, open it, then **Settings** → **Build** → **Connect**, and choose your fork.
 
 ## Steps
@@ -419,7 +485,7 @@ You make your own copy of the 10x Wiki repository on GitHub (a fork), and Cloudf
 4. The first time, Cloudflare asks to connect to GitHub. Allow it, for your fork only if you like.
 5. Choose your fork.
 6. On "Set up your application":
-   - **Project name:** `10x-wiki`, or another name. Use lower-case letters, digits and dashes. It becomes the first part of your address: `name.your-account.workers.dev`.
+   - **Project name:** `10x-wiki`, or another name. Use lower-case letters, digits and dashes. It becomes the first part of your address: `name.your-account.workers.dev`. Treat it as permanent: see [Naming your wiki](../start-here/naming-your-wiki.md).
    - **Build command:** keep `npm run build`. It gives this install its own storage, named after the Worker.
    - **Deploy command:** keep `npx wrangler deploy`.
    - **Enable Preview builds:** turn it **off**. 10x Wiki doesn't support preview builds yet.
@@ -2325,7 +2391,7 @@ What you write is a draft. Nobody's AI uses it until an admin of the skills bank
 **Role needed:** install admin.
 
 ## Before you start
-- A name that no other memory bank uses. "People and AIs pick memory banks by name."
+- A name that no other memory bank uses. "People and AIs pick memory banks by name." It can't be changed later, so see [Naming your wiki](../start-here/naming-your-wiki.md).
 - A line on what goes in it, and a line on who it's for.
 - Who its first admin will be. They must already be a member of this 10x Wiki ([Invite someone](invite-someone.md)).
 
@@ -2422,6 +2488,8 @@ Two differences:
 
 **Who this is for:** install admins who want people to see a word other than "memory bank", such as "team space" or "notebook".
 **Role needed:** install admin.
+
+This page changes the *word*, not each memory bank's own name. To choose those names, and your install's and connector's, see [Naming your wiki](../start-here/naming-your-wiki.md).
 
 The word is used everywhere in the web app: headings, buttons, messages. Connected AI apps are told to use it too. The technical name stays "bundle", from the Open Knowledge Format: in the AI tools' names, in addresses (`/b/…`) and in downloads.
 
@@ -4121,6 +4189,8 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="connector"></a>**Connector.** How an AI app connects to 10x Wiki. The address ends in `/mcp`.
 
+<a id="connector-label"></a>**Connector label.** The name you give 10x Wiki in your AI app when you add it. 10x Wiki never sees it. See [Naming your wiki](start-here/naming-your-wiki.md).
+
 <a id="contributor"></a>**Contributor.** A memory bank role that can read and change pages.
 
 <a id="description"></a>**Description.** A page's one-line summary, up to 200 characters. Shown in search and the index.
@@ -4138,6 +4208,8 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 <a id="history"></a>**History.** The list of changes to a memory bank.
 
 <a id="install"></a>**Install.** One 10x Wiki, at one address, in one Cloudflare account.
+
+<a id="install-name"></a>**Install name.** The name of your install's Worker in Cloudflare. It's the first part of your address, and can't be changed later. See [Naming your wiki](start-here/naming-your-wiki.md).
 
 <a id="mcp"></a>**MCP.** Model Context Protocol, the standard AI apps use to talk to tools like 10x Wiki.
 

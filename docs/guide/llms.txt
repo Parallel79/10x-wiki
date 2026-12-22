@@ -10,6 +10,7 @@
 ### 1. Install and set up
 - [Before you begin](start-here/before-you-begin.md): what an install admin needs before installing.
 - [What it costs](start-here/what-it-costs.md): what Cloudflare charges, and who counts as a user.
+- [Naming your wiki](start-here/naming-your-wiki.md): the install name, the connector label and memory bank names, which can't be changed later, and how to pick names your AI won't confuse.
 - [Install from GitHub](install/install-from-github.md): fork the repository, import it into Cloudflare with the defaults, then set up sign-in; updates with Sync fork.
 - [Set up sign-in](install/set-up-sign-in.md): how to finish setup on /setup with a Cloudflare token.
 - [Invite your first members](install/invite-your-first-members.md): what to do right after setup.
