@@ -11,6 +11,7 @@ You make your own copy of the 10x Wiki repository on GitHub (a fork), and Cloudf
 - A Cloudflare account on the **Workers Paid** plan. See [What it costs](../start-here/what-it-costs.md).
 - A GitHub account.
 - An email address you can open now. You'll sign in with it.
+- Your names chosen: the install, the connector, the memory banks. See [Naming your wiki](../start-here/naming-your-wiki.md).
 - **Moving an install you already have?** Don't delete its Worker to make a new one. Deleting a Worker deletes its member list, roles, connected apps and audit log; only the memory banks survive. Connect the existing Worker instead: in Cloudflare, open it, then **Settings** → **Build** → **Connect**, and choose your fork.
 
 ## Steps
@@ -24,7 +25,7 @@ You make your own copy of the 10x Wiki repository on GitHub (a fork), and Cloudf
 4. The first time, Cloudflare asks to connect to GitHub. Allow it, for your fork only if you like.
 5. Choose your fork.
 6. On "Set up your application":
-   - **Project name:** `10x-wiki`, or another name. Use lower-case letters, digits and dashes. It becomes the first part of your address: `name.your-account.workers.dev`.
+   - **Project name:** `10x-wiki`, or another name. Use lower-case letters, digits and dashes. It becomes the first part of your address: `name.your-account.workers.dev`. Treat it as permanent: see [Naming your wiki](../start-here/naming-your-wiki.md).
    - **Build command:** keep `npm run build`. It gives this install its own storage, named after the Worker.
    - **Deploy command:** keep `npx wrangler deploy`.
    - **Enable Preview builds:** turn it **off**. 10x Wiki doesn't support preview builds yet.

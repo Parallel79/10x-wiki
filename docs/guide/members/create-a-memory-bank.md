@@ -4,7 +4,7 @@
 **Role needed:** install admin.
 
 ## Before you start
-- A name that no other memory bank uses. "People and AIs pick memory banks by name."
+- A name that no other memory bank uses. "People and AIs pick memory banks by name." It can't be changed later, so see [Naming your wiki](../start-here/naming-your-wiki.md).
 - A line on what goes in it, and a line on who it's for.
 - Who its first admin will be. They must already be a member of this 10x Wiki ([Invite someone](invite-someone.md)).
 

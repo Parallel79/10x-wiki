@@ -3,6 +3,8 @@
 **Who this is for:** install admins who want people to see a word other than "memory bank", such as "team space" or "notebook".
 **Role needed:** install admin.
 
+This page changes the *word*, not each memory bank's own name. To choose those names, and your install's and connector's, see [Naming your wiki](../start-here/naming-your-wiki.md).
+
 The word is used everywhere in the web app: headings, buttons, messages. Connected AI apps are told to use it too. The technical name stays "bundle", from the Open Knowledge Format: in the AI tools' names, in addresses (`/b/…`) and in downloads.
 
 ## Before you start

@@ -21,6 +21,8 @@ You need:
 
 No programming, and nothing to install on your computer. More in [Before you begin](start-here/before-you-begin.md).
 
+Choose your names first. The install's name and memory bank names can't be changed later: [Naming your wiki](start-here/naming-your-wiki.md).
+
 1. **Make your copy and deploy it.** On GitHub, fork `Parallel79/10x-wiki` with only the `stable` branch. In Cloudflare, go to **Workers & Pages** → **Create** → **Import a repository**, and choose your fork. Keep the build command `npm run build`, turn **preview builds off**, and leave **Cloudflare Access off**. Press **Deploy**. Full steps: [Install from GitHub](install/install-from-github.md).
 2. **Set up sign-in.** Open your new address. It says **Sign-in is not set up yet**. Choose **Set up sign-in** and follow the page: check Workers Paid, turn on Zero Trust (free), make a setup token in Cloudflare, paste it, and type your email. Then delete the token, as the page says. Full steps: [Set up sign-in](install/set-up-sign-in.md).
 3. **Create memory banks and invite people.** Sign in. In the account menu, open **Admin**: create a memory bank for each subject or team under **Memory banks**, and invite people under **People**. 10x Wiki sends no email: copy each person's sign-in link and send it yourself. Make a second install admin, so you're never the only one. Full steps: [Invite your first members](install/invite-your-first-members.md).

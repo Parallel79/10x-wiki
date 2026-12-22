@@ -30,6 +30,8 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="connector"></a>**Connector.** How an AI app connects to 10x Wiki. The address ends in `/mcp`.
 
+<a id="connector-label"></a>**Connector label.** The name you give 10x Wiki in your AI app when you add it. 10x Wiki never sees it. See [Naming your wiki](start-here/naming-your-wiki.md).
+
 <a id="contributor"></a>**Contributor.** A memory bank role that can read and change pages.
 
 <a id="description"></a>**Description.** A page's one-line summary, up to 200 characters. Shown in search and the index.
@@ -47,6 +49,8 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 <a id="history"></a>**History.** The list of changes to a memory bank.
 
 <a id="install"></a>**Install.** One 10x Wiki, at one address, in one Cloudflare account.
+
+<a id="install-name"></a>**Install name.** The name of your install's Worker in Cloudflare. It's the first part of your address, and can't be changed later. See [Naming your wiki](start-here/naming-your-wiki.md).
 
 <a id="mcp"></a>**MCP.** Model Context Protocol, the standard AI apps use to talk to tools like 10x Wiki.
 

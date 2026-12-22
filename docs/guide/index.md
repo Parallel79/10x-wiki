@@ -39,6 +39,7 @@ Invited by an install admin? Start at step 2.
 | Set it up from the start | [Get started](get-started.md) |
 | Know what it costs and what you need | [What it costs](start-here/what-it-costs.md), [Before you begin](start-here/before-you-begin.md) |
 | Understand the words | [Concepts](concepts.md), [Glossary](glossary.md) |
+| Choose names before you set up | [Naming your wiki](start-here/naming-your-wiki.md) |
 | Install it, or finish setting it up | [Install from GitHub](install/install-from-github.md), [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md), [Install with your agent](install-with-your-agent.md) (not available yet) |
 | See what's new in this version | [What's new](whats-new.md) |
 | Connect your AI app | [Claude](connect/claude.md), [ChatGPT](connect/chatgpt.md), [Other AI apps](connect/other-mcp-clients.md), [Obsidian](connect/obsidian.md) |
@@ -61,7 +62,7 @@ The same groups as the menu.
 
 [Get started](get-started.md) · [Concepts](concepts.md)
 
-**1. Install and set up:** [Before you begin](start-here/before-you-begin.md) · [What it costs](start-here/what-it-costs.md) · [Install from GitHub](install/install-from-github.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md)
+**1. Install and set up:** [Before you begin](start-here/before-you-begin.md) · [What it costs](start-here/what-it-costs.md) · [Naming your wiki](start-here/naming-your-wiki.md) · [Install from GitHub](install/install-from-github.md) · [Set up sign-in](install/set-up-sign-in.md) · [Invite your first members](install/invite-your-first-members.md)
 
 **2. Sign in on the web:** [Sign in and out](web/sign-in-and-out.md) · [Find your way around](web/find-your-way-around.md)
 
