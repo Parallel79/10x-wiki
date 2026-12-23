@@ -14,6 +14,8 @@
     --border: #2c3136; --danger: #f07a7e; --warn: #e2aa55; --warn-wash: #2a2115; --warn-border: #4d3c1f;
     --on-primary: #0b1a1b;
     --shadow-header: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
+    --add-bg: #12281a; --add-gut: #56d364; --del-bg: #301619; --del-gut: #f07a7e;
+    --t-key: #7fd0d4; --t-str: #8cc4ff; --t-lit: #d2a8ff; --t-heading: #ffa657; --t-code: #f0a6d0; --t-marker: #f0b072;
   }
 }
 :root[data-theme="dark"] {
@@ -23,6 +25,8 @@
   --border: #2c3136; --danger: #f07a7e; --warn: #e2aa55; --warn-wash: #2a2115; --warn-border: #4d3c1f;
   --on-primary: #0b1a1b;
   --shadow-header: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
+  --add-bg: #12281a; --add-gut: #56d364; --del-bg: #301619; --del-gut: #f07a7e;
+  --t-key: #7fd0d4; --t-str: #8cc4ff; --t-lit: #d2a8ff; --t-heading: #ffa657; --t-code: #f0a6d0; --t-marker: #f0b072;
 }
 /* Colours app.css hard-codes. In dark mode the filled teal button is light with dark text. */
 :where(:root[data-theme="dark"]) .btn:not(.ghost):not(.danger),

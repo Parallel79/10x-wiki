@@ -2133,7 +2133,7 @@ To change your draft, ask your AI to change it and propose it again: the new dra
 - The skill's steps, as a formatted page.
 - **When an AI uses it:** the requests it's for ("Use when"), the ones it isn't ("Not for"), the memory banks it reads, and its owner.
 - **Versions:** each publish, roll back and retire, who did it and when.
-- Its other files (examples, references) and **SKILL.md, exactly as approved**, each folded until you open it.
+- Its other files (examples, references) and **SKILL.md, exactly as approved**, each folded until you open it. They show the file as text, with its Markdown and front matter in colour.
 
 If you're an admin of the skills bank, the catalog also shows **Used (30 / 90 days)**: how many times an AI fetched each skill.
 
@@ -2658,7 +2658,7 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 2. Read it:
    - **Errors** must be fixed before it can be published. Send it back, or select **Edit** and fix it yourself.
    - **Warnings** don't stop it, such as fewer than two example requests, or overlap with another skill's "Use when". Read each one.
-   - **Changes against the published version** (or **The whole skill**, for a new one): lines starting `+` are added, `-` removed.
+   - **Changes against the published version** (or **The whole skill**, for a new one): lines starting `+` are added, `-` removed. Added lines have a green background and removed ones red, and the Markdown and front matter are in colour (headings, keys, values, code, links), in light and dark mode.
    - **Preview:** the skill as people will read it.
 3. Then either:
    - **Approve and publish.** If there are warnings, tick **I've read these warnings** first.
