@@ -157,17 +157,20 @@ export async function changeTimes(storage: Storage, ctx: CallContext, bundle: Bu
   return times;
 }
 
+/** Pages read at once from storage (D177). */
+const READ_BATCH = 20;
+
 /**
  * Every page's content and every file's note, read from storage: for a
  * rebuild of the index, and for a report where search keeps no notes.
  */
 export async function filesFromStorage(storage: Storage, ctx: CallContext, bundle: BundleId): Promise<{ pages: { path: string; content: string }[]; notes: { path: string; note: string }[] }> {
   const [refs, raws, times] = await Promise.all([storage.list(ctx, bundle, "memory/"), storage.list(ctx, bundle, "raw/"), changeTimes(storage, ctx, bundle)]);
+  const paths = refs.map((r) => r.path).filter(isPage);
   const pages: { path: string; content: string }[] = [];
-  for (const ref of refs) {
-    if (!isPage(ref.path)) continue;
-    const page = await storage.read(ctx, bundle, ref.path);
-    if (page) pages.push({ path: page.path, content: page.content });
+  for (let i = 0; i < paths.length; i += READ_BATCH) {
+    const batch = await Promise.all(paths.slice(i, i + READ_BATCH).map((path) => storage.read(ctx, bundle, path)));
+    for (const page of batch) if (page) pages.push({ path: page.path, content: page.content });
   }
   const notes = [
     ...pages.map((p) => ({ path: p.path, note: JSON.stringify(pageFacts(p.path, p.content, times.get(p.path) ?? null)) })),

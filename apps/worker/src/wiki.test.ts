@@ -171,6 +171,33 @@ for (const [name, make] of adapters) {
       expect(await s.search.format(s.bundle)).toBe(SEARCH_FORMAT);
     });
 
+    it("doesn't put back a page deleted while a rebuild was reading, and tries again next time (D177)", async () => {
+      const s = await setup(make);
+      const saved = await s.core.save(ana, { bundle: s.bundle, summary: "save: two", changes: [create("memory/a.md", page("A", "apples")), create("memory/b.md", page("B", "bananas"))] }, ai);
+      const content = page("A", "apples");
+      await s.search.index({ bundle: s.bundle, changeId: null, upserts: [{ path: "memory/a.md", title: "A", content }, { path: "memory/b.md", title: "B", content: "bananas" }], deletes: [], replace: true, format: 1 });
+      // The rebuild has read b.md; then b.md is deleted, as a save can once the rebuild's lease has lapsed.
+      const read = s.storage.read.bind(s.storage);
+      let deleted = false;
+      s.storage.read = async (c, b, path) => {
+        const found = await read(c, b, path);
+        if (path === "memory/b.md" && !deleted) {
+          deleted = true;
+          const log = await read(c, b, "memory/log.md");
+          const meta = { actor: ana.id, onBehalfOf: null, trigger: "ai", time: new Date().toISOString(), sourceId: null, summary: "save: drop B" } as const;
+          const applied = await s.storage.applyChange(c, b, { edits: [{ path, delete: true, baseRevision: saved.revisions[path]! }, { path: "memory/log.md", content: `${log!.content}\n- dropped B\n`, baseRevision: log!.revision }], meta });
+          await s.search.index({ bundle: b, changeId: applied.changeId, upserts: [], deletes: [path] });
+        }
+        return found;
+      };
+      expect(await s.core.search(ana, "bananas")).toEqual([]);
+      expect(deleted).toBe(true);
+      expect(await s.search.format(s.bundle)).toBe(1); // not replaced
+      expect((await s.core.search(ana, "apples")).map((h) => h.path)).toEqual(["memory/a.md"]);
+      expect(await s.search.format(s.bundle)).toBe(SEARCH_FORMAT);
+      expect(await s.core.search(ana, "bananas")).toEqual([]);
+    });
+
     it("patches the index on later changes: updates titles, drops deleted pages", async () => {
       const s = await setup(make);
       const one = await s.core.save(ana, { bundle: s.bundle, summary: "save: two", changes: [create("memory/a.md", page("A", "a")), create("memory/b.md", page("B", "bananas"))] }, ai);

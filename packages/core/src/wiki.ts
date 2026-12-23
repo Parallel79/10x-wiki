@@ -900,8 +900,13 @@ async function updateSearch(deps: WikiDeps, ctx: CallContext, bundle: BundleId, 
 }
 
 async function rebuildSearchIndex(deps: WikiDeps, ctx: CallContext, bundle: BundleId): Promise<number> {
+  // Every change rewrites the log, so its revision says whether one landed while we read.
+  const logRevision = async () => (await deps.storage.read(ctx, bundle, LOG))?.revision ?? null;
+  const before = await logRevision();
   // Every page, and the notes for pages and sources with their times from the history (D103).
   const { pages, notes } = await filesFromStorage(deps.storage, ctx, bundle);
+  // The lock's lease can lapse during a long read. Replacing the index now would bring back what that change replaced (D177).
+  if ((await logRevision()) !== before) throw new Refused("locked", `This ${W.one} changed while its search index was being rebuilt. Try again in a moment.`);
   const upserts = pages.map((page) => ({ path: page.path, title: titleOf(page.path, page.content).title, content: searchText(page.content) }));
   await deps.search.index({ bundle, changeId: null, upserts, deletes: [], notes, replace: true, format: SEARCH_FORMAT });
   return upserts.length;

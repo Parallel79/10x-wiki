@@ -273,10 +273,11 @@ export function titleOf(path: string, content: string): { title: string; descrip
  * The version of searchText. Change it whenever searchText or titleOf
  * changes what gets indexed: every index built with another version is
  * rebuilt at its next search (D43). 1 was the whole file, frontmatter included;
- * 2 had no input cap; 3 kept no notes for health-check (D103). Change it too
+ * 2 had no input cap; 3 kept no notes for health-check (D103); 4 could hold
+ * deleted pages, left by a rebuild that overran its lock (D177). Change it too
  * when NOTE_VERSION changes.
  */
-export const SEARCH_FORMAT = 4;
+export const SEARCH_FORMAT = 5;
 
 /**
  * searchText reads at most this much of a page (review ST1, defence in depth:
