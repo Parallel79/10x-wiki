@@ -53,10 +53,36 @@ const SECRET = "SECRET-BODY-TEXT-7f3a"; // in page bodies: must never reach a br
 const fm = (title: string) => `---\ntype: reference\ntitle: "${title}"\ndescription: "About ${title.toLowerCase()}."\nsources:\n  - session:2026-12-01\n---\n\n# ${title}\n\n${SECRET}\n`;
 
 let run = 0;
+/** Calls made to search and storage, counted by name (D178). */
+type Calls = Record<string, number>;
+
+/** The same search, counting calls to notes() and to each summaries method. */
+const countingSearch = (s: Search, calls: Calls): Search => {
+  const n = (k: string) => (calls[k] = (calls[k] ?? 0) + 1);
+  return Object.assign(Object.create(s) as Search, {
+    notes: (c: Parameters<Search["notes"]>[0], b: string) => (n("notes"), s.notes(c, b)),
+    ...(s.summaries
+      ? {
+          summaries: {
+            get: (b: string, k: string) => (n("summaries.get"), s.summaries!.get(b, k)),
+            set: (b: string, k: string, r: string, v: string) => (n("summaries.set"), s.summaries!.set(b, k, r, v)),
+            noted: (b: string, p: readonly string[]) => (n("summaries.noted"), s.summaries!.noted(b, p)),
+          },
+        }
+      : {}),
+  });
+};
+
+/** The same storage, counting calls to listChanges (the history). */
+const countingStorage = (s: Storage, calls: Calls): Storage =>
+  Object.assign(Object.create(s) as Storage, { listChanges: (...a: Parameters<Storage["listChanges"]>) => ((calls.listChanges = (calls.listChanges ?? 0) + 1), s.listChanges(...a)) });
+
 async function install(make: Adapters, o: { native?: boolean } = {}) {
   const a = make();
   let clock = new Date("2026-12-01T10:00:00Z");
-  const core = createCore({ version: "t", identity, ...a, search: o.native ? nativeOf(a.search) : a.search, now: () => clock });
+  const calls: Calls = {};
+  const search = countingSearch(o.native ? nativeOf(a.search) : a.search, calls);
+  const core = createCore({ version: "t", identity, ...a, storage: countingStorage(a.storage, calls), search, now: () => clock });
   const ctx = { principal: sam, credential: null };
   const suffix = `${++run}-${Math.random().toString(36).slice(2, 6)}`; // repos outlive a test on the simulator
   await a.permissions.setRole(ctx, INSTALL, sam.email, "admin");
@@ -86,7 +112,10 @@ async function install(make: Adapters, o: { native?: boolean } = {}) {
     changes: Array.from({ length: 12 }, (_, i) => ({ path: `memory/board-secret-${i}.md`, content: `${fm(`Board secret ${i}`)}${i < 3 ? `[[gone-${i}]]` : ""}` })),
   }, ai);
   at("2026-12-09T09:00:00Z");
-  return { ...a, core, ops, sales, board, suffix, at };
+  const reset = () => {
+    for (const k of Object.keys(calls)) delete calls[k];
+  };
+  return { ...a, core, ops, sales, board, suffix, at, calls, reset };
 }
 
 /** Everything a brief says about a bundle that isn't the person's: nothing, anywhere in it. */
@@ -256,6 +285,64 @@ for (const [name, make] of adapters) {
       const native = await install(make, { native: true });
       await native.core.read(ana, native.ops, "memory/rota.md", { count: true });
       expect((await native.core.brief(ana)).bundles.every((x) => x.mostRead.length === 0)).toBe(true);
+    });
+
+    it("D178: a second brief reads the summary kept since the notes changed, not the notes; a save works it out again", async () => {
+      const s = await install(make);
+      await s.core.read(ana, s.ops, "memory/rota.md", { count: true });
+      await s.core.brief(ana); // makes her personal bundle, as list_bundles does
+      s.reset();
+      const fresh = await s.core.brief(ana);
+      // Ops, Sales and her personal bundle: each summary worked out from the notes once, then kept.
+      s.reset();
+      const kept = await s.core.brief(ana);
+      expect(kept).toEqual(fresh);
+      expect(s.calls.notes ?? 0).toBe(0);
+      expect(s.calls["summaries.get"]).toBe(3);
+      expect(s.calls["summaries.set"] ?? 0).toBe(0);
+
+      // A save to Ops: only Ops is worked out again, and the brief says what changed.
+      s.at("2026-12-10T09:00:00Z");
+      await s.core.save(ana, { bundle: s.ops, summary: "save: menu", changes: [{ path: "memory/menu.md", content: fm("Menu") }] }, ai);
+      s.reset();
+      const after = await s.core.brief(ana);
+      expect(s.calls.notes).toBe(1);
+      expect(s.calls["summaries.set"]).toBe(1);
+      expect(after.bundles.find((x) => x.id === s.ops)).toEqual(expect.objectContaining({ pages: 4, healthErrors: 1 }));
+      expect(after.recent[0]).toEqual({ bundle: s.ops, path: "memory/menu.md", title: "Menu", changed: "2026-12-10T09:00:00.000Z", by: ana.id });
+      s.reset();
+      expect(await s.core.brief(ana)).toEqual(after);
+      expect(s.calls.notes ?? 0).toBe(0);
+    });
+
+    it("D178: from the kept summary, the most-read line still leaves out a page that was deleted", async () => {
+      const s = await install(make);
+      for (const p of ["memory/board-secret-8.md", "memory/board-secret-9.md"]) await s.core.read(sam, s.board, p, { count: true });
+      await s.core.brief(sam);
+      const kept = await s.core.brief(sam); // from the summary: most-read paths are checked against the notes
+      expect(kept.bundles.find((x) => x.id === s.board)!.mostRead).toEqual(["memory/board-secret-8.md", "memory/board-secret-9.md"]);
+      expect(s.calls["summaries.noted"]).toBeGreaterThan(0);
+    });
+
+    it("D178: who changed each recent page comes from its note, without reading the history", async () => {
+      const s = await install(make);
+      await s.core.brief(ana);
+      await s.core.save(ana, { bundle: s.ops, summary: "save: menu", changes: [{ path: "memory/menu.md", content: fm("Menu") }] }, ai);
+      s.reset();
+      const b = await s.core.brief(ana);
+      expect(b.recent.map((p) => p.by)).toEqual([ana.id, ana.id, sam.id, ana.id, ana.id]);
+      expect(s.calls.listChanges ?? 0).toBe(0);
+    });
+
+    it("D178: a note from before D178 has no 'by': the history says who, as before", async () => {
+      const s = await install(make);
+      const note = JSON.parse((await s.search.notes({ principal: ana, credential: null }, s.ops))!.find((n) => n.path === "memory/hours.md")!.note);
+      delete note.by;
+      await s.search.index({ bundle: s.ops, changeId: null, upserts: [], deletes: [], notes: [{ path: "memory/hours.md", note: JSON.stringify(note) }] });
+      s.reset();
+      const b = await s.core.brief(ana);
+      expect(b.recent[0]).toEqual({ bundle: s.ops, path: "memory/hours.md", title: "Opening hours", changed: "2026-12-04T09:00:00.000Z", by: ana.id });
+      expect(s.calls.listChanges).toBeGreaterThan(0);
     });
 
     it("changes nothing in a bundle", async () => {

@@ -287,12 +287,12 @@ export async function writeChange(deps: WikiDeps, ctx: CallContext, bundle: Bund
   let searchUpdated: boolean;
   if (o.replaceSearch) {
     searchUpdated = await deps.search
-      .index({ ...searchUpdate(bundle, applied.changeId, time, written), replace: true, format: SEARCH_FORMAT })
+      .index({ ...searchUpdate(bundle, applied.changeId, time, meta.actor, written), replace: true, format: SEARCH_FORMAT })
       .then(
         () => true,
         () => false,
       );
-  } else searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, time, written);
+  } else searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, time, meta.actor, written);
   // The source index (RAW-SEARCH.md 6.4). A restore empties it, and the catch-up refills it at the first source search.
   if (o.replaceSearch) await clearSources(deps.search, bundle);
   else await updateSources(deps.search, bundle, written, applied.revisions);
@@ -361,7 +361,7 @@ export async function undo(deps: WikiDeps, principal: Principal, bundle: BundleI
       );
       // A source the undo puts back keeps the time it was first filed (changeTimes): only undo reads the history for it.
       const times = restoredSources.some((r) => r.content !== null) ? await changeTimes(deps.storage, ctx, bundle).catch(() => undefined) : undefined;
-      const searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, time, [...restoredPages, ...restoredSources], times);
+      const searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, time, principal.id, [...restoredPages, ...restoredSources], times);
       await updateSources(deps.search, bundle, restoredSources, applied.revisions);
       return { changeId: applied.changeId, revisions: applied.revisions, searchUpdated };
     })
@@ -416,7 +416,7 @@ export async function removeSource(deps: WikiDeps, principal: Principal, bundle:
         meta: { actor: principal.id, onBehalfOf: acting.onBehalfOf?.id ?? null, trigger: acting.trigger, time, sourceId: null, summary: `remove: ${path}`, kind: "remove" },
       });
       // Its note goes (D103), and it leaves the source index (RAW-SEARCH.md 6.4).
-      const searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, time, [{ path, content: null }]);
+      const searchUpdated = await updateSearch(deps, ctx, bundle, applied.changeId, time, principal.id, [{ path, content: null }]);
       await updateSources(deps.search, bundle, [{ path, content: null }], applied.revisions);
       return {
         changeId: applied.changeId,
@@ -870,7 +870,7 @@ export function changeKind(c: ChangeRecord): ChangeKind {
  * What a change does to the index: pages are searched; pages and raw/
  * sources get a note for health-check, made when they are written (D103).
  */
-function searchUpdate(bundle: BundleId, changeId: ChangeId, time: string, files: readonly { path: string; content: string | null }[], times?: ReadonlyMap<string, string>) {
+function searchUpdate(bundle: BundleId, changeId: ChangeId, time: string, by: string, files: readonly { path: string; content: string | null }[], times?: ReadonlyMap<string, string>) {
   const pages = files.filter((f) => isPage(f.path));
   return {
     bundle,
@@ -878,16 +878,16 @@ function searchUpdate(bundle: BundleId, changeId: ChangeId, time: string, files:
     upserts: pages.filter((p) => p.content !== null).map((p) => ({ path: p.path, title: titleOf(p.path, p.content!).title, content: searchText(p.content!) })),
     deletes: files.filter((f) => f.content === null).map((f) => f.path),
     notes: files.flatMap((f) => {
-      const note = f.content === null ? null : noteFor(f.path, f.content, times?.get(f.path) ?? time);
+      const note = f.content === null ? null : noteFor(f.path, f.content, times?.get(f.path) ?? time, by);
       return note ? [{ path: f.path, note }] : [];
     }),
   };
 }
 
-async function updateSearch(deps: WikiDeps, ctx: CallContext, bundle: BundleId, changeId: ChangeId, time: string, files: { path: string; content: string | null }[], times?: ReadonlyMap<string, string>): Promise<boolean> {
+async function updateSearch(deps: WikiDeps, ctx: CallContext, bundle: BundleId, changeId: ChangeId, time: string, by: string, files: { path: string; content: string | null }[], times?: ReadonlyMap<string, string>): Promise<boolean> {
   if (files.length === 0) return true;
   try {
-    await deps.search.index(searchUpdate(bundle, changeId, time, files, times));
+    await deps.search.index(searchUpdate(bundle, changeId, time, by, files, times));
     return true;
   } catch {
     try {

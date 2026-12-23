@@ -310,4 +310,49 @@ export function searchConformance(name: string, makeHarness: () => Promise<Searc
       expect(await s.reads.mostRead(A, "2026-12-01", 10)).toEqual(["memory/b.md"]);
     });
   });
+
+  describe(`Note summaries conformance (D178): ${name}`, () => {
+    let s: Search;
+    beforeEach(async () => {
+      s = (await makeHarness()).search;
+    });
+    const note = (path: string) => ({ path, note: `{"path":"${path}"}` });
+
+    it("keeps a value at the notes' revision, and gives it back until the next index()", async () => {
+      if (!s.summaries) return; // native search keeps no notes: core works the values out each time
+      const first = await s.summaries.get(A, "k");
+      expect(first.value).toBeNull();
+      expect(await s.summaries.set(A, "k", first.revision, "v1")).toBe(true);
+      expect(await s.summaries.get(A, "k")).toEqual({ revision: first.revision, value: "v1" });
+      expect((await s.summaries.get(A, "other")).value).toBeNull();
+      expect((await s.summaries.get(B, "k")).value).toBeNull(); // bundles apart
+      // Any update moves the revision on and drops the value: an update without notes too, and a replace.
+      for (const u of [{ notes: [note("memory/a.md")] }, {}, { replace: true, format: 1 }]) {
+        const before = await s.summaries.get(A, "k");
+        await s.summaries.set(A, "k", before.revision, "kept");
+        await s.index({ bundle: A, changeId: "c3", upserts: [], deletes: [], ...u });
+        const after = await s.summaries.get(A, "k");
+        expect(after.revision).not.toBe(before.revision);
+        expect(after.value).toBeNull();
+      }
+    });
+
+    it("refuses a value worked out from notes that changed after its revision was read", async () => {
+      if (!s.summaries) return;
+      const read = await s.summaries.get(A, "k");
+      await s.index({ bundle: A, changeId: "c4", upserts: [], deletes: [], notes: [note("memory/a.md")] });
+      expect(await s.summaries.set(A, "k", read.revision, "stale")).toBe(false);
+      expect((await s.summaries.get(A, "k")).value).toBeNull();
+    });
+
+    it("says which paths have a note, in the order given", async () => {
+      if (!s.summaries) return;
+      await s.index({ bundle: A, changeId: "c5", upserts: [], deletes: [], notes: [note("memory/a.md"), note("memory/b.md"), note("raw/s.md")] });
+      expect(await s.summaries.noted(A, ["memory/b.md", "memory/gone.md", "memory/a.md"])).toEqual(["memory/b.md", "memory/a.md"]);
+      expect(await s.summaries.noted(B, ["memory/a.md"])).toEqual([]);
+      expect(await s.summaries.noted(A, [])).toEqual([]);
+      await s.index({ bundle: A, changeId: "c6", upserts: [], deletes: ["memory/a.md"] });
+      expect(await s.summaries.noted(A, ["memory/a.md", "memory/b.md"])).toEqual(["memory/b.md"]);
+    });
+  });
 }
