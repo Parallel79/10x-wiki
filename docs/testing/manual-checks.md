@@ -380,4 +380,5 @@ Do these while running sections 7 to 9, on the same install, with `docs/guide/ai
 | 5.6 to 5.9 | 2026-12-08 | Passed on desktop (Mac). The phone check, 5.10, is still to do. |
 | 5.24 | 2026-12-09 | Passed: 0.1.0 published, installed with BRAT in a new, empty vault, signed in, paired and synced. Stage O6 is done. |
 | 14.1 to 14.4 | 2026-12-11 | The user checked `brief` from Claude on the web against the live install and reported that it works. 14.5 (optional, a connection with only some memory banks) wasn't reported. |
+| 18 to 21 | 2026-12-23 | A quick try on hannah, not the written steps: the user added a skill and ran it from their AI, and it worked. Every box in 18 to 21 stays open. Next: the Contributor proposes a skill and an admin approves it (18.6 to 18.8, 19.4 to 19.7). |
 | | | |
