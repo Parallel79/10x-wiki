@@ -16,6 +16,9 @@
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --serif: "DejaVu Serif", Georgia, "Times New Roman", serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* A skill's files shown as text (D176): diff lines and code colours. shell.css sets the dark ones. */
+  --add-bg: #e8f5ec; --add-gut: #1a7f37; --del-bg: #fdecec; --del-gut: #b3191f;
+  --t-key: #0f6b70; --t-str: #0550ae; --t-lit: #8250df; --t-heading: #953800; --t-code: #a0136b; --t-marker: #bc4c00;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
@@ -537,9 +540,22 @@ input[type=number] { font: inherit; color: inherit; background: var(--bg); borde
 .diff summary { padding: 10px 14px; cursor: pointer; font-family: var(--mono); font-size: .9rem; display: flex; gap: 8px; align-items: center; }
 .diff pre, .skill-file pre, pre.review { margin: 0; padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: .85rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .diff pre { border-top: 1px solid var(--border); }
-.diff .d-add { display: block; background: #e8f5ec; color: #14532d; }
-.diff .d-del { display: block; background: #fdecec; color: #7f1d1d; }
-.diff .d-same { display: block; color: var(--muted); }
+.diff .d-add { display: block; background: var(--add-bg); }
+.diff .d-del { display: block; background: var(--del-bg); }
+.diff .d-same { display: block; opacity: .72; }
+.diff .d-gut { color: var(--muted); user-select: none; }
+.diff .d-add .d-gut { color: var(--add-gut); font-weight: 600; }
+.diff .d-del .d-gut { color: var(--del-gut); font-weight: 600; }
+.skill-file pre.code { border-top: 1px solid var(--border); background: var(--subtle); }
+.t-key { color: var(--t-key); }
+.t-str, .t-val, .t-link { color: var(--t-str); }
+.t-lit { color: var(--t-lit); }
+.t-heading { color: var(--t-heading); font-weight: 700; }
+.t-code { color: var(--t-code); }
+.t-marker { color: var(--t-marker); }
+.t-punct, .t-comment { color: var(--muted); }
+.t-comment, .t-quote { font-style: italic; }
+.t-strong { font-weight: 700; }
 .skill-file { border: 1px solid var(--border); border-radius: var(--radius); margin: 12px 0; }
 .skill-file summary { padding: 10px 14px; cursor: pointer; font-family: var(--mono); font-size: .9rem; }
 .preview { border: 1px dashed var(--border); border-radius: var(--radius); padding: 16px; }

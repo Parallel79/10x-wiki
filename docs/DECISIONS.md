@@ -2503,6 +2503,16 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Spec:** none, because nothing built changes.
 - **Docs:** new page `start-here/naming-your-wiki.md`; `llms.txt`, `llms-full.txt`, `index.md` (All pages, and Find what you need); `glossary.md` (Install name, Connector label); links from `get-started.md`, `install/install-from-github.md`, `install/name-your-memory-banks.md` and `members/create-a-memory-bank.md`.
 
+## 2026-12-23 · A skill's files in colour, and in dark mode
+
+### D176. The skill review's diff honours dark mode and colours Markdown (2026-12-23) — SKILLS-BANK.md change
+- **What Shahed found:** in dark mode, a draft's review (**The whole skill**, or the changes against the published version) was a bright light-green box with dark text, because `app.css` hard-coded the diff's light colours and the dark theme never overrode them. Asked for: honour dark mode, and colour the Markdown so it's easy to read.
+- **Dark mode:** the diff's colours are now variables in `app.css` (`--add-bg`, `--del-bg`, their gutter colours, and one per kind of text), and `shell.css` sets dark values in both dark blocks (the system setting, and the theme picked in the header). Added lines keep a green background and removed ones red, darker in dark mode; unchanged lines are dimmed. The `+`/`-` gutter is coloured and can't be selected, so copying a line copies only its text.
+- **Colour:** a new `code-colour.ts` in the web surface colours one line at a time: YAML front matter (keys, quoted strings, `true`/`false`/numbers, plain values, comments), and Markdown (headings, list and quote markers, inline code, bold, links and web addresses, code fences, rules). A line inside a code fence is code, not a heading. In a diff, each side keeps its own place (front matter, fence), so a removed line is coloured as it read in the old file and an added one as it reads in the new.
+- **Where:** the review's diff, and on a published skill or agent its other files and **SKILL.md / AGENT.md, exactly as approved**. Not the edit form's text boxes: colouring a `<textarea>` needs a layered editor, and the boxes already follow dark mode.
+- **Safety:** every piece of text is escaped by the `html` template tag; the only markup added is `<span class="t-…">`. Each pattern is bounded, so a hostile line runs in linear time (tested). No CSP, route, core, tool or schema change.
+- **Docs:** `skills/review-and-publish-a-skill.md` and `skills/browse-skills.md` say what the colours mean; `llms-full.txt` rebuilt.
+
 ## 2026-12-23 · Search index rebuilds: quicker, and never stale
 
 ### D177. A search index rebuild reads pages in batches, and never overwrites a newer change (2026-12-23) — spec 6 change

@@ -372,7 +372,7 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
 | Import pack | contributor, admin | upload a zip of skill folders; each arrives as a draft with its check results (SK7) |
 
 - **Why a Markdown text box, not the page editor:** the page editor hides Markdown and edits only pages with frontmatter (D46, D90). A skill is mostly frontmatter plus instructions where every character matters, and the review is a text diff. A plain text box keeps what's typed byte for byte, and the preview shows what it looks like.
-- **The diff** is a line diff (Myers, O(ND)), in core. It's capped at the size limits in 6.2, with an edit-distance limit beyond which it shows "replaced whole". It's timed on hostile input like the other parsers.
+- **The diff** is a line diff (Myers, O(ND)), in core. It's capped at the size limits in 6.2, with an edit-distance limit beyond which it shows "replaced whole". It's timed on hostile input like the other parsers. The review shows it, and a skill's files as text, with each line's Markdown and YAML front matter coloured, in light and dark mode (D176).
 - **Forms** follow D52 (origin and per-session token).
 - **Members:** the bank's Members tab says "Everyone in the install can read published skills" above the explicit contributors and admins.
 - **Admin → Bundles** shows the bank with a "Skills" label. **Admin → Health** checks that there's at most one.
