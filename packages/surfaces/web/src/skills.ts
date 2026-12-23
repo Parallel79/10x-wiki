@@ -39,6 +39,7 @@ import {
   type SkillVersion,
   type SkillWarning,
 } from "@10x-wiki/core";
+import { colourFile, colourLine, startState } from "./code-colour";
 import { field, type Ctx } from "./context";
 import { when } from "./forms";
 import { bundleHref, html, longDate, trusted, type Html } from "./html";
@@ -259,8 +260,8 @@ ${views.banner(done)}
 ${confirmBox}
 <div class="split">
 <section aria-labelledby="skill-h"><h2 id="skill-h" class="sr-only">${s.kind === "agent" ? "The agent" : "The skill"}</h2><div class="prose">${rendered(list.bank ?? "", f.name, f.content, f.file)}</div>
-${others.map((o) => html`<details class="skill-file"><summary>${o.file}</summary><pre>${o.content}</pre></details>`)}
-<details class="skill-file"><summary>${f.file}, exactly as approved</summary><pre>${f.content}</pre></details>
+${others.map((o) => html`<details class="skill-file"><summary>${o.file}</summary><pre class="code">${colourFile(o.content)}</pre></details>`)}
+<details class="skill-file"><summary>${f.file}, exactly as approved</summary><pre class="code">${colourFile(f.content)}</pre></details>
 </section>
 <aside class="aside">
 <div class="panel"><h2>When an AI uses it</h2><p><strong>Use when:</strong> ${s.useWhen}</p><p><strong>Not for:</strong> ${s.dontUseWhen}</p>${reads.length ? html`<p><strong>Reads:</strong> ${reads.join(", ")}</p>` : ""}${uses.length ? html`<p><strong>Skills it uses:</strong> ${uses.map((u, i) => html`${i ? ", " : ""}<a href="${skillHref(u)}">${u}</a>`)}</p>` : ""}<p><strong>Owner:</strong> ${s.owner}</p></div>
@@ -466,7 +467,14 @@ function diffView(path: string, before: string | null, after: string | null): Ht
   const d = lineDiff(before ?? "", after ?? "");
   const label = before === null ? "new file" : after === null ? "removed" : d.lines.every((l) => l.op === "same") ? "unchanged" : d.replacedWhole ? "replaced whole" : "changed";
   const open = label !== "unchanged";
-  const lines = d.lines.map((l) => html`<span class="d-${l.op}">${l.op === "add" ? "+ " : l.op === "del" ? "- " : "  "}${l.text}\n</span>`);
+  // Each side keeps its own place (front matter, code fence), so a line is coloured as it reads in its file.
+  const was = startState();
+  const next = startState();
+  const lines = d.lines.map((l) => {
+    const text = l.op === "add" ? colourLine(l.text, next) : colourLine(l.text, was);
+    if (l.op === "same") colourLine(l.text, next);
+    return html`<span class="d-${l.op}"><span class="d-gut">${l.op === "add" ? "+ " : l.op === "del" ? "- " : "  "}</span>${text}\n</span>`;
+  });
   return html`<details class="diff"${open ? trusted(" open") : ""}><summary>${path} <span class="chip${label === "unchanged" ? "" : " warn"}">${label}</span></summary><pre aria-label="Changes to ${path}: lines starting + are added, - are removed">${lines}</pre></details>`;
 }
 

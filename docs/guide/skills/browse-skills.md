@@ -14,7 +14,7 @@
 - The skill's steps, as a formatted page.
 - **When an AI uses it:** the requests it's for ("Use when"), the ones it isn't ("Not for"), the memory banks it reads, and its owner.
 - **Versions:** each publish, roll back and retire, who did it and when.
-- Its other files (examples, references) and **SKILL.md, exactly as approved**, each folded until you open it.
+- Its other files (examples, references) and **SKILL.md, exactly as approved**, each folded until you open it. They show the file as text, with its Markdown and front matter in colour.
 
 If you're an admin of the skills bank, the catalog also shows **Used (30 / 90 days)**: how many times an AI fetched each skill.
 

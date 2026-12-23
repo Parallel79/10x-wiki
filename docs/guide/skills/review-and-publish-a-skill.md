@@ -8,7 +8,7 @@
 2. Read it:
    - **Errors** must be fixed before it can be published. Send it back, or select **Edit** and fix it yourself.
    - **Warnings** don't stop it, such as fewer than two example requests, or overlap with another skill's "Use when". Read each one.
-   - **Changes against the published version** (or **The whole skill**, for a new one): lines starting `+` are added, `-` removed.
+   - **Changes against the published version** (or **The whole skill**, for a new one): lines starting `+` are added, `-` removed. Added lines have a green background and removed ones red, and the Markdown and front matter are in colour (headings, keys, values, code, links), in light and dark mode.
    - **Preview:** the skill as people will read it.
 3. Then either:
    - **Approve and publish.** If there are warnings, tick **I've read these warnings** first.
