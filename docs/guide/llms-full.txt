@@ -3883,6 +3883,15 @@ The plugin's messages appear as a notice at the top of Obsidian, or in the statu
 
 The version your install runs is at the bottom of every page, here and in the web app. To move to a newer one, see [Update 10x Wiki](install/update-10x-wiki.md).
 
+## 0.6.2 (23 December)
+- **A catch-up is quicker.** Ask your AI to catch you up and it answers from the brief alone, in one call, without opening pages. To go deeper, ask about a subject or use a company skill. See [Start a conversation](ai/start-a-conversation.md). Apps see the brief's new description after they reconnect.
+- **The brief is faster,** and stays fast as memory banks grow. A large new memory bank no longer times out on its first brief, and an index rebuild never undoes a change made while it ran.
+- **New folder makes a folder** in the web app, with no page needed. See [Create a page or folder](web/create-a-page-or-folder.md).
+- **Naming your wiki.** A new page says how to choose the install's name, your AI app's connector label and memory bank names so "save to X" is never ambiguous. See [Naming your wiki](start-here/naming-your-wiki.md).
+- **Connecting an app whose address redirects,** such as Cursor, works: after **Connect** you see a "Connected to" page that takes you back to the app. See [Other MCP clients](connect/other-mcp-clients.md).
+- **A skill's review** follows dark mode and colours Markdown. **Restoring a skills bank** counts its skills.
+- Nobody needs to sign in again. Each memory bank's search index rebuilds once, by itself, at its first search, health check or brief after the update.
+
 ## 0.6.1 (17 December)
 - **A Get started path.** A new page, [Get started](get-started.md), takes you from nothing to your AI answering from your memory banks in three steps: install and set up, sign in on the web, connect your AI app. Invited members start at step 2.
 - **This guide's menu has four groups:** Get started, Use 10x Wiki, Manage it (admins), and Help and reference. Only the group you're in starts open. Previous and Next links end every page, and the breadcrumb shows the group and section. No page moved address.

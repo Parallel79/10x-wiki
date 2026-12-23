@@ -109,7 +109,10 @@ async function connect(email) {
   const body = new URLSearchParams({ decision: "approve", read: "all" });
   for (const m of page.matchAll(/name="write" value="([^"]+)" checked/g)) body.append("write", m[1].replace(/&#58;/g, ":"));
   const back = await form(action, body);
-  const code = new URL(back.headers.get("location")).searchParams.get("code");
+  // A web address gets our "Connected to" page, which moves on with a refresh (D179).
+  const to = back.headers.get("location") ?? /<meta http-equiv="refresh" content="0; url=([^"]+)">/.exec(await back.text())?.[1]?.replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)));
+  if (!to) throw new Error(`connect: no way back to the app (${back.status})`);
+  const code = new URL(to).searchParams.get("code");
   const tok = await go("/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: REDIRECT, client_id, code_verifier: verifier, resource: `${ORIGIN}/mcp` }) });
   if (tok.status !== 200) throw new Error(`connect: token ${tok.status}`);
   return (await tok.json()).access_token;

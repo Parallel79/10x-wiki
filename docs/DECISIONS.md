@@ -2566,3 +2566,30 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Where:** `briefClose` and the `brief` description in `packages/surfaces/mcp/src/index.ts`.
 - **Tests:** `tools.test.ts`: the brief's closing line, the no-bundle brief, the most-read line's position, and the description's catch-up sentences. The 2 KB tests pass unchanged.
 - **Docs:** `ai/start-a-conversation.md` (a catch-up is the brief alone; a new "Go deeper" section, linking `skills/use-a-company-skill.md`) and `ai/what-to-ask.md` (the catch-up row); `llms-full.txt` rebuilt. Manual checks section 23.
+
+## 2026-12-23 · Release 0.6.2
+
+### D181. 0.6.2-pilot: a quicker brief, folders, naming, and connecting apps that redirect (2026-12-23) — spec 4 change
+- **What:** 0.6.2 carries everything merged since `v0.6.1`:
+  - restoring a skills bank counts its skills, and a refusal says "Nothing was restored." once (PR #57, no decision: the restore behaves as D137 describes; only its messages change);
+  - New folder saves an empty folder, kept by a `.keep` (D174; PR #58);
+  - the guide's Naming your wiki page (D175; PR #59);
+  - the skill review's diff follows dark mode and colours Markdown (D176; PR #60);
+  - a search index rebuild reads pages in batches and never overwrites a newer change (D177; PR #61);
+  - the brief keeps what it works out from a bundle's notes, and notes say who changed each page (D178; PR #62);
+  - a manual-checks note on the skills bank (PR #64, docs only);
+  - Connect and Cancel go back to a web address through our own page (D179; PR #63);
+  - the brief is all a catch-up needs (D180; PR #65);
+  - the screenshots script reads the "Connected to" page D179 added (this pull request).
+
+  The tags are `v0.6.2-pilot` and `v0.6.2`. The GitHub pre-release carries the installer file, the docs zip `10x-wiki-docs-0.6.2.zip`, and `SHA256SUMS` for both (D168).
+- **Version:** a patch, `0.6.2`. No tool, output schema or setting changes; the `brief` tool's description and closing line change (D180). `VERSION` and the CLI package are `0.6.2`; the tag carries the label (D108). The spec's version line and scope now say 0.6.2 is built.
+- **What changes on a live install:**
+  - Each bundle's search index rebuilds once from storage, at its first search, health check or brief after the update (D177 raised the index format). On a large bundle that first call is slower; later ones aren't.
+  - The brief's text ends with the new closing line at once. AI apps see the new `brief` description after they reconnect.
+  - Connecting an app whose address redirects (such as `www.cursor.com`) works; every app sees a short "Connected to" page after **Connect** (D179).
+  - Nobody needs to sign in again.
+- **Checked before the release:** CI's build, guide and spec checks passed on #57 to #65. 10x-wiki runs `main` with all of them, D180 included (deployed 2026-12-23, version 46be8e17).
+- **Screenshots:** `npm run screens` was run at this release, after fixing the script for D179. The images differed only in the demo data's dates and the footer's version, so the 0.6.0 images stay.
+- **hannah, claudia and demo-brain** take this release when `stable` moves. **10xwiki.com/docs/** takes it from the docs zip, in a pull request into `Parallel79/10x-wiki-website` (D168).
+- **Docs:** ai/start-a-conversation.md, ai/what-to-ask.md, connect/other-mcp-clients.md, export/restore-a-memory-bank.md, get-started.md, glossary.md, index.md, install/install-from-github.md, install/name-your-memory-banks.md, members/create-a-memory-bank.md, skills/browse-skills.md, skills/review-and-publish-a-skill.md, start-here/naming-your-wiki.md, troubleshooting/connecting-your-ai.md, web/create-a-page-or-folder.md, whats-new.md
