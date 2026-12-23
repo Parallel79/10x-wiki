@@ -11,7 +11,7 @@
  * starts ("price" finds "pricing"), case and accents ignored.
  */
 import { DurableObject } from "cloudflare:workers";
-import type { BundleId, FileNote, IndexedSource, IndexUpdate, ReadCounts, Search, SearchHit, SourceHit, SourceIndexUpdate, StorageContext } from "@10x-wiki/interfaces";
+import type { BundleId, FileNote, IndexedSource, IndexUpdate, NoteSummaries, ReadCounts, Search, SearchHit, SourceHit, SourceIndexUpdate, StorageContext } from "@10x-wiki/interfaces";
 
 interface Hit {
   path: string;
@@ -30,6 +30,7 @@ export class SearchIndex extends DurableObject<unknown> {
       CREATE VIRTUAL TABLE IF NOT EXISTS sources USING fts5(title, content, tokenize = 'unicode61 remove_diacritics 2');
       CREATE TABLE IF NOT EXISTS reads (path TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (path, day)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS source_files (path TEXT PRIMARY KEY, id INTEGER NOT NULL UNIQUE, revision TEXT NOT NULL, title TEXT NOT NULL, parts INTEGER NOT NULL, bytes INTEGER NOT NULL, truncated INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS summaries (k TEXT PRIMARY KEY, revision TEXT NOT NULL, v TEXT NOT NULL);
     `);
   }
 
@@ -129,6 +130,9 @@ export class SearchIndex extends DurableObject<unknown> {
       for (const path of update.deletes) sql.exec("DELETE FROM reads WHERE path = ?", path);
       for (const n of update.notes) sql.exec("INSERT INTO notes (path, note) VALUES (?, ?) ON CONFLICT (path) DO UPDATE SET note = excluded.note", n.path, n.note);
       sql.exec("INSERT INTO state (k, v) VALUES ('change', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", update.changeId);
+      // Every update moves the notes on: what core worked out from them is out of date (D178).
+      sql.exec("INSERT INTO state (k, v) VALUES ('notes_revision', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", String(this.notesRevision() + 1));
+      sql.exec("DELETE FROM summaries");
       if (update.replace) sql.exec("INSERT INTO state (k, v) VALUES ('format', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", update.format === null ? null : String(update.format));
     });
   }
@@ -162,6 +166,32 @@ export class SearchIndex extends DurableObject<unknown> {
   format(): number | null {
     const row = this.ctx.storage.sql.exec<{ v: string | null }>("SELECT v FROM state WHERE k = 'format'").toArray()[0];
     return row?.v == null ? null : Number(row.v);
+  }
+
+  /** How many times the notes have changed; 0 before the first update. */
+  private notesRevision(): number {
+    const row = this.ctx.storage.sql.exec<{ v: string | null }>("SELECT v FROM state WHERE k = 'notes_revision'").toArray()[0];
+    return row?.v == null ? 0 : Number(row.v);
+  }
+
+  /** The notes' revision, and what core stored under k at it (D178). */
+  summary(k: string): { revision: string; value: string | null } {
+    const revision = String(this.notesRevision());
+    const row = this.ctx.storage.sql.exec<{ revision: string; v: string }>("SELECT revision, v FROM summaries WHERE k = ?", k).toArray()[0];
+    return { revision, value: row && row.revision === revision ? row.v : null };
+  }
+
+  /** Keeps v under k, only if the notes are still at revision. */
+  setSummary(k: string, revision: string, v: string): boolean {
+    if (String(this.notesRevision()) !== revision) return false;
+    this.ctx.storage.sql.exec("INSERT INTO summaries (k, revision, v) VALUES (?, ?, ?) ON CONFLICT (k) DO UPDATE SET revision = excluded.revision, v = excluded.v", k, revision, v);
+    return true;
+  }
+
+  /** Of paths, those with a note, in the order given. */
+  noted(paths: string[]): string[] {
+    const sql = this.ctx.storage.sql;
+    return paths.filter((p) => sql.exec("SELECT 1 FROM notes WHERE path = ?", p).toArray().length > 0);
   }
 
   /** Every note, by path (D103). */
@@ -274,6 +304,28 @@ export function durableSearch(namespace: DurableObjectNamespace<SearchIndex>): S
     async format(bundle: BundleId): Promise<number | null> {
       return (await stub(bundle).format()) as number | null;
     },
+    summaries: {
+      async get(bundle, key) {
+        const r = (await stub(bundle).summary(key)) as { revision: string; value: string | null };
+        try {
+          return { revision: r.revision, value: r.value };
+        } finally {
+          release(r);
+        }
+      },
+      async set(bundle, key, revision, value) {
+        return (await stub(bundle).setSummary(key, revision, value)) as boolean;
+      },
+      async noted(bundle, paths) {
+        if (paths.length === 0) return [];
+        const rows = (await stub(bundle).noted([...paths])) as string[];
+        try {
+          return [...rows];
+        } finally {
+          release(rows);
+        }
+      },
+    } satisfies NoteSummaries,
     async notes(_ctx: StorageContext, bundle: BundleId): Promise<FileNote[]> {
       const rows = (await stub(bundle).notes()) as FileNote[];
       try {

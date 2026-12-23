@@ -80,6 +80,27 @@ export interface Search {
    * index() drops the page's rows; a replace keeps them.
    */
   readonly reads?: ReadCounts;
+  /**
+   * Values core works out from a bundle's notes, kept until the notes next
+   * change (D178), such as the brief's page count, errors and newest pages.
+   * Absent when this search keeps no notes (native search): core then works
+   * them out every time.
+   */
+  readonly summaries?: NoteSummaries;
+}
+
+/**
+ * Text core stores per bundle and key, tied to the notes' revision: any
+ * index() of the bundle moves the revision on and drops every value. Search
+ * never reads a value.
+ */
+export interface NoteSummaries {
+  /** The notes' revision now, and the value stored under key at that revision, or null. */
+  get(bundle: BundleId, key: string): Promise<{ readonly revision: string; readonly value: string | null }>;
+  /** Stores value under key, only if the notes are still at revision (from get, before reading them). True if it was kept. */
+  set(bundle: BundleId, key: string, revision: string, value: string): Promise<boolean>;
+  /** Of `paths`, the ones the bundle keeps a note for, in the order given. */
+  noted(bundle: BundleId, paths: readonly string[]): Promise<string[]>;
 }
 
 /** Read counts per page and day. Rows hold a path, a day and a count: never who read it, never a time finer than the day. */

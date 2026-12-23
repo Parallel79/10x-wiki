@@ -28,6 +28,8 @@ export interface PageNote {
   readonly v: number;
   /** ISO time of the last change that wrote it; null when unknown. */
   readonly changed: string | null;
+  /** Principal id of who made that change, for the brief (D178); null when unknown. Absent in notes made before D178. */
+  readonly by?: string | null;
   readonly bytes: number;
   readonly title: string;
   readonly frontmatter: "none" | "ok" | "bad";
@@ -89,7 +91,7 @@ export function frontmatterProblem(content: string): string | null {
   return null;
 }
 
-export function pageFacts(path: string, content: string, changed: string | null): PageNote {
+export function pageFacts(path: string, content: string, changed: string | null, by?: string | null): PageNote {
   const problem = frontmatterProblem(content);
   const fm = problem ? null : readFrontmatter(content);
   const data = fm?.data ?? {};
@@ -104,6 +106,7 @@ export function pageFacts(path: string, content: string, changed: string | null)
     kind: "page",
     v: NOTE_VERSION,
     changed,
+    ...(by !== undefined ? { by } : {}),
     bytes: utf8Length(content),
     title: titleOf(path, content).title,
     frontmatter: problem ? "bad" : fm ? "ok" : "none",
@@ -124,8 +127,8 @@ export function pageFacts(path: string, content: string, changed: string | null)
 export const rawFacts = (changed: string | null): RawNote => ({ kind: "raw", v: NOTE_VERSION, changed });
 
 /** The note for a file core is writing, or null for a file that gets none (index and log). */
-export function noteFor(path: string, content: string, changed: string | null): string | null {
-  if (isPage(path)) return JSON.stringify(pageFacts(path, content, changed));
+export function noteFor(path: string, content: string, changed: string | null, by?: string | null): string | null {
+  if (isPage(path)) return JSON.stringify(pageFacts(path, content, changed, by));
   if (isRaw(path)) return JSON.stringify(rawFacts(changed));
   return null;
 }
@@ -147,14 +150,19 @@ export function readNote(note: string): FileFacts | null {
  * removed source's name keeps the first time too: rare, and accepted.)
  */
 export async function changeTimes(storage: Storage, ctx: CallContext, bundle: BundleId): Promise<Map<string, string>> {
-  const times = new Map<string, string>();
+  return new Map([...(await changeFacts(storage, ctx, bundle))].map(([path, f]) => [path, f.time]));
+}
+
+/** As changeTimes, with who made each file's change (D178): the last one for a page, the first for a source. */
+export async function changeFacts(storage: Storage, ctx: CallContext, bundle: BundleId): Promise<Map<string, { time: string; by: string }>> {
+  const facts = new Map<string, { time: string; by: string }>();
   let cursor: string | undefined;
   do {
     const page = await storage.listChanges(ctx, bundle, { limit: 200, ...(cursor ? { cursor } : {}) });
-    for (const c of page.changes) for (const p of c.paths) if (!isRaw(p) || !times.has(p)) times.set(p, c.meta.time); // oldest first
+    for (const c of page.changes) for (const p of c.paths) if (!isRaw(p) || !facts.has(p)) facts.set(p, { time: c.meta.time, by: c.meta.actor }); // oldest first
     cursor = page.cursor ?? undefined;
   } while (cursor);
-  return times;
+  return facts;
 }
 
 /** Pages read at once from storage (D177). */
@@ -165,7 +173,7 @@ const READ_BATCH = 20;
  * rebuild of the index, and for a report where search keeps no notes.
  */
 export async function filesFromStorage(storage: Storage, ctx: CallContext, bundle: BundleId): Promise<{ pages: { path: string; content: string }[]; notes: { path: string; note: string }[] }> {
-  const [refs, raws, times] = await Promise.all([storage.list(ctx, bundle, "memory/"), storage.list(ctx, bundle, "raw/"), changeTimes(storage, ctx, bundle)]);
+  const [refs, raws, times] = await Promise.all([storage.list(ctx, bundle, "memory/"), storage.list(ctx, bundle, "raw/"), changeFacts(storage, ctx, bundle)]);
   const paths = refs.map((r) => r.path).filter(isPage);
   const pages: { path: string; content: string }[] = [];
   for (let i = 0; i < paths.length; i += READ_BATCH) {
@@ -173,8 +181,8 @@ export async function filesFromStorage(storage: Storage, ctx: CallContext, bundl
     for (const page of batch) if (page) pages.push({ path: page.path, content: page.content });
   }
   const notes = [
-    ...pages.map((p) => ({ path: p.path, note: JSON.stringify(pageFacts(p.path, p.content, times.get(p.path) ?? null)) })),
-    ...raws.filter((r) => isRaw(r.path)).map((r) => ({ path: r.path, note: JSON.stringify(rawFacts(times.get(r.path) ?? null)) })),
+    ...pages.map((p) => ({ path: p.path, note: JSON.stringify(pageFacts(p.path, p.content, times.get(p.path)?.time ?? null, times.get(p.path)?.by ?? null)) })),
+    ...raws.filter((r) => isRaw(r.path)).map((r) => ({ path: r.path, note: JSON.stringify(rawFacts(times.get(r.path)?.time ?? null)) })),
   ];
   return { pages, notes };
 }
