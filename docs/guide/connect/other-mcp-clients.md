@@ -28,6 +28,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
    - "This sends access to an app on your computer." appears for desktop and command-line apps. Continue only if you just started connecting from it.
 5. Press **Continue**, then type your email and the code Cloudflare emails you.
 6. Choose what the app may read and change, then press **Connect**. By default it reads every memory bank you can read and changes only your personal one.
+   A 10x Wiki page says "Connected to *address*" and takes you back to the app. If it stays there, press **Return to the app**.
 7. Ask the app to call the `whoami` tool.
 
 ## What you should see

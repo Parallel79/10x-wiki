@@ -19,6 +19,10 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 - **Fix:** continue only if you just started connecting from it.
 
 <a id="link-no-longer-works"></a>
+### "Connected to *address*" stays on screen
+- **Why:** your browser didn't move on by itself.
+- **Fix:** press **Return to the app**. If the app then says it couldn't connect, start connecting again from the app.
+
 ### "This sign-in link no longer works"
 - **Fix:** start connecting again from your AI app ("Start connecting again from your app.").
 

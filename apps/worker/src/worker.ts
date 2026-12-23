@@ -34,7 +34,7 @@ import type { Env } from "./env";
 import { registryAudit, registrySettings, registryPermissions } from "@10x-wiki/adapter-member-registry";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableRateLimit, durableSearch, type RateLimits } from "@10x-wiki/adapter-durable-objects";
-import { consentPage, escape, hostNotAllowedPage, page, reachPage, refusalPage } from "./pages";
+import { backToApp, consentPage, escape, hostNotAllowedPage, page, reachPage, refusalPage } from "./pages";
 import { DEVICE_HOST, DEVICE_REDIRECT, endAllSessions, endSession, hostOf, listSessions, sessionOwner, type GrantMetadata } from "./sessions";
 import {
   clearCookie,
@@ -518,8 +518,7 @@ async function afterConsent(request: Request, env: Env, origin: string, options:
   const handle = String(form.get("handle") ?? "");
   if (form.get("decision") !== "approve") {
     const denied = await oauth.denyConsent(request, handle);
-    denied.headers.set("Location", denied.redirectTo);
-    return new Response(null, { status: 302, headers: denied.headers });
+    return backToApp(denied.redirectTo, denied.headers, pageFrame(env, options), false);
   }
   const { identity } = services(env, options);
   const approved = await oauth.approveConsent(request, handle, { scope: form.getAll("scope").map(String) });
@@ -626,8 +625,7 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
   const { request: original, data, headers } = await oauth.finishUpstream<ReachData>(request);
   if (data?.step !== "reach") return refusalPage("This sign-in link no longer works", "Start connecting again from your app.", pageFrame(env, options), undefined, headers);
   if (form.get("decision") !== "approve") {
-    headers.set("Location", authorizationErrorRedirect(original, "access_denied", "The connection was cancelled."));
-    return new Response(null, { status: 302, headers });
+    return backToApp(authorizationErrorRedirect(original, "access_denied", "The connection was cancelled."), headers, pageFrame(env, options), false);
   }
   const { core, identity } = services(env, options);
   const device = isDeviceRequest(original);
@@ -653,13 +651,11 @@ async function afterReach(request: Request, env: Env, origin: string, options: H
     const label = await labelFor(env, original.clientId);
     const metadata: GrantMetadata = { provider: identity.provider, kind: "device", reach, label };
     const { redirectTo } = await oauth.completeAuthorization({ request: original, userId: session.member, metadata, scope: original.scope, props: { ...session.record, via: "device", device: label } });
-    headers.set("Location", redirectTo);
-    return new Response(null, { status: 302, headers });
+    return backToApp(redirectTo, headers, pageFrame(env, options), true);
   }
   const metadata: GrantMetadata = { provider: identity.provider, kind: "app", reach };
   const { redirectTo } = await oauth.completeAuthorization({ request: original, userId: session.member, metadata, scope: original.scope, props: session.record });
-  headers.set("Location", redirectTo);
-  return new Response(null, { status: 302, headers });
+  return backToApp(redirectTo, headers, pageFrame(env, options), true);
 }
 
 function base64url(bytes: Uint8Array): string {
