@@ -1,5 +1,5 @@
 /** In-memory Search: word matching, no stemming. Stands in for our own index. */
-import type { BundleId, FileNote, IndexedSource, IndexUpdate, ReadCounts, Search, SearchHit, SourceHit, SourceIndexUpdate, SourceSearch, SourceUpsert, StorageContext } from "@10x-wiki/interfaces";
+import type { BundleId, FileNote, IndexedSource, IndexUpdate, NoteSummaries, ReadCounts, Search, SearchHit, SourceHit, SourceIndexUpdate, SourceSearch, SourceUpsert, StorageContext } from "@10x-wiki/interfaces";
 
 /** Read counts of one bundle, keyed "path\nday". */
 type MemoryReads = Map<string, number>;
@@ -14,6 +14,22 @@ export class MemorySearch implements Search {
   private docs = new Map<BundleId, Map<string, Doc>>();
   private formats = new Map<BundleId, number | null>();
   private notesBy = new Map<BundleId, Map<string, string>>();
+  /** Per bundle: how many times its notes changed, and what core stored at that revision (D178). */
+  private revisions = new Map<BundleId, number>();
+  private summaryBy = new Map<BundleId, Map<string, { revision: string; value: string }>>();
+  readonly summaries: NoteSummaries = {
+    get: async (bundle, key) => {
+      const revision = String(this.revisions.get(bundle) ?? 0);
+      const kept = this.summaryBy.get(bundle)?.get(key);
+      return { revision, value: kept && kept.revision === revision ? kept.value : null };
+    },
+    set: async (bundle, key, revision, value) => {
+      if (String(this.revisions.get(bundle) ?? 0) !== revision) return false;
+      this.summaryBy.set(bundle, (this.summaryBy.get(bundle) ?? new Map()).set(key, { revision, value }));
+      return true;
+    },
+    noted: async (bundle, paths) => paths.filter((p) => this.notesBy.get(bundle)?.has(p) ?? false),
+  };
   readonly sources: SourceSearch = new MemorySources();
   private readsBy = new Map<BundleId, MemoryReads>();
   readonly reads: ReadCounts = {
@@ -58,6 +74,8 @@ export class MemorySearch implements Search {
     for (const path of update.deletes) notes.delete(path);
     for (const n of update.notes ?? []) notes.set(n.path, n.note);
     this.notesBy.set(update.bundle, notes);
+    this.revisions.set(update.bundle, (this.revisions.get(update.bundle) ?? 0) + 1);
+    this.summaryBy.delete(update.bundle);
     if (update.replace) this.formats.set(update.bundle, update.format ?? null);
   }
 

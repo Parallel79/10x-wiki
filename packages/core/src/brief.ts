@@ -15,6 +15,12 @@
  * index page gives the page count and titles, recent changes give the
  * pages, and health errors are left out.
  *
+ * What a brief works out from a bundle's notes (page count, errors, newest
+ * pages) is kept beside them until they next change (D178), so a brief on
+ * an unchanged bundle reads one small value instead of every note. Notes
+ * say who made the change that wrote each page; only notes from before D178
+ * send the brief to the bundle's history for that.
+ *
  * Each bundle also names up to BRIEF_MOST_READ pages read most in the last
  * READ_DAYS days (RAW-SEARCH.md 6.10): paths only, never counts, never who.
  * Pages already in the recent list, and paths that are no longer pages,
@@ -39,6 +45,8 @@ export const BRIEF_TITLE = 50;
 const FALLBACK_DAYS = 30;
 /** Change pages (of 200) read per bundle to find who changed a page; past that, "by" is null. */
 const MAX_CHANGE_PAGES = 5;
+/** Where the brief keeps what it worked out from a bundle's notes (D178). Bump it when Kept changes. */
+export const BRIEF_SUMMARY_KEY = "brief:1";
 
 export interface BriefBundle {
   readonly id: BundleId;
@@ -84,13 +92,43 @@ export function oneLine(s: string, n: number): string {
 
 const now = (deps: WikiDeps) => (deps.now ?? (() => new Date()))();
 
+interface Candidate {
+  path: string;
+  title: string;
+  changed: string;
+  /** Who made the change; absent when the note is from before D178, and the history must say. */
+  by?: string | null;
+}
+
 interface Facts {
   pages: number;
   healthErrors: number | null;
-  /** Every page path in the bundle. */
-  paths: ReadonlySet<string>;
+  /** Every page path in the bundle; null when the facts came from the kept summary, which doesn't hold them. */
+  paths: ReadonlySet<string> | null;
   /** Pages with a known change time, newest first, at most BRIEF_RECENT. */
-  candidates: { path: string; title: string; changed: string; by?: string | null }[];
+  candidates: Candidate[];
+}
+
+/** What is kept under BRIEF_SUMMARY_KEY. */
+interface Kept {
+  pages: number;
+  healthErrors: number;
+  candidates: Candidate[];
+}
+
+/** A kept summary, or null if it isn't one (another version, or damaged): then it's worked out again. */
+function readKept(value: string): Kept | null {
+  try {
+    const k = JSON.parse(value) as Kept;
+    const ok =
+      Number.isInteger(k.pages) &&
+      Number.isInteger(k.healthErrors) &&
+      Array.isArray(k.candidates) &&
+      k.candidates.every((c) => typeof c.path === "string" && typeof c.title === "string" && typeof c.changed === "string" && (c.by === undefined || c.by === null || typeof c.by === "string"));
+    return ok ? k : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function brief(deps: WikiDeps, principal: Principal): Promise<Brief> {
@@ -108,7 +146,11 @@ export async function brief(deps: WikiDeps, principal: Principal): Promise<Brief
       .flatMap((b, i) => facts[i]!.candidates.map((c) => ({ bundle: b.id, ...c })))
       .sort((a, b) => Date.parse(b.changed) - Date.parse(a.changed) || (a.path < b.path ? -1 : 1))
       .slice(0, BRIEF_RECENT);
-    const who = await authors(deps, ctx, recent.filter((p) => p.by === undefined));
+    const [who, pagesRead] = await Promise.all([
+      authors(deps, ctx, recent.filter((p) => p.by === undefined)),
+      // Most-read paths that are still pages: from the notes when they were read, else asked (D178).
+      Promise.all(readable.map((b, i) => stillPages(deps, b.id, read[i]!, facts[i]!.paths))),
+    ]);
     return {
       bundles: readable.map((b, i) => ({
         id: b.id,
@@ -118,7 +160,7 @@ export async function brief(deps: WikiDeps, principal: Principal): Promise<Brief
         ...(b.ownRole ? { ownRole: b.ownRole } : {}),
         pages: facts[i]!.pages,
         healthErrors: facts[i]!.healthErrors,
-        mostRead: read[i]!.filter((path) => facts[i]!.paths.has(path) && !recent.some((p) => p.bundle === b.id && p.path === path)).slice(0, BRIEF_MOST_READ),
+        mostRead: pagesRead[i]!.filter((path) => !recent.some((p) => p.bundle === b.id && p.path === path)).slice(0, BRIEF_MOST_READ),
       })),
       recent: recent.map((p) => ({ bundle: p.bundle, path: p.path, title: oneLine(p.title, BRIEF_TITLE), changed: p.changed, by: p.by !== undefined ? p.by : (who.get(`${p.bundle}\n${p.path}`) ?? null) })),
     };
@@ -127,10 +169,41 @@ export async function brief(deps: WikiDeps, principal: Principal): Promise<Brief
   }
 }
 
-/** One bundle's count, errors and newest pages: from the notes when they're current, else from its index page and changes. */
+/** Of a bundle's most-read paths, the ones that are still pages, in order. */
+async function stillPages(deps: WikiDeps, bundle: BundleId, read: readonly string[], paths: ReadonlySet<string> | null): Promise<string[]> {
+  if (paths) return read.filter((path) => paths.has(path));
+  const pages = read.filter(isPage);
+  if (!pages.length || !deps.search.summaries) return [];
+  // The line is extra: if this fails, it's left out.
+  return deps.search.summaries.noted(bundle, pages).catch(() => []);
+}
+
+/**
+ * One bundle's count, errors and newest pages: from the summary kept since
+ * its notes last changed, else from the notes (and kept for next time), else
+ * from its index page and changes.
+ */
 async function bundleFacts(deps: WikiDeps, ctx: CallContext, bundle: BundleId): Promise<Facts> {
   const current = !deps.search.capabilities.native && (await deps.search.format(bundle)) === SEARCH_FORMAT;
-  const kept = current ? await deps.search.notes(ctx, bundle) : null;
+  const summaries = current ? deps.search.summaries : undefined;
+  // Read before the notes: a summary worked out from newer notes is then refused, never kept as current.
+  const got = summaries ? await summaries.get(bundle, BRIEF_SUMMARY_KEY).catch(() => null) : null;
+  const held = got?.value ? readKept(got.value) : null;
+  if (held) return { ...held, paths: null };
+  const facts = current ? await factsFromNotes(deps, ctx, bundle) : null;
+  if (facts) {
+    if (summaries && got) {
+      const k: Kept = { pages: facts.pages, healthErrors: facts.healthErrors!, candidates: facts.candidates };
+      await summaries.set(bundle, BRIEF_SUMMARY_KEY, got.revision, JSON.stringify(k)).catch(() => false);
+    }
+    return facts;
+  }
+  return factsFromIndex(deps, ctx, bundle);
+}
+
+/** From the notes kept beside the search index, or null when there are none. */
+async function factsFromNotes(deps: WikiDeps, ctx: CallContext, bundle: BundleId): Promise<Facts | null> {
+  const kept = await deps.search.notes(ctx, bundle);
   if (kept) {
     const files = new Map<string, PageNote | RawNote>();
     for (const n of kept) {
@@ -143,10 +216,14 @@ async function bundleFacts(deps: WikiDeps, ctx: CallContext, bundle: BundleId): 
       .filter(([, p]) => p.changed !== null)
       .sort((a, b) => Date.parse(b[1].changed!) - Date.parse(a[1].changed!))
       .slice(0, BRIEF_RECENT)
-      .map(([path, p]) => ({ path, title: p.title, changed: p.changed! }));
+      .map(([path, p]) => ({ path, title: p.title, changed: p.changed!, ...(p.by !== undefined ? { by: p.by } : {}) }));
     return { pages: pages.length, healthErrors: errors, paths: new Set(pages.map(([path]) => path)), candidates };
   }
+  return null;
+}
 
+/** Without current notes: the index page and recent changes. */
+async function factsFromIndex(deps: WikiDeps, ctx: CallContext, bundle: BundleId): Promise<Facts> {
   // No current notes: the index page lists every page with its title; changes say which moved lately.
   const index = await deps.storage.read(ctx, bundle, INDEX);
   const entries = (index && parseIndex(index.content)) ?? new Map();
