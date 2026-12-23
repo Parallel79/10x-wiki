@@ -892,7 +892,7 @@ You don't need to know the tools. Ask in plain words, and mention **10x Wiki** t
 | You want to… | Ask something like | Tool it uses | Role needed |
 |---|---|---|---|
 | Check it's connected | "Is 10x Wiki working? Who am I signed in as?" | `ping`, `whoami` | member |
-| Catch up at the start of a conversation | "Catch me up on my 10x Wiki memory banks." Your AI also does this by itself when you talk about your work. | `brief` | member |
+| Catch up at the start of a conversation | "Catch me up on my 10x Wiki memory banks." Your AI answers from the brief alone, and also reads it by itself when you talk about your work. | `brief` | member |
 | See your memory banks | "Which 10x Wiki memory banks can I use, and what's my role?" | `list_bundles` | member |
 | Ask a question | "What did we decide about pricing? Check the Leadership memory bank." | `get_guide`, `search`, `read`, `search_sources` | Viewer (searching sources: Contributor) |
 | Save what was decided | "Save what we just agreed about onboarding to Leadership." | `get_guide`, `read`, `save` | Contributor |
@@ -943,14 +943,14 @@ Your AI sees the technical word **bundle** in its tools (`list_bundles`, `bundle
 **Who this is for:** members who want their AI to know what's in their memory banks before it answers.
 **Role needed:** member.
 
-When you talk to your AI about your work, your company or your projects, it calls 10x Wiki's `brief` tool once, at the start. The brief tells it where to look, so it doesn't open every memory bank to answer.
+When you talk to your AI about your work, your company or your projects, it calls 10x Wiki's `brief` tool once, at the start. The brief is how your AI learns what's in your memory banks, so it doesn't open every one to answer.
 
 ## Before you start
 - Your AI app is connected. See [Connect Claude](../connect/claude.md).
 
 ## Steps
 1. Start a new chat and ask about your work, such as "What did we decide about pricing?" Your AI reads the brief by itself.
-2. Or ask for it: **"Catch me up on my 10x Wiki memory banks."**
+2. Or ask for it: **"Catch me up on my 10x Wiki memory banks."** Your AI answers from the brief alone, in one call, without opening any page.
 
 ## What the brief holds
 It's for you only, and is about 2 KB of text:
@@ -959,7 +959,12 @@ It's for you only, and is about 2 KB of text:
 - **Read most in the last 30 days:** up to 3 pages in each memory bank, by path only. Never a count, and never who read them.
 - **Company skills,** if the skills bank has published ones, with what each is for.
 
-It holds no page content. Your AI then reads the index of only the memory banks your question needs.
+It holds no page content. When you ask about something, your AI reads the index of only the memory bank it concerns.
+
+## Go deeper
+A catch-up stays short on purpose. To go further:
+- **Ask about a subject,** such as "What changed in Operations this week?" or "What do we know about the new supplier?" Your AI reads that memory bank's index and the pages it needs.
+- **Use a company skill** made for it, such as one that walks through what's recent and important. See [Use a company skill](../skills/use-a-company-skill.md).
 
 ## Good to know
 - Your AI calls it once per conversation, not before every answer.
