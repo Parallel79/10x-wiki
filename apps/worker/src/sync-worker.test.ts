@@ -120,9 +120,16 @@ async function signInDevice(email: string, name = "10x Wiki Sync (Obsidian on An
   const body = new URLSearchParams({ decision: "approve", ...choice });
   for (const m of reach.matchAll(/name="write" value="([^"]+)" checked/g)) body.append("write", m[1]!.replace(/&#58;/g, ":"));
   const back = await browser.post(action, body);
-  expect(back.status).toBe(302);
-  const location = back.headers.get("location")!;
-  expectFormMayRedirectTo(reachRes, location);
+  // Obsidian's private-use address gets the redirect itself; a web address gets our page that moves on (D179).
+  let location: string;
+  if (redirect.startsWith("obsidian:")) {
+    expect(back.status).toBe(302);
+    location = back.headers.get("location")!;
+    expectFormMayRedirectTo(reachRes, location);
+  } else {
+    expect(back.status).toBe(200);
+    location = /<meta http-equiv="refresh" content="0; url=([^"]+)">/.exec(await back.text())![1]!.replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)));
+  }
   const url = new URL(location);
   expect(`${url.protocol}//${url.host}${url.pathname}`).toBe(redirect);
   expect(url.searchParams.get("state")).toBe("plugin-state");

@@ -40,11 +40,11 @@ const SECURITY_HEADERS = {
  * Light only for now (docs/AUTH-BRANDING.md): without data-theme these pages
  * would follow the system theme, as the web app does.
  */
-function layout(title: string, body: string, look: Look): string {
+function layout(title: string, body: string, look: Look, refresh?: string): string {
   const n = look.licence;
   const v = escape(look.version);
   return `<!doctype html>
-<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer">
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer">${refresh ? `<meta http-equiv="refresh" content="0; url=${escape(refresh)}">` : ""}
 <title>${escape(title)} · ${escape(n.productName)}</title>
 <link rel="stylesheet" href="/assets/app.css?v=${v}">
 <link rel="stylesheet" href="/assets/shell.css?v=${v}">
@@ -61,11 +61,40 @@ ${body}
 </div></body></html>`;
 }
 
-export function page(status: number, title: string, body: string, look: Look, headers?: Headers, formTargets?: readonly string[]): Response {
+export function page(status: number, title: string, body: string, look: Look, headers?: Headers, formTargets?: readonly string[], refresh?: string): Response {
   const h = new Headers(headers);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) h.set(k, v);
   if (formTargets?.length) h.set("content-security-policy", csp(formTargets));
-  return new Response(layout(title, body, look), { status, headers: h });
+  return new Response(layout(title, body, look, refresh), { status, headers: h });
+}
+
+/**
+ * The answer to a consent or reach form, back to the app (D179). Chrome holds
+ * every redirect after a form to its form-action, so a 302 to the app breaks
+ * when the app's address redirects again (www.cursor.com answers 308 to
+ * cursor.com). A web address gets this page instead: it moves on by itself,
+ * a new navigation that form-action doesn't cover, with a link if it doesn't.
+ * A native app's private-use URI can't redirect again, so it keeps the 302.
+ */
+export function backToApp(to: string, headers: Headers, look: Look, connected: boolean): Response {
+  const url = new URL(to);
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    const h = new Headers(headers);
+    h.set("Location", to);
+    return new Response(null, { status: 302, headers: h });
+  }
+  const host = escape(url.host);
+  return page(
+    200,
+    connected ? `Connected to ${url.host}` : "Not connected",
+    `<h1>${connected ? `Connected to <strong>${host}</strong>` : "Not connected"}</h1>
+<p>${connected ? "Taking you back to the app…" : `The connection was cancelled. Taking you back to <strong>${host}</strong>…`}</p>
+<div class="actions"><a class="btn" href="${escape(to)}">Return to the app</a></div>`,
+    look,
+    headers,
+    undefined,
+    to,
+  );
 }
 
 /** A CSP source for where a URL points: its origin, or its scheme for a native app's private-use URI. */

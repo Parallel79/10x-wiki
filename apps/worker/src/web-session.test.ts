@@ -130,7 +130,9 @@ async function connect(email: string) {
   const body = new URLSearchParams({ decision: "approve", read: "all" });
   for (const m of html.matchAll(/name="write" value="([^"]+)" checked/g)) body.append("write", m[1]!.replace(/&#58;/g, ":")); // as a browser sends the ticked box
   const cb = await browser.store(await call(action, { method: "POST", body, headers: browser.header({ "content-type": "application/x-www-form-urlencoded", origin: ORIGIN }) }));
-  const code = new URL(cb.headers.get("location")!).searchParams.get("code")!;
+  // A web address: our page that moves on by itself, not a redirect after the form (D179).
+  const to = /<meta http-equiv="refresh" content="0; url=([^"]+)">/.exec(await cb.clone().text())![1]!.replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)));
+  const code = new URL(to).searchParams.get("code")!;
   const res = await call("/oauth/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },

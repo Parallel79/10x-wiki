@@ -121,6 +121,22 @@ function expectFormMayRedirectTo(page: Response, location: string) {
   expect(allowed, `form-action "${sources.join(" ")}" blocks the redirect to ${target.origin}`).toBe(true);
 }
 
+/**
+ * Where the answer to the consent or reach form sends the browser (D179): a
+ * 302 for a native app's address, or, for a web address, our page that moves
+ * on by itself (a meta refresh, with a link), never a redirect that the
+ * form's CSP would hold to form-action.
+ */
+async function backTo(res: Response): Promise<string> {
+  if (res.status === 302) return res.headers.get("location")!;
+  expect(res.status).toBe(200);
+  const html = await res.clone().text();
+  expect(html).not.toContain("<form");
+  const raw = /<meta http-equiv="refresh" content="0; url=([^"]+)">/.exec(html)![1]!;
+  expect(html).toContain(`href="${raw}"`);
+  return raw.replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)));
+}
+
 async function startSignIn(): Promise<Flow> {
   const clientId = await registerClient();
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -147,8 +163,7 @@ async function startSignIn(): Promise<Flow> {
 }
 
 async function exchange(flow: Flow, callbackResponse: Response) {
-  expect(callbackResponse.status).toBe(302);
-  const back = new URL(callbackResponse.headers.get("location")!);
+  const back = new URL(await backTo(callbackResponse));
   expect(back.origin + back.pathname).toBe(CLIENT_REDIRECT);
   const res = await call("/oauth/token", {
     method: "POST",
@@ -171,7 +186,6 @@ async function connect(email: string, choice?: Record<string, string | string[]>
   const flow = await startSignIn();
   const page = await flow.browser.get(`/callback?code=email:${encodeURIComponent(email)}&state=${encodeURIComponent(flow.upstreamState)}`);
   const { res } = await chooseReach(flow, page, choice);
-  expectFormMayRedirectTo(page, res.headers.get("location")!);
   return { ...(await exchange(flow, res)), clientId: flow.clientId };
 }
 
@@ -602,14 +616,29 @@ describe("consent page works in a real browser (A1 regression)", () => {
     expectFormMayRedirectTo(consent, res.headers.get("location")!);
   });
 
-  it("Cancel sends access_denied back to the app, and the page allows that redirect", async () => {
-    const { browser, consent, handle } = await openConsent();
+  it("Cancel sends access_denied back to the app through our own page, not a redirect after the form (D179)", async () => {
+    const { browser, handle } = await openConsent();
     const res = await browser.post("/authorize", { handle, decision: "deny" });
-    expect(res.status).toBe(302);
-    const back = new URL(res.headers.get("location")!);
+    expect(res.status).toBe(200);
+    const back = new URL(await backTo(res));
     expect(back.origin + back.pathname).toBe(CLIENT_REDIRECT);
     expect(back.searchParams.get("error")).toBe("access_denied");
-    expectFormMayRedirectTo(consent, back.href);
+    expect(await res.text()).toContain("Not connected");
+  });
+
+  it("Connect goes back to a web address through our own page, so the app's address may redirect again (D179: www.cursor.com answers 308 to cursor.com)", async () => {
+    const flow = await startSignIn();
+    const page = await flow.browser.get(`/callback?code=email:ana@example.com&state=${encodeURIComponent(flow.upstreamState)}`);
+    const { res } = await chooseReach(flow, page);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("content-security-policy")).toContain("form-action 'self';");
+    const html = await res.clone().text();
+    expect(html).toContain("Connected to <strong>client.test</strong>");
+    const back = new URL(await backTo(res));
+    expect(back.origin + back.pathname).toBe(CLIENT_REDIRECT);
+    expect(back.searchParams.get("state")).toBe("client-state");
+    expect((await exchange(flow, res)).access_token).toBeTruthy();
   });
 
   it("pages without a redirecting form keep form-action 'self' only", async () => {
@@ -943,8 +972,7 @@ describe("what a connection may reach (F3; review AI-H1, AZ4)", () => {
     const flow = await startSignIn();
     const page = await flow.browser.get(`/callback?code=email:ana@example.com&state=${encodeURIComponent(flow.upstreamState)}`);
     const { res } = await chooseReach(flow, page, { read: "all" }, "deny");
-    expect(res.status).toBe(302);
-    expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("access_denied");
+    expect(new URL(await backTo(res)).searchParams.get("error")).toBe("access_denied");
     expect(await grantKeys()).toEqual(before);
   });
 

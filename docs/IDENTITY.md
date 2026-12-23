@@ -111,6 +111,7 @@ Proven on the pilot install, 2026-12-04:
 - Access's id_token `aud` is the client id: our strict check passed.
 - Claude web completes the flow, and `whoami` returns the signed-in email. The first sign-in seeded the registry from `INSTALL_ADMINS`.
 - Found and fixed on the way: the consent page's `form-action 'self'` made Chrome block the redirect to Access after Continue. The page now also allows the identity provider and the client's redirect origin, and every test sign-in checks the redirect against the page's own policy.
+- Since D179, Connect and Cancel send a web address back through our own page ("Connected to *address*"), which moves on by itself with a link as well. Chrome holds every redirect after a form to its `form-action`, so a 302 broke for an app whose address redirects again (`www.cursor.com` answers 308 to `cursor.com`). A native app's private-use address, such as Obsidian's, still gets the 302.
 
 **A1 accepted as passed by Shahed on 2026-12-04 (D27).** Not run yet, to do when convenient:
 - Claude on a phone.
