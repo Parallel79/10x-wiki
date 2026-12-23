@@ -2512,3 +2512,19 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Where:** the review's diff, and on a published skill or agent its other files and **SKILL.md / AGENT.md, exactly as approved**. Not the edit form's text boxes: colouring a `<textarea>` needs a layered editor, and the boxes already follow dark mode.
 - **Safety:** every piece of text is escaped by the `html` template tag; the only markup added is `<span class="t-…">`. Each pattern is bounded, so a hostile line runs in linear time (tested). No CSP, route, core, tool or schema change.
 - **Docs:** `skills/review-and-publish-a-skill.md` and `skills/browse-skills.md` say what the colours mean; `llms-full.txt` rebuilt.
+
+## 2026-12-23 · Search index rebuilds: quicker, and never stale
+
+### D177. A search index rebuild reads pages in batches, and never overwrites a newer change (2026-12-23) — spec 6 change
+- **What Shahed found:** the first `brief` on an install with a large new memory bank timed out after 230 s, more than once.
+- **Why:** a memory bank whose index was never built is rebuilt at its first search, health check or brief (D43, D119). The rebuild read pages one at a time, about 0.66 s each on live Artifacts, so 325 pages took minutes. Once the index is built, the brief takes about 1.6 s.
+- **Also found:** on the same install, a memory bank whose 325 synced pages had all been undone still showed 180 of them in search, health check and the brief. The likely cause (no log proves it): the rebuild outlasted the bundle lock's 60 s lease, the undos landed meanwhile, and the rebuild then replaced the index with what it had read before them.
+- **Core, three changes:**
+  - `filesFromStorage` reads pages 20 at a time.
+  - `rebuildSearchIndex` reads `memory/log.md`'s revision before and after reading the pages. Every change core makes rewrites the log, so a different revision means one landed. The rebuild then writes nothing and is refused as `locked`; search, health check and the brief carry on with what they have, and the next call tries again.
+  - `SEARCH_FORMAT` is now 5, though what is indexed hasn't changed: every memory bank's index is rebuilt once after the update, which clears any deleted pages left in one.
+- **Measured** on live Artifacts, 325 generated pages in 30 folders, from `wrangler dev` with a remote binding (so each call also crosses the internet): one at a time, 30 pages in 19.8 s, or about 214 s for 325; in batches of 20, all 325 in 17.2, 14.0 and 12.5 s. Batches of 40 took 10.5 and 9.8 s. 20 was kept because several memory banks can rebuild at once, and that load wasn't measured.
+- **Left out, to keep this small:** marking a new memory bank's index current when it is made (special cases, to save one rebuild that is now short); rebuilding in the background (Cloudflare gives about 30 s after a reply); renewing the lock (the revision check covers the harm).
+- **Still open:** a rebuild makes about 7 storage reads per page, as before, so a memory bank of thousands of pages may still be slow or meet Cloudflare's limit on calls in one request (spec 14 lists the 5,000-page rebuild as unmeasured). Reading each folder once per rebuild is the next step if that shows up. A change landing in the moment between the second revision check and the index write could still be missed.
+- **Tests:** `apps/worker/src/wiki.test.ts`, on the memory and Artifacts adapters: a page deleted while a rebuild is reading doesn't come back, and the next search rebuilds. It fails without the check.
+- **Docs:** none, because no tool, screen, setting or limit in the guide changes.
