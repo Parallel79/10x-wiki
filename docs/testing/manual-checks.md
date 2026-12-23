@@ -373,6 +373,13 @@ Do these while running sections 7 to 9, on the same install, with `docs/guide/ai
 - [ ] **22.2** With a connection that may only read the memory bank (17.3), ask Claude to run a health check and fix what it finds. It says the connection can only read before it drafts any fix.
 - [ ] **22.3** If 22.1 passes, remove the page's "Not yet verified" note.
 
+## 23. A catch-up is one call (D180)
+
+On hannah or 10x-wiki, once the release with D180 is live there.
+- [ ] **23.1** In Claude desktop, a fresh chat: "Brief me on my memory banks." Claude calls `brief` once and nothing else. The answer names the memory banks and the recent pages without opening any. Note how long the turn took.
+- [ ] **23.2** In the same chat: "What changed in *one of the memory banks* this week?" Claude now reads only that memory bank (its index or `changes`), not the others.
+- [ ] **23.3** Repeat 23.1 in Claude on the web. Note any extra calls it makes.
+
 ## Notes
 
 | Check | Date | What you saw |

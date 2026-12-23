@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { DEFAULT_TERMS, Refused, type Core } from "@10x-wiki/core";
-import { BRIEF_BYTES, BRIEF_NOTE, briefReachNote, briefText, createMcpServer, HELP_LINE, helpGuide, instructions, PROPOSED, REPORT_NOTE, SKILL_NOTE, skillBlock, skillsText, SOURCE_NOTE, UNTRUSTED_NOTE, wordsNote } from "./index";
+import { BRIEF_BYTES, BRIEF_NOTE, briefClose, briefReachNote, briefText, createMcpServer, HELP_LINE, helpGuide, instructions, PROPOSED, REPORT_NOTE, SKILL_NOTE, skillBlock, skillsText, SOURCE_NOTE, UNTRUSTED_NOTE, wordsNote } from "./index";
 
 // Exercises the real MCP request path: initialize, tools/list, tools/call.
 // Uses the protocol library's own web-standard handler, not the Cloudflare host.
@@ -314,7 +314,7 @@ describe("brief (D119)", () => {
     expect(bytes(briefText(capped(busyBrief) as never, words))).toBeLessThanOrEqual(BRIEF_BYTES);
   });
 
-  it("says each bundle, then the pages changed last with who changed them, then to read only the index pages the question needs", async () => {
+  it("says each bundle, then the pages changed last with who changed them, then that a catch-up needs nothing more (D180)", async () => {
     const lines: string[] = (await call(usualBrief)).content[0].text.split("\n");
     expect(lines[0]).toBe(BRIEF_NOTE(words));
     expect(lines[1]).toBe("Memory banks you can read (3):");
@@ -322,7 +322,9 @@ describe("brief (D119)", () => {
     expect(lines[4]).toBe("- Leadership team (artifacts:b-0000000000000003): viewer, 96 pages. Board papers, strategy, hiring plans and the quart"); // errors unknown: not said
     expect(lines[5]).toBe("Changed most recently (UTC):");
     expect(lines[6]).toBe('- 2026-12-09 10:00 Operations: memory/people/person-0.md "Person 0, sales lead", by sam.okafor@example.com');
-    expect(lines.at(-1)).toBe("For a question, read memory/index.md only in the memory banks it needs.");
+    // D180: the brief is all a catch-up needs; anything deeper waits for a question.
+    expect(lines.at(-1)).toBe("A catch-up needs only this. For a question, read only its memory bank.");
+    expect(lines.at(-1)).toBe(briefClose(words));
   });
 
   it("RS18: with most-read on, still under 2 KB on both fixtures, every bundle and all ten pages kept; the most-read line gives way first", async () => {
@@ -366,10 +368,10 @@ describe("brief (D119)", () => {
 
   it("someone with no bundle is told to ask an admin", async () => {
     const r = await call({ bundles: [], recent: [] });
-    expect(r.content[0].text).toBe(`${BRIEF_NOTE(words)}\nYou don't belong to any memory bank yet. Ask an admin to add you.\nFor a question, read memory/index.md only in the memory banks it needs.`);
+    expect(r.content[0].text).toBe(`${BRIEF_NOTE(words)}\nYou don't belong to any memory bank yet. Ask an admin to add you.`); // no closing lines: nothing to catch up on (D180)
   });
 
-  it("carries its rules: read-only, once per conversation, index pages only where needed", async () => {
+  it("carries its rules: read-only, once per conversation, all a catch-up needs (D180)", async () => {
     const h = createMcpHandler(() => createMcpServer({ version: "test", title: "t", productName: "10x Wiki", sourceUrl: "https://example.com/source", core, principal }));
     const list = await rpc((r) => h.fetch(r), 1, "tools/list", {});
     const tool = list.result.tools.find((t: { name: string }) => t.name === "brief");
@@ -377,7 +379,8 @@ describe("brief (D119)", () => {
     expect(tool.outputSchema).toBeUndefined(); // D76
     expect(tool.inputSchema.properties ?? {}).toEqual({});
     expect(tool.description).toMatch(/Call it once per conversation, at the start of any conversation about the person's work, company or projects, before answering; don't call it again\./);
-    expect(tool.description).toMatch(/read memory\/index\.md only in the bundles the question needs, not in every one/);
+    expect(tool.description).toMatch(/answers "catch me up" or "brief me" on its own: summarise it and make no other calls\./); // D180
+    expect(tool.description).toMatch(/Read an index, a page or older changes only when the person asks about something, and only in the bundle it concerns\./);
     expect(tool.description).toMatch(/No page content\./);
     expect(tool.description).toMatch(/up to 3 pages read most in each over the last 30 days \(paths only\)/);
     expect(tool.description).toMatch(/Changes nothing\.$/);
