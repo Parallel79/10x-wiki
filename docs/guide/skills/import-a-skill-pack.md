@@ -25,7 +25,7 @@ An admin then reviews each draft as usual ([Review and publish a skill](review-a
 - A zip can hold up to 100 skills and be up to 32 MB. Import a bigger pack in parts.
 
 ## If it didn't work
-- "This zip holds no skill." No folder in it has a `SKILL.md` or `AGENT.md`. Check that you zipped the skill folders, not their parent's parent.
+- "This zip holds no skill: …" No folder in it has a `SKILL.md` or `AGENT.md`. Check that you zipped the skill folders, not their parent's parent.
 - "metadata.owner (…) isn't a member of this 10x Wiki." Import again and give an owner, or [invite the owner](../members/invite-someone.md) first.
 - "A draft of *name* is already open." Finish or discard that draft, then import the pack again. The skills that were imported stay as they are.
 - "That zip is larger than 32 MB." Split the pack into smaller zips.

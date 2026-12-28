@@ -6,7 +6,7 @@
 ## Steps
 1. Select **Skills** in the left panel.
 2. The **Library** shows each published [agent](company-agents.md) with the skills it uses under it. Skills that no agent uses are under **On their own**.
-3. To find one, type in the search box and press Enter. It looks in the name, what it does and its "Use when" line. **Agents** and **Skills** show only those; **All** shows everything again.
+3. To find one, type in the search box and press Enter. It looks in the name, what it does and its "Use when" line. **Agents** shows the agents with their skills, **Skills** shows every skill in one list, and **All** goes back to both.
 4. Select a skill's name to read it. For an agent, select **Open**.
 
 ![Skills: the library, with a search box, the All, Agents and Skills filters, an agent with the skills it uses, and the skills on their own](../images/skills-desktop.png)
@@ -16,7 +16,7 @@ In the library, a skill that several agents use shows under each of them. Select
 
 On a skill's page:
 - **Instructions:** the skill's steps, as a formatted page. **SKILL.md, exactly as approved**, folded under them, shows the same file as text.
-- Its files, in a list beside the steps: `SKILL.md`, its example requests (`tests.md`) and its reference files. Select one to read it as text, with its Markdown and front matter in colour.
+- Its files, in a list beside the steps: `SKILL.md`, its example requests (`tests.md`) and its reference files. Select one to read it. All but the first show as text, with their Markdown and front matter in colour.
 - **About it:** the agents it's **Part of**, the requests it's for (**Use when**), the ones it isn't (**Not for**), the memory banks it **Reads**, and its **Owner**. An agent lists its **Skills** instead of what it's part of.
 - **Versions:** each publish, roll back and retire, who did it and when.
 

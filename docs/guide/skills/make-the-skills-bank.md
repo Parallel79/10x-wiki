@@ -25,6 +25,5 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 - A download of everything includes the skills bank, drafts and all ([Download everything](../export/download-everything.md)).
 
 ## If it didn't work
-- "This 10x Wiki already has a skills bank. An install has one only." Someone made it already. Ask its admins for a role, or find it under **Admin → Memory banks**.
-- "*email* isn't a member of this 10x Wiki yet. Invite them first, from People." The first admin must already be a member.
-- You don't see **Make the skills bank**: you're not an install admin. The page says "An install admin can make one."
+- **Skills** shows the library instead of **Make the skills bank**: someone made it already, and a 10x Wiki has only one. Ask its admins for a role, or find it under **Admin → Memory banks**.
+- The page has no **Make the skills bank** button: you're not an install admin. It says "An install admin can make one."

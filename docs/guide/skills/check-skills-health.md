@@ -7,7 +7,7 @@
 1. Select **Skills → Activity**, and read **Needs attention**.
 
 ## What you should see
-Either "Nothing to look at", or a list of skills under these headings:
+Either "Nothing to look at", or a list of skills, each with what's wrong:
 - **Not used in 90 days:** no AI fetched it. Retire it, or make its "Use when" line match how people ask.
 - **Reads a memory bank that's gone:** its "Reads" names a memory bank that no longer exists. Edit it.
 - **Its owner has left:** its owner is no longer a member. Edit it and give it a new owner.

@@ -31,7 +31,7 @@
 
 ## Good to know
 - Approve publishes exactly what you saw. If someone changed the draft after you opened it, approve is refused and you review again.
-- You may approve a draft you helped write. Its versions then say "drafted and approved by the same person".
+- You may approve a draft you helped write. The audit log then says "drafted and approved by the same person".
 - Every publish is recorded in the skills bank's history and in the audit log.
 
 ## If it didn't work
