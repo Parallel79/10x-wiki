@@ -26,7 +26,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
    - The address in bold is where the app sends your access. Continue only if it's the app you just started connecting from.
    - "This app can't connect to this 10x Wiki" means an install admin hasn't allowed that address. Ask one to [allow it](../members/allow-an-ai-app.md). Desktop and command-line apps, such as Claude Code, need `localhost` allowed.
    - "This sends access to an app on your computer." appears for desktop and command-line apps. Continue only if you just started connecting from it.
-5. Press **Continue**, then type your email and the code Cloudflare emails you.
+5. Press **Continue**, then type your email and the code Cloudflare emails you (or press **Google**, if your company turned it on).
 6. Choose what the app may read and change, then press **Connect**. By default it reads every memory bank you can read and changes only your personal one.
    A 10x Wiki page says "Connected to *address*" and takes you back to the app. If it stays there, press **Return to the app**.
 7. Ask the app to call the `whoami` tool.
@@ -37,7 +37,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 
 ## How long a connection lasts
 - The app gets a new access token every hour without asking you.
-- After **30 days** the connection ends, and you sign in again with a code. See [Reconnect](reconnect.md).
+- After **30 days** the connection ends, and you sign in again. See [Reconnect](reconnect.md).
 - If an install admin removes you, every connection ends at once.
 - You can end it yourself from the web app: account menu → [Connected apps](../web/connected-apps.md).
 

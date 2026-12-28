@@ -117,6 +117,8 @@ export interface ScriptModule {
   readonly type: "application/javascript+module" | "application/source-map";
 }
 
+const onlyIdNameType = ({ id, name, type }: IdentityProvider): IdentityProvider => ({ id, name, type });
+
 export class CloudflareApi {
   private readonly fetcher: Fetch;
   private readonly base: string;
@@ -225,12 +227,17 @@ export class CloudflareApi {
     }
   }
 
-  identityProviders(account: string): Promise<IdentityProvider[]> {
-    return this.all<IdentityProvider>(`/accounts/${seg(account)}/access/identity_providers`);
+  /**
+   * The account's login methods. Only the id, name and type are kept:
+   * Cloudflare's answer has each method's settings, which may hold a
+   * client secret, and nothing here may see one (PAR-93).
+   */
+  async identityProviders(account: string): Promise<IdentityProvider[]> {
+    return (await this.all<IdentityProvider>(`/accounts/${seg(account)}/access/identity_providers`)).map(onlyIdNameType);
   }
 
-  createOneTimePin(account: string): Promise<IdentityProvider> {
-    return this.call<IdentityProvider>("POST", `/accounts/${seg(account)}/access/identity_providers`, { type: "onetimepin", name: "One-time PIN", config: {} });
+  async createOneTimePin(account: string): Promise<IdentityProvider> {
+    return onlyIdNameType(await this.call<IdentityProvider>("POST", `/accounts/${seg(account)}/access/identity_providers`, { type: "onetimepin", name: "One-time PIN", config: {} }));
   }
 
   accessPolicies(account: string): Promise<AccessPolicy[]> {

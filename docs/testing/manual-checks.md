@@ -387,12 +387,26 @@ On 10x-wiki, once the pull request is merged and live there.
 - [ ] **24.2** On a phone: search for a word from a skill's description, open a card's skill, go back, open and close **New**. Nothing scrolls sideways and nothing is hard to tap.
 - [ ] **24.3** Time how long **Skills** takes to open. More than two seconds: tell us how many agents you have.
 
-## 25. A skill's page (PAR-102, D183)
+## 25. Sign in with Google (D183, PAR-93)
+
+On a test install running the release with D183, with Google set up from the guide page. 25.1 to 25.8 come before the release: the change was merged with most of them still open.
+- [ ] **25.1** With Google on, run **Repair sign-in**. It finishes, says "People sign in with the emailed code (One-time PIN) or Google.", and Cloudflare lists one 10x Wiki app. (This also proves Cloudflare allows two apps with the same name for a moment.)
+- [ ] **25.2** **Admin → Health**, the deeper check: every sign-in line is Working, before and after 25.1. Login methods says "The emailed code (One-time PIN) and Google are offered."
+- [ ] **25.3** Connect Claude on the web, signing in with Google. `whoami` names the right email.
+- [ ] **25.4** The same from the Claude phone app.
+- [ ] **25.5** A company Google account that isn't a member is refused in plain words, naming its email. So is a member whose invite used an alias.
+- [ ] **25.6** A personal Google account is refused by Google itself. (Passed 2026-12-27, before this change.)
+- [ ] **25.7** Put a wrong client secret in Cloudflare: Google fails, and the emailed code still signs you in. Put the right one back.
+- [ ] **25.8** Remove a member who signed in with Google: their next page and their AI app's next request are refused.
+- [ ] **25.9** Someone new to it turns Google on from the guide page alone. Note the time, and any label that has moved (above all, where Login methods is when you edit the 10x Wiki app).
+- [ ] **25.10** Turn Google off as the guide says. The email box alone is offered, and Health is clean.
+
+## 26. A skill's page (PAR-102, D184)
 
 On 10x-wiki, once the pull request is merged and live there.
-- [ ] **25.1** Open a skill with reference files. Each file in its list opens, and its text matches what your AI gets from `get_skill` with that `file`.
-- [ ] **25.2** On a phone: the files, the text and the facts follow each other, and nothing scrolls sideways except code.
-- [ ] **25.3** As an admin, open **⋯** and choose **Roll back**, then **Cancel**. Nothing changed.
+- [ ] **26.1** Open a skill with reference files. Each file in its list opens, and its text matches what your AI gets from `get_skill` with that `file`.
+- [ ] **26.2** On a phone: the files, the text and the facts follow each other, and nothing scrolls sideways except code.
+- [ ] **26.3** As an admin, open **⋯** and choose **Roll back**, then **Cancel**. Nothing changed.
 
 ## Notes
 
@@ -403,3 +417,4 @@ On 10x-wiki, once the pull request is merged and live there.
 | 14.1 to 14.4 | 2026-12-11 | The user checked `brief` from Claude on the web against the live install and reported that it works. 14.5 (optional, a connection with only some memory banks) wasn't reported. |
 | 18 to 21 | 2026-12-23 | A quick try on hannah, not the written steps: the user added a skill and ran it from their AI, and it worked. Every box in 18 to 21 stays open. Next: the Contributor proposes a skill and an admin approves it (18.6 to 18.8, 19.4 to 19.7). |
 | | | |
+| 25.1 | 2026-12-27 | On a test install with this branch: Repair with Google on finished and kept Google. So Cloudflare allows two apps with the same name for a moment. Still to confirm: that one app is left. Afterwards the browser went straight in with Google: Cloudflare's remembered sign-in (D45), not the repair. Its own sign-out page brought the choice back, and the guide now says so. |

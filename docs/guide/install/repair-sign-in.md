@@ -20,12 +20,15 @@ Repair "makes the sign-in app in Cloudflare again, exactly as 10x Wiki needs it,
 8. Sign out, then sign in again to prove it works.
 
 ## What you should see
-- The banner **Sign-in is set up**, listing what was made.
+- The banner **Sign-in is set up**, listing what was made and how people sign in now: "People sign in with the emailed code (One-time PIN).", or "… or Google."
 - **Admin → Health** shows the sign-in lines as Working. The deeper check (with a read-only token) shows every sign-in setting as Working.
 - Every member keeps their roles. Nobody was signed out.
+
+**Google stays on** if it was on ([Let people sign in with Google](sign-in-with-google.md)). Any other login method is taken off, and the result names it. If there was no old sign-in app to read, or it accepted every login method, the result says Google has to be turned on again.
 
 Repair replaces only 10x Wiki's own sign-in app in Cloudflare. It never changes who the install admins are.
 
 ## If it didn't work
+- It stopped part-way. Run it again: a repair that fails doesn't lose the Google setting.
 - "That token can't see this 10x Wiki in Cloudflare." Make the token in the account that runs this 10x Wiki.
 - More: [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).

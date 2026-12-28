@@ -187,7 +187,8 @@ describe("signing in to the web app", () => {
     const signIn = await browser.get(first.headers.get("location")!);
     expect(signIn.status).toBe(200);
     const html = await signIn.text();
-    expect(html).toContain("Continue with email");
+    expect(html).toContain("choose Google if your company has turned it on");
+    expect(html).not.toContain("Continue with email");
     expect(html).toContain('href="/sign-in/start?next=%2Fsearch%3Fq%3Dpricing"');
     expect(signIn.headers.get("content-security-policy")).toBe(CSP);
 
@@ -223,6 +224,15 @@ describe("signing in to the web app", () => {
     const res = await browser.get("/sign-in?next=%2Fsearch");
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe("/search");
+  });
+
+  it("a cancelled sign-in says so in words true for the code and for Google (PAR-93)", async () => {
+    const browser = new Browser();
+    const start = await browser.get("/sign-in/start");
+    const state = new URL(start.headers.get("location")!).searchParams.get("state")!;
+    const res = await browser.get(`/callback?error=access_denied&state=${encodeURIComponent(state)}`);
+    expect(res.status).toBe(400);
+    expect(await res.text()).toMatch(/Sign-in was cancelled or didn(&#39;|')t finish\./);
   });
 
   it("a sign-in finished in another browser does nothing", async () => {

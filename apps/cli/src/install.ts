@@ -17,6 +17,8 @@ import {
   deploy,
   hasWorkersPaid,
   inspectSignIn,
+  methodLines,
+  pointToGoogle,
   isTenX,
   POLICY_NAME,
   SECRET_NAMES,
@@ -205,7 +207,7 @@ export async function install(deps: Deps, rep: Reporter, o: InstallOptions): Pro
     const findings = await inspectSignIn(api, place, state.clientId!);
     signInOk = findings.every((f) => f.ok || f.id === "instant");
   }
-  if (signInOk) skip("sign_in", "Sign-in (Cloudflare Access, emailed code) is set up");
+  if (signInOk) skip("sign_in", "Sign-in (Cloudflare Access) is set up");
   else {
     const idpsBefore = await api.identityProviders(acct);
     const policiesBefore = await api.accessPolicies(acct);
@@ -221,7 +223,9 @@ export async function install(deps: Deps, rep: Reporter, o: InstallOptions): Pro
     if (otp && !idpsBefore.some((i) => i.id === otp.id)) state.created.otp = otp.id;
     const policy = (await api.accessPolicies(acct)).find((p) => p.name === POLICY_NAME);
     if (policy && !policiesBefore.some((p) => p.id === policy.id)) state.created.policy = policy.id;
-    did("sign_in", "Sign-in is set up: Cloudflare Access emails people a code");
+    const again = settings.methods.replaced || names.includes("ACCESS_ISSUER");
+    const guide = pointToGoogle(settings.methods) ? ` How: ${origin}/docs/install/sign-in-with-google` : "";
+    did("sign_in", again ? `Sign-in is set up again. ${methodLines(settings.methods).join(" ")}${guide}` : "Sign-in is set up: Cloudflare Access emails people a code");
   }
   if (names.includes("INSTALL_ADMINS")) skip("first_admin", "The first admin is set");
   else {

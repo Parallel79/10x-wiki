@@ -41,6 +41,8 @@ Each line shows **Working**, **Needs attention**, **Broken** or **Not checked**,
 
 The deeper check adds lines for: the token, "Sign-in app in Cloudflare", "Return address after sign-in", "What sign-in asks for", "PKCE", "Client secret required", "Login methods", "Straight to the email code", and the Workers plan.
 
+Login methods are right when only the emailed code is offered, or the emailed code and Google ([Let people sign in with Google](sign-in-with-google.md)). The line says which. The emailed code must stay on: guests need it, and without it a broken Google setup would lock everyone out.
+
 ## If it didn't work
 Every message, with its cause and fix, is in [Setup, install and health messages](../troubleshooting/setup-install-and-health.md#health-checks). The usual fixes:
 - Sign-in lines broken: [Repair sign-in](repair-sign-in.md).

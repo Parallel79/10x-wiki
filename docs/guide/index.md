@@ -17,7 +17,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 New here? [Get started](get-started.md) takes you from nothing to your AI answering from your memory banks, in three steps:
 
 1. **[Install and set up](get-started.md#step-1-install-and-set-up)**, if you're the person installing: fork, deploy to Cloudflare, set up sign-in, invite people. About 30 minutes.
-2. **[Sign in on the web](get-started.md#step-2-sign-in-on-the-web)**, with your work email and a one-time code.
+2. **[Sign in on the web](get-started.md#step-2-sign-in-on-the-web)**, with your work email.
 3. **[Connect your AI app](get-started.md#step-3-connect-your-ai-app)**, Claude, ChatGPT or another, to your 10x Wiki's address ending in `/mcp`.
 
 Invited by an install admin? Start at step 2.
@@ -86,7 +86,7 @@ The same groups as the menu.
 
 **The skills bank:** [Make the skills bank](skills/make-the-skills-bank.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Import a skill pack](skills/import-a-skill-pack.md) · [Check the skills bank's health](skills/check-skills-health.md)
 
-**Run your install (install admins):** [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Install 10x Wiki](install/install-10x-wiki.md)
+**Run your install (install admins):** [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Let people sign in with Google](install/sign-in-with-google.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Install 10x Wiki](install/install-10x-wiki.md)
 
 **Copies of your data:** [Download everything](export/download-everything.md) · [Clone a memory bank](export/clone-a-memory-bank.md) · [Restore a memory bank](export/restore-a-memory-bank.md)
 

@@ -11,7 +11,7 @@ Who can see what, where your data lives, and what is recorded. For everyone. Ins
 
 <a id="what-leaves"></a>
 ## What leaves your Cloudflare account
-- **Sign-in:** Cloudflare Access sends the emailed code.
+- **Sign-in:** Cloudflare Access checks who someone is, with a code it emails them, or with Google if your company turned it on.
 - **Your AI app:** whatever your AI reads from 10x Wiki goes to that AI's company (Anthropic, OpenAI or another), under your agreement with them.
 - **Version check:** if the install was made with the installer, Admin → Health asks the installer's address for the newest version number, at most every six hours. The request carries no content.
 
@@ -59,7 +59,7 @@ Deleting a page or removing a source takes it out of the memory bank, but **hist
 
 <a id="sign-in"></a>
 ## Sign-in and sessions
-- People sign in with a code emailed by Cloudflare Access. No passwords.
+- People sign in with a code emailed by Cloudflare Access, or with Google if an admin [turned it on](install/sign-in-with-google.md). 10x Wiki has no passwords. From Google it gets the email address only, and it never sees the Google client secret: that stays in Cloudflare.
 - A web session lasts 30 days. An AI app's connection lasts 30 days.
 - Removing someone from 10x Wiki ends their web session and AI connections at once.
 - **Shared computers:** after Sign out, Cloudflare may still remember the sign-in for up to 24 hours in that browser. Close the browser, or use a private window. This gap is known and not yet closed.

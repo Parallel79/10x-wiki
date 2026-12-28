@@ -13,7 +13,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 
 ## Before you start
 - Your 10x Wiki's AI address. It's at the bottom of every page in the web app: "Connect your AI app to `https://…/mcp`." It always ends in `/mcp`.
-- The work email you were invited with. Cloudflare emails a one-time code to it.
+- The work email you were invited with. Cloudflare emails a one-time code to it, unless you sign in with Google.
 - A Claude plan that allows custom connectors. On Claude for Work (Team or Enterprise), an owner may need to add the connector for the organisation first.
 
 ## Steps: Claude on the web
@@ -25,7 +25,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 6. A 10x Wiki page opens: "Connect **claude.ai** to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
 7. Check the address in bold is **claude.ai** or **claude.com**. The name the app gives itself doesn't count: any app can call itself Claude. Then press **Continue**.
 8. On Cloudflare's page, type your work email and press the button to get a code.
-9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
+9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page. If your company turned Google on, you can press **Google** instead of typing your email and the code.
 10. A 10x Wiki page asks "What may **claude.ai** reach?"
    - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
      If your 10x Wiki has a skills bank, it's last in that list, marked "the company's skills: read only". Tick it if the app should use the company's skills. It's never under **It may change**: your AI only reads skills.

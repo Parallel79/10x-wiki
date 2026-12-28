@@ -306,7 +306,7 @@ export interface Invited {
 
 function inviteBox(i: Invited): Html {
   const said = i.where ? `${i.email} is now ${/^[AEIOU]/.test(i.role) ? "an" : "a"} ${i.role} on ${i.where}.` : `${i.email} is now a member of this 10x Wiki.`;
-  return html`<div class="invite" role="status"><p><strong>${said}</strong> Send them this link. They sign in with that email and a one-time code.</p>
+  return html`<div class="invite" role="status"><p><strong>${said}</strong> Send them this link. They sign in with that email.</p>
 <div class="copy-row"><label class="sr-only" for="invite-link">Sign-in link</label><input id="invite-link" type="text" readonly value="${i.link}"><button class="btn small" type="button" data-copy="invite-link" hidden>${ICON.copy}Copy link</button></div>
 <p class="small">Suggested message: “I've added you${i.where ? ` to ${i.where}` : ""} on our 10x Wiki. Sign in with ${i.email} here: ${i.link}”</p></div>`;
 }

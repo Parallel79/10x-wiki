@@ -142,6 +142,21 @@ describe("doctor", () => {
     expect(w.writes().length).toBe(writes); // the doctor changes nothing
   });
 
+  it("--deep: the emailed code with Google is right; Google alone isn't (PAR-93)", async () => {
+    const w = await installed({ replies: [FIRST, { token: CHECK_TOKEN }, { token: CHECK_TOKEN }] });
+    const secret = "google-client-secret-value";
+    const a = acct(w);
+    const otp = a.idps[0]!.id;
+    a.idps.push({ id: "goog", name: "Google", type: "google", config: { client_secret: secret } } as never);
+    Object.assign(a.apps[0]!, { allowed_idps: [otp, "goog"], auto_redirect_to_identity: false });
+    let { r } = await report(w, ["--deep"]);
+    expect(r.checks.find((c) => c.id === "access_app")).toMatchObject({ status: "ok" });
+    Object.assign(a.apps[0]!, { allowed_idps: ["goog"] });
+    ({ r } = await report(w, ["--deep"]));
+    expect(r.checks.find((c) => c.id === "access_app")).toMatchObject({ status: "fail", detail: expect.stringMatching(/guests can't sign in/) });
+    expect(w.everything()).not.toContain(secret);
+  });
+
   it("plain text for a person", async () => {
     const w = await installed();
     w.out.length = 0;

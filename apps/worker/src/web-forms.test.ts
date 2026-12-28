@@ -213,7 +213,9 @@ describe("no content or tokens in logs (spec 7.1)", () => {
     const post = (path: string, form: Record<string, string>, headers: Record<string, string> = { origin: ORIGIN }) => browser.post(path, new URLSearchParams({ csrf: token, ...form }).toString(), headers);
     expect((await post(b(s.b, "/edit/memory/pricing.md"), { base: s.revision, title: "Pricing", description: "What we charge.", summary: secret, body_json: JSON.stringify(`\n${secret}\n`) })).status).toBe(303);
     expect((await post(b(s.b, "/edit/memory/pricing.md"), { base: s.revision, title: "Pricing", description: "x", summary: "", body_json: JSON.stringify(secret) })).status).toBe(409);
-    expect((await post("/admin/people", { do: "invite", email: "secret.person@example.com", install_role: "member" })).status).toBe(200);
+    const invited = await post("/admin/people", { do: "invite", email: "secret.person@example.com", install_role: "member" });
+    expect(invited.status).toBe(200);
+    expect(await invited.text()).toContain("They sign in with that email.</p>"); // no promise of a code (PAR-93)
     expect((await post(b(s.b, "/edit/memory/pricing.md"), { body_json: JSON.stringify(secret) }, { origin: "https://evil.test" })).status).toBe(403);
     expect(lines.some((l) => l.includes("web_form_refused"))).toBe(true);
     for (const line of lines) {

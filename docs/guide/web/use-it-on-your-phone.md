@@ -6,7 +6,7 @@
 10x Wiki has no app to install. Open your 10x Wiki's address in your phone's browser and sign in as on a computer ([Sign in and out](sign-in-and-out.md)).
 
 ## Before you start
-- Your 10x Wiki's address, and your work email open on the phone (for the code).
+- Your 10x Wiki's address, and your work email open on the phone (for the code, unless you sign in with Google).
 
 ## Steps
 1. **To find a memory bank or page:** tap **☰** (top left). The memory banks panel slides in. Tap a page. The panel closes by itself. To close it without choosing, tap outside it, swipe left, or tap **✕**.

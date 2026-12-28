@@ -23,7 +23,7 @@ This guide is for everyone who uses 10x Wiki, and for the AI agents that help th
 New here? [Get started](get-started.md) takes you from nothing to your AI answering from your memory banks, in three steps:
 
 1. **[Install and set up](get-started.md#step-1-install-and-set-up)**, if you're the person installing: fork, deploy to Cloudflare, set up sign-in, invite people. About 30 minutes.
-2. **[Sign in on the web](get-started.md#step-2-sign-in-on-the-web)**, with your work email and a one-time code.
+2. **[Sign in on the web](get-started.md#step-2-sign-in-on-the-web)**, with your work email.
 3. **[Connect your AI app](get-started.md#step-3-connect-your-ai-app)**, Claude, ChatGPT or another, to your 10x Wiki's address ending in `/mcp`.
 
 Invited by an install admin? Start at step 2.
@@ -92,7 +92,7 @@ The same groups as the menu.
 
 **The skills bank:** [Make the skills bank](skills/make-the-skills-bank.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Import a skill pack](skills/import-a-skill-pack.md) · [Check the skills bank's health](skills/check-skills-health.md)
 
-**Run your install (install admins):** [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Install 10x Wiki](install/install-10x-wiki.md)
+**Run your install (install admins):** [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Let people sign in with Google](install/sign-in-with-google.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Install 10x Wiki](install/install-10x-wiki.md)
 
 **Copies of your data:** [Download everything](export/download-everything.md) · [Clone a memory bank](export/clone-a-memory-bank.md) · [Restore a memory bank](export/restore-a-memory-bank.md)
 
@@ -125,7 +125,7 @@ New to the words? [Concepts](concepts.md) explains install, memory bank, page, s
 You need:
 - a Cloudflare account, on **Workers Paid** (from US$5 a month), and a payment card to turn on Zero Trust's Free plan, which isn't charged ([What it costs](start-here/what-it-costs.md));
 - a GitHub account;
-- an email address you can open now: Cloudflare sends sign-in codes to it.
+- an email address you can open now: Cloudflare sends a sign-in code to it.
 
 No programming, and nothing to install on your computer. More in [Before you begin](start-here/before-you-begin.md).
 
@@ -142,8 +142,8 @@ Choose your names first. The install's name and memory bank names can't be chang
 
 You need the sign-in link an install admin sent you (or your 10x Wiki's address), and the work email you were invited with.
 
-1. Open the link. Press **Continue with email**.
-2. On Cloudflare's page, type your work email, then the one-time code Cloudflare emails you.
+1. Open the link. Press **Continue**.
+2. On Cloudflare's page, type your work email, then the one-time code Cloudflare emails you. Or press **Google**, if your company turned it on.
 3. You see **Your memory banks**, each with your role: Viewer reads, Contributor also saves, Admin also manages members.
 4. Look at the bottom of the page: "Connect your AI app to `https://…/mcp`." That's your 10x Wiki's **AI address**. You need it in step 3.
 
@@ -154,7 +154,7 @@ A sign-in lasts 30 days in that browser. Full steps: [Sign in and out](web/sign-
 ## Step 3: Connect your AI app
 **For:** everyone who uses an AI app.
 
-10x Wiki is an **MCP server** (Model Context Protocol), the standard way AI apps connect to tools. Your AI app connects to your AI address, the one ending in `/mcp`, and you sign in with your work email and a code, as on the web. There are no API keys: never paste a key or token into your AI app for 10x Wiki.
+10x Wiki is an **MCP server** (Model Context Protocol), the standard way AI apps connect to tools. Your AI app connects to your AI address, the one ending in `/mcp`, and you sign in with your work email, as on the web. There are no API keys: never paste a key or token into your AI app for 10x Wiki.
 
 | Your AI app | How to connect | Status |
 |---|---|---|
@@ -166,7 +166,7 @@ A sign-in lasts 30 days in that browser. Full steps: [Sign in and out](web/sign-
 In every app it goes the same way:
 1. Add a **custom connector** (or remote MCP server) with your AI address, ending in `/mcp`.
 2. A 10x Wiki page asks "Connect *address* to your 10x Wiki?" Check the address in bold is the app you started from, such as **claude.ai**, then press **Continue**.
-3. Type your work email, then the code Cloudflare emails you.
+3. Type your work email, then the code Cloudflare emails you (or press **Google**, if your company turned it on).
 4. Choose what the app may reach. By default it reads every memory bank you can read, and changes only your personal memory bank. Tick any other memory bank it may save to, then press **Connect**. You can change this later in [Connected apps](web/connected-apps.md), without reconnecting.
 
 **Done when:** in a new chat, you ask "Using 10x Wiki, who am I signed in as?" and your AI answers with your email. If it doesn't, see [Check the connection](ai/check-the-connection.md).
@@ -345,7 +345,7 @@ Start with [Invite your first members](../install/invite-your-first-members.md).
 ## If you're a member
 You need:
 - The **sign-in link** an install admin sent you. There's no email from 10x Wiki itself: they send it to you themselves.
-- Your **work email**, the one they invited. Cloudflare emails a one-time code to it.
+- Your **work email**, the one they invited. Cloudflare emails a one-time code to it, unless you sign in with Google.
 - For your AI: the app you use (Claude, ChatGPT or another) and your 10x Wiki's address. The address ends in `/mcp` for AI apps. It's shown at the bottom of every page in the web app.
 
 Start with [Sign in and out](../web/sign-in-and-out.md), then [Connect your AI](../connect/claude.md).
@@ -380,7 +380,7 @@ Start with [Sign in and out](../web/sign-in-and-out.md), then [Connect your AI](
 For a small team, the US$5 minimum usually covers it. A team that saves very often, or downloads very often, may pay a little more. Check your usage in the Cloudflare dashboard after the first month.
 
 ## Sign-in: Cloudflare Zero Trust (Free plan)
-- People sign in with a one-time code that Cloudflare Zero Trust emails them. Its **Free** plan is enough.
+- People sign in through Cloudflare Zero Trust, with a one-time code it emails them, or with Google if you turn it on. Its **Free** plan is enough for both, and Google charges nothing for it.
 - Cloudflare asks for a payment card when you turn on Zero Trust, even on the Free plan. The Free plan isn't charged.
 - **The Free plan has a limit on how many people can sign in.** It is widely given as **50 users**. **Not yet verified:** Cloudflare's own plan pages didn't state the number when we checked on 6 December 2026.
 - Cloudflare counts a person once they sign in. When every seat is used, Cloudflare blocks anyone new from signing in. In Zero Trust you can free the seats of people who haven't signed in for a while.
@@ -559,6 +559,7 @@ The token is used for this setup only. It is never stored.
 ## Next
 - [Invite your first members](invite-your-first-members.md)
 - [Check health](check-health.md)
+- Optional: [Let people sign in with Google](sign-in-with-google.md), if your company uses Google Workspace.
 - Optional: [Brand Cloudflare's sign-in page](brand-the-sign-in-page.md) with your company's name and logo.
 
 === page: install/invite-your-first-members.md ===
@@ -602,14 +603,16 @@ A short checklist for the first day. Each step links to its own page.
 
 ## Before you start
 - The sign-in link an install admin sent you, or your 10x Wiki's address.
-- Your work email, the one you were invited with. You'll need to open it to get the code.
+- Your work email, the one you were invited with. You'll need to open it to get the code, unless you sign in with Google.
 
 ## Steps: sign in
-1. Open the sign-in link, or your 10x Wiki's address. The page says **Sign in**: "Use your work email. We'll send you a one-time code to confirm it's you."
-2. Press **Continue with email**.
+1. Open the sign-in link, or your 10x Wiki's address. The page says **Sign in**: "Use your work email. On the next page, get a one-time code, or choose Google if your company has turned it on."
+2. Press **Continue**.
 3. On Cloudflare's page, type your work email and ask for a code.
 4. Open the email from Cloudflare and copy the code.
 5. Type the code on Cloudflare's page.
+
+If Cloudflare's page has a **Google** button, you can press that instead of steps 3 to 5. Choose your work account, the one you were invited with. No button means it isn't turned on: use the code.
 
 ## Steps: sign out
 1. Open the account menu: your initial, top right.
@@ -622,10 +625,11 @@ A short checklist for the first day. Each step links to its own page.
 ## Good to know
 - A sign-in lasts **30 days** in that browser. 10x Wiki still checks on every page that you're a member, so if you're removed you're out at once.
 - Signing in on your phone doesn't sign you out on your laptop.
-- **On a shared computer:** Sign out ends your 10x Wiki session, but Cloudflare remembers your emailed-code sign-in for up to 24 hours. The next person to press **Continue with email** in that browser could be signed in as you without a code. On a shared computer, close the browser completely after signing out, or use a private window. This is a known gap (D45).
+- **On a shared computer:** Sign out ends your 10x Wiki session, but Cloudflare remembers your sign-in for up to 24 hours, and Google may stay signed in too. The next person to press **Continue** in that browser could be signed in as you. On a shared computer, close the browser completely after signing out, or use a private window. This is a known gap (D45).
 - Sign-in on the web and your AI app's connection are separate. Signing out here doesn't disconnect your AI.
 
 ## If it didn't work
+- You were signed in at once, with no choice of Google or a code: Cloudflare remembers you for up to 24 hours. [How to choose again](../troubleshooting/signing-in.md#not-asked).
 - "*email* isn't a member of this 10x Wiki": [Signing in](../troubleshooting/signing-in.md#not-a-member).
 - "Sign-in is not set up yet": [Signing in](../troubleshooting/signing-in.md#not-set-up).
 - "Sign-in didn't work": [Signing in](../troubleshooting/signing-in.md#sign-in-didnt-work).
@@ -720,7 +724,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 
 ## Before you start
 - Your 10x Wiki's AI address. It's at the bottom of every page in the web app: "Connect your AI app to `https://…/mcp`." It always ends in `/mcp`.
-- The work email you were invited with. Cloudflare emails a one-time code to it.
+- The work email you were invited with. Cloudflare emails a one-time code to it, unless you sign in with Google.
 - A Claude plan that allows custom connectors. On Claude for Work (Team or Enterprise), an owner may need to add the connector for the organisation first.
 
 ## Steps: Claude on the web
@@ -732,7 +736,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 6. A 10x Wiki page opens: "Connect **claude.ai** to your 10x Wiki?" If it doesn't, find the new connector in **Your plugins** and choose **Connect** in its menu.
 7. Check the address in bold is **claude.ai** or **claude.com**. The name the app gives itself doesn't count: any app can call itself Claude. Then press **Continue**.
 8. On Cloudflare's page, type your work email and press the button to get a code.
-9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page.
+9. Open the email from Cloudflare, copy the code, and type it on Cloudflare's page. If your company turned Google on, you can press **Google** instead of typing your email and the code.
 10. A 10x Wiki page asks "What may **claude.ai** reach?"
    - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
      If your 10x Wiki has a skills bank, it's last in that list, marked "the company's skills: read only". Tick it if the app should use the company's skills. It's never under **It may change**: your AI only reads skills.
@@ -788,7 +792,7 @@ Claude's menus change from time to time. If a label below doesn't match, look fo
 7. Save it, then choose to connect. A 10x Wiki page opens: "Connect **chatgpt.com** to your 10x Wiki?"
    - Check the address in bold is **chatgpt.com**. The name the app gives itself doesn't count: any app can call itself ChatGPT.
 8. Press **Continue**.
-9. On Cloudflare's page, type your work email, then the code Cloudflare emails you.
+9. On Cloudflare's page, type your work email, then the code Cloudflare emails you (or press **Google**, if your company turned it on).
 10. A 10x Wiki page asks "What may **chatgpt.com** reach?"
    - Under **It may read**, **Every memory bank you can read** is chosen. To limit it, choose **Only these** and tick the ones it may read.
      If your 10x Wiki has a skills bank, it's last in that list, marked "the company's skills: read only". Tick it if the app should use the company's skills. It's never under **It may change**: your AI only reads skills.
@@ -833,7 +837,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
    - The address in bold is where the app sends your access. Continue only if it's the app you just started connecting from.
    - "This app can't connect to this 10x Wiki" means an install admin hasn't allowed that address. Ask one to [allow it](../members/allow-an-ai-app.md). Desktop and command-line apps, such as Claude Code, need `localhost` allowed.
    - "This sends access to an app on your computer." appears for desktop and command-line apps. Continue only if you just started connecting from it.
-5. Press **Continue**, then type your email and the code Cloudflare emails you.
+5. Press **Continue**, then type your email and the code Cloudflare emails you (or press **Google**, if your company turned it on).
 6. Choose what the app may read and change, then press **Connect**. By default it reads every memory bank you can read and changes only your personal one.
    A 10x Wiki page says "Connected to *address*" and takes you back to the app. If it stays there, press **Return to the app**.
 7. Ask the app to call the `whoami` tool.
@@ -844,7 +848,7 @@ There are no API keys. Never paste a key or token into an AI app's settings for 
 
 ## How long a connection lasts
 - The app gets a new access token every hour without asking you.
-- After **30 days** the connection ends, and you sign in again with a code. See [Reconnect](reconnect.md).
+- After **30 days** the connection ends, and you sign in again. See [Reconnect](reconnect.md).
 - If an install admin removes you, every connection ends at once.
 - You can end it yourself from the web app: account menu → [Connected apps](../web/connected-apps.md).
 
@@ -1716,7 +1720,7 @@ Each change shows:
 10x Wiki has no app to install. Open your 10x Wiki's address in your phone's browser and sign in as on a computer ([Sign in and out](sign-in-and-out.md)).
 
 ## Before you start
-- Your 10x Wiki's address, and your work email open on the phone (for the code).
+- Your 10x Wiki's address, and your work email open on the phone (for the code, unless you sign in with Google).
 
 ## Steps
 1. **To find a memory bank or page:** tap **☰** (top left). The memory banks panel slides in. Tap a page. The panel closes by itself. To close it without choosing, tap outside it, swipe left, or tap **✕**.
@@ -1799,14 +1803,14 @@ Focus the memory banks panel's edge (Tab to it), then use ← and →. Hold Shif
 You don't need to reconnect to change what an app may reach. Press **Change** under [Connected apps](../web/connected-apps.md#change-what-it-may-reach).
 
 ## Before you start
-- Your work email, for the code.
+- Your work email.
 
 ## Steps
 1. Open your AI app's connector settings, for example Claude's **Plugins** → **Your plugins**.
 2. Find the 10x Wiki connector.
 3. Choose **Disconnect**, then **Connect**. Some apps show **Reconnect** instead.
 4. On "Connect *address* to your 10x Wiki?", check the address, then press **Continue**.
-5. Type your email, then the code Cloudflare emails you.
+5. Type your email, then the code Cloudflare emails you (or press **Google**, if your company turned it on).
 6. Choose what it may read and change, then press **Connect**.
 7. Start a **new chat**, and ask: "Using 10x Wiki, who am I signed in as?"
 
@@ -1963,7 +1967,7 @@ The **10x Wiki Sync** plugin keeps one folder of your Obsidian vault in two-way 
 ## Before you start
 - Obsidian 1.11.4 or later, on a computer, iPhone, iPad or Android.
 - Your 10x Wiki's address, such as `https://10x-wiki.your-company.workers.dev`. It's the start of the AI address at the bottom of every page, without `/mcp`.
-- The work email you were invited with. Cloudflare emails a code to it.
+- The work email you were invited with. Cloudflare emails a code to it, unless you sign in with Google.
 
 ## Install the plugin
 1. In Obsidian, open **Settings** → **Community plugins**. Install **BRAT** and turn it on.
@@ -1975,7 +1979,7 @@ The **10x Wiki Sync** plugin keeps one folder of your Obsidian vault in two-way 
 2. Optional: name this device, such as "laptop". 10x Wiki lists it as "Obsidian on laptop".
 3. Press **Sign in**. Your browser opens a 10x Wiki page: "Connect **Obsidian** to your 10x Wiki?"
 4. Check you just pressed Sign in in Obsidian ("Continue only if you just started connecting 10x Wiki Sync in Obsidian."). Press **Continue**.
-5. Type your email and the code Cloudflare sends you.
+5. Type your email and the code Cloudflare sends you (or press **Google**, if your company turned it on).
 6. Choose what this device may reach, as for an AI app: which memory banks it may read, and which it may change. Tick the one you'll sync under **It may change**. Press **Connect**. The skills bank isn't offered: Obsidian never syncs it.
 7. The browser hands you back to Obsidian. Settings says "Signed in as *your email*".
 
@@ -2332,7 +2336,7 @@ What you write is a draft. Nobody's AI uses it until an admin of the skills bank
 **Role needed:** install admin. Memory bank admins can't invite new people; they can only add existing members ([Add someone to a memory bank](add-someone-to-a-memory-bank.md)).
 
 ## Before you start
-- The person's work email: the one they'll sign in with.
+- The person's work email: the one they'll sign in with. If your company [turned on Google](../install/sign-in-with-google.md), use the main address of their Google account, not an alias.
 - Whether they should be an install **Member** (most people) or install **Admin**.
 - Optional: one shared memory bank to add them to straight away, and their role there.
 
@@ -2347,7 +2351,7 @@ What you write is a draft. Nobody's AI uses it until an admin of the skills bank
 ![Admin → People: Invite someone, with an email, an install role and an optional memory bank, then each person with Save, Apps and Remove](../images/admin-people-desktop.png)
 
 ## What you should see
-- A box: "*email* is now a member of this 10x Wiki." (or "…is now a Viewer on *memory bank*."), then "Send them this link. They sign in with that email and a one-time code."
+- A box: "*email* is now a member of this 10x Wiki." (or "…is now a Viewer on *memory bank*."), then "Send them this link. They sign in with that email."
 - The **Sign-in link** and a suggested message, such as "I've added you to Leadership on our 10x Wiki. Sign in with *email* here: *link*".
 - They appear under **People**.
 - The audit log records "*you* invited *email* as Member".
@@ -2832,6 +2836,8 @@ Each line shows **Working**, **Needs attention**, **Broken** or **Not checked**,
 
 The deeper check adds lines for: the token, "Sign-in app in Cloudflare", "Return address after sign-in", "What sign-in asks for", "PKCE", "Client secret required", "Login methods", "Straight to the email code", and the Workers plan.
 
+Login methods are right when only the emailed code is offered, or the emailed code and Google ([Let people sign in with Google](sign-in-with-google.md)). The line says which. The emailed code must stay on: guests need it, and without it a broken Google setup would lock everyone out.
+
 ## If it didn't work
 Every message, with its cause and fix, is in [Setup, install and health messages](../troubleshooting/setup-install-and-health.md#health-checks). The usual fixes:
 - Sign-in lines broken: [Repair sign-in](repair-sign-in.md).
@@ -2862,15 +2868,103 @@ Repair "makes the sign-in app in Cloudflare again, exactly as 10x Wiki needs it,
 8. Sign out, then sign in again to prove it works.
 
 ## What you should see
-- The banner **Sign-in is set up**, listing what was made.
+- The banner **Sign-in is set up**, listing what was made and how people sign in now: "People sign in with the emailed code (One-time PIN).", or "… or Google."
 - **Admin → Health** shows the sign-in lines as Working. The deeper check (with a read-only token) shows every sign-in setting as Working.
 - Every member keeps their roles. Nobody was signed out.
+
+**Google stays on** if it was on ([Let people sign in with Google](sign-in-with-google.md)). Any other login method is taken off, and the result names it. If there was no old sign-in app to read, or it accepted every login method, the result says Google has to be turned on again.
 
 Repair replaces only 10x Wiki's own sign-in app in Cloudflare. It never changes who the install admins are.
 
 ## If it didn't work
+- It stopped part-way. Run it again: a repair that fails doesn't lose the Google setting.
 - "That token can't see this 10x Wiki in Cloudflare." Make the token in the account that runs this 10x Wiki.
 - More: [Setup, install and health messages](../troubleshooting/setup-install-and-health.md).
+
+=== page: install/sign-in-with-google.md ===
+
+# Let people sign in with Google
+
+**Who this is for:** an install admin whose company uses Google Workspace. This is optional: the emailed code works for everyone without it.
+**Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki, and someone who can create a project in your company's Google Cloud organization.
+
+People at your company press **Google** instead of waiting for a code. The emailed code stays on beside it, for guests and in case Google ever stops working.
+
+> **It needs a 10x Wiki newer than 0.6.2.** On 0.6.2 and older, Health calls Google a fault and **Repair sign-in** takes it off. The version is in the footer of every page. See [Update 10x Wiki](update-10x-wiki.md).
+
+## Before you start
+- Sign-in to the Cloudflare account that runs this 10x Wiki.
+- A Google account at your company that can create a Google Cloud project. If you can't, ask whoever runs your Google Workspace.
+- Know that your Cloudflare account keeps the Google secret. **Paste it only into Cloudflare**, never into 10x Wiki or an AI chat. 10x Wiki never asks for it.
+
+Google and Cloudflare move their menus from time to time. If a name below isn't where it says, search their dashboard for it.
+
+## Steps: find your team name
+1. Open the Cloudflare dashboard and go to **Zero Trust** → **Settings** → **Team name and domain**.
+2. Copy the **Team name**. Put it in place of `<team>` in these two addresses, and keep them for the next part:
+   - `https://<team>.cloudflareaccess.com`
+   - `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`
+
+## Steps: make a Google client
+1. Open the [Google Cloud console](https://console.cloud.google.com/) with your company account and create a project in your company's organization. Call it, for example, "10x Wiki sign-in".
+2. Go to **APIs & Services** → **Credentials** → **Configure Consent Screen**, then **Get started**. Enter an app name and a support email.
+3. For the audience, choose **Internal**. This lets in only accounts in your company's Google organization.
+
+   > **Don't choose External**, even though Cloudflare's own instructions do. With External, any Google account reaches 10x Wiki's member check. Someone who left could still have a personal Google account under their old work address, and would get in until you remove them.
+4. Enter a contact email, agree to Google's policy, and press **Create**.
+5. Choose **Create OAuth client**. For **Application type**, choose **Web application**.
+6. Under **Authorized JavaScript origins**, add the first address: `https://<team>.cloudflareaccess.com`.
+7. Under **Authorized redirect URIs**, add the second: `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`. It must match exactly, with no space or slash at the end.
+8. Press **Create**. Keep the client ID and client secret open for the next part.
+
+## Steps: add Google in Cloudflare
+1. In the Cloudflare dashboard, go to **Zero Trust** → **Integrations** → **Identity providers**.
+2. Choose **Add new identity provider**, then **Google**. Not **Google Workspace**: that one asks for more than 10x Wiki needs, and Health calls it a fault.
+3. Paste the client ID into **App ID** and the client secret into **Client secret**. Press **Save**.
+4. Press **Test** next to Google and sign in with your company account. Cloudflare says the connection works. Don't go on until it does.
+
+## Steps: turn it on for 10x Wiki
+1. Go to **Zero Trust** → **Access controls** → **Applications** and open the app called **10x Wiki (*your address*)** to edit it.
+2. Under **Login methods**, tick **Google**. **Keep One-time PIN ticked.** Tick nothing else, and leave **Accept all available identity providers** off.
+3. If **Apply instant authentication** is on, turn it off. It works only with a single login method.
+4. Save the app.
+
+## What you should see
+- In a private browser window, open your 10x Wiki and press **Continue**. Cloudflare's page has a **Google** button and the email box together.
+- Signing in with Google lands on **Your memory banks**, as the same member with the same roles as before.
+- The deeper check in **Admin → Health** says, under Login methods, "The emailed code (One-time PIN) and Google are offered." See [Check health](check-health.md).
+
+Nobody is signed out, and AI apps stay connected.
+
+## Good to know
+- **Google proves the email; the member list still decides who gets in.** A colleague you haven't invited is refused, as before.
+- **Invite people with their main Google address.** 10x Wiki sees the main address of the Google account, so an alias such as `sales@` or a second spelling doesn't match.
+- **To end someone's access, remove them in 10x Wiki.** Closing their Google account doesn't sign them out or disconnect their AI apps. See [Remove someone](../members/remove-someone-from-10x-wiki.md).
+- **Guests without a company Google account** type their email and use the code.
+- **Other apps in the same Cloudflare account** that accept every login method now offer Google too.
+- **On a shared computer,** Google can stay signed in after you sign out of 10x Wiki. Sign out of Google as well, or use a private window.
+- **Repair sign-in keeps Google on.** If the old sign-in app was deleted, or accepted every login method, Google isn't carried over: the result says so, and you do "Turn it on for 10x Wiki" again.
+
+## Steps: turn it off
+1. Open the 10x Wiki app in Cloudflare, as in "Turn it on for 10x Wiki". Untick **Google**, keep **One-time PIN**, and save.
+2. To send people straight to the code again, turn on **Apply instant authentication**.
+3. If no other app uses Google, delete it under **Identity providers**, and delete the client in Google Cloud.
+
+People then sign in with the code, with the same email and the same roles.
+
+## If it didn't work
+- **"Error 400: redirect_uri_mismatch", from Google.** The redirect address in the Google client isn't exactly `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`. Correct it, wait a few minutes and try again.
+- **"org_internal", or Google refuses the account.** It isn't an account in your company's Google organization. That is the Internal audience working. Use the company account, or the emailed code.
+- **You can't choose Internal.** The Google project isn't in your company's Google Cloud organization. Create it there, or ask whoever runs your Google Workspace.
+- **"*email* isn't a member of this 10x Wiki".** Look at the email it names. If it's a different address from the one that was invited, [invite](../members/invite-someone.md) the one it names.
+- **There is no Google button.** Google isn't ticked on the 10x Wiki app, or **Apply instant authentication** is still on.
+- **You go straight in with Google and never see the emailed code.** Cloudflare remembers your last sign-in for up to 24 hours. The code is still on: [see both again](../troubleshooting/signing-in.md#not-asked).
+- **Google went away after a repair.** On 0.6.2 or older, every repair takes it off: [update](update-10x-wiki.md) first. On a newer version, the old sign-in app had been deleted, or accepted every login method. Then turn Google on again, as in "Turn it on for 10x Wiki".
+- **Google sign-in fails for everyone.** Use the emailed code meanwhile. The client secret in Cloudflare may be wrong or deleted in Google: make a new one and paste it into Cloudflare.
+
+## Next
+- [Check health](check-health.md)
+- Optional: [Brand Cloudflare's sign-in page](brand-the-sign-in-page.md), the page with the Google button.
 
 === page: install/update-10x-wiki.md ===
 
@@ -2932,10 +3026,10 @@ If the notice says "Ask whoever installed this 10x Wiki to update it.", this ins
 
 # Brand Cloudflare's sign-in page
 
-**Who this is for:** an install admin who wants the email-code page to show your company's name and logo. This is optional: sign-in works the same without it.
+**Who this is for:** an install admin who wants Cloudflare's sign-in page to show your company's name and logo. This is optional: sign-in works the same without it.
 **Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki. No 10x Wiki role is needed.
 
-When someone signs in, there is one page 10x Wiki doesn't draw. It's the page where they type their email and the code Cloudflare emails them. Its address ends in `.cloudflareaccess.com`. Cloudflare lets you change its name, logo, colours, header and footer. 10x Wiki never changes it for you.
+When someone signs in, there is one page 10x Wiki doesn't draw. It's the page where they type their email and the code Cloudflare emails them, or press **Google** if [you turned it on](sign-in-with-google.md). Its address ends in `.cloudflareaccess.com`. Cloudflare lets you change its name, logo, colours, header and footer. 10x Wiki never changes it for you.
 
 > **This changes every app in your Cloudflare account.** The look is set once for your whole Cloudflare Zero Trust organization. Every app behind Cloudflare Access in that account gets the same sign-in page, not just 10x Wiki. If your account has other apps, choose words and a logo that fit all of them.
 
@@ -2959,7 +3053,7 @@ When someone signs in, there is one page 10x Wiki doesn't draw. It's the page wh
 6. Sign out of 10x Wiki and sign in again to see it.
 
 ## What you should see
-- After **Continue** on 10x Wiki's own pages, the email-code page shows your name, logo, header, footer and colour.
+- After **Continue** on 10x Wiki's own pages, Cloudflare's page shows your name, logo, header, footer and colour.
 - 10x Wiki's own pages ("Connect *address* to your 10x Wiki?", "What may *address* reach?" and the web app) don't change: they already show 10x Wiki's look.
 - Sign-in works exactly as before. Nobody is signed out.
 
@@ -3213,8 +3307,8 @@ Each entry is headed with the exact message. Find yours with your browser's sear
 <a id="not-a-member"></a>
 ### "*email* isn't a member of this 10x Wiki"
 Also, from an AI app: "*email* is not a member of this 10x Wiki."
-- **Where:** after you enter the code. The page says "Ask an admin to invite you. If you use a different email for work, sign in with that one."
-- **Why:** the email you typed isn't on the member list. Either you used another email, or nobody invited you, or you were removed.
+- **Where:** after you enter the code, or choose a Google account. The page says "Ask an admin to invite you. If you use a different email for work, sign in with that one."
+- **Why:** the email it names isn't on the member list. Either you used another email or Google account, or nobody invited you, or you were removed. With Google, 10x Wiki sees the account's main address, not an alias.
 - **Fix:**
   1. Press **Sign in with another email** and use the email you were invited with.
   2. If that doesn't work, ask an install admin to [invite you](../members/invite-someone.md). Members can't invite each other.
@@ -3223,14 +3317,14 @@ Also, from an AI app: "*email* is not a member of this 10x Wiki."
 ### "Sign-in is not set up yet"
 Also, from an AI app: "Sign-in is not set up for this install."
 - **Where:** on the sign-in page of a new install.
-- **Why:** the install was deployed, but its emailed-code sign-in hasn't been set up in Cloudflare.
+- **Why:** the install was deployed, but its sign-in hasn't been set up in Cloudflare.
 - **Fix:** whoever installed it presses **Set up sign-in** and follows [Set up sign-in](../install/set-up-sign-in.md). Members can't fix this.
 - Right after setup, it can take up to a minute to start working. Wait, then try again.
 
 <a id="sign-in-didnt-work"></a>
 ### "Sign-in didn't work"
 Followed by one of:
-- **"Sign-in was cancelled, or the code didn't arrive."** You cancelled on Cloudflare's page, or the code expired. Press **Try again**. Check your spam folder for the code.
+- **"Sign-in was cancelled or didn't finish."** You cancelled on Cloudflare's or Google's page, or the code expired. Press **Try again**. If you're waiting for a code, check your spam folder.
 - **"This sign-in link no longer works. Start again."** A sign-in attempt lasts 10 minutes, in the same browser. Press **Try again** and finish within 10 minutes, without switching browsers.
 - **Another message from Cloudflare.** Press **Try again**. If it keeps happening, an install admin should open [Check health](../install/check-health.md).
 
@@ -3244,8 +3338,20 @@ Followed by one of:
 - Check you typed the email you were invited with.
 - Wait a minute, then press **Try again** for a new code.
 
+### Google shows an error, or there is no Google button
+- **"Error 400: redirect_uri_mismatch"** or **"org_internal"**: these come from Google. If you're a member, use the emailed code and tell an install admin. If you're the admin, see [Let people sign in with Google](../install/sign-in-with-google.md#if-it-didnt-work).
+- **No Google button:** it isn't turned on, or isn't set up fully. Use the emailed code, and ask an install admin.
+
+<a id="not-asked"></a>
+### I wasn't asked how to sign in
+You press **Continue** and you're signed in at once, with no choice between Google and the emailed code.
+- **Why:** Cloudflare remembers your last sign-in in that browser for up to 24 hours, however you signed in. Signing out of 10x Wiki doesn't end that (a known gap, D45). Both ways to sign in are still on.
+- **Fix:** nothing is wrong, so you can carry on. To choose again, or to use another email:
+  - **The quick way:** close every private window, open a new one, and sign in there.
+  - **In the same browser:** sign out of 10x Wiki, then open `https://<team>.cloudflareaccess.com/cdn-cgi/access/logout`, with your company's Cloudflare team name for `<team>` (an install admin knows it). This also signs you out of other apps that use the same Cloudflare sign-in. Then sign in again.
+
 ### Someone else is signed in on a shared computer
-- **Why:** Sign out ends the 10x Wiki session, but Cloudflare remembers the emailed-code sign-in for up to 24 hours in that browser (a known gap, D45).
+- **Why:** Sign out ends the 10x Wiki session, but Cloudflare remembers the sign-in for up to 24 hours in that browser (a known gap, D45). Google may stay signed in too.
 - **Fix:** close the browser completely, or use a private window. See [Sign in and out](../web/sign-in-and-out.md).
 
 <a id="form-expired"></a>
@@ -3771,12 +3877,15 @@ Also: "This Cloudflare account hasn't turned on Zero Trust yet. …"
 |---|---|---|
 | Token | "That token can't see this 10x Wiki in Cloudflare. It may be from another account, or a permission is missing." | Make the token again from the link, in the right account. |
 | Sign-in app in Cloudflare | "Cloudflare has no sign-in app with this 10x Wiki's client ID. It may have been deleted." | [Repair sign-in](../install/repair-sign-in.md). |
-| Return address after sign-in | "The return address isn't *…*/callback, so sign-in fails after the email code. …" | Repair sign-in. |
+| Return address after sign-in | "The return address isn't *…*/callback, so sign-in fails at the last step. …" | Repair sign-in. |
 | What sign-in asks for | "It asks for *…*; it should ask for openid and email only." | Repair sign-in. |
 | PKCE | "PKCE is off. Sign-in needs it." | Repair sign-in. |
 | Client secret required | ""Allow PKCE without client secret" is on, so anyone could act as this 10x Wiki at sign-in." | Repair sign-in **now**. |
-| Login methods | "Every login method on the account is offered, not only the emailed code." / "A login method other than the emailed code is offered." | Repair sign-in. |
-| Straight to the email code | "People see a "choose a login method" screen first." | Optional. Repair sign-in turns it on. |
+| Login methods | "Every login method on the account is offered, not only the emailed code." | Repair sign-in. It leaves the emailed code only: if people use Google, [turn it on again](../install/sign-in-with-google.md) afterwards. |
+| Login methods | "A login method other than the emailed code and Google is offered: *name*." | Repair sign-in. It keeps Google and takes the others off. |
+| Login methods | "The emailed code (One-time PIN) isn't offered, so guests can't sign in, and a broken Google setup would lock everyone out." | Repair sign-in: it puts the code back and keeps Google. |
+| Login methods | "Cloudflare's "Google Workspace" login method asks for more than 10x Wiki needs: use "Google" instead." | [Let people sign in with Google](../install/sign-in-with-google.md), then Repair sign-in. |
+| Straight to the email code | "People see a "choose a login method" screen first." | Optional. Repair sign-in turns it on. Checked only when the emailed code is the only login method. |
 | Workers plan | "The account seems to be on the Workers Free plan. …" | Upgrade to Workers Paid. If you have it already, nothing needs doing. |
 | Workers plan | "Couldn't tell which Workers plan the account has: the token can't read billing." | Not a fault. |
 
@@ -3958,7 +4067,7 @@ Who can see what, where your data lives, and what is recorded. For everyone. Ins
 
 <a id="what-leaves"></a>
 ## What leaves your Cloudflare account
-- **Sign-in:** Cloudflare Access sends the emailed code.
+- **Sign-in:** Cloudflare Access checks who someone is, with a code it emails them, or with Google if your company turned it on.
 - **Your AI app:** whatever your AI reads from 10x Wiki goes to that AI's company (Anthropic, OpenAI or another), under your agreement with them.
 - **Version check:** if the install was made with the installer, Admin → Health asks the installer's address for the newest version number, at most every six hours. The request carries no content.
 
@@ -4006,7 +4115,7 @@ Deleting a page or removing a source takes it out of the memory bank, but **hist
 
 <a id="sign-in"></a>
 ## Sign-in and sessions
-- People sign in with a code emailed by Cloudflare Access. No passwords.
+- People sign in with a code emailed by Cloudflare Access, or with Google if an admin [turned it on](install/sign-in-with-google.md). 10x Wiki has no passwords. From Google it gets the email address only, and it never sees the Google client secret: that stays in Cloudflare.
 - A web session lasts 30 days. An AI app's connection lasts 30 days.
 - Removing someone from 10x Wiki ends their web session and AI connections at once.
 - **Shared computers:** after Sign out, Cloudflare may still remember the sign-in for up to 24 hours in that browser. Close the browser, or use a private window. This gap is known and not yet closed.
@@ -4189,7 +4298,7 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="10x-wiki"></a>**10x Wiki.** A shared memory for your company, written by people and their AI apps, that runs in your own Cloudflare account.
 
-<a id="access"></a>**Access (Cloudflare Access).** The Cloudflare service that emails sign-in codes.
+<a id="access"></a>**Access (Cloudflare Access).** The Cloudflare service that checks who someone is when they sign in: with an emailed code, or with Google if an admin turned it on.
 
 <a id="admin"></a>**Admin.** Either an install admin (manages people, memory banks and the install) or a memory bank's Admin (manages that memory bank's members and sources). They are separate roles.
 
@@ -4591,7 +4700,7 @@ Pass on the `say` lines from the `human` event. This table is what they say, so 
 | `zero_trust` | The account has no Zero Trust yet | Opens https://one.dash.cloudflare.com/. They choose a team name, choose the **Free** plan, and add a card. Cloudflare asks for one even on Free; it isn't charged. | The installer sees it within seconds and carries on |
 | `workers_paid` | The account is on Workers Free | Opens the plans link, chooses **Workers Paid** (US$5 a month) and pays with their own card | The installer sees it and carries on |
 | `plan_unknown` | The token can't read billing | Ticks "my account is on Workers Paid" on the page | Carries on |
-| `connect` | After the summary | In Claude: **Settings → Connectors → Add custom connector**. Name: 10x Wiki. URL: the `connectorUrl`. Then **Add**, **Connect**, and **Continue** on the 10x Wiki page, then the code Cloudflare emails them. | The installer sees the first sign-in and ends. Then ask them to ask Claude: "Use 10x Wiki whoami". It should answer with their email. |
+| `connect` | After the summary | In Claude: **Settings → Connectors → Add custom connector**. Name: 10x Wiki. URL: the `connectorUrl`. Then **Add**, **Connect**, and **Continue** on the 10x Wiki page, then they sign in with their email and the code Cloudflare emails them (or Google, if they turned it on). | The installer sees the first sign-in and ends. Then ask them to ask Claude: "Use 10x Wiki whoami". It should answer with their email. |
 | `uninstall_confirm` | Uninstall only | Makes the uninstall token, ticks that they have a copy of everything, and types the install's name, all on the page | Deletes |
 
 **After the install,** tell the person in your own words, using the summary:

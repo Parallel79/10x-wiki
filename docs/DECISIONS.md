@@ -2612,7 +2612,29 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Tests:** `skills-groups.test.ts` (grouping, search), `web-skills.test.ts` and `skills.test.ts` on both adapter sets.
 - **Docs:** skills/browse-skills.md, skills/make-the-skills-bank.md, skills/company-agents.md, skills/write-a-skill-in-the-web.md, skills/import-a-skill-pack.md, skills/roll-back-or-retire-a-skill.md, skills/check-skills-health.md; `llms-full.txt` rebuilt. Manual checks sections 19 to 21 corrected, section 24 added.
 
-### D183. A skill's page has its files, its facts and its versions (2026-12-28) — SKILLS-BANK.md 6.9, spec 7 and UI-SPEC change
+## 2026-12-27 · Sign in with Google (PAR-93)
+
+### D183. Google beside the emailed code, set up by hand (2026-12-27) — spec 5 change, IDENTITY.md change
+- **Why:** companies on Google Workspace want people to press Google instead of waiting for a code. Cloudflare Access could already offer it, but Health called it a fault and Repair sign-in took it off.
+- **Chosen:** guide first. An admin sets Google up in Google Cloud and Cloudflare from a guide page; 10x Wiki accepts it, keeps it, and its words are true either way.
+  - **The emailed code always stays on.** Guests need it, and it is the way in when Google's setup breaks. Google without the code is a fault in Health, and Repair puts the code back.
+  - **Cloudflare's plain "Google" login method,** with the Google audience set to Internal. "Google Workspace" can also read people's groups, which 10x Wiki doesn't use, so it counts as another method.
+  - **Repair and a re-run of the command-line installer keep Google** if the app being replaced had it. Other methods are taken off and named. An app that accepted every method gets the code only: nobody chose Google for 10x Wiki there. The result says how people sign in now, and when Google has to be turned on again.
+  - **The new sign-in app is made before the old one is deleted.** The other way round, a failure in between lost the setting.
+  - **Going straight to the code** (`auto_redirect_to_identity`) is on for the code alone and off with Google; Cloudflare allows it only with one method. Health judges it only when the code is the only method.
+  - **Only a login method's id, name and type are kept** from Cloudflare's answer, dropped where it arrives. Cloudflare doesn't say whether the answer can hold the client secret.
+  - **The same words on every install.** The Worker doesn't know whether Google is on, and a stored copy would go stale. The sign-in button says "Continue", and the text names both ways.
+- **Not chosen:** a form in 10x Wiki for the Google client (it would have to take the client secret); Google instead of the code; Cloudflare's "Google Workspace" provider.
+- **Limits:** 10x Wiki can't read the Google audience, so only the guide warns against External. An alias of a member's address doesn't match. If storing the new settings fails after the old app is deleted, nobody can sign in until the repair is run again, as before; Google is still kept. On 0.6.2 and older, Health still reports Google and Repair removes it.
+- **Doesn't change:** a new install (the code only, straight to it), membership, roles, reach, sessions, the sign-in protocol, Cloudflare token permissions, stored data. Uninstall never deletes a Google login method.
+- **Where:** `createSignIn`, `inspectSignIn` and `methodLines` in `packages/adapters/cloudflare-api/src/install.ts`; `identityProviders` in `api.ts`; the wording in `packages/surfaces/web`, `apps/worker` and `apps/cli`.
+- **Tests:** each login-method case in Health, Repair and the command line; the command line pointing to the guide page; Repair failing while making the new app and while deleting the old one; a secret in Cloudflare's answer reaching no result, page or log. One line of an older Health test changed: it judged "Straight to the email code" on an app that accepts every method.
+- **Live checks:** manual checks section 25.
+- **Docs:** new `install/sign-in-with-google.md`; every guide page that mentions the emailed code; `llms.txt`, `llms-full.txt`.
+
+## 2026-12-28 · The page of a skill (PAR-102, step 3)
+
+### D184. A skill's page has its files, its facts and its versions (2026-12-28) — SKILLS-BANK.md 6.9, spec 7 and UI-SPEC change
 - **Why:** the page showed a skill's other files as folded blocks under its steps, read all of them on every visit, and never said which agents use the skill.
 - **What a person sees** at `/skills/s/<name>`, for a skill or an agent:
   - Two tabs: **Instructions** and **Versions**, with its number. A retire is listed there but makes no version, so it isn't counted.
@@ -2626,4 +2648,4 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Also:** the numbers on tabs sat low and made the tabs tall, because a margin meant for another count applied to them. Fixed for every tab.
 - **Unchanged:** core, interfaces, adapters and MCP.
 - **Tests:** `skills-groups.test.ts` (Part of); `web-skills.test.ts` on both adapter sets.
-- **Docs:** skills/browse-skills.md, skills/company-agents.md, skills/roll-back-or-retire-a-skill.md, skills/review-and-publish-a-skill.md; `llms-full.txt` rebuilt. Manual checks section 19 corrected, section 25 added.
+- **Docs:** skills/browse-skills.md, skills/company-agents.md, skills/roll-back-or-retire-a-skill.md, skills/review-and-publish-a-skill.md; `llms-full.txt` rebuilt. Manual checks section 19 corrected, section 26 added.

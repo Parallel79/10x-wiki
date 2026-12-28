@@ -17,7 +17,7 @@ New to the words? [Concepts](concepts.md) explains install, memory bank, page, s
 You need:
 - a Cloudflare account, on **Workers Paid** (from US$5 a month), and a payment card to turn on Zero Trust's Free plan, which isn't charged ([What it costs](start-here/what-it-costs.md));
 - a GitHub account;
-- an email address you can open now: Cloudflare sends sign-in codes to it.
+- an email address you can open now: Cloudflare sends a sign-in code to it.
 
 No programming, and nothing to install on your computer. More in [Before you begin](start-here/before-you-begin.md).
 
@@ -34,8 +34,8 @@ Choose your names first. The install's name and memory bank names can't be chang
 
 You need the sign-in link an install admin sent you (or your 10x Wiki's address), and the work email you were invited with.
 
-1. Open the link. Press **Continue with email**.
-2. On Cloudflare's page, type your work email, then the one-time code Cloudflare emails you.
+1. Open the link. Press **Continue**.
+2. On Cloudflare's page, type your work email, then the one-time code Cloudflare emails you. Or press **Google**, if your company turned it on.
 3. You see **Your memory banks**, each with your role: Viewer reads, Contributor also saves, Admin also manages members.
 4. Look at the bottom of the page: "Connect your AI app to `https://…/mcp`." That's your 10x Wiki's **AI address**. You need it in step 3.
 
@@ -46,7 +46,7 @@ A sign-in lasts 30 days in that browser. Full steps: [Sign in and out](web/sign-
 ## Step 3: Connect your AI app
 **For:** everyone who uses an AI app.
 
-10x Wiki is an **MCP server** (Model Context Protocol), the standard way AI apps connect to tools. Your AI app connects to your AI address, the one ending in `/mcp`, and you sign in with your work email and a code, as on the web. There are no API keys: never paste a key or token into your AI app for 10x Wiki.
+10x Wiki is an **MCP server** (Model Context Protocol), the standard way AI apps connect to tools. Your AI app connects to your AI address, the one ending in `/mcp`, and you sign in with your work email, as on the web. There are no API keys: never paste a key or token into your AI app for 10x Wiki.
 
 | Your AI app | How to connect | Status |
 |---|---|---|
@@ -58,7 +58,7 @@ A sign-in lasts 30 days in that browser. Full steps: [Sign in and out](web/sign-
 In every app it goes the same way:
 1. Add a **custom connector** (or remote MCP server) with your AI address, ending in `/mcp`.
 2. A 10x Wiki page asks "Connect *address* to your 10x Wiki?" Check the address in bold is the app you started from, such as **claude.ai**, then press **Continue**.
-3. Type your work email, then the code Cloudflare emails you.
+3. Type your work email, then the code Cloudflare emails you (or press **Google**, if your company turned it on).
 4. Choose what the app may reach. By default it reads every memory bank you can read, and changes only your personal memory bank. Tick any other memory bank it may save to, then press **Connect**. You can change this later in [Connected apps](web/connected-apps.md), without reconnecting.
 
 **Done when:** in a new chat, you ask "Using 10x Wiki, who am I signed in as?" and your AI answers with your email. If it doesn't, see [Check the connection](ai/check-the-connection.md).
