@@ -15,6 +15,7 @@
     { "name": "admin-download", "as": "sam@example.com", "path": "/admin/download", "sizes": ["desktop"], "page": "export/download-everything.md" },
     { "name": "skills", "as": "ana@example.com", "path": "/skills", "sizes": ["desktop"], "page": "skills/browse-skills.md" },
     { "name": "skill-review", "as": "sam@example.com", "path": "/skills/s/weekly-pipeline-review/draft", "sizes": ["desktop"], "page": "skills/review-and-publish-a-skill.md" },
+    { "name": "skills-review", "as": "sam@example.com", "path": "/skills/review", "sizes": ["desktop"], "page": "skills/review-and-publish-a-skill.md" },
     { "name": "phone-page", "as": "ana@example.com", "path": "/b/{Leadership}/memory/handbook.md", "click": "#btn-left", "sizes": ["phone"], "page": "web/use-it-on-your-phone.md" }
   ]
 }

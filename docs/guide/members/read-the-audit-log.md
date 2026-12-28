@@ -51,7 +51,7 @@ A **Failed** mark means the action was recorded but then didn't happen.
   - settings: the word for memory banks, AI apps allowed to connect, and each memory bank's out-of-date setting;
   - changes to what a connection may reach;
   - skills published, rolled back and retired.
-- It doesn't record page edits: those are in each memory bank's History. Skill drafts are in **Skills** → **History**.
+- It doesn't record page edits: those are in each memory bank's History. Skill drafts are in **Skills** → **Activity**.
 - The **Show** filters cover memberships, memory banks and downloads. Lines about settings, reach and skills show under **Everything**.
 - It's kept for the life of the install. It's a record for visibility, not a tamper-proof audit trail.
 - It's included in every [download](../export/download-everything.md), as `audit-log.json`.

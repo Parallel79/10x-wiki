@@ -1,8 +1,9 @@
 /**
  * The skills bank in the web app (docs/SKILLS-BANK.md 6.9, stage SK5):
- * the editor, drafts, the review with its diff, the bank's history and its
- * health check. The library at /skills is made by skills-library.ts, and a
- * skill's page by skills-page.ts.
+ * the editor, a draft's review with its diff, importing, and Activity: the
+ * health check and the bank's history. The library at /skills is made by
+ * skills-library.ts, a skill's page by skills-page.ts and the list of drafts
+ * to review by skills-review.ts.
  *
  * Like the rest of this surface it decides nothing: core refuses what a
  * person may not do, and the buttons come from core's table (skillsActions),
@@ -45,8 +46,9 @@ import { openPack } from "./restore-upload";
 import { learnMore, type HelpTopic } from "./help";
 import { page, redirect } from "./respond";
 import { libraryOf, partOf } from "./skills-groups";
-import { agentFacts, asked, libraryView } from "./skills-library";
+import { agentFacts, asked, HEALTH_FAILED, libraryView } from "./skills-library";
 import { rendered, skillView } from "./skills-page";
+import { readReview, reviewView } from "./skills-review";
 import * as views from "./views";
 
 const web = { trigger: "web" } as const;
@@ -71,9 +73,18 @@ export async function route(ctx: Ctx): Promise<Response> {
   if (path === "/skills") return library(ctx, list, can);
   if (ctx.post && !skillsPost(path) && path !== IMPORT_PATH) return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "GET" }));
   if (!list.bank) return redirect("/skills");
-  if (path === "/skills/drafts") return drafts(ctx, list, can);
-  if (path === "/skills/history") return history(ctx, list, can);
-  if (path === "/skills/health") return health(ctx, list, can);
+  if (path === "/skills/review" || path === "/skills/drafts") {
+    if (!can.draft) throw new Refused("read_only", "Only a contributor or admin of the skills bank sees drafts.");
+    return path === "/skills/drafts" ? redirect("/skills/review") : review(ctx, list, can);
+  }
+  if (path === "/skills/activity" || path === "/skills/history") {
+    if (!can.draft) throw new Refused("read_only", "Only a contributor or admin of the skills bank sees its activity.");
+    return path === "/skills/history" ? redirect("/skills/activity#history") : activity(ctx, list, can);
+  }
+  if (path === "/skills/health") {
+    if (!can.publish) throw new Refused("read_only", "Only an admin of the skills bank sees its health check.");
+    return redirect("/skills/activity");
+  }
   if (path === "/skills/new") return editor(ctx, list, can, null);
   if (path === IMPORT_PATH) return importPack(ctx, list, can);
   const m = SKILL_ROUTE.exec(path);
@@ -91,12 +102,12 @@ export async function route(ctx: Ctx): Promise<Response> {
 
 // ── Shared pieces ─────────────────────────────────────────────────────────
 
-type Tab = "library" | "drafts" | "history" | "health";
+type Tab = "library" | "review" | "activity";
 
 function tabs(current: Tab, can: SkillsActions, list: SkillList): Html {
   const tab = (id: Tab, label: string, href: string, count?: number) =>
     html`<a href="${href}"${current === id ? trusted(' aria-current="page"') : ""}>${label}${count !== undefined ? html` <span class="count">${count}</span>` : ""}</a>`;
-  return html`<nav class="tabs" aria-label="Skills">${tab("library", "Library", "/skills")}${can.draft ? tab("drafts", "Drafts", "/skills/drafts", list.drafts?.length ?? 0) : ""}${can.draft ? tab("history", "History", "/skills/history") : ""}${can.publish ? tab("health", "Health", "/skills/health") : ""}${can.publish && list.bank ? html`<a href="${bundleHref(list.bank)}/members">Members</a>` : ""}</nav>`;
+  return html`<nav class="tabs" aria-label="Skills">${tab("library", "Library", "/skills")}${can.draft ? tab("review", "Review", "/skills/review", list.drafts?.length ?? 0) : ""}${can.draft ? tab("activity", "Activity", "/skills/activity") : ""}${can.publish && list.bank ? html`<a href="${bundleHref(list.bank)}/members">Members</a>` : ""}</nav>`;
 }
 
 /** Skill, agent or a pack: a menu that works without the script (R29). */
@@ -504,21 +515,11 @@ ${md ? html`<h2>Preview</h2><div class="prose preview">${rendered(list.bank ?? "
 </main>`;
 }
 
-// ── Drafts, history, health ───────────────────────────────────────────────
+// ── Review: the drafts to approve ─────────────────────────────────────────
 
-async function drafts(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
-  const { app } = ctx;
-  if (!can.draft) throw new Refused("read_only", "Only a contributor or admin of the skills bank sees drafts.");
-  const open = (list.drafts ?? []).slice(0, 50);
-  const views_ = await Promise.all(open.map((d) => app.core.readDraft(app.principal, d.name).catch(() => null)));
-  const rows = open.map((d, i) => {
-    const v = views_[i];
-    const state = [d.published ? `changes a published ${d.kind}` : `new ${d.kind}`, ...(d.sentBack ? ["sent back"] : []), ...(v ? [v.errors.length ? plural(v.errors.length, "error") : "no errors", ...(v.warnings.length ? [plural(v.warnings.length, "warning")] : [])] : [])];
-    return html`<li><a href="${skillHref(d.name, "/draft")}"><strong>${d.name}</strong><span>${state.join(" · ")}${v?.writers.length ? ` · by ${v.writers.join(", ")}` : ""}</span></a></li>`;
-  });
-  const body = rows.length ? html`<ul class="index-list">${rows}</ul>` : html`<div class="empty"><h2>No open drafts</h2><p>A draft shows here when someone saves one, here or through their AI.</p></div>`;
+async function review(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
   const pack = html`<p class="small">Have skills as files? <a href="${IMPORT_PATH}">Import a pack</a>: a zip of skill folders, each arriving here as a draft.</p>`;
-  return page(200, "Skills: drafts", html`<main class="main">${head("Drafts", list, can, "drafts", null)}${pack}${body}</main>`, ctx.frame);
+  return page(200, "Skills: review", html`<main class="main">${head("Review", list, can, "review", null, "reviewSkill")}${pack}${reviewView(await readReview(ctx, list), can.publish)}</main>`, ctx.frame);
 }
 
 // ── Importing a pack (SK7, D152) ──────────────────────────────────────────
@@ -547,7 +548,7 @@ async function importPack(ctx: Ctx, list: SkillList, can: SkillsActions): Promis
 }
 
 function importView(list: SkillList, can: SkillsActions, csrf: string, owner: string, problem: views.Banner | null): Html {
-  return html`<main class="main">${head("Import a pack", list, can, "drafts", null, "importSkills")}
+  return html`<main class="main">${head("Import a pack", list, can, "review", null, "importSkills")}
 ${views.banner(problem)}
 <p>Choose a zip of skill folders, such as a skill pack you were given. Each folder with a ${SKILL_FILE} (or an agent's AGENT.md) arrives as a draft, with its checks. Nothing is published: an admin of the skills bank reviews each draft as usual.</p>
 <ul class="facts">
@@ -559,7 +560,7 @@ ${views.banner(problem)}
 <form class="form" method="post" action="${IMPORT_PATH}" enctype="multipart/form-data">${csrfField(csrf)}
 <label class="field"><span class="label">Zip file</span><input type="file" name="zip" accept=".zip,application/zip" required></label>
 <label class="field"><span class="label">Owner for skills whose owner isn't a member <small>(optional)</small></span><input type="email" name="owner" value="${owner}" maxlength="320" autocomplete="off"><small class="hint">A pack's skills name their author as owner, who is often not in this 10x Wiki. Give a member's email to own those skills here: only that line of each changes. Leave it empty and those skills aren't imported.</small></label>
-<div class="form-actions"><button class="btn" type="submit">${views.ICON.upload}Import as drafts</button><a class="btn ghost" href="/skills/drafts">Cancel</a></div>
+<div class="form-actions"><button class="btn" type="submit">${views.ICON.upload}Import as drafts</button><a class="btn ghost" href="/skills/review">Cancel</a></div>
 </form>
 </main>`;
 }
@@ -574,30 +575,15 @@ function importedView(list: SkillList, can: SkillsActions, r: ImportResult): Htm
   );
   const refused = r.refused.map((x) => html`<li><strong>${x.folder}</strong><ul>${x.reasons.map((why) => html`<li>${why}</li>`)}</ul></li>`);
   const skipped = r.skippedFiles.map((f) => html`<li><code>${f.path}</code>: ${f.reason}</li>`);
-  return html`<main class="main">${head("Import a pack", list, can, "drafts", done, "importSkills")}
+  return html`<main class="main">${head("Import a pack", list, can, "review", done, "importSkills")}
 ${imported.length ? html`<h2>Imported as drafts</h2><ul class="index-list">${imported}</ul>` : ""}
 ${refused.length ? html`<h2>Not imported</h2><ul class="skill-checks warn">${refused}</ul>` : ""}
 ${skipped.length ? html`<h2>Files left out</h2><ul class="skill-checks">${skipped}</ul>` : ""}
-<p><a class="btn ghost" href="/skills/drafts">Go to drafts</a> <a class="btn ghost" href="${IMPORT_PATH}">Import another</a></p>
+<p><a class="btn ghost" href="/skills/review">Go to Review</a> <a class="btn ghost" href="${IMPORT_PATH}">Import another</a></p>
 </main>`;
 }
 
 const KIND_LABEL: Record<string, string> = { draft: "draft", review: "sent back", publish: "published", rollback: "rolled back", retire: "retired", members: "members", restore: "restored" };
-
-async function history(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
-  const { app } = ctx;
-  const { changes, more } = await app.core.skillsBankChanges(app.principal, 100);
-  const rows = changes.map((c: ChangeRecord) => {
-    const kind = c.meta.kind ?? "save";
-    return html`<li><span class="chip${kind === "publish" || kind === "rollback" || kind === "retire" ? " warn" : ""}">${KIND_LABEL[kind] ?? kind}</span> ${c.meta.summary}<small>${c.meta.actor.split("@")[0]}${c.meta.trigger === "ai" ? "'s AI" : ""} · <time datetime="${c.meta.time}">${when(c.meta.time, ctx.now)}</time></small></li>`;
-  });
-  return page(
-    200,
-    "Skills: history",
-    html`<main class="main">${head("History", list, can, "history", null)}<p class="small">Every change to the skills bank, newest first. To undo a publish, open the skill and use Roll back.</p>${rows.length ? html`<ul class="changes history">${rows}</ul>` : html`<p>No changes yet.</p>`}${more ? html`<p class="small">Older changes aren't shown.</p>` : ""}</main>`,
-    ctx.frame,
-  );
-}
 
 const HEALTH_TITLE: Record<string, string> = { unused: "Not used in 90 days", reads: "Reads a memory bank that's gone", skills: "Uses a skill that isn't published", owner: "Its owner has left", stale_draft: "Draft untouched for 30 days", overlap: "Overlaps another skill" };
 
@@ -614,14 +600,33 @@ async function needsAttention(ctx: Ctx, list: SkillList): Promise<Map<string, st
   return out;
 }
 
-async function health(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
+// ── Activity: the health check, then the history ──────────────────────────
+
+async function activity(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
   const { app } = ctx;
-  const report: SkillsHealthReport = await app.core.skillsHealth(app.principal);
+  // Together, not in turn. A health check that fails leaves the history; a sign-in that ended ends the request.
+  const [report, bank] = await Promise.all([
+    can.publish
+      ? app.core.skillsHealth(app.principal).catch((error: unknown) => {
+          if (error instanceof Refused && (error.code === "not_signed_in" || error.code === "not_a_member")) throw error;
+          return "failed" as const;
+        })
+      : null,
+    app.core.skillsBankChanges(app.principal, 100),
+  ]);
+  const attention = report === null ? "" : html`<section aria-labelledby="attention"><h2 id="attention">Needs attention</h2>${report === "failed" ? HEALTH_FAILED : healthView(report)}</section>`;
+  return page(200, "Skills: activity", html`<main class="main">${head("Activity", list, can, "activity", null)}<div class="activity">${attention}<section aria-labelledby="history"><h2 id="history">History</h2>${historyView(ctx, bank)}</section></div></main>`, ctx.frame);
+}
+
+function healthView(report: SkillsHealthReport): Html {
   const items = report.findings.map((f) => html`<li><a href="${skillHref(f.skill, f.code === "stale_draft" ? "/draft" : "")}"><strong>${f.skill}</strong><span>${HEALTH_TITLE[f.code] ?? f.code}: ${f.message}</span></a></li>`);
-  return page(
-    200,
-    "Skills: health",
-    html`<main class="main">${head("Health", list, can, "health", null)}${report.findings.length ? html`<p><strong>${plural(report.findings.length, "thing")} to look at.</strong></p><ul class="index-list">${items}</ul>` : html`<div class="empty"><h2>Nothing to look at</h2><p>Every published skill was used lately, reads memory banks that exist, has an owner who's still here, and doesn't overlap another.</p></div>`}${report.countsKept ? "" : html`<p class="small">This 10x Wiki keeps no usage counts, so "not used" isn't checked.</p>`}</main>`,
-    ctx.frame,
-  );
+  return html`${report.findings.length ? html`<p><strong>${plural(report.findings.length, "thing")} to look at.</strong></p><ul class="index-list">${items}</ul>` : html`<div class="empty"><h3>Nothing to look at</h3><p>Every published skill was used lately, reads memory banks that exist, has an owner who's still here, and doesn't overlap another.</p></div>`}${report.countsKept ? "" : html`<p class="small">This 10x Wiki keeps no usage counts, so "not used" isn't checked.</p>`}`;
+}
+
+function historyView(ctx: Ctx, { changes, more }: { changes: readonly ChangeRecord[]; more: boolean }): Html {
+  const rows = changes.map((c) => {
+    const kind = c.meta.kind ?? "save";
+    return html`<li><span class="chip${kind === "publish" || kind === "rollback" || kind === "retire" ? " warn" : ""}">${KIND_LABEL[kind] ?? kind}</span> ${c.meta.summary} <small>${c.meta.actor.split("@")[0]}${c.meta.trigger === "ai" ? "'s AI" : ""} · <time datetime="${c.meta.time}">${when(c.meta.time, ctx.now)}</time></small></li>`;
+  });
+  return html`<p class="small">Every change to the skills bank, newest first. To undo a publish, open the skill and use Roll back.</p>${rows.length ? html`<ul class="changes history">${rows}</ul>` : html`<p>No changes yet.</p>`}${more ? html`<p class="small">Older changes aren't shown.</p>` : ""}`;
 }

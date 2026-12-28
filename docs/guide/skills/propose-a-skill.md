@@ -17,7 +17,7 @@
 ## What you should see
 - "Saved as a draft. An admin of the skills bank must approve it in the web app before anyone's AI uses it."
 - Any warnings the checks found, such as "tests.md has fewer than two example requests" or a skill it overlaps with. Warnings don't stop the draft; the admin reads them before approving.
-- In the web app, under **Skills → Drafts**, the draft with its checks.
+- In the web app, under **Skills → Review**, the draft with its checks.
 
 To change your draft, ask your AI to change it and propose it again: the new draft replaces the old one. If an admin sent it back, your AI sees the comment in the draft.
 

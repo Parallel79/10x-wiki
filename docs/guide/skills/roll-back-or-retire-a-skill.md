@@ -24,4 +24,4 @@ Neither deletes anything: the skill's history keeps every version.
 
 ## If it didn't work
 - You don't see **⋯** on the skill's page: you're not an admin of the skills bank.
-- "There's no published skill by that name": it was retired already. Its history is under **Skills → History**.
+- "There's no published skill by that name": it was retired already. Its history is under **Skills → Activity**.

@@ -1,7 +1,7 @@
 /** The library's groups and search (PAR-102, R1 to R8), without a Worker. */
-import type { SkillSummary } from "@10x-wiki/core";
+import type { DraftSummary, SkillSummary } from "@10x-wiki/core";
 import { describe, expect, it } from "vitest";
-import { agentsOf, libraryOf, matcher, partOf, searchLibrary, type AgentFacts, type Library } from "./skills-groups";
+import { agentsOf, libraryOf, matcher, partOf, reviewQueue, searchLibrary, type AgentFacts, type Library, type ReviewQueue } from "./skills-groups";
 
 const item = (name: string, kind: "skill" | "agent" = "skill", more: Partial<SkillSummary> = {}): SkillSummary => ({ name, kind, description: `Does ${name}.`, useWhen: "", dontUseWhen: "", version: 1, owner: "", approvedBy: "", approvedAt: "", note: "", ...more });
 const facts = (o: Record<string, readonly string[] | null>) => new Map(Object.entries(o).map(([k, v]): [string, AgentFacts] => [k, v && { skills: v, reads: ["Sales"] }]));
@@ -90,5 +90,74 @@ describe("partOf (R12, R16)", () => {
     expect(partOf(l, "notes")).toEqual({ agents: [], sure: false });
     expect(partOf(library, "zeta")).toEqual({ agents: [], sure: true });
     expect(partOf(l, "zeta")).toEqual({ agents: [], sure: true });
+  });
+});
+
+describe("reviewQueue", () => {
+  const draft = (name: string, kind: "skill" | "agent" = "skill", published = false): DraftSummary => ({ name, kind, draftRevision: "r", published, sentBack: false });
+  const rows = (q: ReviewQueue) => q.groups.map((g) => [g.agent, g.rows.map((r) => [r.draft.name, ...(r.waits.length ? [`waits ${r.waits.join(" ")}`] : []), ...(r.needs.length ? [`needs ${r.needs.join(" ")}`] : [])].join(": "))]);
+
+  it("agents with a draft first, then published agents that name a drafted skill, then the rest; skills in the agent's order", () => {
+    const q = reviewQueue(
+      [draft("zed", "agent"), draft("s2"), draft("s1"), draft("solo"), draft("beta", "agent"), draft("late"), draft("a-solo")],
+      [item("acme", "agent"), item("idle", "agent"), item("done")],
+      new Map([["zed", ["s2", "s1", "done"]], ["beta", []]]),
+      facts({ acme: ["late", "s1"], idle: ["done"] }),
+    );
+    expect(rows(q)).toEqual([["beta", ["beta"]], ["zed", ["s2", "s1", "zed: waits s2 s1"]], ["acme", ["late"]], [null, ["a-solo", "solo"]]]);
+    expect(q.groups.map((g) => g.progress)).toEqual([{ published: 0, of: 0 }, { published: 1, of: 3 }, null, null]);
+    expect(q.complete).toBe(true);
+  });
+
+  it("puts a shared skill in the first group only, and the later agent still waits for it", () => {
+    const q = reviewQueue([draft("a", "agent"), draft("b", "agent"), draft("s")], [], new Map([["a", ["s"]], ["b", ["s"]]]), new Map());
+    expect(rows(q)).toEqual([["a", ["s", "a: waits s"]], ["b", ["b: waits s"]]]);
+  });
+
+  it("goes by an agent's open draft, not its published version: a skill the draft drops isn't in its group", () => {
+    const q = reviewQueue([draft("a", "agent", true), draft("dropped"), draft("added")], [item("a", "agent")], new Map([["a", ["added"]]]), facts({ a: ["dropped"] }));
+    expect(rows(q)).toEqual([["a", ["added", "a: waits added"]], [null, ["dropped"]]]);
+  });
+
+  it("never waits for a published skill, though its change is still listed first; a skill with no draft is needed", () => {
+    const q = reviewQueue([draft("a", "agent"), draft("s", "skill", true)], [item("s")], new Map([["a", ["s", "ghost", "ghost"]]]), new Map());
+    expect(rows(q)).toEqual([["a", ["s", "a: needs ghost"]]]);
+    expect(q.groups[0]!.progress).toEqual({ published: 1, of: 2 });
+  });
+
+  it("ignores another agent's name: it's no skill to wait for", () => {
+    const q = reviewQueue([draft("a", "agent"), draft("b", "agent")], [item("c", "agent")], new Map([["a", ["b", "c"]], ["b", []]]), facts({ c: [] }));
+    expect(rows(q)).toEqual([["a", ["a"]], ["b", ["b"]]]);
+    expect(q.groups[0]!.progress).toEqual({ published: 0, of: 0 });
+  });
+
+  it("says when an agent couldn't be read, and still lists every draft", () => {
+    const q = reviewQueue([draft("a", "agent"), draft("s")], [], new Map([["a", null]]), new Map());
+    expect(rows(q)).toEqual([["a", ["a"]], [null, ["s"]]]);
+    expect([q.complete, q.groups[0]!.progress]).toEqual([false, null]);
+    expect(reviewQueue([draft("s")], [item("b", "agent")], new Map(), facts({ b: null })).complete).toBe(false);
+    expect(reviewQueue([], [], new Map(), new Map())).toEqual({ groups: [], complete: true });
+  });
+
+  it("whatever names what: each draft once, and approving from the top never reaches an agent that waits", () => {
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    for (let round = 0; round < 200; round++) {
+      const skills = Array.from({ length: 8 }, (_, i) => `s${i}`);
+      const names = () => skills.filter(() => random(3) === 0);
+      let live = [...skills.filter(() => random(3) === 0).map((n) => item(n)), item("p1", "agent"), item("p2", "agent")];
+      const published = new Map([["p1", names()], ["p2", names()]]);
+      const drafted = new Map([["d1", names()], ["d2", names()], ["p1", names()]]);
+      let open = [...[...drafted.keys()].map((n) => draft(n, "agent", n === "p1")), ...skills.filter(() => random(2) === 0).map((n) => draft(n, "skill", live.some((s) => s.name === n)))];
+      const plan = reviewQueue(open, live, drafted, facts(Object.fromEntries(published))).groups.flatMap((g) => g.rows.map((r) => r.draft.name));
+      expect([...plan].sort()).toEqual(open.map((d) => d.name).sort());
+      for (const name of plan) {
+        const row = reviewQueue(open, live, drafted, facts(Object.fromEntries(published))).groups.flatMap((g) => g.rows).find((r) => r.draft.name === name)!;
+        expect(row.waits, `round ${round}, ${name}`).toEqual([]);
+        open = open.filter((d) => d.name !== name);
+        live = [...live.filter((s) => s.name !== name), item(name, row.draft.kind)];
+        if (row.draft.kind === "agent") published.set(name, drafted.get(name)!);
+      }
+    }
   });
 });

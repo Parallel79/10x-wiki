@@ -4,7 +4,7 @@
 **Role needed:** Admin on the skills bank.
 
 ## Steps
-1. Select **Skills → Health**.
+1. Select **Skills → Activity**, and read **Needs attention**.
 
 ## What you should see
 Either "Nothing to look at", or a list of skills under these headings:
@@ -15,13 +15,16 @@ Either "Nothing to look at", or a list of skills under these headings:
 - **Draft untouched for 30 days:** review it, send it back or discard it.
 - **Overlaps another skill:** two skills' "Use when" lines are alike, so an AI may pick the wrong one. Make them distinct, or merge them.
 
-In the library, **Needs attention** shows the published skills and agents listed here, but not old drafts, and each one shows its uses in the last 30 days.
+Below it, **History** lists the changes to the skills bank, newest first. Contributors see the history without the health check.
+
+In the library, the **Needs attention** filter shows the published skills and agents listed here, but not old drafts, and each one shows its uses in the last 30 days.
 
 ## Good to know
 - Install admins see one more check under **Admin → Health**: that the 10x Wiki has one skills bank, and that it has an admin.
 - If this 10x Wiki keeps no usage counts, the page says "not used" isn't checked.
 
 ## If it didn't work
-- **No Health tab under Skills:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
+- **No Needs attention under Activity:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
+- **"The health check couldn't run.":** reload the page to try again. The history below it still shows.
 - **"This 10x Wiki has no skills bank yet":** an install admin [makes it](make-the-skills-bank.md).
 - "You can't do that here. Only the skills bank's admins can do that.": you opened the address directly, without being an admin of the skills bank.

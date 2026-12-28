@@ -20,10 +20,10 @@ On a skill's page:
 - **About it:** the agents it's **Part of**, the requests it's for (**Use when**), the ones it isn't (**Not for**), the memory banks it **Reads**, and its **Owner**. An agent lists its **Skills** instead of what it's part of.
 - **Versions:** each publish, roll back and retire, who did it and when.
 
-If you're an admin of the skills bank, a skill's page also shows how many times an AI fetched it in the last 30 and 90 days (**Used**). The library also shows how many times an AI fetched each skill and agent in the last 30 days, and a **Needs attention** filter: the published ones that [Health](check-skills-health.md) finds something wrong with.
+If you're an admin of the skills bank, a skill's page also shows how many times an AI fetched it in the last 30 and 90 days (**Used**). The library also shows how many times an AI fetched each skill and agent in the last 30 days, and a **Needs attention** filter: the published ones that the [health check](check-skills-health.md) finds something wrong with.
 
 ## Good to know
-- Drafts never show in the library. Only the skills bank's contributors and admins see drafts, under **Drafts**.
+- Drafts never show in the library. Only the skills bank's contributors and admins see drafts, under **Review**.
 - Your AI picks a skill by its "Use when" line. If it picks the wrong one, tell the skill's owner.
 - To use a skill, ask your AI for the task ([Use a company skill](use-a-company-skill.md)).
 

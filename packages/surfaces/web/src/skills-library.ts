@@ -74,6 +74,9 @@ export function libraryView(p: LibraryInput): Html {
   return html`${tools}${body ?? nothing(show, query)}${notes}`;
 }
 
+/** Also on Activity, which shows the same check in full. */
+export const HEALTH_FAILED = html`<div class="banner warn" role="status">${SHELL_ICON.warn}<div><strong>The health check couldn't run.</strong><p>Reload the page to try again.</p></div></div>`;
+
 type Uses = (s: SkillSummary) => string | null;
 
 /** All and Agents: cards, then (All only) the skills on their own. Null when there's nothing to show. */
@@ -87,13 +90,13 @@ function grouped(p: LibraryInput, whole: Library, uses: Uses): Html | null {
 
 /** Skills, and Needs attention: one list, each item once, naming its agents. */
 function flat(p: LibraryInput, whole: Library, uses: Uses): Html | null {
-  if (p.show === "attention" && !p.attention) return html`<div class="banner warn" role="status">${SHELL_ICON.warn}<div><strong>The health check couldn't run.</strong><p>Reload the page to try again.</p></div></div>`;
+  if (p.show === "attention" && !p.attention) return HEALTH_FAILED;
   const users = agentsOf(whole);
   const match = matcher(p.query);
   const items = p.list.skills.filter((s) => (p.show === "skills" ? s.kind === "skill" : p.attention!.has(s.name)) && match(s)).sort((a, b) => (a.name < b.name ? -1 : 1));
   if (!items.length) return null;
   const doubt = whole.complete ? "" : html`<p class="small">An agent's skills couldn't be read, so it may be missing here. Reload to try again.</p>`;
-  const more = p.show === "attention" ? html`<p class="small">Each one in full, and drafts left for a while, are under <a href="/skills/health">Health</a>.</p>` : "";
+  const more = p.show === "attention" ? html`<p class="small">Each one in full, and drafts left for a while, are under <a href="/skills/activity">Activity</a>.</p>` : "";
   return html`${doubt}${more}<ul class="skill-rows boxed">${items.map((s) => {
     const agents = users.get(s.name) ?? [];
     const under = [...(p.show === "attention" ? p.attention!.get(s.name)! : []), ...(agents.length ? [`Used by ${agents.join(", ")}`] : [])];

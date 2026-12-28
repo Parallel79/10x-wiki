@@ -209,7 +209,7 @@ async function main() {
       for (const size of screen.sizes) {
         const context = await browser.newContext({ ...SIZES[size], javaScriptEnabled: screen.js !== false, colorScheme: screen.dark ? "dark" : "light", reducedMotion: "reduce", baseURL: ORIGIN, storageState: await signIn(screen.as) });
         const page = await context.newPage();
-        await page.goto(address(screen.path));
+        await page.goto(address(screen.path), { timeout: 120_000 }); // Review reads every draft, and local storage answers one read at a time
         await page.waitForLoadState("networkidle");
         if (screen.click) {
           await page.locator(screen.click).first().click();

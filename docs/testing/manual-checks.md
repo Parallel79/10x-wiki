@@ -342,8 +342,8 @@ On the **test account** only, and only after the user says go, with the skills-b
 - [ ] **19.9** Two tabs as A on the same draft: in tab 1, as C, change the draft; in tab 2, approve. "The draft changed since you opened it. Review it again." Nothing is published.
 - [ ] **19.10** As A: **⋯ → Roll back**, read the confirm box, confirm. v3 has v1's steps. In Claude, a fresh chat gets v1's steps.
 - [ ] **19.11** As A: **⋯ → Retire**, confirm. The library no longer lists it; as C, its address says "There's no published skill by that name". In Claude, `get_skill` for it is refused.
-- [ ] **19.12** As A: **History** lists every change above with its kind (draft, published, sent back, rolled back, retired), and has no Undo. **Health** shows "Nothing to look at", or the open draft once it's 30 days old.
-- [ ] **19.13** As a member with no role in the skills bank: the library shows published skills, no Drafts, History or Health tabs, no **New**, no uses and no **Needs attention**; `/skills/drafts` and a draft's address are refused.
+- [ ] **19.12** As A: **Activity** lists, under **History**, every change above with its kind (draft, published, sent back, rolled back, retired), and has no Undo. **Needs attention**, above it, shows "Nothing to look at", or the open draft once it's 30 days old.
+- [ ] **19.13** As a member with no role in the skills bank: the library shows published skills, no Review or Activity tabs, no **New**, no uses and no **Needs attention**; `/skills/drafts` and a draft's address are refused.
 - [ ] **19.14** On a phone: the library, a skill, a draft's review (diff readable, buttons reachable) and the editor all fit the screen with no sideways scrolling except inside the diff.
 
 ## 20. Company agents (SKILLS-BANK SK6, D151)
@@ -353,15 +353,15 @@ On the **test account** only, and only after the user says go, with sections 17 
 - [ ] **20.2** As the admin: approve it (tick the warnings). The library shows it with an **Agent** label, the skill under it and `ghost-skill` as "not published"; its page links the skill it uses.
 - [ ] **20.3** In Claude, a fresh chat: "Deal desk: review this deal." Claude calls `get_agent`, then `get_skill` for the skill it names, and works as the agent says. A save still waits for your yes.
 - [ ] **20.4** Ask Claude to call `get_skill` for `deal-desk`: it's refused with "deal-desk is an agent, not a skill: call get_agent for it."
-- [ ] **20.5** Retire the skill the agent uses. **Skills → Health** lists the agent under "Uses a skill that isn't published". Roll the skill's retire back.
-- [ ] **20.6** As the Contributor, through Claude: ask it to propose a change to the agent. It sends `AGENT.md` and the draft appears under **Drafts** as "changes a published agent".
+- [ ] **20.5** Retire the skill the agent uses. **Skills → Activity** lists the agent under **Needs attention**, as "Uses a skill that isn't published". Roll the skill's retire back.
+- [ ] **20.6** As the Contributor, through Claude: ask it to propose a change to the agent. It sends `AGENT.md` and the draft appears under **Review** as "Changes a published agent".
 
 ## 21. Import a skill pack (SKILLS-BANK SK7, D152)
 
 On the **test account** only, and only after the user says go, with section 17's setup. The packs are in the local folder `10x-wiki-skill-packs` (not yet in a repo: D-S12).
 - [ ] **21.1** Zip the `founder` and `sales` folders together. As the Contributor: **Skills → New → Import a pack**, choose the zip, leave the owner empty, **Import as drafts**. Nothing is imported; each skill says its owner isn't a member.
 - [ ] **21.2** Import again with your own email as the owner. "10 drafts imported." Each links to its review; none has warnings. **History** shows one change, "import: … (10 drafts)".
-- [ ] **21.3** As a member with no role on the skills bank: **Skills** shows none of the ten, and **Drafts** and **Import a pack** aren't offered (opening `/skills/import` is refused).
+- [ ] **21.3** As a member with no role on the skills bank: **Skills** shows none of the ten, and **Review** and **Import a pack** aren't offered (opening `/skills/import` is refused).
 - [ ] **21.4** Add a file `scripts/run.sh` to one skill's folder, zip again and import. It's listed under **Files left out**, and the skill is listed under **Not imported** because its draft is already open.
 - [ ] **21.5** On a phone: the import form and the result page read well, with no sideways scrolling.
 - [ ] **21.6** As the admin: approve two of the drafts. Their review shows no overlap warning between them.
@@ -407,6 +407,14 @@ On 10x-wiki, once the pull request is merged and live there.
 - [ ] **26.1** Open a skill with reference files. Each file in its list opens, and its text matches what your AI gets from `get_skill` with that `file`.
 - [ ] **26.2** On a phone: the files, the text and the facts follow each other, and nothing scrolls sideways except code.
 - [ ] **26.3** As an admin, open **⋯** and choose **Roll back**, then **Cancel**. Nothing changed.
+
+## 27. Review and Activity (PAR-102, D185)
+
+- [ ] **27.1** As an admin, open **Skills → Review** with real drafts of an agent and its skills. The skills come before the agent, and the agent says which it waits for.
+- [ ] **27.2** Approve from the top, going back to **Review** after each. No agent comes up while it still waits for a skill.
+- [ ] **27.3** Open **Skills → Activity** as an admin (Needs attention, then History), and as a contributor (History only).
+- [ ] **27.4** An old bookmark to `/skills/drafts` opens Review.
+- [ ] **27.5** On a phone: both pages read well and nothing scrolls sideways.
 
 ## Notes
 

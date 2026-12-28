@@ -15,7 +15,7 @@ A skill pack is a zip of skill folders. Each folder holds a `SKILL.md` (or an ag
 - "*N* drafts imported.", then each draft with a link to its review, and its number of warnings.
 - **Not imported:** each skill left out, with why. For example, a check failed, or a draft of it is already open.
 - **Files left out:** files a skill can't hold, such as a script, each with why.
-- In **History**, one change: "import: *the zip's name* (*N* drafts)".
+- Under **Activity**, in **History**, one change: "import: *the zip's name* (*N* drafts)".
 
 An admin then reviews each draft as usual ([Review and publish a skill](review-and-publish-a-skill.md)). You're the drafts' author, so you can change them first ([Write a skill in the web app](write-a-skill-in-the-web.md)).
 

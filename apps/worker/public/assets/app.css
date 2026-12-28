@@ -183,7 +183,7 @@ mark { background: #fbeec6; color: inherit; padding: 0 2px; border-radius: 3px; 
 .badge-icon.warn { background: var(--warn-wash); color: var(--warn); }
 .small:not(.btn) { font-size: .8rem; color: var(--muted); } /* text only: "btn small" keeps its button colours */
 .empty { border: 1px dashed var(--border); border-radius: var(--card-radius); padding: 28px; text-align: center; color: var(--muted); display: grid; gap: 8px; justify-items: center; }
-.empty h2 { color: var(--fg); font-size: 1.15rem; }
+.empty h2, .empty h3 { color: var(--fg); font-size: 1.15rem; }
 .empty p { margin: 0; max-width: 30rem; }
 .foot { max-width: 1200px; margin: 0 auto; padding: 24px; color: var(--muted); font-size: .8rem; border-top: 1px solid var(--border); }
 .foot p { margin: 0 0 .4rem; }
@@ -640,6 +640,21 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .skill-uses { white-space: nowrap; }
 .alone-h { font-family: var(--sans); font-size: .95rem; color: var(--muted); margin: 28px 0 10px; }
 .library-note { margin-top: 16px; }
+
+/* Review and Activity (PAR-102) */
+.review-group { border: 1px solid var(--border); border-radius: var(--card-radius); margin: 0 0 20px; overflow: hidden; }
+.review-group header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 56px; padding: 10px 14px; background: var(--subtle); }
+.review-group h2 { font-family: var(--sans); font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.review-progress { margin-left: auto; color: var(--muted); font-size: .85rem; }
+.review-group ol { list-style: none; margin: 0; padding: 0; }
+.review-row { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--border); font-size: .9rem; color: var(--muted); }
+.review-row .skill-name { color: var(--fg); }
+.review-row .skill-what { overflow-wrap: anywhere; }
+.waits { color: var(--warn); font-weight: 600; }
+.review-row.waiting .btn { color: var(--muted); }
+.activity { margin-top: 24px; }
+.activity section + section { margin-top: 36px; }
+.activity h2 { margin-bottom: 10px; }
 @container (max-width: 720px) {
   .clip { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .agent-card summary { flex-wrap: wrap; gap: 4px 8px; }
@@ -648,6 +663,9 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
   .skill-row, .skill-row:has(.skill-uses) { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 4px 14px 10px; }
   .agent-card .skill-row { padding-left: 14px; }
   .skill-name, .skill-what { flex: 1 1 100%; }
+  .review-row { grid-template-columns: minmax(0, 1fr); }
+  .review-row .btn { justify-self: start; margin-top: 6px; }
+  .review-progress { flex: 1 1 100%; margin-left: 0; }
   .title-row .page-actions .menu { flex: 1; }
   .menu summary { width: 100%; }
 }

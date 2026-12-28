@@ -194,7 +194,7 @@ Undo, members and export are therefore never in the main reading view.
 
 ### 2.8 Help and Learn more (D163)
 - **Help** in the account menu, after **Connected apps**, opens the guide's home (`/docs/`, 2.7). The shortcuts list (`?`) ends with a link to the guide.
-- **Learn more** sits at the right of a screen's title row, or in its page actions, and opens the guide page about that screen. The screens: Connected apps and changing what an app may reach; a memory bank's History, Members and Health; Admin → People, Memory banks, Create, Audit log, Settings, Health, Download, Restore and a clone link; Skills, a skill, a draft's review, the editor and Import. Settings has a second one by "AI apps that may connect".
+- **Learn more** sits at the right of a screen's title row, or in its page actions, and opens the guide page about that screen. The screens: Connected apps and changing what an app may reach; a memory bank's History, Members and Health; Admin → People, Memory banks, Create, Audit log, Settings, Health, Download, Restore and a clone link; Skills, a skill, Review and a draft's review, the editor and Import. Settings has a second one by "AI apps that may connect".
 - A message, banner or confirm step whose fix is in the guide ends with **Learn more** to that page: no access, sign-in failures, not a member, Not saved, Not undone, the Undo confirm step, the Allow page.
 - Signed out there's no account menu, so each signed-out page's footer starts with **Help**, to the page about it: sign-in and signed out → Sign in and out; not a member and sign-in failures → Troubleshooting: signing in; `/setup` and "not set up yet" → Set up sign-in; an AI app's consent, reach and refusal pages → Troubleshooting: connecting your AI. The sign-in and signed-out cards fill the window, which puts the footer below the fold, so they also end with **Learn more** to Sign in and out.
 - The targets are one table, `HELP` in `packages/surfaces/web/src/help.ts`. Links stay on the install's own origin, so they need no leaving step.
@@ -212,6 +212,13 @@ Undo, members and export are therefore never in the main reading view.
 - **Tabs:** Instructions and Versions with its number, as links.
 - **Instructions** has three columns on a wide window: the files, the one shown, the facts. The facts move below the text at 900px, and all three stack at 720px, files first. The current file is marked and has `aria-current`.
 - The main file is rendered, with "exactly as approved" folded under it. Other files show as coloured text.
+
+### 2.11 Review and Activity (D185)
+- The Skills tabs are Library, Review with the number of open drafts, Activity, and Members, as links. `docs/SKILLS-BANK.md` 6.9 says who sees which.
+- **Review:** a line that says to approve from the top, then one bordered section for each agent, and one for the skills on their own. Its header has the name, a chip (New agent, Agent change or Agent) and "2 of 4 skills published". Rows are an ordered list, numbered through the whole page.
+- **A row** has the number and name, the state in words, and **Review**, whose accessible name includes the skill's. "Waits for" and "Needs" come first, in the warning colour. A waiting agent's button is muted, and still works.
+- **Activity:** two sections with headings, Needs attention and History, one under the other.
+- At 390px a row's name, state and button stack.
 
 ## 3. Properties block
 
