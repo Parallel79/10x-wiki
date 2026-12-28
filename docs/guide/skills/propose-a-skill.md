@@ -16,12 +16,13 @@
 
 ## What you should see
 - "Saved as a draft. An admin of the skills bank must approve it in the web app before anyone's AI uses it."
-- Any warnings the checks found, such as "tests.md has fewer than two example requests" or a skill it overlaps with. Warnings don't stop the draft; the admin reads them before approving.
+- Any warnings the checks found, such as "tests.md has 1 example request." or a skill it overlaps with. Warnings don't stop the draft; the admin reads them before approving.
 - In the web app, under **Skills → Review**, the draft with its checks.
 
-To change your draft, ask your AI to change it and propose it again: the new draft replaces the old one. If an admin sent it back, your AI sees the comment in the draft.
+To change your draft, ask your AI to change it and propose it again: the new draft replaces the old one. If an admin sent it back, your AI sees that, but not the comment: open the draft under **Skills → Review**, and tell your AI what the comment says.
 
 ## If it didn't work
 - "Refused (bad_format): Nothing was saved. Fix these: …" Each line says what to fix. Ask your AI to fix them and propose again.
 - "Refused (stale): …" Someone changed the draft since your AI read it. Ask your AI to list the skills again and redo its change.
-- "Refused (read_only): …" or "(no_access)": you're a Viewer on the skills bank, or your connection only reads it. Ask the skills bank's admin for a Contributor role.
+- "Refused (read_only): …": you're not a Contributor on the skills bank. Ask its admin for that role.
+- "Refused (no_access): …": you have no role on the skills bank, or your app's connection wasn't given it. Ask its admin for a Contributor role, and [change what the app may reach](../web/connected-apps.md#change-what-it-may-reach).

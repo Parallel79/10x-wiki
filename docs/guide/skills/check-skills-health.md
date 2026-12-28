@@ -7,7 +7,7 @@
 1. Select **Skills → Activity**, and read **Needs attention**.
 
 ## What you should see
-Either "Nothing to look at", or a list of skills under these headings:
+Either "Nothing to look at", or a list of skills, each with what's wrong:
 - **Not used in 90 days:** no AI fetched it. Retire it, or make its "Use when" line match how people ask.
 - **Reads a memory bank that's gone:** its "Reads" names a memory bank that no longer exists. Edit it.
 - **Its owner has left:** its owner is no longer a member. Edit it and give it a new owner.
@@ -27,4 +27,4 @@ In the library, the **Needs attention** filter shows the published skills and ag
 - **No Needs attention under Activity:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
 - **"The health check couldn't run.":** reload the page to try again. The history below it still shows.
 - **"This 10x Wiki has no skills bank yet":** an install admin [makes it](make-the-skills-bank.md).
-- "You can't do that here. Only the skills bank's admins can do that.": you opened the address directly, without being an admin of the skills bank.
+- "Only an admin of the skills bank sees its health check.": you opened its old address, without being an admin of the skills bank.

@@ -14,8 +14,8 @@ What you write is a draft. Nobody's AI uses it until an admin of the skills bank
    - **Not for:** requests that sound alike but need something else.
    - **Owner:** a member's email: who keeps it up to date.
    - **Reads:** the memory banks it uses, comma-separated (optional).
-   - **The steps:** Markdown, kept exactly as you type it. Keep it under 500 lines.
-   - **Example requests (tests.md):** two or more, each a `##` heading, with what should happen.
+   - **Steps:** Markdown, kept exactly as you type it. Keep it under 500 lines.
+   - **tests.md: example requests:** two or more, each a `##` heading, with what should happen.
    - **Reference files** (optional): longer material the steps point to, in `references/`.
 3. Say what you changed, then select **Save draft**.
 
