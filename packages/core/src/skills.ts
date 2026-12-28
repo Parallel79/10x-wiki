@@ -551,15 +551,16 @@ export async function skillHistory(deps: SkillsDeps, principal: Principal, name:
 }
 
 /**
- * The bank's changes, newest first, for the web app's History screen (6.9):
+ * The bank's latest changes, newest first, for the web app's History screen (6.9):
  * contributors and admins, as for drafts. No undo: rollback is per skill.
  */
 export async function bankChanges(deps: SkillsDeps, principal: Principal, limit = 100): Promise<{ changes: ChangeRecord[]; more: boolean }> {
   const ctx0 = await callContext(deps, principal);
   const bank = await requireBank(deps, ctx0);
   const { ctx } = await authorise(deps, principal, null, bank, "draftSkills");
-  const page = await deps.storage.listChanges(ctx, bank, { limit: Math.min(Math.max(1, limit), 200) }).catch(refusalFrom);
-  return { changes: [...page.changes], more: page.cursor !== null && page.cursor !== undefined };
+  const all = await bankHistory(deps.storage, ctx, bank).catch(refusalFrom); // storage gives oldest first
+  const newest = all.slice(-Math.min(Math.max(1, limit), 200)).reverse();
+  return { changes: newest, more: all.length > newest.length };
 }
 
 // ── Writing ───────────────────────────────────────────────────────────────

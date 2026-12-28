@@ -80,7 +80,7 @@ Then rebuild `llms-full.txt`.
 
 ### Step 6. Decision and documents
 
-1. One decision that closes D45: the steps, why a page and not a redirect, what counts as signed out, and that `prompt=none` isn't documented by Cloudflare. It takes the next free number on `main` that day. D184 is free now, but PR #73 also needs a new number.
+1. One decision that closes D45: the steps, why a page and not a redirect, what counts as signed out, and that `prompt=none` isn't documented by Cloudflare. It takes the next free number on `main` that day. It became D185, and the manual checks section 27, after #73 merged first.
 2. SPEC 2.2 and 5, IDENTITY.md and UI-SPEC.
 3. A new section in the manual checks with every live check in the spec, and the sign-out check marked "before each release".
 

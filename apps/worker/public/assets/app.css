@@ -238,7 +238,7 @@ mark { background: #fbeec6; color: inherit; padding: 0 2px; border-radius: 3px; 
 .tabs a { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 600; font-size: .925rem; text-decoration: none; white-space: nowrap; }
 .tabs a:hover { color: var(--fg); }
 .tabs a[aria-current] { color: var(--fg); border-bottom-color: var(--primary); }
-.tabs .count { font-weight: 500; color: var(--muted); font-size: .8rem; }
+.tabs .count { margin: 0; font-weight: 500; color: var(--muted); font-size: .8rem; }
 
 /* Forms */
 .form { display: grid; gap: 20px; max-width: 46rem; margin-top: 24px; }
@@ -571,6 +571,38 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .menu-items { position: absolute; right: 0; top: calc(100% + 6px); z-index: 2; min-width: 200px; padding: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-header); }
 .menu-items a { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: 8px; color: var(--fg); text-decoration: none; }
 .menu-items a:hover { background: var(--secondary); }
+.menu.more summary::after { content: none; }
+.menu.more summary { padding: 10px 14px; min-height: 46px; }
+
+/* One skill or agent (PAR-102): its files, the one shown, the facts */
+.skill-page { display: grid; grid-template-columns: 190px minmax(0, 1fr) 240px; gap: 24px; align-items: start; margin-top: 24px; }
+.file-list { border: 1px solid var(--border); border-radius: var(--card-radius); padding: 8px; font-family: var(--mono); font-size: .85rem; }
+.file-list ul { list-style: none; margin: 0; padding: 0; }
+.file-list ul ul { padding-left: 12px; }
+.file-list a, .file-list .dir { display: flex; align-items: center; min-height: 44px; padding: 6px 10px; border-radius: 8px; overflow-wrap: anywhere; }
+.file-list a { color: var(--fg); text-decoration: none; }
+.file-list a:hover { background: var(--secondary); }
+.file-list a[aria-current] { background: var(--wash); color: var(--primary); font-weight: 600; }
+.file-list .dir { color: var(--muted); }
+.skill-text { min-width: 0; }
+.skill-text h2#file-h:not(.sr-only) { font-family: var(--mono); font-size: 1rem; overflow-wrap: anywhere; }
+.skill-text .skill-file summary { padding: 11px 14px; min-height: 44px; }
+.skill-text .prose > :first-child { margin-top: 0; }
+.skill-text div.skill-file pre.code { border-top: 0; border-radius: var(--radius); }
+.skill-facts { margin: 0; font-size: .9rem; overflow-wrap: anywhere; }
+.skill-facts dt { font-weight: 600; }
+.skill-facts dt:not(:first-child) { margin-top: 12px; }
+.skill-facts dd { margin: 0; }
+.changes.versions { margin-top: 20px; max-width: 46rem; }
+@container (max-width: 900px) {
+  .skill-page { grid-template-columns: 190px minmax(0, 1fr); }
+  .skill-page > aside { grid-column: 2; }
+}
+@container (max-width: 720px) {
+  .skill-page { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .skill-page > aside { grid-column: 1; }
+  .title-row .page-actions .menu.more { flex: 0 0 auto; }
+}
 
 /* The skills library (PAR-102) */
 .library-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0; }

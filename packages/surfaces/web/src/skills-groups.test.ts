@@ -1,7 +1,7 @@
 /** The library's groups and search (PAR-102, R1 to R8), without a Worker. */
 import type { SkillSummary } from "@10x-wiki/core";
 import { describe, expect, it } from "vitest";
-import { agentsOf, libraryOf, matcher, searchLibrary, type AgentFacts, type Library } from "./skills-groups";
+import { agentsOf, libraryOf, matcher, partOf, searchLibrary, type AgentFacts, type Library } from "./skills-groups";
 
 const item = (name: string, kind: "skill" | "agent" = "skill", more: Partial<SkillSummary> = {}): SkillSummary => ({ name, kind, description: `Does ${name}.`, useWhen: "", dontUseWhen: "", version: 1, owner: "", approvedBy: "", approvedAt: "", note: "", ...more });
 const facts = (o: Record<string, readonly string[] | null>) => new Map(Object.entries(o).map(([k, v]): [string, AgentFacts] => [k, v && { skills: v, reads: ["Sales"] }]));
@@ -74,5 +74,21 @@ describe("search", () => {
 
   it("treats what's typed as text, never a pattern", () => {
     expect(shape(searchLibrary(library, ".*"))).toEqual({ agents: [], alone: [] });
+  });
+});
+
+describe("partOf (R12, R16)", () => {
+  it("names every agent of a shared skill, one of a skill with one, none of a skill on its own", () => {
+    expect(partOf(library, "brief")).toEqual({ agents: ["alpha", "zeta"], sure: true });
+    expect(partOf(library, "quote")).toEqual({ agents: ["zeta"], sure: true });
+    expect(partOf(library, "notes")).toEqual({ agents: [], sure: true });
+  });
+
+  it("isn't sure while an agent can't be read, but an agent is never part of another", () => {
+    const l = libraryOf(published, facts({ zeta: ["quote", "brief"], alpha: null }));
+    expect(partOf(l, "quote")).toEqual({ agents: ["zeta"], sure: false });
+    expect(partOf(l, "notes")).toEqual({ agents: [], sure: false });
+    expect(partOf(library, "zeta")).toEqual({ agents: [], sure: true });
+    expect(partOf(l, "zeta")).toEqual({ agents: [], sure: true });
   });
 });

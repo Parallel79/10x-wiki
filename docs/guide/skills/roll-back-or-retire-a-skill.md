@@ -10,18 +10,18 @@ Neither deletes anything: the skill's history keeps every version.
 
 ## Steps
 1. Select **Skills**, then the skill.
-2. Select **Roll back** or **Retire**.
+2. Select **⋯**, then **Roll back** or **Retire**.
 3. Read what it will do, then confirm with **Roll back** or **Retire**, or select **Cancel**.
 
 ## What you should see
-- After a roll back: the earlier steps, a new version under **Versions**, and "Every member's AI gets this version from their next request."
+- After a roll back: the earlier steps, a new version in the **Versions** tab, and "Every member's AI gets this version from their next request."
 - After retiring: the library, without it, and "Retired. No AI gets it any more. Its history keeps it, and Roll back brings it back."
 
 ## Good to know
 - Roll back again to undo a roll back.
-- Rolling back a skill's only publish leaves nothing published, like retiring it.
+- Rolling back a skill's only publish leaves nothing published, like retiring it. You're back in the library, which says "Rolled back. Nothing is published under that name now."
 - To change a skill rather than undo it, select **Edit**: it makes a draft that you review and publish.
 
 ## If it didn't work
-- You don't see **Roll back** or **Retire**: you're not an admin of the skills bank.
+- You don't see **⋯** on the skill's page: you're not an admin of the skills bank.
 - "There's no published skill by that name": it was retired already. Its history is under **Skills → History**.

@@ -2632,9 +2632,27 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Live checks:** manual checks section 25.
 - **Docs:** new `install/sign-in-with-google.md`; every guide page that mentions the emailed code; `llms.txt`, `llms-full.txt`.
 
+## 2026-12-28 · The page of a skill (PAR-102, step 3)
+
+### D184. A skill's page has its files, its facts and its versions (2026-12-28) — SKILLS-BANK.md 6.9, spec 7 and UI-SPEC change
+- **Why:** the page showed a skill's other files as folded blocks under its steps, read all of them on every visit, and never said which agents use the skill.
+- **What a person sees** at `/skills/s/<name>`, for a skill or an agent:
+  - Two tabs: **Instructions** and **Versions**, with its number. A retire is listed there but makes no version, so it isn't counted.
+  - Instructions has the list of published files, the one being shown, and the facts: Part of (or an agent's Skills), Use when, Not for, Reads, Owner. The bank's admins also see uses in the last 30 and 90 days; the 90-day count left the library in D182.
+  - The trail goes through the agent when exactly one names the skill.
+  - **Edit** is a full-size button. **Roll back** and **Retire** moved into a **⋯** menu, each with the same confirm step.
+  - Rolling back to nothing published (an only publish, or one just brought back) now says so, in the confirm step and afterwards in the library. The library said nothing before.
+- **Who sees what is unchanged.** Files are the published ones. `?file=` with a name that's unknown, only in a draft or malformed gives the same 404 and the same words, so it never tells of a draft (SKT23).
+- **Kept as it was:** the main file's rendering, "exactly as approved", the redirect to the draft for a skill that is only a draft, the forms, and every address. A link in a skill's text to one of its own files still shows as plain text; the file list opens them.
+- **Reads:** the main file, the file shown, the history, the agents' files (`agentUses`, D182) and, for admins, the counts, all together.
+- **Also:** the numbers on tabs sat low and made the tabs tall, because a margin meant for another count applied to them. Fixed for every tab.
+- **Unchanged:** core, interfaces, adapters and MCP.
+- **Tests:** `skills-groups.test.ts` (Part of); `web-skills.test.ts` on both adapter sets.
+- **Docs:** skills/browse-skills.md, skills/company-agents.md, skills/roll-back-or-retire-a-skill.md, skills/review-and-publish-a-skill.md; `llms-full.txt` rebuilt. Manual checks section 19 corrected, section 26 added.
+
 ## 2026-12-28 · Signing out really signs you out (PAR-105)
 
-### D184. Sign out ends Cloudflare's remembered sign-in too (2026-12-28) — spec 2.2 and 5 change, IDENTITY.md and UI-SPEC change
+### D185. Sign out ends Cloudflare's remembered sign-in too (2026-12-28) — spec 2.2 and 5 change, IDENTITY.md and UI-SPEC change
 Closes the gap left open in D39, D44 and D45.
 - **Why:** Access remembered a sign-in for up to 24 hours after Sign out, so the next person on a shared computer could press Continue and be the previous one.
 - **What makes it possible:** D45 found that Access's logout refuses to send people back to our address. It does accept its own team domain, which is where our sign-in starts. Asked there with `prompt=none`, it asks nothing and comes back to our `/callback`, saying whether anyone is signed in.
@@ -2647,9 +2665,9 @@ Closes the gap left open in D39, D44 and D45.
 - **Interface:** `Identity.signOutUrl` takes what `signInUrl` takes, and the new `signOutAnswer` reads what came back. Both optional; no adapter had provided `signOutUrl` since D45.
 - **Accepted:** it also signs that browser out of the company's other apps behind the same Access account. Access has no logout for one app.
 - **Not chosen:** doing it at the next sign-in (the session would stay open until then); a shorter Access session (the account-wide one decides, at least 15 minutes, for every app); a custom domain for each install.
-- **Limits:** Access's docs don't mention `prompt=none`, so check 26.1 runs before each release. Google can stay signed in, and the page says so. Closing the browser without Sign out leaves Access's memory, as before.
+- **Limits:** Access's docs don't mention `prompt=none`, so check 27.1 runs before each release. Google can stay signed in, and the page says so. Closing the browser without Sign out leaves Access's memory, as before.
 - **Doesn't change:** membership, roles, reach, session length, AI apps, Obsidian, Cloudflare settings, stored data. No Repair is needed.
 - **Where:** `packages/adapters/cloudflare-access`, `apps/worker/src/worker.ts` (`providerSignOut`, `afterProviderSignOut`) and `web.ts`, `packages/surfaces/web/src/views.ts`.
 - **Tests:** `web-session.test.ts`, "signing out of the identity provider too"; the adapter's address and answers. Tests of D44's behaviour and of where Sign out everywhere goes were replaced.
-- **Live checks:** the steps were tried by hand in a real browser on 2026-12-28, before building; manual checks section 26.
+- **Live checks:** the steps were tried by hand in a real browser on 2026-12-28, before building; manual checks section 27.
 - **Docs:** web/sign-in-and-out.md, web/connected-apps.md, troubleshooting/signing-in.md, troubleshooting/connecting-your-ai.md, security-and-privacy.md, limits.md, coming-later.md, install/sign-in-with-google.md; `llms-full.txt` rebuilt.

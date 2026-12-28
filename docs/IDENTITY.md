@@ -43,7 +43,7 @@ Account menu → **Connected apps** lists the person's grants, AI apps and web s
 
 Access remembers a sign-in for 24 hours, so signing in again without having signed out may not ask for a new code.
 
-## Signing out of Access too (D184)
+## Signing out of Access too (D185)
 Sign out, "Sign in with another email", and signing yourself out everywhere:
 1. Our own session ends first: the grant is revoked and the cookie cleared. Nothing after this can undo it.
 2. The browser gets a page, **Signing you out…**, that moves on by itself to `https://<team>.cloudflareaccess.com/cdn-cgi/access/logout`. It sets `__Host-wiki-signout` (HttpOnly, Secure, SameSite=Lax, 10 minutes), which holds a random `state`. "Sign in with another email" starts here, at `/sign-in/another`; signing out everywhere at `/signing-out`.
@@ -56,7 +56,7 @@ Sign out, "Sign in with another email", and signing yourself out everywhere:
 | `interaction_required` | It still remembers someone, for another app or login method | "Cloudflare may still remember you in this browser" |
 | Anything else, a code included | Unknown, or still signed in | The same |
 
-Access's docs don't mention `prompt=none`, which is standard OpenID Connect. If it stops working, sign-out still ends our session: manual check 26.1 tries it before each release. The log line `provider_sign_out_unconfirmed` counts sign-outs that weren't confirmed.
+Access's docs don't mention `prompt=none`, which is standard OpenID Connect. If it stops working, sign-out still ends our session: manual check 27.1 tries it before each release. The log line `provider_sign_out_unconfirmed` counts sign-outs that weren't confirmed.
 
 ## Who is a member
 The member registry is the only source. The `INSTALL_ADMINS` secret seeds it once, as install admins, on an install that has never been seeded, when someone it lists first signs in. (Not on any sign-in attempt, so a typo in `INSTALL_ADMINS` can be corrected without locking in the wrong email.) After that `INSTALL_ADMINS` is ignored: changing it adds nobody, and someone removed from the registry cannot get back in through it, even if every member has been removed. While `INSTALL_ADMINS` is empty, nobody gets in and the install stays unseeded. Adding and removing members comes with the web app (S6).

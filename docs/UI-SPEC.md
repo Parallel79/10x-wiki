@@ -33,7 +33,7 @@ This list comes from `packages/surfaces/web`, `packages/surfaces/web-editor` and
 **Frame and session**
 - Header: product name, search box (`/search?q=`), and an account menu (`<details>`) that shows the email, an Admin link for install admins, and Sign out (a POST form).
 - Footer: the MCP address ("Connect your AI app to …") and the version (S8).
-- Sign-in, signing-out (moves on by itself, D184), signed-out (and its "Cloudflare may still remember you" form; neither tells someone who is still signed in that they are signed out), not-a-member ("Sign in with another email") and unconfigured-install (pointing to `/setup`) pages. Sign-in on a second browser keeps the first (D60).
+- Sign-in, signing-out (moves on by itself, D185), signed-out (and its "Cloudflare may still remember you" form; neither tells someone who is still signed in that they are signed out), not-a-member ("Sign in with another email") and unconfigured-install (pointing to `/setup`) pages. Sign-in on a second browser keeps the first (D60).
 - Banners after a form (`?done=saved|unchanged|created|deleted|removed`). Codes only, never content in the address (D53).
 - An update notice for install admins on home and admin pages (D67). A download reminder on home after 7 days without one (D59).
 
@@ -206,6 +206,12 @@ Undo, members and export are therefore never in the main reading view.
 - **Descriptions** are cut by CSS to one line on a wide pane and two on a narrow one. The whole text is in the page.
 - **Without the script** all of it works. With it, a menu closes on Esc, a click outside, or when focus leaves it, as the account menu does.
 - Every control is at least 44px high, and nothing scrolls sideways at 390px.
+
+### 2.10 A skill's or agent's page (D184)
+- **Title row:** the name, a chip such as "Skill · v2", "Draft open" for those who may write drafts, then Learn more, **Edit** (or **Open its draft**), and a **⋯** menu with Roll back and Retire for admins. Each of those opens its confirm step in the page.
+- **Tabs:** Instructions and Versions with its number, as links.
+- **Instructions** has three columns on a wide window: the files, the one shown, the facts. The facts move below the text at 900px, and all three stack at 720px, files first. The current file is marked and has `aria-current`.
+- The main file is rendered, with "exactly as approved" folded under it. Other files show as coloured text.
 
 ## 3. Properties block
 

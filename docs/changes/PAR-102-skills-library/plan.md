@@ -36,6 +36,7 @@ You approve once, before any code. After that each step is its own pull request.
 | `packages/core/src/skills.ts`, `index.ts`; `apps/worker/src/skills.test.ts` | 2 | One read, `agentUses`, and its test (added while building, approved 27 December 2026) |
 | `packages/surfaces/web/src/skills-groups.ts` and its test | 2, 3, 4 | New: the grouping functions |
 | `packages/surfaces/web/src/skills-library.ts` | 2 | New: the library view, moved out of `skills.ts` (622 lines today) |
+| `packages/surfaces/web/src/skills-page.ts` | 3 | New: a skill's or agent's page, moved out of `skills.ts` |
 | `packages/surfaces/web/src/skills.ts` | 2, 3, 4 | Routes, tabs, skill page, Review, Activity |
 | `packages/surfaces/web/src/shell.ts`, `index.ts`, `browser/shell.ts` | 2 | Skills marked as current in the left panel; menus close as the account menu does |
 | `apps/worker/public/assets/app.css` | 2, 3, 4 | Cards, rows, filters, menu, file list; `.skills-table` goes |
@@ -71,7 +72,7 @@ Nothing in interfaces, adapters or MCP, and nothing else in core.
 ### Step 3. Skill and agent page
 
 1. Add "part of" to the grouping functions, with tests.
-2. Build breadcrumbs, tabs, file list, facts and the ⋯ menu. Read only the file being shown, where today's page reads them all.
+2. Build breadcrumbs, tabs, file list, facts and the ⋯ menu. Read the file being shown and the main file, which the facts beside it come from, where today's page reads them all.
 3. Write a failing test for the missing banner after rolling back an only publish, then fix it.
 4. Guide: browse-skills, company-agents, roll-back-or-retire-a-skill, review-and-publish-a-skill ("under Versions").
 

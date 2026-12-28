@@ -20,7 +20,7 @@ How a version of 10x Wiki is released. Each step that reaches outside the repo (
    - `apps/cli/package.json` and its entry in `package-lock.json`: the same version.
    - A decision in `docs/DECISIONS.md`: what ships and what changes for installs, with a **Docs:** line listing the guide pages changed since the last release, or "Docs: none, because …". CI fails the pull request without it, or when the list is wrong (`scripts/check-docs.mjs`).
 2. **Merge it** when CI passes. Call the merge commit `M`.
-3. **Check the source link.** Deploy `M` to the live install. Then check that `/.well-known/10xwiki-source` names the tree `git rev-parse M^{tree}`. Do manual check 26.1 there too: Sign out relies on something Cloudflare doesn't document (D184).
+3. **Check the source link.** Deploy `M` to the live install. Then check that `/.well-known/10xwiki-source` names the tree `git rev-parse M^{tree}`. Do manual check 27.1 there too: Sign out relies on something Cloudflare doesn't document (D185).
 4. **Tags on `M`, both annotated:**
    - the labelled tag, such as `v0.2.2-pilot`;
    - the plain tag `v0.2.2`. The footer's Source link and the MCP instructions name `…/tree/v<VERSION>`, so AGPL §13 needs it.
