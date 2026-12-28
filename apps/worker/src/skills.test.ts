@@ -875,6 +875,30 @@ for (const [name, make] of adapters) {
       expect((await refusal(s.core.importSkills(ana, archive({ "notes/readme.md": "# x\n" }), { packName: "x.zip" }, web))).message).toContain("holds no skill");
     }, LONG);
 
+    it("the bank's changes come newest first, and past the limit the newest ones are kept (PAR-104)", async () => {
+      const s = await install(make);
+      const change = (n: number) =>
+        s.storage.applyChange(s.ctx, s.bank, {
+          edits: [{ path: `notes/${n}.md`, content: `${n}`, baseRevision: null }],
+          meta: { actor: ana.id, onBehalfOf: null, trigger: "web", time: "2026-12-14T10:00:00.000Z", sourceId: null, summary: `change ${n}`, kind: "draft" },
+        });
+      const shown = async (limit?: number, who: Principal = sam) => {
+        const { changes, more } = await s.core.skillsBankChanges(who, limit);
+        return { summaries: changes.map((c) => c.meta.summary), more };
+      };
+      const first = (await s.storage.listChanges(s.ctx, s.bank)).changes.map((c) => c.meta.summary); // the bank's own beginnings
+      for (let n = 1; n <= 4; n++) await change(n);
+      const all = ["change 4", "change 3", "change 2", "change 1", ...[...first].reverse()];
+      expect(await shown(3)).toEqual({ summaries: ["change 4", "change 3", "change 2"], more: true });
+      expect(await shown(all.length)).toEqual({ summaries: all, more: false }); // exactly the limit: nothing older
+      expect(await shown(undefined, ana)).toEqual({ summaries: all, more: false }); // a contributor sees the same
+      expect((await refusal(s.core.skillsBankChanges(bo))).code).toBe("read_only"); // a viewer is refused
+      if (name !== "memory") return; // each change takes seconds on the simulator
+      // Past one page of storage (200): the newest 100 are still the ones shown.
+      for (let n = 5; n <= 250; n++) await change(n);
+      expect(await shown()).toEqual({ summaries: Array.from({ length: 100 }, (_, i) => `change ${250 - i}`), more: true });
+    }, LONG);
+
     it("fails closed when settings can't be read, and says nothing about the bank to a memory-bank call", async () => {
       const s = await install(make);
       const broken: Settings = { all: async () => Promise.reject(new Error("down")), set: async () => undefined };

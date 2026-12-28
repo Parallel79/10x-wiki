@@ -216,6 +216,7 @@ for (const [name, make] of adapters) {
       const history = main((await web(s.core, ana, "/skills/history")).html);
       expect(history).toContain("sent back");
       expect(history).toContain("draft");
+      expect(history.indexOf(">sent back<")).toBeLessThan(history.indexOf(">draft<")); // newest first (PAR-104)
       expect(history).not.toMatch(/>Undo</);
       const rev = (await s.core.listSkills(ana)).drafts![0]!.draftRevision;
       const gone = await web(s.core, ana, "/skills/s/pipeline/draft", { do: "discard", draft_revision: rev });
