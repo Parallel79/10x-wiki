@@ -4,6 +4,7 @@
  * someone who has never used Cloudflare's dashboard. The token field is a
  * password field; the token is never put back into a page.
  */
+import { helpHref } from "./help";
 import { html, trusted, type Html, W } from "./html";
 import { banner, ICON, type Banner } from "./views";
 
@@ -76,7 +77,7 @@ ${brand}
 <h1>${v.repair ? "Repair sign-in" : "Set up sign-in"}</h1>
 <p class="lead">${
     v.repair
-      ? `This makes the sign-in app in Cloudflare again, exactly as 10x Wiki needs it, and stores its new settings. Members, roles and ${W.many} stay as they are. People who are signed in stay signed in.`
+      ? `This makes the sign-in app in Cloudflare again, exactly as 10x Wiki needs it, and stores its new settings. Google stays on if the old sign-in app had it. Members, roles and ${W.many} stay as they are. People who are signed in stay signed in.`
       : "One last step. People sign in to this 10x Wiki with a code Cloudflare emails them. This page sets that up in your Cloudflare account. It takes about five minutes."
   }</p>
 ${banner(v.problem)}
@@ -97,6 +98,8 @@ ${email}${paid}
 
 export interface SetupDone {
   readonly steps: readonly string[];
+  /** After a repair: how people sign in now, in whole sentences, and whether to point to the guide page about Google. */
+  readonly methods: { readonly lines: readonly string[]; readonly googleGuide: boolean } | null;
   /** The first admin, on a first setup; null on a repair. */
   readonly email: string | null;
   readonly tokensPage: string;
@@ -107,11 +110,11 @@ export interface SetupDone {
 export function setupDoneView(d: SetupDone): Html {
   return html`<main class="main setup">
 ${brand}
-<div class="banner ok" role="status">${ICON.check}<div><strong>Sign-in is set up</strong>${d.steps.map((s) => html`<p>${s}.</p>`)}</div></div>
+<div class="banner ok" role="status">${ICON.check}<div><strong>Sign-in is set up</strong>${d.steps.map((s) => html`<p>${s}.</p>`)}${d.methods ? d.methods.lines.map((l) => html`<p>${l}</p>`) : ""}${d.methods?.googleGuide ? html`<p><a href="${helpHref("googleSignIn")}">Let people sign in with Google</a></p>` : ""}</div></div>
 <h2>Two things to do now</h2>
 <ol class="setup-steps">
 <li class="setup-step"><h2>Delete the token</h2><p>It isn't needed any more. <a href="${d.tokensPage}"${out}>Open API tokens in Cloudflare</a>, find <strong>10x Wiki setup</strong>, and choose <strong>Delete</strong>.</p></li>
-<li class="setup-step"><h2>Sign in</h2><p>${d.email ? html`Sign in with <strong>${d.email}</strong>. ` : ""}Cloudflare emails you a code. The new settings can take up to a minute to arrive: if sign-in says it isn't set up yet, wait a moment and try again.</p><p><a class="btn" href="/sign-in">Sign in</a></p></li>
+<li class="setup-step"><h2>Sign in</h2><p>${d.email ? html`Sign in with <strong>${d.email}</strong>. Cloudflare emails you a code. ` : ""}The new settings can take up to a minute to arrive: if sign-in says it isn't set up yet, wait a moment and try again.</p><p><a class="btn" href="/sign-in">Sign in</a></p></li>
 </ol>
 ${d.planUnknown ? html`<p class="note">This page couldn't check your Workers plan. If you're on the free plan, upgrade to Workers Paid so 10x Wiki doesn't stop at the daily limit.</p>` : ""}
 </main>`;
@@ -119,5 +122,5 @@ ${d.planUnknown ? html`<p class="note">This page couldn't check your Workers pla
 
 /** /setup once sign-in works. */
 export function setupAlreadyView(): Html {
-  return html`<main class="center full"><div class="message">${brand}<h1>Sign-in is set up</h1><p>People sign in with a code Cloudflare emails them.</p><p>If sign-in has stopped working, an install admin can look at Admin → Health first. Repairing makes the sign-in app again; it needs a Cloudflare token from the account that runs this 10x Wiki.</p><div class="actions"><a class="btn" href="/sign-in">Sign in</a><a class="btn ghost" href="/setup?repair=1">Repair sign-in</a></div></div></main>`;
+  return html`<main class="center full"><div class="message">${brand}<h1>Sign-in is set up</h1><p>People sign in with a code Cloudflare emails them, or with Google, if you turned it on in Cloudflare.</p><p>If sign-in has stopped working, an install admin can look at Admin → Health first. Repairing makes the sign-in app again; it needs a Cloudflare token from the account that runs this 10x Wiki.</p><div class="actions"><a class="btn" href="/sign-in">Sign in</a><a class="btn ghost" href="/setup?repair=1">Repair sign-in</a></div></div></main>`;
 }

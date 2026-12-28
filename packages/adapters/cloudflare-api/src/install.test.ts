@@ -130,7 +130,7 @@ describe("the doctor's look at the Access app", () => {
     Object.assign(app.saas_app!, { redirect_uris: ["https://old.example/callback"], scopes: ["openid", "email", "profile", "groups"], allow_pkce_without_client_secret: true, grant_types: ["authorization_code"] });
     Object.assign(app, { allowed_idps: [], auto_redirect_to_identity: false });
     const bad = Object.fromEntries((await inspectSignIn(api, place, s.clientId)).map((f) => [f.id, f]));
-    expect(Object.values(bad).filter((f) => !f.ok).map((f) => f.id).sort()).toEqual(["instant", "methods", "pkce", "redirect", "scopes", "secret"]);
+    expect(Object.values(bad).filter((f) => !f.ok).map((f) => f.id).sort()).toEqual(["methods", "pkce", "redirect", "scopes", "secret"]); // "instant" is judged only when the code is the only method
     expect(bad["redirect"]!.detail).toContain(`isn't ${ORIGIN}/callback`);
     expect(bad["scopes"]!.detail).toMatch(/email, groups, openid, profile/);
     expect(bad["methods"]!.detail).toMatch(/Every login method/);
@@ -138,6 +138,152 @@ describe("the doctor's look at the Access app", () => {
 
     cf.accounts.get("acct1")!.apps.length = 0;
     expect(await inspectSignIn(api, place, s.clientId)).toEqual([expect.objectContaining({ id: "app", ok: false })]);
+  });
+});
+
+/** Login methods as Cloudflare might answer: with settings, and even a secret. */
+const GOOGLE_SECRET = "google-client-secret-value";
+const google = { id: "goog1", name: "Google", type: "google", config: { client_id: "g-client", client_secret: GOOGLE_SECRET } };
+const workspace = { id: "gapps1", name: "Google Workspace", type: "google-apps", config: { client_secret: GOOGLE_SECRET } };
+const github = { id: "gh1", name: "GitHub", type: "github", config: { client_secret: GOOGLE_SECRET } };
+
+async function signedUp() {
+  const { cf, api } = world();
+  const place = (await locate(api, ORIGIN))!;
+  const s = await createSignIn(api, place);
+  const acct = cf.accounts.get("acct1")!;
+  acct.idps.push(google, workspace, github);
+  const app = cf.app("acct1", s.clientId)!;
+  return { cf, api, place, acct, app, clientId: s.clientId, otp: acct.idps[0]!.id };
+}
+
+describe("Health: which login methods are right", () => {
+  async function look(allowed: (otp: string) => string[], instant: boolean) {
+    const w = await signedUp();
+    Object.assign(w.app, { allowed_idps: allowed(w.otp), auto_redirect_to_identity: instant });
+    const findings = await inspectSignIn(w.api, w.place, w.clientId);
+    expect(JSON.stringify(findings)).not.toContain(GOOGLE_SECRET);
+    return Object.fromEntries(findings.map((f) => [f.id, f]));
+  }
+
+  it("the emailed code alone is right; going straight to it is checked", async () => {
+    const on = await look((otp) => [otp], true);
+    expect(on["methods"]).toEqual({ id: "methods", ok: true, detail: "Only the emailed code (One-time PIN) is offered.", fix: null });
+    expect(on["instant"]!.ok).toBe(true);
+    expect((await look((otp) => [otp], false))["instant"]!.ok).toBe(false);
+  });
+
+  it("the emailed code and Google are right, and going straight to the code isn't judged", async () => {
+    for (const instant of [true, false]) {
+      const f = await look((otp) => [otp, google.id], instant);
+      expect(f["methods"]).toEqual({ id: "methods", ok: true, detail: "The emailed code (One-time PIN) and Google are offered.", fix: null });
+      expect(f["instant"]!.ok).toBe(true);
+      expect(f["instant"]!.detail).toBe("Checked only when the emailed code is the only login method."); // it can't promise a Google button
+    }
+  });
+
+  it("without the emailed code it's a fault, and says what goes wrong", async () => {
+    const f = await look(() => [google.id], false);
+    expect(f["methods"]!.ok).toBe(false);
+    expect(f["methods"]!.detail).toMatch(/emailed code.*isn't offered.*guests can't sign in.*Google setup.*lock everyone out/);
+    expect(f["instant"]!.ok).toBe(true);
+  });
+
+  it("Google Workspace is another method, and the message says to use Google", async () => {
+    const f = await look((otp) => [otp, workspace.id], false);
+    expect(f["methods"]!.ok).toBe(false);
+    expect(f["methods"]!.detail).toMatch(/other than the emailed code.*Google Workspace.*"Google" instead/);
+  });
+
+  it("any other method is named; every method, or one that is gone, is a fault", async () => {
+    expect((await look((otp) => [otp, google.id, github.id], false))["methods"]).toMatchObject({ ok: false, detail: expect.stringMatching(/GitHub/) });
+    expect((await look(() => [], false))["methods"]).toMatchObject({ ok: false, detail: expect.stringMatching(/Every login method/) });
+    expect((await look((otp) => [otp, "gone"], false))["methods"]!.ok).toBe(false);
+  });
+
+  it("only the id, name and type of a login method are kept", async () => {
+    const { api } = await signedUp();
+    const idps = await api.identityProviders("acct1");
+    expect(idps.map((i) => Object.keys(i).sort())).toEqual(idps.map(() => ["id", "name", "type"]));
+    expect(JSON.stringify(idps)).not.toContain(GOOGLE_SECRET);
+  });
+});
+
+describe("Repair: which login methods the new app gets", () => {
+  const allowedTypes = (w: Awaited<ReturnType<typeof signedUp>>) => w.acct.apps.map((a) => (a.allowed_idps ?? []).map((id) => w.acct.idps.find((i) => i.id === id)?.type));
+
+  it("a first install: the emailed code only, straight to it, and nothing to say about Google", async () => {
+    const { cf, api } = world();
+    const acct = cf.accounts.get("acct1")!;
+    acct.idps.push(google);
+    const s = await createSignIn(api, (await locate(api, ORIGIN))!);
+    expect(s.methods).toEqual({ google: false, dropped: [], gone: false, acceptedEvery: false, replaced: false });
+    expect(acct.apps[0]).toMatchObject({ allowed_idps: [acct.idps.find((i) => i.type === "onetimepin")!.id], auto_redirect_to_identity: true });
+  });
+
+  it("keeps Google, adds the code, and lets people choose", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [google.id]; // even if the code was missing
+    const s = await createSignIn(w.api, w.place);
+    expect(s.methods).toEqual({ google: true, dropped: [], gone: false, acceptedEvery: false, replaced: true });
+    expect(w.acct.apps).toHaveLength(1);
+    expect(w.acct.apps[0]).toMatchObject({ allowed_idps: [w.otp, google.id], auto_redirect_to_identity: false });
+    expect((await inspectSignIn(w.api, w.place, s.clientId)).every((f) => f.ok)).toBe(true);
+    expect(JSON.stringify(s)).not.toContain(GOOGLE_SECRET);
+  });
+
+  it("drops any other method and names it; says so if one is gone", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [w.otp, workspace.id, github.id, "gone"];
+    const s = await createSignIn(w.api, w.place);
+    expect(s.methods).toEqual({ google: false, dropped: ["Google Workspace", "GitHub"], gone: true, acceptedEvery: false, replaced: true });
+    expect(w.acct.apps[0]).toMatchObject({ allowed_idps: [w.otp], auto_redirect_to_identity: true });
+    expect(w.acct.idps.map((i) => i.id)).toEqual([w.otp, google.id, workspace.id, github.id]); // the account's own methods stay
+  });
+
+  it("an app that accepted every method gets the code only, and says so", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [];
+    const s = await createSignIn(w.api, w.place);
+    expect(s.methods).toEqual({ google: false, dropped: [], gone: false, acceptedEvery: true, replaced: true });
+    expect(allowedTypes(w)).toEqual([["onetimepin"]]);
+  });
+
+  it("two of our apps left over: Google is kept if either had it, and both go", async () => {
+    const w = await signedUp();
+    w.acct.apps.push({ ...w.app, id: "older", allowed_idps: [w.otp, google.id] });
+    const s = await createSignIn(w.api, w.place);
+    expect(s.methods.google).toBe(true);
+    expect(w.acct.apps).toHaveLength(1);
+    expect(allowedTypes(w)).toEqual([["onetimepin", "google"]]);
+  });
+
+  it("no old app: says there was none to read", async () => {
+    const w = await signedUp();
+    w.acct.apps.length = 0;
+    expect((await createSignIn(w.api, w.place)).methods).toEqual({ google: false, dropped: [], gone: false, acceptedEvery: false, replaced: false });
+  });
+
+  it("making the new app fails: the old one still works, and the next repair keeps Google", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [w.otp, google.id];
+    w.cf.failNext(/^POST .*\/access\/apps$/, 500);
+    await expect(createSignIn(w.api, w.place)).rejects.toThrow();
+    expect(w.acct.apps.map((a) => a.saas_app?.client_id)).toEqual([w.clientId]);
+    expect((await createSignIn(w.api, w.place)).methods.google).toBe(true);
+    expect(w.acct.apps).toHaveLength(1);
+  });
+
+  it("deleting the old app fails: the old one still works, and the next repair keeps Google and leaves one", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [w.otp, google.id];
+    w.cf.failNext(/^DELETE .*\/access\/apps\//, 500);
+    await expect(createSignIn(w.api, w.place)).rejects.toThrow();
+    expect(w.acct.apps.map((a) => a.saas_app?.client_id)).toContain(w.clientId); // the Worker still has this one's secret
+    expect(w.acct.apps).toHaveLength(2);
+    expect((await createSignIn(w.api, w.place)).methods.google).toBe(true);
+    expect(w.acct.apps).toHaveLength(1);
+    expect(allowedTypes(w)).toEqual([["onetimepin", "google"]]);
   });
 });
 

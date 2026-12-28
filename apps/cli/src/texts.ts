@@ -71,7 +71,7 @@ export function connect(connectorUrl: string, email: string | undefined): HumanS
     say: [
       "In Claude (claude.ai or the desktop app): Settings → Connectors → Add custom connector.",
       `Name: 10x Wiki. Remote MCP server URL: ${connectorUrl}`,
-      `Press Add, then Connect. On the 10x Wiki page press Continue, then type the code Cloudflare emails to ${email ?? "you"}.`,
+      `Press Add, then Connect. On the 10x Wiki page press Continue, then sign in as ${email ?? "yourself"}: Cloudflare emails you a code (or choose Google, if you turned it on).`,
       "Then ask Claude: \"Use 10x Wiki whoami\". It should answer with your email address.",
     ],
     link: connectorUrl,

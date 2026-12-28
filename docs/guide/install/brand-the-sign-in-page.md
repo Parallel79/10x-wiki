@@ -1,9 +1,9 @@
 # Brand Cloudflare's sign-in page
 
-**Who this is for:** an install admin who wants the email-code page to show your company's name and logo. This is optional: sign-in works the same without it.
+**Who this is for:** an install admin who wants Cloudflare's sign-in page to show your company's name and logo. This is optional: sign-in works the same without it.
 **Role needed:** owner or admin of the Cloudflare account that runs this 10x Wiki. No 10x Wiki role is needed.
 
-When someone signs in, there is one page 10x Wiki doesn't draw. It's the page where they type their email and the code Cloudflare emails them. Its address ends in `.cloudflareaccess.com`. Cloudflare lets you change its name, logo, colours, header and footer. 10x Wiki never changes it for you.
+When someone signs in, there is one page 10x Wiki doesn't draw. It's the page where they type their email and the code Cloudflare emails them, or press **Google** if [you turned it on](sign-in-with-google.md). Its address ends in `.cloudflareaccess.com`. Cloudflare lets you change its name, logo, colours, header and footer. 10x Wiki never changes it for you.
 
 > **This changes every app in your Cloudflare account.** The look is set once for your whole Cloudflare Zero Trust organization. Every app behind Cloudflare Access in that account gets the same sign-in page, not just 10x Wiki. If your account has other apps, choose words and a logo that fit all of them.
 
@@ -27,7 +27,7 @@ When someone signs in, there is one page 10x Wiki doesn't draw. It's the page wh
 6. Sign out of 10x Wiki and sign in again to see it.
 
 ## What you should see
-- After **Continue** on 10x Wiki's own pages, the email-code page shows your name, logo, header, footer and colour.
+- After **Continue** on 10x Wiki's own pages, Cloudflare's page shows your name, logo, header, footer and colour.
 - 10x Wiki's own pages ("Connect *address* to your 10x Wiki?", "What may *address* reach?" and the web app) don't change: they already show 10x Wiki's look.
 - Sign-in works exactly as before. Nobody is signed out.
 

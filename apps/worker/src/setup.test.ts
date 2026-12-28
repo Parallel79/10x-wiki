@@ -192,11 +192,14 @@ describe("once sign-in is set up", () => {
     const call = site(cf, true);
     const shown = await call("/setup");
     expect(shown.headers.get("x-10x-wiki-setup")).toBe("done");
-    expect(await shown.text()).toContain('href="/setup?repair=1"');
+    const already = await shown.text();
+    expect(already).toContain('href="/setup?repair=1"');
+    expect(already).toContain("or with Google, if you turned it on in Cloudflare");
     expect((await call("/setup?repair=1")).headers.get("x-10x-wiki-setup")).toBe("done");
     // A form from an earlier visit, without Repair, is refused.
     const { jar, csrf, html } = await open(call, "/setup?repair=1");
     expect(html).toContain("Repair sign-in");
+    expect(html).toContain("Google stays on if the old sign-in app had it.");
     expect(html).not.toContain('name="email"'); // the first admin is only asked once
     const plain = await post(call, jar, { csrf, token: TOKEN });
     expect(plain.status).toBe(400);
@@ -206,5 +209,64 @@ describe("once sign-in is set up", () => {
     expect(repaired.status).toBe(200);
     expect(script.secrets.has("ACCESS_CLIENT_SECRET")).toBe(true);
     expect(script.secrets.has("INSTALL_ADMINS")).toBe(false); // members and admins stay as they are
+  });
+
+  /** An install with a sign-in app that allows these methods. */
+  function repairable(allowed: string[] | null) {
+    const w = world();
+    const secret = "google-client-secret-value";
+    w.acct.idps.push({ id: "otp1", name: "One-time PIN", type: "onetimepin" }, { id: "goog", name: "Google", type: "google", config: { client_secret: secret } } as never, { id: "odd", name: "<b>Odd</b>", type: "github" });
+    if (allowed) w.acct.apps.push({ id: "old", name: "10x Wiki (10x-wiki.acme.workers.dev)", type: "saas", allowed_idps: allowed, saas_app: { client_id: "old", redirect_uris: [`${ORIGIN}/callback`] } });
+    const repair = async () => {
+      const logs = vi.spyOn(console, "warn");
+      const call = site(w.cf, true);
+      const { jar, csrf } = await open(call, "/setup?repair=1");
+      const res = await post(call, jar, { csrf, token: TOKEN, repair: "1" });
+      const html = await res.text();
+      expect(html).not.toContain(secret);
+      expect(JSON.stringify(logs.mock.calls)).not.toContain(secret);
+      logs.mockRestore();
+      return { res, html };
+    };
+    return { ...w, repair };
+  }
+
+  it("Repair keeps Google and names the methods that are on (PAR-93)", async () => {
+    const w = repairable(["otp1", "goog"]);
+    const { res, html } = await w.repair();
+    expect(res.status).toBe(200);
+    expect(w.acct.apps).toHaveLength(1);
+    expect(w.acct.apps[0]!.allowed_idps).toEqual(["otp1", "goog"]);
+    expect(html).toContain("People sign in with the emailed code (One-time PIN) or Google.");
+    expect(html).not.toContain("turned on again");
+  });
+
+  it("Repair says what it dropped, with the name made safe", async () => {
+    const { html } = await repairable(["otp1", "odd"]).repair();
+    expect(html).toContain("People sign in with the emailed code (One-time PIN).");
+    expect(html).toMatch(/These login methods were taken off, because 10x Wiki doesn&#39;t use them: &#60;b&#62;Odd&#60;\/b&#62;\./);
+    expect(html).not.toContain("<b>Odd</b>");
+  });
+
+  it("Repair of an app that accepted every method says only the code is on now", async () => {
+    const { html } = await repairable([]).repair();
+    expect(html).toContain("accepted every login method");
+    expect(html).toContain("sign-in-with-google");
+  });
+
+  it("Repair with no old app says Google has to be turned on again, with the guide page", async () => {
+    const { html } = await repairable(null).repair();
+    expect(html).toMatch(/If people used Google to sign in, .*turned on again/);
+    expect(html).toContain("sign-in-with-google");
+  });
+
+  it("a repair that fails part-way: the next one still keeps Google", async () => {
+    const w = repairable(["otp1", "goog"]);
+    w.cf.failNext(/^DELETE .*\/access\/apps\//, 500);
+    expect((await w.repair()).res.status).not.toBe(200);
+    expect(w.script.secrets.size).toBe(0); // the Worker keeps the old app's settings, and that app is still there
+    expect(w.acct.apps.map((a) => a.id)).toContain("old");
+    expect((await w.repair()).html).toContain("or Google.");
+    expect(w.acct.apps).toHaveLength(1);
   });
 });

@@ -4,7 +4,7 @@ Short definitions. [Concepts](concepts.md) explains how they fit together.
 
 <a id="10x-wiki"></a>**10x Wiki.** A shared memory for your company, written by people and their AI apps, that runs in your own Cloudflare account.
 
-<a id="access"></a>**Access (Cloudflare Access).** The Cloudflare service that emails sign-in codes.
+<a id="access"></a>**Access (Cloudflare Access).** The Cloudflare service that checks who someone is when they sign in: with an emailed code, or with Google if an admin turned it on.
 
 <a id="admin"></a>**Admin.** Either an install admin (manages people, memory banks and the install) or a memory bank's Admin (manages that memory bank's members and sources). They are separate roles.
 

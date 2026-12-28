@@ -74,7 +74,7 @@ What ships today:
 | Web app | Browse, search, read, edit, create and delete pages. History and undo. Works on a phone. |
 | Your AI | MCP tools: `brief`, `list_bundles`, `search`, `search_sources`, `read`, `save`, `changes`, `undo`, `health_check`, `get_guide`, `list_skills`, `get_skill`, `get_agent`, `propose_skill`, `whoami`, `ping`. Your AI acts as you and never does more than your role allows. |
 | Access | Install roles (member, admin) and memory bank roles (viewer, contributor, admin). Choose which memory banks each AI app may read or change. |
-| Sign-in | One-time code by email through Cloudflare Access. No passwords. Brand the sign-in page. |
+| Sign-in | One-time code by email through Cloudflare Access, and Google if you turn it on. No passwords. Brand the sign-in page. |
 | Records | History per memory bank and page. An audit log of invites, roles, downloads and restores. |
 | Your copy | Download everything as a zip. Clone a memory bank with git. Restore from a zip. |
 | Health | Admin health page, and a health check that finds stale or broken pages. |

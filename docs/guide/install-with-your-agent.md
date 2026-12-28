@@ -87,7 +87,7 @@ Pass on the `say` lines from the `human` event. This table is what they say, so 
 | `zero_trust` | The account has no Zero Trust yet | Opens https://one.dash.cloudflare.com/. They choose a team name, choose the **Free** plan, and add a card. Cloudflare asks for one even on Free; it isn't charged. | The installer sees it within seconds and carries on |
 | `workers_paid` | The account is on Workers Free | Opens the plans link, chooses **Workers Paid** (US$5 a month) and pays with their own card | The installer sees it and carries on |
 | `plan_unknown` | The token can't read billing | Ticks "my account is on Workers Paid" on the page | Carries on |
-| `connect` | After the summary | In Claude: **Settings → Connectors → Add custom connector**. Name: 10x Wiki. URL: the `connectorUrl`. Then **Add**, **Connect**, and **Continue** on the 10x Wiki page, then the code Cloudflare emails them. | The installer sees the first sign-in and ends. Then ask them to ask Claude: "Use 10x Wiki whoami". It should answer with their email. |
+| `connect` | After the summary | In Claude: **Settings → Connectors → Add custom connector**. Name: 10x Wiki. URL: the `connectorUrl`. Then **Add**, **Connect**, and **Continue** on the 10x Wiki page, then they sign in with their email and the code Cloudflare emails them (or Google, if they turned it on). | The installer sees the first sign-in and ends. Then ask them to ask Claude: "Use 10x Wiki whoami". It should answer with their email. |
 | `uninstall_confirm` | Uninstall only | Makes the uninstall token, ticks that they have a copy of everything, and types the install's name, all on the page | Deletes |
 
 **After the install,** tell the person in your own words, using the summary:
