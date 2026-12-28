@@ -18,8 +18,9 @@ One pull request, this one. No code until this plan is approved.
 | `packages/surfaces/web/src/connections.ts` | Sign out everywhere, your own: go to `/signing-out` |
 | `packages/surfaces/web/src/respond.ts`, `context.ts`, `views.ts`, `index.ts` | Remove D44's extra address from the security header |
 | `apps/worker/src/web-session.test.ts`, `web-pages.test.ts`, `web-help.test.ts` | See steps 2 to 4 |
-| Six guide pages, `llms-full.txt` | See step 5 |
-| `docs/SPEC.md` 2.2 and 5, `docs/IDENTITY.md`, `docs/UI-SPEC.md`, `docs/DECISIONS.md`, `docs/testing/manual-checks.md` | See step 6 |
+| `apps/worker/src/dev-screens.ts` | Added while building: the local stand-in for Cloudflare's sign-out, so the steps can be tried in a real browser without an install |
+| Seven guide pages, `llms-full.txt` | See step 5 |
+| `docs/SPEC.md` 2.2 and 5, `docs/IDENTITY.md`, `docs/UI-SPEC.md`, `docs/DECISIONS.md`, `docs/testing/manual-checks.md`, `docs/RELEASING.md` | See step 6 |
 
 Not touched: core, storage, the member registry, MCP, the sync API, setup, Repair, Health, the command line, and how AI apps connect.
 

@@ -65,7 +65,7 @@ The numbers 10x Wiki enforces. When you hit one, you get a message that names it
 | AI connection | 30 days |
 | AI access token (renewed by the app on its own) | 1 hour |
 | A sign-in attempt | 10 minutes, in the same browser |
-| Cloudflare remembers a sign-in | up to 24 hours, even after Sign out |
+| Cloudflare remembers a sign-in | up to 24 hours, unless you sign out |
 
 All times in the app are shown in UTC.
 

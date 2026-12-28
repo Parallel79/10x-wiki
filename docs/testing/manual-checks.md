@@ -401,6 +401,19 @@ On a test install running the release with D183, with Google set up from the gui
 - [ ] **25.9** Someone new to it turns Google on from the guide page alone. Note the time, and any label that has moved (above all, where Login methods is when you edit the 10x Wiki app).
 - [ ] **25.10** Turn Google off as the guide says. The email box alone is offered, and Health is clean.
 
+## 26. Signing out of Cloudflare too (D184, PAR-105)
+
+On a test install with Google on. 26.1 to 26.7 come before the merge. **Do 26.1 again before every release:** it relies on something Cloudflare doesn't document.
+- [ ] **26.1** Sign in with a code and press **Sign out**. "Signing you out…" shows briefly, then **You're signed out**. Press **Sign in**, **Continue**: Cloudflare offers the email box and Google, and doesn't let you straight in.
+- [ ] **26.2** The same after signing in with Google. (Choosing Google again may go straight in: Google itself is still signed in.)
+- [ ] **26.3** *(second email)* After the first person signs out, the second signs in in the same browser. They see only their own memory banks.
+- [ ] **26.4** *(second email)* The same, but the second person connects Claude instead of opening the web app. `whoami` names the second email.
+- [ ] **26.5** Sign in with an email that isn't a member, then press **Sign in with another email**. Cloudflare asks for an email.
+- [ ] **26.6** Connected apps → **Sign out everywhere**. You end on **You're signed out**, and signing in asks for a code or Google.
+- [ ] **26.7** 26.1 on a phone: Safari on an iPhone, and Chrome on Android if you have one.
+- [ ] **26.8** Without signing out, connect Claude again. It asks for no extra code.
+- [ ] **26.9** Signed in in two browsers, sign out in the first. The second stays signed in to 10x Wiki. Write down whether Cloudflare asks it for a code at its next sign-in.
+
 ## Notes
 
 | Check | Date | What you saw |

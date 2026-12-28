@@ -33,7 +33,7 @@ This list comes from `packages/surfaces/web`, `packages/surfaces/web-editor` and
 **Frame and session**
 - Header: product name, search box (`/search?q=`), and an account menu (`<details>`) that shows the email, an Admin link for install admins, and Sign out (a POST form).
 - Footer: the MCP address ("Connect your AI app to …") and the version (S8).
-- Sign-in, signed-out, not-a-member ("Sign in with another email") and unconfigured-install (pointing to `/setup`) pages. Sign-in on a second browser keeps the first (D60).
+- Sign-in, signing-out (moves on by itself, D184), signed-out (and its "Cloudflare may still remember you" form), not-a-member ("Sign in with another email") and unconfigured-install (pointing to `/setup`) pages. Sign-in on a second browser keeps the first (D60).
 - Banners after a form (`?done=saved|unchanged|created|deleted|removed`). Codes only, never content in the address (D53).
 - An update notice for install admins on home and admin pages (D67). A download reminder on home after 7 days without one (D59).
 
