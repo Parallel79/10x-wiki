@@ -284,7 +284,7 @@ describe("the deeper sign-in check, with a read-only token", () => {
 
   it("each drift is named, with Repair sign-in as the fix", async () => {
     const cases: [string, (app: ReturnType<typeof cloudflare>["app"]) => void, RegExp][] = [
-      ["access-redirect", (a) => (a.saas_app!.redirect_uris = ["https://elsewhere.test/callback"]), /sign-in fails after the email code/],
+      ["access-redirect", (a) => (a.saas_app!.redirect_uris = ["https://elsewhere.test/callback"]), /sign-in fails at the last step/],
       ["access-scopes", (a) => (a.saas_app!.scopes = ["openid", "email", "profile", "groups"]), /should ask for openid and email only/],
       ["access-pkce", (a) => (a.saas_app!.grant_types = ["authorization_code"]), /PKCE is off/],
       ["access-secret", (a) => (a.saas_app!.allow_pkce_without_client_secret = true), /anyone could act as this 10x Wiki/],

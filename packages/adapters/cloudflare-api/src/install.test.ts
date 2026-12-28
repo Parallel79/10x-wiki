@@ -209,6 +209,84 @@ describe("Health: which login methods are right", () => {
   });
 });
 
+describe("Repair: which login methods the new app gets", () => {
+  const allowedTypes = (w: Awaited<ReturnType<typeof signedUp>>) => w.acct.apps.map((a) => (a.allowed_idps ?? []).map((id) => w.acct.idps.find((i) => i.id === id)?.type));
+
+  it("a first install: the emailed code only, straight to it, and nothing to say about Google", async () => {
+    const { cf, api } = world();
+    const acct = cf.accounts.get("acct1")!;
+    acct.idps.push(google);
+    const s = await createSignIn(api, (await locate(api, ORIGIN))!);
+    expect(s.methods).toEqual({ google: false, dropped: [], acceptedEvery: false, replaced: false });
+    expect(acct.apps[0]).toMatchObject({ allowed_idps: [acct.idps.find((i) => i.type === "onetimepin")!.id], auto_redirect_to_identity: true });
+  });
+
+  it("keeps Google, adds the code, and lets people choose", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [google.id]; // even if the code was missing
+    const s = await createSignIn(w.api, w.place);
+    expect(s.methods).toEqual({ google: true, dropped: [], acceptedEvery: false, replaced: true });
+    expect(w.acct.apps).toHaveLength(1);
+    expect(w.acct.apps[0]).toMatchObject({ allowed_idps: [w.otp, google.id], auto_redirect_to_identity: false });
+    expect((await inspectSignIn(w.api, w.place, s.clientId)).every((f) => f.ok)).toBe(true);
+    expect(JSON.stringify(s)).not.toContain(GOOGLE_SECRET);
+  });
+
+  it("drops any other method and names it; a method that is gone is left out", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [w.otp, workspace.id, github.id, "gone"];
+    const s = await createSignIn(w.api, w.place);
+    expect(s.methods).toEqual({ google: false, dropped: ["Google Workspace", "GitHub"], acceptedEvery: false, replaced: true });
+    expect(w.acct.apps[0]).toMatchObject({ allowed_idps: [w.otp], auto_redirect_to_identity: true });
+    expect(w.acct.idps.map((i) => i.id)).toEqual([w.otp, google.id, workspace.id, github.id]); // the account's own methods stay
+  });
+
+  it("an app that accepted every method gets the code only, and says so", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [];
+    const s = await createSignIn(w.api, w.place);
+    expect(s.methods).toEqual({ google: false, dropped: [], acceptedEvery: true, replaced: true });
+    expect(allowedTypes(w)).toEqual([["onetimepin"]]);
+  });
+
+  it("two of our apps left over: Google is kept if either had it, and both go", async () => {
+    const w = await signedUp();
+    w.acct.apps.push({ ...w.app, id: "older", allowed_idps: [w.otp, google.id] });
+    const s = await createSignIn(w.api, w.place);
+    expect(s.methods.google).toBe(true);
+    expect(w.acct.apps).toHaveLength(1);
+    expect(allowedTypes(w)).toEqual([["onetimepin", "google"]]);
+  });
+
+  it("no old app: says there was none to read", async () => {
+    const w = await signedUp();
+    w.acct.apps.length = 0;
+    expect((await createSignIn(w.api, w.place)).methods).toEqual({ google: false, dropped: [], acceptedEvery: false, replaced: false });
+  });
+
+  it("making the new app fails: the old one still works, and the next repair keeps Google", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [w.otp, google.id];
+    w.cf.failNext(/^POST .*\/access\/apps$/, 500);
+    await expect(createSignIn(w.api, w.place)).rejects.toThrow();
+    expect(w.acct.apps.map((a) => a.saas_app?.client_id)).toEqual([w.clientId]);
+    expect((await createSignIn(w.api, w.place)).methods.google).toBe(true);
+    expect(w.acct.apps).toHaveLength(1);
+  });
+
+  it("deleting the old app fails: the old one still works, and the next repair keeps Google and leaves one", async () => {
+    const w = await signedUp();
+    w.app.allowed_idps = [w.otp, google.id];
+    w.cf.failNext(/^DELETE .*\/access\/apps\//, 500);
+    await expect(createSignIn(w.api, w.place)).rejects.toThrow();
+    expect(w.acct.apps.map((a) => a.saas_app?.client_id)).toContain(w.clientId); // the Worker still has this one's secret
+    expect(w.acct.apps).toHaveLength(2);
+    expect((await createSignIn(w.api, w.place)).methods.google).toBe(true);
+    expect(w.acct.apps).toHaveLength(1);
+    expect(allowedTypes(w)).toEqual([["onetimepin", "google"]]);
+  });
+});
+
 const release: Release = {
   version: "0.2.0",
   mainModule: "index.js",

@@ -8,6 +8,7 @@ export {
   installFresh,
   isTenX,
   locate,
+  methodLines,
   parseWorkersHost,
   POLICY_NAME,
   prerequisites,
@@ -25,6 +26,7 @@ export {
   type Prerequisites,
   type Progress,
   type Release,
+  type SignInMethods,
   type SignInSettings,
 } from "./install";
 export { tokenGrants, tokenTemplateLink, TOKENS_PAGE, WORKERS_PLANS_PAGE, ZERO_TRUST_PAGE, type TokenKind } from "./templates";

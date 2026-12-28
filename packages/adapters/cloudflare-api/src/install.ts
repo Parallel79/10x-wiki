@@ -86,6 +86,28 @@ export interface SignInSettings {
   /** Handed to the Worker as a secret, then dropped. */
   readonly clientSecret: string;
   readonly team: string;
+  readonly methods: SignInMethods;
+}
+
+/** How people can sign in now, and what the app this one replaced had. */
+export interface SignInMethods {
+  /** The emailed code is always on; Google when an admin turned it on before. */
+  readonly google: boolean;
+  /** Names of the old app's other login methods, which weren't carried over. */
+  readonly dropped: readonly string[];
+  /** The old app accepted every login method on the account. */
+  readonly acceptedEvery: boolean;
+  /** There was an old app to read. */
+  readonly replaced: boolean;
+}
+
+/** A repair's result in whole sentences, for the page and the command line. */
+export function methodLines(m: SignInMethods): string[] {
+  const out = [`People sign in with the emailed code (One-time PIN)${m.google ? " or Google" : ""}.`];
+  if (m.dropped.length) out.push(`These login methods were taken off, because 10x Wiki doesn't use them: ${m.dropped.join(", ")}.`);
+  if (!m.google && m.acceptedEvery) out.push("The old sign-in app accepted every login method on the account. If people used Google to sign in, it has to be turned on again.");
+  if (!m.replaced) out.push("There was no old sign-in app to read. If people used Google to sign in, it has to be turned on again.");
+  return out;
 }
 
 /** Steps done, in plain words, for the page. */
@@ -96,6 +118,10 @@ export type Progress = (step: string) => void;
  * missing) and the app, exactly as INSTALL-NOTES A2 to A5 describe, and
  * returns the issuer, client id and client secret. An earlier 10x Wiki app
  * for this address is replaced: its secret can't be read back (A6).
+ *
+ * If the earlier app offered Google, so does the new one (PAR-93); no other
+ * method is carried over. The new app is made before the old one is
+ * deleted, so a failure in between loses neither sign-in nor that setting.
  */
 export async function createSignIn(api: CloudflareApi, place: InstallPlace, progress: Progress = () => {}): Promise<SignInSettings> {
   const org = await api.accessOrganization(place.accountId);
@@ -111,15 +137,22 @@ export async function createSignIn(api: CloudflareApi, place: InstallPlace, prog
 
   const callback = `${place.origin}/callback`;
   const name = `${APP_NAME} (${new URL(place.origin).hostname})`;
-  for (const old of await api.accessApps(place.accountId)) {
-    if (isOurs(old, name, callback)) await api.deleteAccessApp(place.accountId, old.id);
-  }
+  const olds = (await api.accessApps(place.accountId)).filter((a) => isOurs(a, name, callback));
+  const had = new Set(olds.flatMap((a) => a.allowed_idps ?? []));
+  const google = idps.filter((i) => i.type === "google" && had.has(i.id)).map((i) => i.id);
+  const methods: SignInMethods = {
+    google: google.length > 0,
+    dropped: idps.filter((i) => had.has(i.id) && i.type !== "onetimepin" && i.type !== "google").map((i) => i.name),
+    acceptedEvery: olds.some((a) => !a.allowed_idps?.length),
+    replaced: olds.length > 0,
+  };
   const app = await api.createAccessApp(place.accountId, {
     name,
     type: "saas",
     app_launcher_visible: false,
-    allowed_idps: [otp.id],
-    auto_redirect_to_identity: true,
+    allowed_idps: [otp.id, ...google],
+    // Straight to the code when it's the only method; with Google on, people choose.
+    auto_redirect_to_identity: !methods.google,
     policies: [{ id: policy.id, precedence: 1 }],
     saas_app: {
       auth_type: "oidc",
@@ -133,8 +166,9 @@ export async function createSignIn(api: CloudflareApi, place: InstallPlace, prog
   const clientId = app.saas_app?.client_id;
   const clientSecret = app.saas_app?.client_secret;
   if (!clientId || !clientSecret) throw new CloudflareError("bad_request", "Cloudflare made the sign-in app but didn't give its client secret. Run setup again.");
+  for (const old of olds) await api.deleteAccessApp(place.accountId, old.id);
   progress("The 10x Wiki sign-in app is made");
-  return { issuer: `https://${org.auth_domain}/cdn-cgi/access/sso/oidc/${clientId}`, clientId, clientSecret, team: org.auth_domain };
+  return { issuer: `https://${org.auth_domain}/cdn-cgi/access/sso/oidc/${clientId}`, clientId, clientSecret, team: org.auth_domain, methods };
 }
 
 function isOurs(app: AccessApp, name: string, callback: string): boolean {
@@ -192,7 +226,7 @@ export async function inspectSignIn(api: CloudflareApi, place: InstallPlace, cli
   const scopes = [...(s.scopes ?? [])].sort();
   const out: Finding[] = [];
   const add = (id: string, ok: boolean, good: string, bad: string, fix: string = REPAIR) => out.push({ id, ok, detail: ok ? good : bad, fix: ok ? null : fix });
-  add("redirect", (s.redirect_uris ?? []).includes(callback), `The return address is ${callback}.`, `The return address isn't ${callback}, so sign-in fails after the email code. It is: ${(s.redirect_uris ?? []).join(", ") || "none"}.`);
+  add("redirect", (s.redirect_uris ?? []).includes(callback), `The return address is ${callback}.`, `The return address isn't ${callback}, so sign-in fails at the last step. It is: ${(s.redirect_uris ?? []).join(", ") || "none"}.`);
   add("scopes", scopes.join(" ") === "email openid", "It asks for the email address only (openid, email).", `It asks for ${scopes.join(", ") || "nothing"}; it should ask for openid and email only.`);
   add("pkce", (s.grant_types ?? []).includes("authorization_code_with_pkce"), "PKCE is on.", "PKCE is off. Sign-in needs it.");
   add("secret", s.allow_pkce_without_client_secret !== true, "The client secret is required.", "\"Allow PKCE without client secret\" is on, so anyone could act as this 10x Wiki at sign-in.");

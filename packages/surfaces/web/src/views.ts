@@ -591,8 +591,8 @@ export const signIn = (start: string, notice: LicenceNotice) =>
     full: true,
     badge: wordmark(notice),
     title: "Sign in",
-    lines: ["Use your work email. We'll send you a one-time code to confirm it's you.", html`<p class="small">Only members of this ${notice.productName} can sign in. Your company runs it in its own Cloudflare account, and Cloudflare Access sends the code.</p>`],
-    actions: [{ label: "Continue with email", href: start, block: true, icon: ICON.mail }],
+    lines: ["Use your work email. On the next page, get a one-time code, or choose Google if your company has turned it on.", html`<p class="small">Only members of this ${notice.productName} can sign in. Your company runs it in its own Cloudflare account, and Cloudflare Access checks it's you.</p>`],
+    actions: [{ label: "Continue", href: start, block: true, icon: ICON.mail }],
     help: "signIn",
   });
 

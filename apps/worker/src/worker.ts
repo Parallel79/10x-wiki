@@ -545,7 +545,7 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
 
   const code = url.searchParams.get("code");
   if (url.searchParams.get("error") || !code) {
-    if (web) return webPage(400, "Sign-in didn't work", views.signInFailed("Sign-in was cancelled, or the code didn't arrive.", "/sign-in"), { ...frame, help: "signingIn" }, headers);
+    if (web) return webPage(400, "Sign-in didn't work", views.signInFailed("Sign-in was cancelled or didn't finish.", "/sign-in"), { ...frame, help: "signingIn" }, headers);
     headers.set("Location", deny("Sign-in was cancelled or failed."));
     return new Response(null, { status: 302, headers });
   }

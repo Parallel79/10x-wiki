@@ -18,6 +18,7 @@ export const HELP = {
   signIn: "web/sign-in-and-out.md",
   signingIn: "troubleshooting/signing-in.md",
   setUpSignIn: "install/set-up-sign-in.md",
+  googleSignIn: "install/sign-in-with-google.md",
   connectingYourAi: "troubleshooting/connecting-your-ai.md",
   // Account.
   connectedApps: "web/connected-apps.md",

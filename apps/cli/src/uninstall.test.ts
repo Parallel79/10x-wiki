@@ -69,6 +69,16 @@ describe("uninstall", () => {
     expect(a.idps).toHaveLength(1);
   });
 
+  it("leaves a Google login method in place (PAR-93)", async () => {
+    const w = await installed([REMOVE]);
+    const a = acct(w);
+    a.idps.push({ id: "goog", name: "Google", type: "google" });
+    a.apps[0]!.allowed_idps = [a.idps[0]!.id, "goog"];
+    expect(await main(["uninstall"], w.deps)).toBe(0);
+    expect(a.apps).toEqual([]);
+    expect(a.idps.map((i) => i.id)).toEqual(["goog"]);
+  });
+
   it("an install whose state file is lost is found by name, and removed", async () => {
     const w = await installed([REMOVE]);
     const { rmSync } = await import("node:fs");

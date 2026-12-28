@@ -126,6 +126,27 @@ describe("install on a brand-new account", () => {
 });
 
 describe("re-running", () => {
+  it("an install where Google was turned on: nothing changes; and fixing something else keeps Google (PAR-93)", async () => {
+    const w = world({ replies: [FIRST, AGAIN, AGAIN], onPoll: grantAfterPolls(1) });
+    expect(await main(["install"], w.deps)).toBe(0);
+    const secret = "google-client-secret-value";
+    const a = acct(w);
+    const otp = a.idps[0]!.id;
+    a.idps.push({ id: "goog", name: "Google", type: "google", config: { client_secret: secret } } as never);
+    Object.assign(a.apps[0]!, { allowed_idps: [otp, "goog"], auto_redirect_to_identity: false });
+    const before = w.writes().length;
+    expect(await main(["install"], w.deps)).toBe(0);
+    expect(w.writes().length).toBe(before);
+
+    a.apps[0]!.saas_app!.redirect_uris = ["https://old.example/callback"];
+    w.out.length = 0;
+    expect(await main(["install"], w.deps)).toBe(0);
+    expect(a.apps).toHaveLength(1);
+    expect(a.apps[0]).toMatchObject({ allowed_idps: [otp, "goog"], auto_redirect_to_identity: false });
+    expect(w.out.join("\n")).toContain("People sign in with the emailed code (One-time PIN) or Google");
+    expect(w.everything()).not.toContain(secret);
+  });
+
   it("skips everything already done and changes nothing in Cloudflare", async () => {
     const w = world({ replies: [FIRST, AGAIN], onPoll: grantAfterPolls(1) });
     expect(await main(["install"], w.deps)).toBe(0);

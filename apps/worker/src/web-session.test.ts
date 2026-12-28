@@ -187,7 +187,8 @@ describe("signing in to the web app", () => {
     const signIn = await browser.get(first.headers.get("location")!);
     expect(signIn.status).toBe(200);
     const html = await signIn.text();
-    expect(html).toContain("Continue with email");
+    expect(html).toContain("choose Google if your company has turned it on");
+    expect(html).not.toContain("Continue with email");
     expect(html).toContain('href="/sign-in/start?next=%2Fsearch%3Fq%3Dpricing"');
     expect(signIn.headers.get("content-security-policy")).toBe(CSP);
 
