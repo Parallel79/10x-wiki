@@ -31,8 +31,9 @@ You approve once, before any code. After that each step is its own pull request.
 |---|---|---|
 | `apps/worker/src/dev-screens.ts` | 1 | `/__dev/skills-library`: the sample bank below. Local only, never deployed |
 | `scripts/screens.mjs`, `scripts/test/screens.test.ts` | 1 | Take a screens file and an output folder; options for full page, scripts off, dark mode, which seed to use, and keeping the filled install between runs (`--state`) |
-| `docs/changes/PAR-102-skills-library/` | 1–5 | These files, `screens.json`, `before/`, `after/` |
+| `docs/changes/PAR-102-skills-library/` | 1–5 | These files, `screens.json`, `screens-after.json`, `before/`, `after/` |
 | `REUSE.toml` | 1 | The screenshots' licence, as for the guide's |
+| `packages/core/src/skills.ts`, `index.ts`; `apps/worker/src/skills.test.ts` | 2 | One read, `agentUses`, and its test (added while building, approved 27 December 2026) |
 | `packages/surfaces/web/src/skills-groups.ts` and its test | 2, 3, 4 | New: the grouping functions |
 | `packages/surfaces/web/src/skills-library.ts` | 2 | New: the library view, moved out of `skills.ts` (622 lines today) |
 | `packages/surfaces/web/src/skills.ts` | 2, 3, 4 | Routes, tabs, skill page, Review, Activity |
@@ -44,7 +45,7 @@ You approve once, before any code. After that each step is its own pull request.
 | `docs/guide/skills/*.md`, `llms.txt`, `llms-full.txt`, `images/` | 2, 3, 4, 5 | As listed in each step |
 | `docs/testing/manual-checks.md` | 2, 3, 4, 5 | Fix sections 19 to 21; add a section for this change |
 
-Nothing in core, interfaces, adapters or MCP.
+Nothing in interfaces, adapters or MCP, and nothing else in core.
 
 ## Order of work
 
@@ -62,7 +63,7 @@ Nothing in core, interfaces, adapters or MCP.
 2. Time `/skills` as it is, on live Artifacts.
 3. Build the library view, search, filters and New menu. Rename the Catalog tab to Library. Leave the other tabs.
 4. Mark Skills in the left panel. Extend the menu script.
-5. Time it again. More than 1 second slower: stop and ask.
+5. Time it again. More than 1 second slower: stop and ask. *Happened: 1.2 s slower for a viewer. Asked, and `agentUses` was approved: now 0.43 s.*
 6. Guide: browse-skills (with its picture), make-the-skills-bank, company-agents, write-a-skill-in-the-web, import-a-skill-pack, roll-back-or-retire-a-skill and check-skills-health, wherever they say "catalog", New skill or where Import is.
 
 **Done when:** R1 to R11 pass, plus R29 to R32 for this page; A1, A5 and A8 pass; both timings and the screenshots beside mock 1 are in the pull request.

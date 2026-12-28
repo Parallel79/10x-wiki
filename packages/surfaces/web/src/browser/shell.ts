@@ -1450,12 +1450,13 @@
     });
   }
 
-  // ── Account menu: Esc closes it and returns to its button; so does leaving it ──
+  // ── The account menu, and a page's own menus (New, under Skills): Esc closes one and returns to its button; leaving it or a click outside closes it ──
+  const OPEN_MENU = "details.account[open], details.menu[open]";
   function wireAccount(): void {
     document.addEventListener(
       "keydown",
       (e) => {
-        const acc = e.key === "Escape" ? document.querySelector<HTMLDetailsElement>(".account[open]") : null;
+        const acc = e.key === "Escape" ? document.querySelector<HTMLDetailsElement>(OPEN_MENU) : null;
         if (!acc) return;
         e.preventDefault();
         e.stopPropagation();
@@ -1465,12 +1466,11 @@
       true,
     );
     document.addEventListener("focusout", (e) => {
-      const acc = e.target instanceof Element ? e.target.closest<HTMLDetailsElement>(".account[open]") : null;
+      const acc = e.target instanceof Element ? e.target.closest<HTMLDetailsElement>(OPEN_MENU) : null;
       if (acc && e.relatedTarget instanceof Node && !acc.contains(e.relatedTarget)) acc.open = false;
     });
     document.addEventListener("click", (e) => {
-      const acc = document.querySelector<HTMLDetailsElement>(".account[open]");
-      if (acc && !acc.contains(e.target as Node)) acc.open = false;
+      for (const acc of document.querySelectorAll<HTMLDetailsElement>(OPEN_MENU)) if (!acc.contains(e.target as Node)) acc.open = false;
     });
   }
 })();

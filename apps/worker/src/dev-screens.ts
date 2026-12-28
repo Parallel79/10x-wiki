@@ -12,8 +12,9 @@
  * /__dev/seed fills the install with sample people, a bundle and pages.
  * /__dev/ai-save?b=<bundle>&p=<path> saves that page as the AI would (as
  * bo, through core's write path), to show a clash with a web edit (A9).
- * /__dev/skills makes the skills bank (sam admin, ana contributor) with a
- * published skill, a draft that changes it and a new draft (SK5).
+ * /__dev/skills makes the skills bank (sam admin, ana contributor) with
+ * two published skills, an agent that uses one, a draft that changes a
+ * published skill and a new draft (SK5, D182).
  * /__dev/skills-library makes a fuller bank instead (PAR-102): four agents
  * with their skills, and drafts that belong together. Run /__dev/seed first.
  */
@@ -219,6 +220,8 @@ const skillFile = (name: string, description: string, useWhen: string, dontUseWh
   `---\nname: ${name}\ndescription: ${JSON.stringify(description)}\nmetadata:\n  use_when: ${JSON.stringify(useWhen)}\n  dont_use_when: ${JSON.stringify(dontUseWhen)}\n  owner: "ana@example.com"\n  reads: "Sales playbook"\n---\n\n${body}`;
 const PIPELINE_TESTS = "## Do the weekly pipeline review\n\nIt lists the deals at risk and the forecast line.\n\n## How's the pipeline looking?\n\nIt runs the review and asks before saving.\n";
 
+const SALES_LEAD: Sample = { name: "sales-lead", description: "Keeps the week's deals moving.", useWhen: "Someone asks what sales should do next.", dontUseWhen: "Support questions.", reads: "Sales playbook", skills: ["weekly-pipeline-review"], steps: ["Read the pipeline.", "Say what needs a decision."] };
+
 async function skills(env: Env): Promise<Response> {
   const { core } = services(env, options);
   const [sam, ana] = PEOPLE.map((email): Principal => ({ type: "person", id: email, email }));
@@ -237,6 +240,12 @@ async function skills(env: Env): Promise<Response> {
   const d = await core.readDraft(sam!, "weekly-pipeline-review");
   await core.approveSkill(sam!, { name: "weekly-pipeline-review", reviewed: Object.fromEntries(d.files.map((f) => [f.path, f.revision])), warningsRead: true }, { trigger: "web" });
   await core.readSkill(ana!, "weekly-pipeline-review", "SKILL.md", { count: true });
+  // An agent that uses it, and a skill on its own: the library shows both (D182).
+  for (const s of [SALES_LEAD, PUBLISHED.find((x) => x.name === "meeting-notes")!]) {
+    await core.saveDraft(ana!, { name: s.name, files: sampleFiles(s) }, ai);
+    const draft = await core.readDraft(sam!, s.name);
+    await core.approveSkill(sam!, { name: s.name, reviewed: Object.fromEntries(draft.files.map((f) => [f.path, f.revision])), warningsRead: true }, { trigger: "web" });
+  }
   // A change to it, waiting for review.
   await core.saveDraft(ana!, { name: "weekly-pipeline-review", files: [{ path: "SKILL.md", content: v1.replace("3. Give the forecast in one line.", "3. Give the forecast in one line, against last week's.") }, { path: "tests.md", content: PIPELINE_TESTS }] }, ai);
   // A new skill that overlaps it: a warning to read.
@@ -253,7 +262,7 @@ async function skills(env: Env): Promise<Response> {
     },
     ai,
   );
-  return new Response("Skills bank made: one published skill, two drafts.\n");
+  return new Response("Skills bank made: two published skills, an agent and two drafts.\n");
 }
 
 // ── A fuller skills bank (PAR-102) ────────────────────────────────────────

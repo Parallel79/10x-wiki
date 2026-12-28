@@ -11,7 +11,7 @@ From [intent.md](intent.md) and its three mocks (Library, One skill, Review queu
 - **R1.** Each published agent has one card, open on arrival, A to Z. Its header shows the name, an **Agent** chip, the description, the number of skills, the memory banks it reads, and an **Open** link to its page.
 - **R2.** Under the header is one row per skill the agent names, in the agent's own order: name (a link), description, version.
 - **R3.** A skill named by several agents shows under each of them. A published skill no agent names shows once, under **On their own**.
-- **R4.** A name in an agent's list that isn't a published skill shows as "not published", with no link. It never says whether a draft exists.
+- **R4.** A name in an agent's list that isn't a published skill shows as "not published", with no link. It never says whether a draft exists. (As built: the name of a published agent says "an agent, not a skill", since "not published" would be untrue.)
 - **R5.** Descriptions are cut to one line on a wide screen and two on a narrow one, by CSS only. The full text is in the page and on the skill's own page.
 - **R6.** Bank admins also see uses in the last 30 days, on each skill row and agent header. An agent's number is its own fetches, not the sum of its skills'. Nobody else gets a count, in the page or its source.
 - **R7.** Search (`?q=`) matches name, description and "Use when". Every word must match; case and accents don't matter. A matching agent shows with all its skills. A matching skill shows under its agents, with only the matching rows.
@@ -51,11 +51,11 @@ From [intent.md](intent.md) and its three mocks (Library, One skill, Review queu
 - **R29.** Everything works with JavaScript off: menus are `<details>`, search is a GET form, filters and tabs are links. With JavaScript, Esc or a click outside closes a menu, as in the account menu.
 - **R30.** Strict CSP unchanged: no inline script or style. Layout follows container queries. At 390px nothing scrolls sideways except code. Every new control is at least 44px high (`.btn.small` is 36px, so new controls don't use it).
 - **R31.** No page here adds to a skill's use count.
-- **R32.** Core, interfaces, MCP, the brief, CATALOG.md, the skill format, permissions and approval rules don't change.
+- **R32.** Interfaces, adapters, MCP, the brief, CATALOG.md, the skill format, permissions and approval rules don't change. Core gains one read, `agentUses`, and nothing else (approved 27 December 2026, step 2; see Speed below).
 
 ## Design
 
-**Where an agent's skills come from.** CATALOG.md and `listSkills` don't hold an agent's skills or what it reads. The web app gets them from each published agent's `AGENT.md` with `core.readSkill` (not counted as a use) and `readSkillMeta`. Both are already exported and already used by the skill page. No core change is needed. If one agent can't be read, its card says so, and the page says "On their own" may be incomplete.
+**Where an agent's skills come from.** CATALOG.md and `listSkills` don't hold an agent's skills or what it reads. The web app gets them from each published agent's `AGENT.md`, through one new core read, `agentUses(principal, names)`. It has the same access check as `readSkill`, made once for all the agents, reads only their `AGENT.md` files, and counts no use. If one agent can't be read, its card says so, and the page says "On their own" may be incomplete.
 
 **Grouping is plain functions** in a new file with no I/O, tested without a Worker: library groups, search and filter, review order, waits, and which agents a skill is part of.
 
@@ -94,13 +94,13 @@ From [intent.md](intent.md) and its three mocks (Library, One skill, Review queu
 | A6. JavaScript off: menus, search, filters, tabs, files, roll back | Playwright with scripts off, on the seeded app | R9, R13, R17, R29 |
 | A7. 1280px and 390px, light and dark: no sideways scroll, controls 44px or more | Playwright measures both; screenshots beside the mocks | R5, R30 |
 | A8. Opening every page leaves use counts as they were | Automated | R31 |
-| A9. The diff touches nothing under `packages/core`, `packages/interfaces`, `packages/adapters` or `packages/surfaces/mcp` | `git diff --stat` | R32 |
+| A9. The diff touches nothing under `packages/interfaces`, `packages/adapters` or `packages/surfaces/mcp`, and in `packages/core` only `agentUses` | `git diff --stat` | R32 |
 
 The intent's "today: 4 agents and 1 standalone skill" is out of date: on 27 December 2026 `list_skills` returned 6 agents and 18 skills. A1 compares with whatever is live that day.
 
 ## Concerns
 
-- **Speed.** The library reads each agent's file on every load, and Artifacts reads are slow: D177 measured about 0.66 s a page, one at a time. Reads run in parallel, together with the usage counts that today wait their turn. Step 2 measures `/skills` before and after on live Artifacts. If the new page is more than 1 second slower, I stop and ask. The fix would be keeping agents' skills in the catalog, which the intent rules out. Caching across requests is ruled out by spec 7.1.
+- **Speed.** The library reads each agent's file on every load, and Artifacts reads are slow: D177 measured about 0.66 s a page, one at a time. Reads run in parallel, together with the usage counts that today wait their turn. Step 2 measures `/skills` before and after on live Artifacts. If the new page is more than 1 second slower, I stop and ask. **It was:** with `readSkill` for each agent, a viewer's page took 1.2 s longer, because each call also read the catalog and the skill's file list. Shahed chose a small core read over accepting it. With `agentUses` a viewer's page takes 0.43 s longer and an admin's 0.17 s (D182). Keeping agents' skills in the catalog would be quicker still, but the intent rules it out. Caching across requests is ruled out by spec 7.1.
 - **Permissions and privacy.** No new access. An agent's file is already readable by every member. R4 and R15 keep drafts hidden. Counts stay with bank admins (D148).
 - **Security.** Search text and file names from the address are escaped. `file` goes through core's own path check. No new form or POST route.
 - **Compatibility.** Old addresses redirect. The skill, edit, draft, new and import addresses don't change.

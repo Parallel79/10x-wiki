@@ -1,7 +1,7 @@
 /**
  * The skills bank in the web app (docs/SKILLS-BANK.md 6.9, stage SK5):
- * the catalog, a skill, the editor, drafts, the review with its diff, the
- * bank's history and its health check.
+ * a skill, the editor, drafts, the review with its diff, the bank's history
+ * and its health check. The library at /skills is made by skills-library.ts.
  *
  * Like the rest of this surface it decides nothing: core refuses what a
  * person may not do, and the buttons come from core's table (skillsActions),
@@ -35,26 +35,22 @@ import {
   type SkillList,
   type SkillsActions,
   type SkillsHealthReport,
-  type SkillUsage,
   type SkillVersion,
   type SkillWarning,
 } from "@10x-wiki/core";
 import { colourFile, colourLine, startState } from "./code-colour";
 import { field, type Ctx } from "./context";
 import { when } from "./forms";
-import { bundleHref, html, longDate, trusted, type Html } from "./html";
+import { bundleHref, html, skillHref, trusted, type Html } from "./html";
 import { renderMarkdown } from "./markdown";
 import { openPack } from "./restore-upload";
 import { learnMore, type HelpTopic } from "./help";
 import { page, redirect } from "./respond";
+import { agentFacts, asked, libraryView } from "./skills-library";
 import * as views from "./views";
 
 const web = { trigger: "web" } as const;
 const csrfField = (token: string) => html`<input type="hidden" name="csrf" value="${token}">`;
-const enc = encodeURIComponent;
-
-/** /skills/s/<name>[/edit|/draft]: one skill. Other /skills paths are the bank's screens. */
-export const skillHref = (name: string, rest = "") => `/skills/s/${enc(name)}${rest}`;
 
 export const isSkillsPath = (pathname: string) => pathname === "/skills" || pathname.startsWith("/skills/");
 
@@ -72,7 +68,7 @@ export async function route(ctx: Ctx): Promise<Response> {
   const path = ctx.url.pathname.replace(/\/+$/, "") || "/skills";
   const list = await ctx.app.core.listSkills(ctx.app.principal);
   const can = skillsActions(list.role, true);
-  if (path === "/skills") return catalog(ctx, list, can);
+  if (path === "/skills") return library(ctx, list, can);
   if (ctx.post && !skillsPost(path) && path !== IMPORT_PATH) return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "GET" }));
   if (!list.bank) return redirect("/skills");
   if (path === "/skills/drafts") return drafts(ctx, list, can);
@@ -95,20 +91,27 @@ export async function route(ctx: Ctx): Promise<Response> {
 
 // ── Shared pieces ─────────────────────────────────────────────────────────
 
-type Tab = "catalog" | "drafts" | "history" | "health";
+type Tab = "library" | "drafts" | "history" | "health";
 
 function tabs(current: Tab, can: SkillsActions, list: SkillList): Html {
   const tab = (id: Tab, label: string, href: string, count?: number) =>
     html`<a href="${href}"${current === id ? trusted(' aria-current="page"') : ""}>${label}${count !== undefined ? html` <span class="count">${count}</span>` : ""}</a>`;
-  return html`<nav class="tabs" aria-label="Skills">${tab("catalog", "Catalog", "/skills", list.skills.length)}${can.draft ? tab("drafts", "Drafts", "/skills/drafts", list.drafts?.length ?? 0) : ""}${can.draft ? tab("history", "History", "/skills/history") : ""}${can.publish ? tab("health", "Health", "/skills/health") : ""}${can.publish && list.bank ? html`<a href="${bundleHref(list.bank)}/members">Members</a>` : ""}</nav>`;
+  return html`<nav class="tabs" aria-label="Skills">${tab("library", "Library", "/skills")}${can.draft ? tab("drafts", "Drafts", "/skills/drafts", list.drafts?.length ?? 0) : ""}${can.draft ? tab("history", "History", "/skills/history") : ""}${can.publish ? tab("health", "Health", "/skills/health") : ""}${can.publish && list.bank ? html`<a href="${bundleHref(list.bank)}/members">Members</a>` : ""}</nav>`;
 }
 
-const ROLE_SAYS = { viewer: "Viewer: you read published skills.", contributor: "Contributor: you can write drafts; an admin publishes them.", admin: "Admin: you review, publish, roll back and retire skills." } as const;
+/** Skill, agent or a pack: a menu that works without the script (R29). */
+const NEW_MENU = html`<details class="menu"><summary class="btn">${views.ICON.plus}New</summary><div class="menu-items"><a href="/skills/new">New skill</a><a href="/skills/new?kind=agent">New agent</a><a href="${IMPORT_PATH}">Import a pack</a></div></details>`;
+
+/** "4 agents and 12 skills published." */
+function publishedLine(list: SkillList): string {
+  const agents = list.skills.filter((s) => s.kind === "agent").length;
+  return `${plural(agents, "agent")} and ${plural(list.skills.length - agents, "skill")} published.`;
+}
 
 function head(title: string, list: SkillList, can: SkillsActions, current: Tab, done: views.Banner | null, help: HelpTopic = "skills"): Html {
   return html`${views.crumbs(title === "Skills" ? "Skills" : ["Skills", "/skills"], ...(title === "Skills" ? [] : [title]))}
-<div class="title-row"><h1>${title === "Skills" ? "Skills" : `Skills: ${title}`}</h1>${can.draft ? html`<div class="page-actions">${learnMore(help)}<a class="btn small" href="/skills/new">${views.ICON.plus}New skill</a><a class="btn small ghost" href="/skills/new?kind=agent">${views.ICON.plus}New agent</a></div>` : learnMore(help)}</div>
-<p class="lede">Procedures your company approved. Everyone's AI uses the published ones. ${list.role ? ROLE_SAYS[list.role] : "Everyone in this 10x Wiki can read them."}</p>
+<div class="title-row"><h1>${title === "Skills" ? "Skills" : `Skills: ${title}`}</h1>${can.draft ? html`<div class="page-actions">${learnMore(help)}${NEW_MENU}</div>` : learnMore(help)}</div>
+<p class="lede">What your company's AI knows how to do. ${publishedLine(list)}</p>
 ${tabs(current, can, list)}
 ${views.banner(done)}`;
 }
@@ -140,9 +143,9 @@ function rendered(bank: string, name: string, content: string, file = SKILL_FILE
   return trusted(renderMarkdown(f ? f.body : content, { bundle: bank, path: `skills/${name}/${file}`, title: name }));
 }
 
-// ── Catalog ───────────────────────────────────────────────────────────────
+// ── Library ───────────────────────────────────────────────────────────────
 
-async function catalog(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
+async function library(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
   const { app } = ctx;
   if (!list.bank) {
     const admin = isInstallAdmin(ctx.installRole);
@@ -154,9 +157,15 @@ async function catalog(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<R
     return page(200, "Skills", noBank(admin, app.csrf, null), ctx.frame);
   }
   if (ctx.post) return page(405, "Not allowed", views.notFound(), ctx.frame, new Headers({ allow: "GET" }));
-  const usage = can.publish ? await app.core.skillUsage(app.principal).catch(() => null) : null;
+  const { show, query } = asked(ctx.url, can.publish);
+  // Together, not in turn: each is a slow storage read.
+  const [facts, usage, attention] = await Promise.all([
+    agentFacts(ctx, list),
+    can.publish ? app.core.skillUsage(app.principal).catch(() => null) : null,
+    show === "attention" ? needsAttention(ctx, list).catch(() => null) : null,
+  ]);
   const done = DONE[ctx.url.searchParams.get("done") ?? ""] ?? null;
-  return page(200, "Skills", catalogView(list, can, usage, done), ctx.frame);
+  return page(200, "Skills", html`<main class="main">${head("Skills", list, can, "library", done)}${libraryView({ list, facts, show, query, canDraft: can.draft, admin: can.publish, usage, attention })}</main>`, ctx.frame);
 }
 
 function noBank(admin: boolean, csrf: string, problem: views.Banner | null): Html {
@@ -170,22 +179,6 @@ ${admin
   ? html`<form method="post" action="/skills">${csrfField(csrf)}<input type="hidden" name="do" value="create"><button class="btn" type="submit">Make the skills bank</button><p class="small">You become its first admin. Every member can read what it publishes.</p></form>`
   : html`<p>An install admin can make one.</p>`}
 </div>
-</main>`;
-}
-
-function catalogView(list: SkillList, can: SkillsActions, usage: SkillUsage | null, done: views.Banner | null): Html {
-  const counts = new Map((usage?.skills ?? []).map((u) => [u.name, u]));
-  const rows = list.skills.map((s) => {
-    const u = counts.get(s.name);
-    return html`<tr><th scope="row"><a href="${skillHref(s.name)}">${s.name}</a>${s.kind === "agent" ? html` <span class="chip">agent</span>` : ""}</th><td>${s.description}</td><td>v${s.version}</td><td>${s.owner}</td><td>${longDate(s.approvedAt)}</td>${usage ? html`<td>${usage.kept ? (u ? `${u.last30} / ${u.last90}` : "0 / 0") : "–"}</td>` : ""}</tr>`;
-  });
-  const table = list.skills.length
-    ? html`<div class="table-wrap"><table class="skills-table"><thead><tr><th scope="col">Skill</th><th scope="col">What it does</th><th scope="col">Version</th><th scope="col">Owner</th><th scope="col">Published</th>${usage ? html`<th scope="col" title="Times an AI fetched it in the last 30 and 90 days">Used (30 / 90 days)</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>`
-    : html`<div class="empty"><h2>No skills are published yet</h2><p>${can.draft ? "Write one with New skill, or ask your AI: “Help me write a company skill for the weekly pipeline review, and propose it.”" : "When an admin publishes one, it shows here and every member's AI can use it."}</p></div>`;
-  return html`<main class="main">
-${head("Skills", list, can, "catalog", done)}
-${usage && !usage.kept ? html`<p class="small">This 10x Wiki doesn't keep counts of how often each skill is used.</p>` : ""}
-${table}
 </main>`;
 }
 
@@ -249,7 +242,7 @@ function skillView(list: SkillList, can: SkillsActions, f: PublishedFile, others
     confirm === "rollback"
       ? html`<div class="panel confirm"><h2>Roll back ${f.name}?</h2><p>${previous ? `This undoes ${versions[0]!.note.split(":")[0]} and publishes what was there before it, as a new version.` : "This undoes its only publish, so nothing will be published."} Every member's AI gets it from their next request. Roll back again to undo this.</p><form method="post" action="${skillHref(f.name)}">${csrfField(csrf)}<input type="hidden" name="do" value="rollback"><div class="form-actions"><button class="btn" type="submit">Roll back</button><a class="btn ghost" href="${skillHref(f.name)}">Cancel</a></div></form></div>`
       : confirm === "retire"
-        ? html`<div class="panel confirm"><h2>Retire ${f.name}?</h2><p>No AI gets it any more, and it leaves the catalog. Its history keeps it, and Roll back brings it back.</p><form method="post" action="${skillHref(f.name)}">${csrfField(csrf)}<input type="hidden" name="do" value="retire"><div class="form-actions"><button class="btn" type="submit">Retire</button><a class="btn ghost" href="${skillHref(f.name)}">Cancel</a></div></form></div>`
+        ? html`<div class="panel confirm"><h2>Retire ${f.name}?</h2><p>No AI gets it any more, and it leaves the library. Its history keeps it, and Roll back brings it back.</p><form method="post" action="${skillHref(f.name)}">${csrfField(csrf)}<input type="hidden" name="do" value="retire"><div class="form-actions"><button class="btn" type="submit">Retire</button><a class="btn ghost" href="${skillHref(f.name)}">Cancel</a></div></form></div>`
         : "";
   const actions = html`${can.draft ? html`<a class="btn small" href="${skillHref(f.name, hasDraft ? "/draft" : "/edit")}">${hasDraft ? "Open its draft" : "Edit"}</a>` : ""}${can.publish ? html`<a class="btn small ghost" href="${skillHref(f.name)}?confirm=rollback">Roll back</a><a class="btn small ghost" href="${skillHref(f.name)}?confirm=retire">Retire</a>` : ""}`;
   return html`<main class="main">
@@ -608,6 +601,19 @@ async function history(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<R
 }
 
 const HEALTH_TITLE: Record<string, string> = { unused: "Not used in 90 days", reads: "Reads a memory bank that's gone", skills: "Uses a skill that isn't published", owner: "Its owner has left", stale_draft: "Draft untouched for 30 days", overlap: "Overlaps another skill" };
+
+/** The published items the health check lists, with why. A finding about a draft isn't about the published one. */
+async function needsAttention(ctx: Ctx, list: SkillList): Promise<Map<string, string[]>> {
+  const published = new Set(list.skills.map((s) => s.name));
+  const out = new Map<string, string[]>();
+  for (const f of (await ctx.app.core.skillsHealth(ctx.app.principal)).findings) {
+    if (f.code === "stale_draft" || !published.has(f.skill)) continue;
+    // An overlap is reported on the first of the two only: its message names both.
+    const why = f.code === "overlap" ? f.message : (HEALTH_TITLE[f.code] ?? f.code);
+    out.set(f.skill, [...new Set([...(out.get(f.skill) ?? []), why])]); // two missing skills are one reason
+  }
+  return out;
+}
 
 async function health(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
   const { app } = ctx;

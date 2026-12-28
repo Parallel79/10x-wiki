@@ -153,6 +153,8 @@ export interface PanelInput {
   readonly canWrite?: (b: BundleSummary) => boolean;
   /** Install admins get New bundle, a plain link to the existing form (works without the script). */
   readonly canCreateBundle?: boolean;
+  /** On a Skills screen: "page" on the library itself, "true" on the others. */
+  readonly skills?: "page" | "true" | null;
   /** The product wordmark. Defaults keep the tests that build a panel without a brand. */
   readonly markLead?: string;
   readonly markRest?: string;
@@ -184,7 +186,7 @@ export function leftPanel(p: PanelInput): Html {
 </div>
 <p class="filter-note" id="filter-note" hidden></p>
 <div class="tree-wrap">${tree}</div>
-<div class="left-skills"><a class="row skills-row" href="/skills">${SHELL_ICON.bundlePlus}<span class="name">Skills</span></a></div>
+<div class="left-skills"><a class="row skills-row" href="/skills"${p.skills ? html` aria-current="${p.skills}"` : ""}>${SHELL_ICON.bundlePlus}<span class="name">Skills</span></a></div>
 <div class="left-foot"><span>${sorted.length} ${sorted.length === 1 ? W.one : W.many}</span><button class="icon-btn hide-phone js-only" type="button" data-action="toggle-left" aria-label="Hide the panel">${SHELL_ICON.panelLeft}</button></div>
 <button class="resize js-only" type="button" id="resize" role="separator" aria-orientation="vertical" aria-label="Resize the panel. Arrow keys, Shift for bigger steps; double-click resets." aria-valuemin="200" aria-valuemax="480" aria-controls="left"></button>
 </nav>`;

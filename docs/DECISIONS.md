@@ -2593,3 +2593,21 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Screenshots:** `npm run screens` was run at this release, after fixing the script for D179. The images differed only in the demo data's dates and the footer's version, so the 0.6.0 images stay.
 - **hannah, claudia and demo-brain** take this release when `stable` moves. **10xwiki.com/docs/** takes it from the docs zip, in a pull request into `Parallel79/10x-wiki-website` (D168).
 - **Docs:** ai/start-a-conversation.md, ai/what-to-ask.md, connect/other-mcp-clients.md, export/restore-a-memory-bank.md, get-started.md, glossary.md, index.md, install/install-from-github.md, install/name-your-memory-banks.md, members/create-a-memory-bank.md, skills/browse-skills.md, skills/review-and-publish-a-skill.md, start-here/naming-your-wiki.md, troubleshooting/connecting-your-ai.md, web/create-a-page-or-folder.md, whats-new.md
+
+## 2026-12-27 · Skills library redesign (PAR-102)
+
+### D182. The skills page is a library: each agent with its skills, then the rest (2026-12-27) — SKILLS-BANK.md 6.9, spec 7 and UI-SPEC change
+- **Why:** the catalog was one flat table. With agents in it, nobody could see which skills belong to which agent, and on a phone the table was hard to read.
+- **What a person sees** at `/skills`:
+  - A card for each published agent, open, with the skills it names; then **On their own**, the skills no agent names. A skill several agents name shows under each.
+  - A search (name, description, "Use when") and the filters All, Agents and Skills. The bank's admins also get **Needs attention**: the published items Health finds something wrong with, not old drafts.
+  - **New**, one menu for New skill, New agent and Import a pack, in place of two buttons and a link on Drafts (that link stays).
+  - The Catalog tab is called Library. Skills is highlighted in the left panel.
+  - A row has the name, description, version and, for admins, uses in the last 30 days. Owner and publish date are on the skill's page. The 90-day count left the list; Health still checks 90 days.
+- **Who sees what is unchanged:** every member sees published items; counts stay with the bank's admins (D148). A name that isn't published says only "not published", never whether a draft exists (SKT23); a published agent's name says "an agent, not a skill".
+- **One new core read, `agentUses(principal, names)`:** `CATALOG.md` doesn't say which skills an agent names, so the page reads each agent's `AGENT.md`. With `readSkill` for each, a viewer's page was 1.2 s slower, over the 1-second limit the plan set, because each call also read the catalog and the file list. `agentUses` makes the same access check once and reads only those files, 20 at a time. It never counts a use, and gives the same null for an agent that's unreadable, unpublished or only a draft.
+- **Measured** on live Artifacts from one computer, 6 agents and 18 skills, median of 10 loads: a viewer 0.46 s before and 0.89 s after; an admin 1.40 s before and 1.57 s after.
+- **Rejected:** keeping agents' skills in `CATALOG.md` (a stored format change, ruled out in the ticket's intent); caching between requests (spec 7.1).
+- **Unchanged:** interfaces, adapters, MCP tools, the skill format, permissions, approval rules and every address.
+- **Tests:** `skills-groups.test.ts` (grouping, search), `web-skills.test.ts` and `skills.test.ts` on both adapter sets.
+- **Docs:** skills/browse-skills.md, skills/make-the-skills-bank.md, skills/company-agents.md, skills/write-a-skill-in-the-web.md, skills/import-a-skill-pack.md, skills/roll-back-or-retire-a-skill.md, skills/check-skills-health.md; `llms-full.txt` rebuilt. Manual checks sections 19 to 21 corrected, section 24 added.

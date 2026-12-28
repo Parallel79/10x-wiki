@@ -6,7 +6,7 @@
 What you write is a draft. Nobody's AI uses it until an admin of the skills bank approves it. To write one with your AI instead, see [Propose a skill with your AI](propose-a-skill.md).
 
 ## Steps
-1. Select **Skills**, then **New skill**. To change a published skill, open it and select **Edit**.
+1. Select **Skills**, then **New**, then **New skill**. To change a published skill, open it and select **Edit**.
 2. Fill in:
    - **Name:** lowercase letters, digits and hyphens, such as `weekly-pipeline-review`. It can't change later.
    - **What it does:** one or two sentences: what it does, and when to use it.

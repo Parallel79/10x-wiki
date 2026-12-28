@@ -63,7 +63,7 @@
 - [Use a company skill](skills/use-a-company-skill.md): how your AI finds and follows a skill your company approved, and what a skill can't do.
 - [Company agents](skills/company-agents.md): what an agent is, how your AI uses one, and how to write one.
 - [Propose a skill with your AI](skills/propose-a-skill.md): how to write a skill with your AI and send it to an admin as a draft.
-- [Browse the company's skills](skills/browse-skills.md): the catalog in the web app, and what a skill's page shows.
+- [Browse the company's skills](skills/browse-skills.md): the library in the web app, each agent with its skills, and what a skill's page shows.
 - [Write a skill in the web app](skills/write-a-skill-in-the-web.md): the editor's fields, and saving a draft.
 
 ## Manage it (admins)
