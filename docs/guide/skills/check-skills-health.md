@@ -15,7 +15,7 @@ Either "Nothing to look at", or a list of skills under these headings:
 - **Draft untouched for 30 days:** review it, send it back or discard it.
 - **Overlaps another skill:** two skills' "Use when" lines are alike, so an AI may pick the wrong one. Make them distinct, or merge them.
 
-In the library, **Needs attention** shows only the published skills and agents listed here, and each one shows its uses in the last 30 days.
+In the library, **Needs attention** shows the published skills and agents listed here, but not old drafts, and each one shows its uses in the last 30 days.
 
 ## Good to know
 - Install admins see one more check under **Admin → Health**: that the 10x Wiki has one skills bank, and that it has an admin.

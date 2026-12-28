@@ -377,6 +377,12 @@ for (const [name, make] of adapters) {
       expect(attention).toContain("Uses a skill that isn&#39;t published");
       expect(attention).toContain("Reads a memory bank that&#39;s gone");
       expect(await at("?show=attention&q=quote", sam)).toContain("Nothing under Needs attention matches");
+      // The same reason twice shows once; an overlap names both skills.
+      const found = { findings: [{ code: "skills", skill: "sales-desk", message: "a" }, { code: "skills", skill: "sales-desk", message: "b" }, { code: "overlap", skill: "quote", message: "quote and customer-brief are for nearly the same requests." }], countsKept: true };
+      const twice = main((await web({ ...s.core, skillsHealth: async () => found } as Core, sam, "/skills?show=attention")).html);
+      expect(twice.split("Uses a skill that isn&#39;t published")).toHaveLength(2);
+      expect(twice).toContain("quote and customer-brief are for nearly the same requests.");
+      expect(twice).toContain('<a href="/skills/health">Health</a>');
     }, LONG);
 
     it("an agent that can't be read says so, and the rest of the library still shows; no page here counts as a use", async () => {

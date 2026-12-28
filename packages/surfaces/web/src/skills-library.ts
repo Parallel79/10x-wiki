@@ -68,7 +68,7 @@ export function libraryView(p: LibraryInput): Html {
   const filters = (["all", "agents", "skills", ...(p.admin ? (["attention"] as const) : [])] as const).map(
     (f) => html`<a class="filter${f === "attention" ? " warn" : ""}" href="${link(f, query)}"${f === show ? trusted(' aria-current="true"') : ""}>${SHOW[f]}</a>`,
   );
-  const tools = html`<div class="library-tools"><form role="search" method="get" action="/skills">${show === "all" ? "" : html`<input type="hidden" name="show" value="${show}">`}<input type="search" name="q" value="${query}" maxlength="200" autocomplete="off" placeholder="Search skills by name or what they do" aria-label="Search skills by name or what they do"></form><nav class="filters" aria-label="Show">${filters}</nav></div>`;
+  const tools = html`<div class="library-tools"><form role="search" method="get" action="/skills">${show === "all" ? "" : html`<input type="hidden" name="show" value="${show}">`}<input type="search" name="q" value="${query}" maxlength="200" autocomplete="off" placeholder="Search skills by name or what they do" aria-label="Search skills by name or what they do"></form><nav class="library-filters" aria-label="Show">${filters}</nav></div>`;
   const notes = p.usage ? html`<p class="small library-note">${p.usage.kept ? "Uses: times an AI app fetched it in the last 30 days." : "This 10x Wiki doesn't keep counts of how often each skill is used."}</p>` : "";
   const body = show === "skills" || show === "attention" ? flat(p, whole, uses) : grouped(p, whole, uses);
   return html`${tools}${body ?? nothing(show, query)}${notes}`;
@@ -93,7 +93,8 @@ function flat(p: LibraryInput, whole: Library, uses: Uses): Html | null {
   const items = p.list.skills.filter((s) => (p.show === "skills" ? s.kind === "skill" : p.attention!.has(s.name)) && match(s)).sort((a, b) => (a.name < b.name ? -1 : 1));
   if (!items.length) return null;
   const doubt = whole.complete ? "" : html`<p class="small">An agent's skills couldn't be read, so it may be missing here. Reload to try again.</p>`;
-  return html`${doubt}<ul class="skill-rows boxed">${items.map((s) => {
+  const more = p.show === "attention" ? html`<p class="small">Each one in full, and drafts left for a while, are under <a href="/skills/health">Health</a>.</p>` : "";
+  return html`${doubt}${more}<ul class="skill-rows boxed">${items.map((s) => {
     const agents = users.get(s.name) ?? [];
     const under = [...(p.show === "attention" ? p.attention!.get(s.name)! : []), ...(agents.length ? [`Used by ${agents.join(", ")}`] : [])];
     return row(s, uses(s), under.join(" · "));

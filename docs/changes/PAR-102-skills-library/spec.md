@@ -11,7 +11,7 @@ From [intent.md](intent.md) and its three mocks (Library, One skill, Review queu
 - **R1.** Each published agent has one card, open on arrival, A to Z. Its header shows the name, an **Agent** chip, the description, the number of skills, the memory banks it reads, and an **Open** link to its page.
 - **R2.** Under the header is one row per skill the agent names, in the agent's own order: name (a link), description, version.
 - **R3.** A skill named by several agents shows under each of them. A published skill no agent names shows once, under **On their own**.
-- **R4.** A name in an agent's list that isn't a published skill shows as "not published", with no link. It never says whether a draft exists.
+- **R4.** A name in an agent's list that isn't a published skill shows as "not published", with no link. It never says whether a draft exists. (As built: the name of a published agent says "an agent, not a skill", since "not published" would be untrue.)
 - **R5.** Descriptions are cut to one line on a wide screen and two on a narrow one, by CSS only. The full text is in the page and on the skill's own page.
 - **R6.** Bank admins also see uses in the last 30 days, on each skill row and agent header. An agent's number is its own fetches, not the sum of its skills'. Nobody else gets a count, in the page or its source.
 - **R7.** Search (`?q=`) matches name, description and "Use when". Every word must match; case and accents don't matter. A matching agent shows with all its skills. A matching skill shows under its agents, with only the matching rows.

@@ -372,7 +372,7 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
 | Import pack | contributor, admin | upload a zip of skill folders; each arrives as a draft with its check results (SK7) |
 
 - **The library (D182)** is the first tab, at `/skills`:
-  - A skill several agents name shows under each. A name that isn't published says "not published" and never whether a draft exists. An agent whose file can't be read says so on its card.
+  - A skill several agents name shows under each. A name that isn't published says "not published" and never whether a draft exists; the name of a published agent says "an agent, not a skill". An agent whose file can't be read says so on its card.
   - What each agent names and reads comes from core's `agentUses(principal, names)`: `readSkills` once, then only the agents' `AGENT.md` files. `CATALOG.md` doesn't hold it. It's never counted as a use.
   - `?q=` searches name, description and `use_when`; every word must match, whatever its case or accents. `?show=agents`, `skills` or `attention` filters. Both work together and without the script.
   - **Needs attention** (admins) lists the published items the health check (6.5) finds something wrong with. Old drafts stay in Health.

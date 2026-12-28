@@ -14,7 +14,7 @@
  * catalog must be rebuilt from history (SKT15).
  */
 import { env, reset } from "cloudflare:test";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemorySettings, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
@@ -648,6 +648,18 @@ for (const [name, make] of adapters) {
       // Someone outside the install, and a connection that wasn't given the bank.
       await expect(s.core.agentUses({ type: "person", id: "zed@example.com", email: "zed@example.com" }, names)).rejects.toMatchObject({ code: "not_a_member" });
       await expect(s.core.agentUses(reached(bo, { read: [s.ops], write: [] }), names)).rejects.toMatchObject({ code: "no_access" });
+      // More than one batch: each name keeps its own answer.
+      const many = [...Array.from({ length: 24 }, (_, i) => `nobody-${i}`), "deal-desk"];
+      const all = await s.core.agentUses(bo, many);
+      expect([...all.keys()]).toEqual(many);
+      expect([...all.values()].filter((u) => u !== null)).toEqual([{ skills: ["pipeline", "ghost"], reads: [] }]);
+      // One file storage can't read is null; the others still answer.
+      await s.core.saveDraft(ana, { name: "second-desk", files: agentFiles("second-desk", { skills: "pipeline" }) }, ai);
+      await approve(s.core, "second-desk");
+      const real = s.storage.read.bind(s.storage);
+      const broken = vi.spyOn(s.storage, "read").mockImplementation((c, b, path) => (path === "skills/deal-desk/AGENT.md" ? Promise.reject(new Error("storage is down")) : real(c, b, path)));
+      expect([...(await s.core.agentUses(bo, ["deal-desk", "second-desk"]))]).toEqual([["deal-desk", null], ["second-desk", { skills: ["pipeline"], reads: [] }]]);
+      broken.mockRestore();
       await s.core.retireSkill(sam, { name: "deal-desk" }, web);
       expect((await s.core.agentUses(bo, ["deal-desk"])).get("deal-desk")).toBeNull();
     }, LONG);

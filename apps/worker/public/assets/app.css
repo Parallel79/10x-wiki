@@ -576,7 +576,7 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .library-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0; }
 .library-tools form { flex: 1 1 280px; margin: 0; }
 .library-tools input[type=search] { width: 100%; }
-.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.library-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filter { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; color: var(--fg); font-weight: 600; font-size: .9rem; text-decoration: none; }
 .filter:hover { background: var(--secondary); }
 .filter.warn { color: var(--warn); }

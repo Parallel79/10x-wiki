@@ -20,7 +20,7 @@ On a skill's page:
 - **Versions:** each publish, roll back and retire, who did it and when.
 - Its other files (examples, references) and **SKILL.md, exactly as approved**, each folded until you open it. They show the file as text, with its Markdown and front matter in colour.
 
-If you're an admin of the skills bank, the library also shows how many times an AI fetched each skill and agent in the last 30 days, and a **Needs attention** filter: the published ones that [Health](check-skills-health.md) lists.
+If you're an admin of the skills bank, the library also shows how many times an AI fetched each skill and agent in the last 30 days, and a **Needs attention** filter: the published ones that [Health](check-skills-health.md) finds something wrong with.
 
 ## Good to know
 - Drafts never show in the library. Only the skills bank's contributors and admins see drafts, under **Drafts**.
@@ -28,7 +28,7 @@ If you're an admin of the skills bank, the library also shows how many times an 
 - To use a skill, ask your AI for the task ([Use a company skill](use-a-company-skill.md)).
 
 ## If it didn't work
-- "not published" beside a skill's name: the agent names a skill that isn't published. Tell the agent's owner.
+- "not published" beside a skill's name: the agent names a skill that isn't published. Tell the agent's owner. "an agent, not a skill": the agent names another agent, which its AI can't fetch as a skill.
 - "Its skills couldn't be read just now": reload the page.
 - "This 10x Wiki has no skills bank yet": an install admin hasn't made one ([Make the skills bank](make-the-skills-bank.md)).
 - "No skills are published yet": the bank exists, but no admin has approved a skill.

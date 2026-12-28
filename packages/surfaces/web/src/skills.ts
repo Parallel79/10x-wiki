@@ -607,7 +607,10 @@ async function needsAttention(ctx: Ctx, list: SkillList): Promise<Map<string, st
   const published = new Set(list.skills.map((s) => s.name));
   const out = new Map<string, string[]>();
   for (const f of (await ctx.app.core.skillsHealth(ctx.app.principal)).findings) {
-    if (f.code !== "stale_draft" && published.has(f.skill)) out.set(f.skill, [...(out.get(f.skill) ?? []), HEALTH_TITLE[f.code] ?? f.code]);
+    if (f.code === "stale_draft" || !published.has(f.skill)) continue;
+    // An overlap is reported on the first of the two only: its message names both.
+    const why = f.code === "overlap" ? f.message : (HEALTH_TITLE[f.code] ?? f.code);
+    out.set(f.skill, [...new Set([...(out.get(f.skill) ?? []), why])]); // two missing skills are one reason
   }
   return out;
 }
