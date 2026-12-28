@@ -27,6 +27,8 @@ import type { Env } from "./env";
 export const SESSION_COOKIE = "__Host-wiki";
 export const SIGNIN_COOKIE = "__Host-wiki-signin";
 export const WEB_REDIRECT = "/sign-in/done";
+/** Holds the state of a sign-out under way at the identity provider (PAR-105). */
+export const SIGNOUT_COOKIE = "__Host-wiki-signout";
 /** A grant ends 30 days after sign-in (docs/IDENTITY.md); the cookie with it. */
 const SESSION_SECONDS = 30 * 24 * 3600;
 const SIGNIN_SECONDS = 600;
@@ -335,6 +337,30 @@ export async function webSession(request: Request, env: Env, token: TokenEndpoin
 export async function signOut(request: Request, env: Env, token: TokenEndpoint): Promise<void> {
   const session = await webSessionGrant(request, env, token);
   if (session) await env.OAUTH_PROVIDER.revokeGrant(session.grantId, session.userId);
+}
+
+/** Where someone goes once the provider remembers nobody: our signed-out page, or a fresh sign-in ("Sign in with another email"). */
+export type AfterSignOut = "signed-out" | "sign-in";
+
+/**
+ * Signing out of the identity provider too (PAR-105): its sign-out address,
+ * and the cookie that lets /callback know the answer when it comes back.
+ * Null when the provider has no sign-out of its own. The code challenge is
+ * for a verifier nobody keeps, so a code that came back could never be used.
+ */
+export async function startProviderSignOut(identity: Identity, callback: string, then: AfterSignOut): Promise<{ url: string; cookie: string } | null> {
+  if (!identity.signOutUrl) return null;
+  const state = random();
+  const url = identity.signOutUrl({ redirectUri: callback, state, codeChallenge: await s256(random()) });
+  return { url, cookie: cookie(SIGNOUT_COOKIE, b64(JSON.stringify({ s: state, t: then })), SIGNIN_SECONDS) };
+}
+
+/** At /callback: the sign-out this browser started, if this is its answer. Null for a sign-in, which the OAuth library then checks as always. */
+export function providerSignOutReturn(request: Request): AfterSignOut | null {
+  const started = readJson<{ s: unknown; t: unknown }>(request, SIGNOUT_COOKIE);
+  const state = new URL(request.url).searchParams.get("state");
+  if (typeof started?.s !== "string" || !started.s || !state || !sameToken(state, started.s)) return null;
+  return started.t === "sign-in" ? "sign-in" : "signed-out";
 }
 
 async function webSessionGrant(request: Request, env: Env, token: TokenEndpoint): Promise<{ grantId: string; userId: string } | null> {

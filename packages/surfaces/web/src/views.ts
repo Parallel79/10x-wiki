@@ -67,8 +67,8 @@ export interface Frame {
   readonly email?: string;
   /** The install's MCP address, for the footer. */
   readonly mcpUrl?: string;
-  /** The identity provider's sign-out origin, allowed in the CSP's form-action (D44). */
-  readonly signOutOrigin?: string;
+  /** The page moves on to this address by itself, without script (PAR-105). */
+  readonly refresh?: string;
   /** The left panel (UI-SPEC 2.2), on signed-in pages. Absent or null: the page fills the width. */
   readonly nav?: Html | null;
   /** The right panel, "Page and bundle" (UI-SPEC 2.5), on signed-in pages. Closed until opened. */
@@ -179,6 +179,7 @@ ${foot}
 <title>${title} · ${product}</title>
 ${frame.user && signedIn ? html`<meta name="wiki-user" content="${frame.user}">
 ` : ""}${frame.clearState ? html`<meta name="wiki-clear" content="1">
+` : ""}${frame.refresh ? html`<meta http-equiv="refresh" content="0; url=${frame.refresh}">
 ` : ""}<link rel="stylesheet" href="/assets/app.css?v=${frame.version}">
 <link rel="stylesheet" href="/assets/shell.css?v=${frame.version}">
 <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
@@ -597,7 +598,22 @@ export const signIn = (start: string, notice: LicenceNotice) =>
   });
 
 export const signedOut = (signInHref: string, notice: LicenceNotice) =>
-  message({ full: true, badge: wordmark(notice), title: "You're signed out", lines: ["Sign in again to carry on. Your bundles are as you left them."], actions: [{ label: "Sign in", href: signInHref, block: true }], help: "signIn" });
+  message({ full: true, badge: wordmark(notice), title: "You're signed out", lines: [`Sign in again to carry on. Your ${W.many} are as you left them.`, "On a shared computer? If you signed in with Google, sign out of Google too."], actions: [{ label: "Sign in", href: signInHref, block: true }], help: "signIn" });
+
+/** On the way to the identity provider's own sign-out (PAR-105). It moves on by itself; the button is for a browser that doesn't. For another email, a session of ours may still be open, so it doesn't say otherwise. */
+export const signingOut = (to: string, notice: LicenceNotice, another = false) =>
+  message({ full: true, badge: wordmark(notice), title: another ? "Signing you out of Cloudflare…" : "Signing you out…", lines: [another ? "So you can sign in with another email." : `You're signed out of ${notice.productName}. Now signing you out of Cloudflare…`], actions: [{ label: "Continue", href: to, block: true }] });
+
+/** Cloudflare didn't say it remembers nobody (PAR-105). After Sign out our own session has ended; for another email that isn't known, so it isn't said. */
+export const stillRemembered = (signInHref: string, retry: string, notice: LicenceNotice, another = false) =>
+  message({
+    full: true,
+    badge: wordmark(notice),
+    title: another ? "Cloudflare may still remember you in this browser" : `You're signed out of ${notice.productName}`,
+    lines: [another ? "So it may sign you in with the same email again. On a shared computer, close every browser window before someone else uses it." : "Cloudflare may still remember you in this browser. On a shared computer, close every browser window before someone else uses it."],
+    actions: [{ label: "Try again", href: retry }, { label: "Sign in", href: signInHref, ghost: true }],
+    help: "signingIn",
+  });
 
 export const notMember = (email: string, retry: string, notice: LicenceNotice) =>
   message({

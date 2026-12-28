@@ -27,9 +27,11 @@ When your AI is refused on a memory bank you can change, it may give you a link 
 1. Press **Disconnect** next to it (**Sign out** for a browser).
 2. It can't reach anything from its next request. Your other connections keep working.
 
+To sign out of the browser you're using, press **Sign out** in the account menu instead: that signs it out of Cloudflare too.
+
 ## Sign out everywhere
 1. Under **Sign out everywhere**, press **Sign out everywhere**.
-2. Every AI app and every browser signed in as you ends at once, this one included. You see the sign-in page.
+2. Every AI app and every browser signed in as you ends at once, this one included. This browser is signed out of Cloudflare too, as with [Sign out](sign-in-and-out.md), and you see **You're signed out**.
 3. Reconnect each AI app you still want. See [Reconnect](../connect/reconnect.md).
 
 Use this if you lost a phone or laptop, or think someone else got access.

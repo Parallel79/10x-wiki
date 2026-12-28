@@ -36,7 +36,7 @@ Checks the automated tests can't do for you: they need the live install, a real 
 - [ ] **1.11** The page reads well on your phone, too.
 - [ ] **1.12** Press **Disconnect** next to Claude. "Disconnected." shows, and Claude's next 10x Wiki call fails. Reconnect Claude afterwards.
 - [ ] **1.13** Sign in on a second browser or your phone. Then press **Sign out everywhere** on the first one:
-  - you land on the sign-in page;
+  - you end on **You're signed out**;
   - the other browser is signed out on its next page;
   - Claude's tools fail.
 
@@ -408,6 +408,19 @@ On 10x-wiki, once the pull request is merged and live there.
 - [ ] **26.2** On a phone: the files, the text and the facts follow each other, and nothing scrolls sideways except code.
 - [ ] **26.3** As an admin, open **⋯** and choose **Roll back**, then **Cancel**. Nothing changed.
 
+## 27. Signing out of Cloudflare too (D185, PAR-105)
+
+On a test install with Google on. 27.1 to 27.7 come before the merge. **Do 27.1 again before every release:** it relies on something Cloudflare doesn't document.
+- [x] **27.1** Sign in with a code and press **Sign out**. "Signing you out…" shows briefly, then **You're signed out**. Press **Sign in**, **Continue**: Cloudflare offers the email box and Google, and doesn't let you straight in.
+- [x] **27.2** The same after signing in with Google. (Choosing Google again may go straight in: Google itself is still signed in.)
+- [x] **27.3** *(second email)* After the first person signs out, the second signs in in the same browser. They see only their own memory banks.
+- [x] **27.4** *(second email)* The same, but the second person connects Claude instead of opening the web app. `whoami` names the second email.
+- [x] **27.5** Sign in with an email that isn't a member, then press **Sign in with another email**. Cloudflare asks for an email.
+- [x] **27.6** Connected apps → **Sign out everywhere**. You end on **You're signed out**, and signing in asks for a code or Google.
+- [x] **27.7** 27.1 on a phone: Safari on an iPhone, and Chrome on Android if you have one.
+- [ ] **27.8** Without signing out, connect Claude again. It asks for no extra code.
+- [ ] **27.9** Signed in in two browsers, sign out in the first. The second stays signed in to 10x Wiki. Write down whether Cloudflare asks it for a code at its next sign-in.
+
 ## Notes
 
 | Check | Date | What you saw |
@@ -418,3 +431,4 @@ On 10x-wiki, once the pull request is merged and live there.
 | 18 to 21 | 2026-12-23 | A quick try on hannah, not the written steps: the user added a skill and ran it from their AI, and it worked. Every box in 18 to 21 stays open. Next: the Contributor proposes a skill and an admin approves it (18.6 to 18.8, 19.4 to 19.7). |
 | | | |
 | 25.1 | 2026-12-27 | On a test install with this branch: Repair with Google on finished and kept Google. So Cloudflare allows two apps with the same name for a moment. Still to confirm: that one app is left. Afterwards the browser went straight in with Google: Cloudflare's remembered sign-in (D45), not the repair. Its own sign-out page brought the choice back, and the guide now says so. |
+| 27.1 to 27.7 | 2026-12-28 | Shahed ran them on test installs with this branch and reported that all passed. In 27.9 the second browser stayed signed in to 10x Wiki; whether Cloudflare asked it for a code wasn't reported, so 27.9 stays open. 27.8 wasn't on the list Shahed was given. |

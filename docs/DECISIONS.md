@@ -2649,3 +2649,25 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Unchanged:** core, interfaces, adapters and MCP.
 - **Tests:** `skills-groups.test.ts` (Part of); `web-skills.test.ts` on both adapter sets.
 - **Docs:** skills/browse-skills.md, skills/company-agents.md, skills/roll-back-or-retire-a-skill.md, skills/review-and-publish-a-skill.md; `llms-full.txt` rebuilt. Manual checks section 19 corrected, section 26 added.
+
+## 2026-12-28 · Signing out really signs you out (PAR-105)
+
+### D185. Sign out ends Cloudflare's remembered sign-in too (2026-12-28) — spec 2.2 and 5 change, IDENTITY.md and UI-SPEC change
+Closes the gap left open in D39, D44 and D45.
+- **Why:** Access remembered a sign-in for up to 24 hours after Sign out, so the next person on a shared computer could press Continue and be the previous one.
+- **What makes it possible:** D45 found that Access's logout refuses to send people back to our address. It does accept its own team domain, which is where our sign-in starts. Asked there with `prompt=none`, it asks nothing and comes back to our `/callback`, saying whether anyone is signed in.
+- **Chosen:** at the click. Our session ends, then Access's, then our signed-out page. The same for "Sign in with another email" (which then goes on to a fresh sign-in) and for signing yourself out everywhere, in the browser where it's pressed.
+  - **A page that moves on, not a redirect.** Browsers hold redirects after a form to the page's `form-action`. A page opened before the update doesn't name Access there, so its Sign out would seem to do nothing (as D179). The page also stays on screen, saying our session has ended, if Cloudflare doesn't answer. D44's extra `form-action` address is removed.
+  - **Only `login_required` counts as signed out.** For anything else the page says Cloudflare may still remember the person. `interaction_required` was seen live, for a session kept from another app in the same account.
+  - **No page says "You're signed out" to someone who isn't.** The signed-out pages and `/signing-out` send a signed-in person home. "Sign in with another email" can be reached with a session of ours still open, so its pages speak of Cloudflare only.
+  - **Signing out never signs anyone in.** A code that comes back is dropped, and its verifier was never kept.
+  - **Its own cookie, checked before the OAuth library.** Every other visit to `/callback` works as before.
+- **Interface:** `Identity.signOutUrl` takes what `signInUrl` takes, and the new `signOutAnswer` reads what came back. Both optional; no adapter had provided `signOutUrl` since D45.
+- **Accepted:** it also signs that browser out of the company's other apps behind the same Access account. Access has no logout for one app.
+- **Not chosen:** doing it at the next sign-in (the session would stay open until then); a shorter Access session (the account-wide one decides, at least 15 minutes, for every app); a custom domain for each install.
+- **Limits:** Access's docs don't mention `prompt=none`, so check 27.1 runs before each release. Google can stay signed in, and the page says so. Closing the browser without Sign out leaves Access's memory, as before.
+- **Doesn't change:** membership, roles, reach, session length, AI apps, Obsidian, Cloudflare settings, stored data. No Repair is needed.
+- **Where:** `packages/adapters/cloudflare-access`, `apps/worker/src/worker.ts` (`providerSignOut`, `afterProviderSignOut`) and `web.ts`, `packages/surfaces/web/src/views.ts`.
+- **Tests:** `web-session.test.ts`, "signing out of the identity provider too"; the adapter's address and answers. Tests of D44's behaviour and of where Sign out everywhere goes were replaced.
+- **Live checks:** the steps were tried by hand in a real browser on 2026-12-28, before building; manual checks section 27.
+- **Docs:** web/sign-in-and-out.md, web/connected-apps.md, troubleshooting/signing-in.md, troubleshooting/connecting-your-ai.md, security-and-privacy.md, limits.md, coming-later.md, install/sign-in-with-google.md; `llms-full.txt` rebuilt.

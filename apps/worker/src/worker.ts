@@ -22,7 +22,7 @@ import {
   authorizationErrorRedirect,
 } from "@cloudflare/workers-oauth-provider";
 import { createMcpHandler } from "agents/mcp/server";
-import { IdentityError, type Identity, type Principal, type Reach } from "@10x-wiki/interfaces";
+import { IdentityError, type Identity, type Principal, type Reach, type SignOutAnswer } from "@10x-wiki/interfaces";
 import { createCore, deviceLabel, Refused, type Core, type StartedSession } from "@10x-wiki/core";
 import { brand, licenceNotice, sourceUrl } from "@10x-wiki/brand";
 import { createMcpServer } from "@10x-wiki/surface-mcp";
@@ -41,6 +41,7 @@ import {
   finishWebSignIn,
   formToken,
   isWebProps,
+  providerSignOutReturn,
   readCookie,
   readForm,
   readUpload,
@@ -48,9 +49,12 @@ import {
   sameOrigin,
   SESSION_COOKIE,
   signOut,
+  SIGNOUT_COOKIE,
+  startProviderSignOut,
   startWebSignIn,
   webProps,
   webSession,
+  type AfterSignOut,
   type TokenEndpoint,
 } from "./web";
 
@@ -65,6 +69,14 @@ export const MAX_MCP_BODY = 4 * 1024 * 1024;
 const CALLBACK_ROUTE = "/callback";
 /** After sign-in, an AI app's connection: what it may reach (F3). */
 const REACH_ROUTE = "/authorize/reach";
+/** Our session has ended; now the identity provider's (PAR-105). */
+const SIGNING_OUT = "/signing-out";
+/** "Sign in with another email": out of the provider first, then a fresh sign-in. */
+const ANOTHER_EMAIL = "/sign-in/another";
+/** The signed-out page when the provider didn't say it remembers nobody. */
+const STILL_REMEMBERED = "/signed-out?still=1";
+/** The same after "Sign in with another email", where a session of ours may still be open. */
+const ANOTHER_STILL_REMEMBERED = "/signed-out?still=another";
 
 /**
  * Each Obsidian device's sync API limits (plugin spec S-8, D93). Normal use is
@@ -361,14 +373,30 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
     if (pathname === "/sign-out" && request.method === "POST") {
       if (!sameOrigin(request, origin)) return webPage(403, "Not allowed", views.notFound(), signedOutFrame);
       await signOut(request, env, token);
-      // D44: then out of the identity provider too, so the next sign-in asks for the code again.
-      return redirect(providerSignOut(env, options, `${origin}/signed-out`) ?? "/signed-out", new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
+      // Then out of the identity provider too, so the next sign-in proves the email again.
+      return await providerSignOut(env, origin, options, "signed-out", new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
     }
+    if (pathname === SIGNING_OUT && request.method === "GET") {
+      return (await homeIfSignedIn(request, env, token)) ?? (await providerSignOut(env, origin, options, "signed-out"));
+    }
+    if (pathname === ANOTHER_EMAIL && request.method === "GET") return await providerSignOut(env, origin, options, "sign-in");
     // UI-SPEC 5: the signed-out page has shell.js forget the panel state kept in this browser.
-    if (pathname === "/signed-out" && request.method === "GET") return webPage(200, "Signed out", views.signedOut("/sign-in", signedOutFrame.licence), { ...signedOutFrame, clearState: true, help: "signIn" });
+    if (pathname === "/signed-out" && request.method === "GET") {
+      const still = new URL(request.url).searchParams.get("still");
+      // This one speaks of Cloudflare only, so it's true for someone still signed in to ours.
+      if (still === "another") return webPage(200, "Sign in with another email", views.stillRemembered("/sign-in", ANOTHER_EMAIL, signedOutFrame.licence, true), { ...signedOutFrame, help: "signingIn" });
+      const home = await homeIfSignedIn(request, env, token);
+      if (home) return home;
+      const view = still === null ? views.signedOut("/sign-in", signedOutFrame.licence) : views.stillRemembered("/sign-in", SIGNING_OUT, signedOutFrame.licence);
+      return webPage(200, "Signed out", view, { ...signedOutFrame, clearState: true, help: still === null ? "signIn" : "signingIn" });
+    }
     if (isWebPath(pathname)) return await webApp(request, env, origin, options, token);
     return webPage(404, "Not found", views.notFound(), signedOutFrame);
   } catch (error) {
+    if (error instanceof LateSignOut) {
+      console.warn(JSON.stringify({ event: "provider_sign_out_unconfirmed", code: "no_cookie" }));
+      return redirect(STILL_REMEMBERED);
+    }
     if (error instanceof AuthorizationError && error.redirectTo) return Response.redirect(error.redirectTo, 302);
     if (error instanceof AuthorizationError) {
       return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`, signedOutFrame);
@@ -383,21 +411,51 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
 }
 
 /**
- * D44: the identity provider's own sign-out, coming back to `returnTo`, or
- * null when it has none (or sign-in isn't set up). Used by sign-out and by
- * "Sign in with another email", so neither reuses the provider's remembered sign-in.
+ * Out of the identity provider too (PAR-105), so neither sign-out nor "Sign
+ * in with another email" leaves its remembered sign-in behind. A page that
+ * moves on by itself, not a redirect: browsers hold redirects after a form to
+ * the page's form-action, which on a page opened before an update doesn't
+ * name the provider (as D179). It also stays on screen if the provider
+ * doesn't answer, and says our own session has ended. The provider comes
+ * back to /callback (afterProviderSignOut). Without a sign-out of its own,
+ * or with sign-in not set up, straight to where that would have ended.
  */
-function providerSignOut(env: Env, options: HostOptions, returnTo: string): string | null {
+async function providerSignOut(env: Env, origin: string, options: HostOptions, then: AfterSignOut, headers = new Headers()): Promise<Response> {
+  let leaving: { url: string; cookie: string } | null = null;
   try {
-    return services(env, options).identity.signOutUrl?.(returnTo) ?? null;
+    leaving = await startProviderSignOut(services(env, options).identity, `${origin}${CALLBACK_ROUTE}`, then);
   } catch (error) {
-    if (error instanceof NotConfigured) return null;
-    throw error;
+    if (!(error instanceof NotConfigured)) throw error;
   }
+  if (!leaving) return redirect(then === "sign-in" ? "/sign-in/start" : "/signed-out", headers);
+  headers.append("set-cookie", leaving.cookie);
+  const frame = pageFrame(env, options, { help: "signIn" });
+  return webPage(200, "Signing you out", views.signingOut(leaving.url, frame.licence, then === "sign-in"), { ...frame, refresh: leaving.url }, headers);
 }
 
-/** "Sign in with another email": out of the provider first, then a fresh sign-in. */
-const anotherEmail = (env: Env, options: HostOptions, origin: string) => providerSignOut(env, options, `${origin}/sign-in/start`) ?? "/sign-in/start";
+/** A link to a signed-out page must not tell someone who is signed in that they aren't. */
+async function homeIfSignedIn(request: Request, env: Env, token: TokenEndpoint): Promise<Response | null> {
+  const session = await webSession(request, env, token);
+  return session ? redirect("/", session.setCookie ? new Headers({ "set-cookie": session.setCookie }) : undefined) : null;
+}
+
+function signOutAnswer(request: Request, env: Env, options: HostOptions): SignOutAnswer | null {
+  const q = new URL(request.url).searchParams;
+  return services(env, options).identity.signOutAnswer?.({ error: q.get("error"), code: q.get("code") }) ?? null;
+}
+
+/**
+ * The identity provider's answer after a sign-out. Only "nobody is signed
+ * in" counts. A code would mean someone still is: it is dropped here, never
+ * exchanged, so signing out can't sign anyone in.
+ */
+function afterProviderSignOut(request: Request, env: Env, options: HostOptions, then: AfterSignOut): Response {
+  const headers = new Headers({ "set-cookie": clearCookie(SIGNOUT_COOKIE) });
+  const answer = signOutAnswer(request, env, options);
+  if (answer === "signed_out") return redirect(then === "sign-in" ? "/sign-in/start" : "/signed-out", headers);
+  console.warn(JSON.stringify({ event: "provider_sign_out_unconfirmed", code: answer ?? "unknown" }));
+  return redirect(then === "sign-in" ? ANOTHER_STILL_REMEMBERED : STILL_REMEMBERED, headers);
+}
 
 /** A redirect with the web app's security headers. */
 function redirect(location: string, headers?: Headers): Response {
@@ -460,9 +518,8 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
     if ("file" in read) upload = read.file as Uint8Array | null;
   }
   const { core } = services(env, options, origin);
-  const signOutTo = providerSignOut(env, options, `${origin}/signed-out`);
   const notMember = (email: string) =>
-    webPage(403, "Not a member", views.notMember(email, anotherEmail(env, options, origin), offer(env, options)), pageFrame(env, options, { help: "signingIn" }), new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
+    webPage(403, "Not a member", views.notMember(email, ANOTHER_EMAIL, offer(env, options)), pageFrame(env, options, { help: "signingIn" }), new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
   try {
     const principal = await core.authenticate(session.props);
     const res = await handleWeb(request, {
@@ -474,11 +531,12 @@ async function webApp(request: Request, env: Env, origin: string, options: HostO
       version: webVersion(options),
       mcpUrl: `${origin}${MCP_ROUTE}`,
       licence: offer(env, options),
-      ...(signOutTo ? { signOutOrigin: new URL(signOutTo).origin } : {}),
       log: (e) => console.warn(JSON.stringify(e)),
       ops: makeOps(env, origin, { release: options.version, fromGit: options.fromGit === true, ...(options.fetch ? { fetch: options.fetch } : {}) }),
     });
     if (session.setCookie) res.headers.append("set-cookie", session.setCookie);
+    // Signed out everywhere, here too: forget this browser's cookie, after any refreshed one.
+    if (res.headers.get("location") === SIGNING_OUT) res.headers.append("set-cookie", clearCookie(SESSION_COOKIE));
     return res;
   } catch (error) {
     // A refused session's grant ends here. Core's own clean-up can't find it once
@@ -534,11 +592,20 @@ async function afterConsent(request: Request, env: Env, origin: string, options:
   return new Response(null, { status: 302, headers });
 }
 
+/** The provider's answer to a sign-out this browser no longer knows about. */
+class LateSignOut extends Error {}
+
 // GET /callback: prove the email, admit members only, then issue the grant.
 async function callback(request: Request, env: Env, origin: string, options: HostOptions): Promise<Response> {
   const oauth = env.OAUTH_PROVIDER;
   const url = new URL(request.url);
-  const { request: original, data, headers } = await oauth.finishUpstream<{ verifier: string; web?: boolean }>(request);
+  const signingOut = providerSignOutReturn(request);
+  if (signingOut) return afterProviderSignOut(request, env, options, signingOut);
+  const { request: original, data, headers } = await oauth.finishUpstream<{ verifier: string; web?: boolean }>(request).catch((error: unknown) => {
+    // A sign-out's answer whose cookie has gone (blocked, or older than 10 minutes).
+    if (error instanceof AuthorizationError && signOutAnswer(request, env, options)) throw new LateSignOut();
+    throw error;
+  });
   const deny = (description: string) => authorizationErrorRedirect(original, "access_denied", description);
   const web = data.web === true;
   const frame = pageFrame(env, options);
@@ -565,7 +632,7 @@ async function callback(request: Request, env: Env, origin: string, options: Hos
     }
     if (error instanceof Refused) {
       console.warn(JSON.stringify({ event: "sign_in_refused", code: error.code }));
-      if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, anotherEmail(env, options, origin), frame.licence), { ...frame, help: "signingIn" }, headers);
+      if (web && principal!) return webPage(403, "Not a member", views.notMember(principal.email, ANOTHER_EMAIL, frame.licence), { ...frame, help: "signingIn" }, headers);
       return refusalPage("Not a member", error.message, frame, deny(`Not a member of this ${brand.productName}.`), headers);
     }
     throw error;

@@ -33,7 +33,7 @@ This list comes from `packages/surfaces/web`, `packages/surfaces/web-editor` and
 **Frame and session**
 - Header: product name, search box (`/search?q=`), and an account menu (`<details>`) that shows the email, an Admin link for install admins, and Sign out (a POST form).
 - Footer: the MCP address ("Connect your AI app to …") and the version (S8).
-- Sign-in, signed-out, not-a-member ("Sign in with another email") and unconfigured-install (pointing to `/setup`) pages. Sign-in on a second browser keeps the first (D60).
+- Sign-in, signing-out (moves on by itself, D185), signed-out (and its "Cloudflare may still remember you" form; neither tells someone who is still signed in that they are signed out), not-a-member ("Sign in with another email") and unconfigured-install (pointing to `/setup`) pages. Sign-in on a second browser keeps the first (D60).
 - Banners after a form (`?done=saved|unchanged|created|deleted|removed`). Codes only, never content in the address (D53).
 - An update notice for install admins on home and admin pages (D67). A download reminder on home after 7 days without one (D59).
 
@@ -196,7 +196,7 @@ Undo, members and export are therefore never in the main reading view.
 - **Help** in the account menu, after **Connected apps**, opens the guide's home (`/docs/`, 2.7). The shortcuts list (`?`) ends with a link to the guide.
 - **Learn more** sits at the right of a screen's title row, or in its page actions, and opens the guide page about that screen. The screens: Connected apps and changing what an app may reach; a memory bank's History, Members and Health; Admin → People, Memory banks, Create, Audit log, Settings, Health, Download, Restore and a clone link; Skills, a skill, a draft's review, the editor and Import. Settings has a second one by "AI apps that may connect".
 - A message, banner or confirm step whose fix is in the guide ends with **Learn more** to that page: no access, sign-in failures, not a member, Not saved, Not undone, the Undo confirm step, the Allow page.
-- Signed out there's no account menu, so each signed-out page's footer starts with **Help**, to the page about it: sign-in and signed out → Sign in and out; not a member and sign-in failures → Troubleshooting: signing in; `/setup` and "not set up yet" → Set up sign-in; an AI app's consent, reach and refusal pages → Troubleshooting: connecting your AI. The sign-in and signed-out cards fill the window, which puts the footer below the fold, so they also end with **Learn more** to Sign in and out.
+- Signed out there's no account menu, so each signed-out page's footer starts with **Help**, to the page about it: sign-in and signed out → Sign in and out; not a member, sign-in failures and "Cloudflare may still remember you" → Troubleshooting: signing in; `/setup` and "not set up yet" → Set up sign-in; an AI app's consent, reach and refusal pages → Troubleshooting: connecting your AI. The sign-in and signed-out cards fill the window, which puts the footer below the fold, so they also end with **Learn more** to the same page as **Help**.
 - The targets are one table, `HELP` in `packages/surfaces/web/src/help.ts`. Links stay on the install's own origin, so they need no leaving step.
 
 ### 2.9 The skills library (D182)

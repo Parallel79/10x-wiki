@@ -14,21 +14,10 @@ import { fillHtml, type Html } from "./html";
 export const CSP =
   "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
-/**
- * The CSP, with one more place a form may end up: the identity provider's
- * sign-out (D44). Browsers apply form-action to the redirects after a form
- * is sent, so sign-out's redirect there needs it. Anything but a plain
- * https origin is ignored.
- */
-export function csp(signOutOrigin?: string): string {
-  if (!signOutOrigin || !/^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(signOutOrigin)) return CSP;
-  return CSP.replace("form-action 'self'", `form-action 'self' ${signOutOrigin}`);
-}
-
-export function securityHeaders(signOutOrigin?: string): Headers {
+export function securityHeaders(): Headers {
   return new Headers({
     "content-type": "text/html; charset=utf-8",
-    "content-security-policy": csp(signOutOrigin),
+    "content-security-policy": CSP,
     "cache-control": "no-store, private",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
@@ -42,7 +31,7 @@ export function securityHeaders(signOutOrigin?: string): Headers {
 
 /** A whole page with the security headers. `headers` adds to them (cookies, Location). */
 export function page(status: number, title: string, main: Html, frame: Frame, headers?: Headers): Response {
-  const h = securityHeaders(frame.signOutOrigin);
+  const h = securityHeaders();
   headers?.forEach((value, key) => (key === "set-cookie" ? undefined : h.set(key, value)));
   for (const cookie of headers?.getSetCookie?.() ?? []) h.append("set-cookie", cookie);
   return new Response(fillHtml(documentHtml(title, main, frame), frame.terms ?? DEFAULT_TERMS), { status, headers: h });
