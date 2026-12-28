@@ -48,6 +48,9 @@ export function bundleHref(bundle: string, path?: string): string {
   return path ? `${base}/${path.split("/").map(encodeURIComponent).join("/")}` : base;
 }
 
+/** /skills/s/<name>[/edit|/draft]: one skill or agent. */
+export const skillHref = (name: string, rest = "") => `/skills/s/${encodeURIComponent(name)}${rest}`;
+
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** "4 December 2026" from YYYY-MM-DD or an ISO time; the text itself if it is not a date. */

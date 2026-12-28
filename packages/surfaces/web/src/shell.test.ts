@@ -63,6 +63,13 @@ describe("the panel", () => {
     expect(html).not.toContain('name="b"');
   });
 
+  it("marks Skills on its own screens only (PAR-102)", () => {
+    const at = (skills?: "page" | "true" | null) => leftPanel({ bundles: [], me: "me", at: null, ...(skills === undefined ? {} : { skills }) }).value;
+    expect(at("page")).toContain('href="/skills" aria-current="page"');
+    expect(at("true")).toContain('href="/skills" aria-current="true"');
+    for (const none of [undefined, null]) expect(at(none)).toContain('<a class="row skills-row" href="/skills">');
+  });
+
   it("opens the current bundle when its index was read, and leaves it to the browser when not", () => {
     const at = { bundle: "b1", path: "memory/pricing.md", current: true };
     const read = leftPanel({ bundles: [bundle({})], me: "me", at, index: index({ "memory/pricing.md": "Pricing" }) }).value;
