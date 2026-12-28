@@ -2659,7 +2659,7 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
   - **Activity** has the health check (the bank's admins) above the history (contributors and admins).
 - **The order:** agents with an open draft, then published agents that name a drafted skill, then the rest. A skill several agents share goes in the first of their groups, so the order holds across groups. An agent with an open draft is judged by the draft, because that is what gets published.
 - **Advice, not a rule.** Approval is unchanged: any draft can be opened and approved at any time. Blocking would be a new approval rule, and an admin may have a reason.
-- **Reads:** every agent's draft first, however many, because they decide the order; then skills' drafts up to 50 in all, for their checks. Drafts past that are listed without checks, and the page says so. An unreadable agent is still listed, with a line that the order may be wrong.
+- **Reads:** every agent's draft first, however many, because they decide the order; then skills' drafts up to 50 in all, for their checks. Drafts past that are listed without checks, and the page says so. An agent that can't be read is named, with what may be in the wrong place.
 - **Who sees what is unchanged.** `/skills/drafts`, `/skills/history` and `/skills/health` make the same role check as before, then redirect, so a redirect tells a viewer nothing.
 - **A failed health check** no longer takes the page down: it says so, and the history still shows.
 - **Also:** in the history, a change's text ran into the name of who made it. There's a space now.

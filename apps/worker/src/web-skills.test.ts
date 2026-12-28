@@ -593,9 +593,9 @@ for (const [name, make] of adapters) {
       // A published agent that can't be read: its drafted skill is on its own, and the page says why.
       const noFacts: Core = { ...many, listSkills: async () => ({ ...real, skills: [other], drafts }), agentUses: async () => { throw new Refused("unavailable", "Storage isn't answering."); } };
       expect(main((await web(noFacts, sam, "/skills/review")).html)).toContain("The skills of other couldn't be read, so a draft it uses may be under On their own.");
-      // A sign-in that ends mid-way ends the request.
+      // A sign-in that ends midway ends the request.
       const ended: Core = { ...many, readDraft: async () => { throw new Refused("not_signed_in", "Sign in again."); } };
-      expect((await web(ended, sam, "/skills/review")).status).not.toBe(200);
+      await expect(web(ended, sam, "/skills/review")).rejects.toMatchObject({ code: "not_signed_in" }); // the host sends them to sign in
     }, LONG);
 
     it("Activity and the old addresses (PAR-102, A4): each role sees what's theirs; the old ones refuse, then redirect", async () => {

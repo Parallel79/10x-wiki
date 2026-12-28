@@ -7,7 +7,7 @@
  * where core's approval rules apply as before. Only the bank's contributors
  * and admins get here, and core checks that again at each read.
  */
-import { mainFile, readSkillMeta, type DraftView, type SkillList } from "@10x-wiki/core";
+import { Refused, mainFile, readSkillMeta, type DraftView, type SkillList } from "@10x-wiki/core";
 import type { Ctx } from "./context";
 import { html, skillHref, type Html } from "./html";
 import { reviewQueue, type ReviewGroup, type ReviewQueue, type ReviewRow } from "./skills-groups";
@@ -24,13 +24,19 @@ export interface Review {
   readonly read: ReadonlyMap<string, DraftView | null>;
 }
 
+/** One draft that can't be read leaves the rest of the page; a sign-in that ended still ends the request. */
+const unreadable = (error: unknown): null => {
+  if (error instanceof Refused && (error.code === "not_signed_in" || error.code === "not_a_member")) throw error;
+  return null;
+};
+
 export async function readReview(ctx: Ctx, list: SkillList): Promise<Review> {
   const { core, principal } = ctx.app;
   const drafts = list.drafts ?? [];
   const read = new Map<string, DraftView | null>();
   const readAll = async (names: readonly string[]) => {
     for (let i = 0; i < names.length; i += CHECKED) {
-      await Promise.all(names.slice(i, i + CHECKED).map(async (n) => read.set(n, await core.readDraft(principal, n).catch(() => null))));
+      await Promise.all(names.slice(i, i + CHECKED).map(async (n) => read.set(n, await core.readDraft(principal, n).catch(unreadable))));
     }
   };
   // Every agent's draft first, however many: they decide the order.
@@ -56,9 +62,10 @@ export function reviewView({ queue, read }: Review, admin: boolean): Html {
   const groups = queue.groups.map((g) => group(g, g.rows.map((r) => row(r, ++n, read))));
   const how = admin ? "Approve from the top: an agent comes after the skills it needs." : "In the order to approve them: an agent comes after the skills it needs.";
   return html`<p>${how}</p>
-${queue.complete ? "" : html`<p class="small">An agent's skills couldn't be read, so it may come before one it needs. Reload the page to try again, or open the agent.</p>`}
+${queue.unread.drafts.length ? html`<p class="small">The skills of ${queue.unread.drafts.join(", ")} couldn't be read, so it may come before one it needs. Reload the page to try again, or open its draft.</p>` : ""}
+${queue.unread.published.length ? html`<p class="small">The skills of ${queue.unread.published.join(", ")} couldn't be read, so a draft it uses may be under On their own. Reload the page to try again.</p>` : ""}
 ${groups}
-${n > read.size ? html`<p class="small">Checks are shown for ${read.size} of the ${n} drafts. Open one to see its own.</p>` : ""}`;
+${n > read.size ? html`<p class="small">${plural(n - read.size, "draft")} ${n - read.size === 1 ? "is" : "are"} listed without ${n - read.size === 1 ? "its" : "their"} checks. Open one to see them.</p>` : ""}`;
 }
 
 function group(g: ReviewGroup, rows: readonly Html[]): Html {

@@ -380,7 +380,7 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
   - Each open draft is listed once. Groups: agents with an open draft, then published agents that name a drafted skill, then **On their own**; A to Z in each kind. A skill several agents name goes in the first of those groups. In a group: the skills in the agent's own order, then the agent's draft. So approving from the top never publishes an agent before a drafted skill it needs.
   - An agent with an open draft is judged by the draft, not by its published version. Its row says **Waits for** the skills that aren't published but have a draft, and **Needs** those with neither. A published skill is never waited for. Its group says how many of its skills are published.
   - It is advice and blocks nothing: approving is as in 6.3.
-  - Every agent's draft is read first, since they decide the order. Checks are shown for the first 50 drafts read; the rest are listed without them. An agent that can't be read is still listed, and the page says the order may be wrong.
+  - Every agent's draft is read first, since they decide the order. Checks are shown for the first 50 drafts read; the rest are listed without them. An agent's draft that can't be read is still listed. If that, or an unread published agent, may put a draft in the wrong place, the page says so.
 - **Activity (D185)** is at `/skills/activity`. If the health check fails, it says so and the history still shows.
 - **Old addresses:** `/skills/drafts`, `/skills/history` and `/skills/health` refuse the people they always refused, then redirect to Review and Activity.
 - **A skill's or agent's page (D184)** is at `/skills/s/<name>`:

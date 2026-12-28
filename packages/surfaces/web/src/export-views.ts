@@ -137,7 +137,7 @@ export function restoredView(r: Restored): Html {
   const drafts =
     skills === undefined || skills === 0
       ? ""
-      : html`<p>None is published, so no one's AI uses ${skills === 1 ? "it" : "them"} yet. An admin of the skills bank reviews and publishes each one from Skills, Drafts.</p>`;
+      : html`<p>None is published, so no one's AI uses ${skills === 1 ? "it" : "them"} yet. An admin of the skills bank reviews and publishes each one from Skills, Review.</p>`;
   return html`<main class="main">
 ${crumbs(["Admin", "/admin/people"], ["Download", "/admin/download"], "Restore")}
 <h1>Restored ${r.bundle.name}</h1>

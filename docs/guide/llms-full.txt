@@ -2704,8 +2704,8 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 ## If it didn't work
 - "The draft changed since you opened it. Review it again." Reload the draft, read the changes, approve again.
 - "Fix the errors first: a draft with errors can't be published." Send it back or edit it.
-- "An agent's skills couldn't be read, so it may come before one it needs." Reload the page. If it stays, open the agent's draft and read which skills it names.
-- "Checks are shown for 50 of the *N* drafts." The rest are listed without theirs. Open a draft to see its checks.
+- "The skills of *an agent* couldn't be read": the order may be wrong for that agent. Reload the page. If it stays, open the agent and read which skills it names.
+- "*N* drafts are listed without their checks." With more than 50 drafts, only the first 50 show them. Open a draft to see its checks.
 - You don't see **Approve and publish**: you're a Contributor. Ask an admin of the skills bank.
 
 === page: skills/roll-back-or-retire-a-skill.md ===

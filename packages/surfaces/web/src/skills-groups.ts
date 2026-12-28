@@ -123,8 +123,12 @@ export interface ReviewGroup {
 
 export interface ReviewQueue {
   readonly groups: readonly ReviewGroup[];
-  /** False when an agent's skills couldn't be read: the order may put it before one of them. */
-  readonly complete: boolean;
+  /**
+   * Agents whose skills couldn't be read, where that may change the list: a
+   * draft may come before a skill it needs, and a published agent's drafted
+   * skills may be on their own.
+   */
+  readonly unread: { readonly drafts: readonly string[]; readonly published: readonly string[] };
 }
 
 /**
@@ -142,7 +146,7 @@ export function reviewQueue(drafts: readonly DraftSummary[], published: readonly
   const live = new Map(published.map((s) => [s.name, s.kind]));
   const isDraftedSkill = (name: string) => open.get(name)?.kind === "skill";
   const placed = new Set<string>();
-  let complete = true;
+  const unread = { drafts: [] as string[], published: [] as string[] };
   /** The drafted skills an agent names that no group above has taken. */
   const take = (names: readonly string[]): ReviewRow[] =>
     names.flatMap((name) => {
@@ -155,7 +159,7 @@ export function reviewQueue(drafts: readonly DraftSummary[], published: readonly
   const withDraft = sorted(drafts.filter((d) => d.kind === "agent")).map((draft): ReviewGroup => {
     const names = drafted.get(draft.name) ?? null;
     if (!names) {
-      complete = false;
+      unread.drafts.push(draft.name);
       return { agent: draft.name, rows: [{ draft, waits: [], needs: [] }], progress: null };
     }
     // Another agent's name isn't a skill to wait for: the draft's own checks warn about it.
@@ -169,10 +173,13 @@ export function reviewQueue(drafts: readonly DraftSummary[], published: readonly
   });
   const withoutDraft = sorted(published.filter((s) => s.kind === "agent" && !open.has(s.name))).flatMap((agent): ReviewGroup[] => {
     const f = facts.get(agent.name) ?? null;
-    if (!f) complete = false;
+    if (!f) unread.published.push(agent.name);
     const rows = take(f?.skills ?? []);
     return rows.length ? [{ agent: agent.name, rows, progress: null }] : [];
   });
   const rest = sorted(drafts.filter((d) => d.kind === "skill" && !placed.has(d.name))).map((draft): ReviewRow => ({ draft, waits: [], needs: [] }));
-  return { groups: [...withDraft, ...withoutDraft, ...(rest.length ? [{ agent: null, rows: rest, progress: null }] : [])], complete };
+  return {
+    groups: [...withDraft, ...withoutDraft, ...(rest.length ? [{ agent: null, rows: rest, progress: null }] : [])],
+    unread: { drafts: unread.drafts, published: rest.length ? unread.published : [] }, // nothing on its own: nothing misplaced
+  };
 }
