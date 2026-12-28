@@ -10,7 +10,7 @@ Run on 2026-12-27 on a test install running 0.6.2, with no code change. Google w
 |---|---|
 | A company Google account signs in | Works. Cloudflare's own test showed it receives a name and an email, no groups |
 | What Google is asked for | `openid email profile` only, read from the live sign-in page |
-| A personal Google account | Refused. **To confirm:** who refused it (see Questions) |
+| A personal Google account | Refused by Google, before it reached Cloudflare or 10x Wiki. The Internal audience works with this provider |
 | What people see with both methods on | One Cloudflare page with a **Google** button and the email box together |
 | The email code, with Google on | Works |
 | Installs in the same Cloudflare account where Google isn't ticked | Unchanged: the email box only |
@@ -128,5 +128,7 @@ First setup keeps its wording: it always sets up the email code. Layout doesn't 
 
 ## Questions for Shahed
 
-1. In the live check, **who refused the personal Gmail account**: Google, Cloudflare or 10x Wiki? If it was Google, the Internal audience is proven. If it was 10x Wiki, the audience is probably External: please set it to Internal and try both accounts again. The design relies on this.
-2. The button changes from "Continue with email" to **"Continue"** on every install, including those without Google. Is that fine?
+None open. Answered on 2026-12-27:
+
+1. Google itself refused the personal account.
+2. The sign-in button says "Continue" on every install.
