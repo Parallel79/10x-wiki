@@ -106,7 +106,7 @@ describe("reviewQueue", () => {
     );
     expect(rows(q)).toEqual([["beta", ["beta"]], ["zed", ["s2", "s1", "zed: waits s2 s1"]], ["acme", ["late"]], [null, ["a-solo", "solo"]]]);
     expect(q.groups.map((g) => g.progress)).toEqual([{ published: 0, of: 0 }, { published: 1, of: 3 }, null, null]);
-    expect(q.complete).toBe(true);
+    expect(q.unread).toEqual({ drafts: [], published: [] });
   });
 
   it("puts a shared skill in the first group only, and the later agent still waits for it", () => {
@@ -134,14 +134,22 @@ describe("reviewQueue", () => {
   it("says when an agent couldn't be read, and still lists every draft", () => {
     const q = reviewQueue([draft("a", "agent"), draft("s")], [], new Map([["a", null]]), new Map());
     expect(rows(q)).toEqual([["a", ["a"]], [null, ["s"]]]);
-    expect([q.complete, q.groups[0]!.progress]).toEqual([false, null]);
-    expect(reviewQueue([draft("s")], [item("b", "agent")], new Map(), facts({ b: null })).complete).toBe(false);
-    expect(reviewQueue([], [], new Map(), new Map())).toEqual({ groups: [], complete: true });
+    expect([q.unread, q.groups[0]!.progress]).toEqual([{ drafts: ["a"], published: [] }, null]);
+    expect(reviewQueue([draft("s")], [item("b", "agent")], new Map(), facts({ b: null })).unread).toEqual({ drafts: [], published: ["b"] });
+    expect(reviewQueue([], [], new Map(), new Map())).toEqual({ groups: [], unread: { drafts: [], published: [] } });
+  });
+
+  it("doesn't mind an unread published agent when no drafted skill is left for it", () => {
+    const none = { drafts: [], published: [] };
+    expect(reviewQueue([draft("a", "agent")], [item("other", "agent")], new Map([["a", []]]), new Map()).unread).toEqual(none);
+    expect(reviewQueue([draft("a", "agent"), draft("s")], [item("other", "agent")], new Map([["a", ["s"]]]), new Map()).unread).toEqual(none);
   });
 
   it("whatever names what: each draft once, and approving from the top never reaches an agent that waits", () => {
     let seed = 7;
-    const random = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    const random = (n: number) => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) >>> 16) % n;
+    let waited = 0;
+    let needed = 0;
     for (let round = 0; round < 200; round++) {
       const skills = Array.from({ length: 8 }, (_, i) => `s${i}`);
       const names = () => skills.filter(() => random(3) === 0);
@@ -150,6 +158,10 @@ describe("reviewQueue", () => {
       const drafted = new Map([["d1", names()], ["d2", names()], ["p1", names()]]);
       let open = [...[...drafted.keys()].map((n) => draft(n, "agent", n === "p1")), ...skills.filter(() => random(2) === 0).map((n) => draft(n, "skill", live.some((s) => s.name === n)))];
       const plan = reviewQueue(open, live, drafted, facts(Object.fromEntries(published))).groups.flatMap((g) => g.rows.map((r) => r.draft.name));
+      for (const r of reviewQueue(open, live, drafted, facts(Object.fromEntries(published))).groups.flatMap((g) => g.rows)) {
+        waited += r.waits.length;
+        needed += r.needs.length;
+      }
       expect([...plan].sort()).toEqual(open.map((d) => d.name).sort());
       for (const name of plan) {
         const row = reviewQueue(open, live, drafted, facts(Object.fromEntries(published))).groups.flatMap((g) => g.rows).find((r) => r.draft.name === name)!;
@@ -159,5 +171,6 @@ describe("reviewQueue", () => {
         if (row.draft.kind === "agent") published.set(name, drafted.get(name)!);
       }
     }
+    expect(Math.min(waited, needed)).toBeGreaterThan(200); // the banks really mix drafted and missing skills
   });
 });

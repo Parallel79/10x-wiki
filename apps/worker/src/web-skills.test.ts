@@ -577,7 +577,7 @@ for (const [name, make] of adapters) {
       expect(rows[1]![1]).toHaveLength(59);
       expect(read).toHaveLength(50);
       expect(read.slice(0, 2)).toEqual(["lead", "skill-59"]);
-      expect(page).toContain("Checks are shown for 50 of the 61 drafts.");
+      expect(page).toContain("11 drafts are listed without their checks.");
       expect(decode(page)).toContain("New skill · its checks couldn't be read"); // skill-00 has no file here
       expect(page).toContain("<span>New skill</span>"); // past the 50
       expect(page).toContain("New skill · sent back");
@@ -585,7 +585,17 @@ for (const [name, make] of adapters) {
       const worse = main((await web(unread, sam, "/skills/review")).html);
       expect(queue(worse)[0]).toEqual(["lead", ["1 · lead"]]);
       expect(queue(worse)[1]![1]).toHaveLength(60);
-      expect(worse).toContain("An agent's skills couldn't be read");
+      expect(worse).toContain("The skills of lead couldn't be read, so it may come before one it needs.");
+      // Only an agent's draft is open, and another agent is published: nothing is wrong.
+      const other = { name: "other", kind: "agent" as const, description: "", useWhen: "", dontUseWhen: "", version: 1, owner: "", approvedBy: "", approvedAt: "", note: "" };
+      const agentOnly: Core = { ...s.core, listSkills: async () => ({ ...real, skills: [other] }) };
+      expect(main((await web(agentOnly, sam, "/skills/review")).html)).not.toContain("couldn't be read");
+      // A published agent that can't be read: its drafted skill is on its own, and the page says why.
+      const noFacts: Core = { ...many, listSkills: async () => ({ ...real, skills: [other], drafts }), agentUses: async () => { throw new Refused("unavailable", "Storage isn't answering."); } };
+      expect(main((await web(noFacts, sam, "/skills/review")).html)).toContain("The skills of other couldn't be read, so a draft it uses may be under On their own.");
+      // A sign-in that ends mid-way ends the request.
+      const ended: Core = { ...many, readDraft: async () => { throw new Refused("not_signed_in", "Sign in again."); } };
+      expect((await web(ended, sam, "/skills/review")).status).not.toBe(200);
     }, LONG);
 
     it("Activity and the old addresses (PAR-102, A4): each role sees what's theirs; the old ones refuse, then redirect", async () => {
