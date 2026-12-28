@@ -1,5 +1,7 @@
 # Plan: Sign in with Google (PAR-93)
 
+Status: approved on 2026-12-27.
+
 Builds [spec.md](spec.md). R1 to R18 are its requirements.
 
 One pull request, this one. No code until this plan is approved. The change is small and its parts depend on each other: Health and Repair must agree, and the guide describes both.
@@ -10,7 +12,6 @@ One pull request, this one. No code until this plan is approved. The change is s
 |---|---|
 | `packages/adapters/cloudflare-api/src/api.ts` | `identityProviders()` returns only id, name and type |
 | `packages/adapters/cloudflare-api/src/install.ts` | `createSignIn` carries Google over, makes the new app before deleting the old one, and returns which methods are on; `inspectSignIn` accepts the code, or the code and Google |
-| `packages/adapters/cloudflare-api/src/fake.ts` | Login methods with settings and a secret, to prove they are dropped; a way to fail one chosen call |
 | `packages/adapters/cloudflare-api/src/install.test.ts` | Health and Repair cases |
 | `apps/worker/src/setup.ts`, `setup.test.ts` | Pass the methods to the result page |
 | `apps/worker/src/ops.ts`, `health.test.ts` | Labels, and the new Health cases end to end |
@@ -31,6 +32,8 @@ Merge `main`, install packages, and run the full proof below before changing any
 
 **Done when:** the proof passes on unchanged code, or any failure that was already there is written down.
 
+**Done:** the branch's code was the same as `main` at 83521c6, where CI passed the whole proof. The full suite runs in CI on each push; the affected files also run locally.
+
 ### Step 2. Health
 
 1. Failing tests first, one per case: code only; code and Google; Google only; Google Workspace; every method; another method; and instant sign-in on or off for the first two.
@@ -38,6 +41,8 @@ Merge `main`, install packages, and run the full proof below before changing any
 3. `inspectSignIn` sorts the allowed methods by type (`onetimepin`, `google`, anything else) and gives the spec's messages. "Straight to the email code" passes without judging when Google is on.
 
 **Done when:** R1 to R4 and R11 pass in the adapter, Admin → Health and `doctor`, and a test shows a secret in Cloudflare's answer reaches no result, page or log.
+
+**Changed while building:** one line of an existing Health test expected "Straight to the email code" to be judged on an app that accepts every method. R4 says it isn't, so that line was updated.
 
 ### Step 3. Repair
 

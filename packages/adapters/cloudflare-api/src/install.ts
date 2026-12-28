@@ -3,7 +3,7 @@
  * Replaces the hand steps in docs/INSTALL-NOTES.md: A2 to A6 (sign-in),
  * S1 to S4 (secrets), and W1 and W3 (deploy).
  */
-import { CloudflareError, type AccessOrganization, type AccessApp, type AssetFile, type CloudflareApi, type ScriptModule, type ScriptSettings, type Subscription } from "./api";
+import { CloudflareError, type AccessOrganization, type AccessApp, type AssetFile, type CloudflareApi, type IdentityProvider, type ScriptModule, type ScriptSettings, type Subscription } from "./api";
 
 export const APP_NAME = "10x Wiki";
 export const POLICY_NAME = "10x Wiki: anyone proves their email";
@@ -160,6 +160,24 @@ export interface Finding {
   readonly fix: string | null;
 }
 
+/**
+ * The login methods a sign-in app allows. The emailed code must be there,
+ * Google may be, and nothing else. Google means Cloudflare's plain "Google"
+ * type: its "Google Workspace" type can also read people's groups.
+ */
+function sortMethods(allowed: readonly string[], idps: readonly IdentityProvider[]): { google: boolean; onlyCode: boolean; fault: string | null } {
+  if (!allowed.length) return { google: false, onlyCode: false, fault: "Every login method on the account is offered, not only the emailed code." };
+  const found = allowed.map((id) => idps.find((i) => i.id === id));
+  const code = found.some((i) => i?.type === "onetimepin");
+  const google = found.some((i) => i?.type === "google");
+  const others = found.filter((i) => i?.type !== "onetimepin" && i?.type !== "google");
+  const faults: string[] = [];
+  if (!code) faults.push("The emailed code (One-time PIN) isn't offered, so guests can't sign in, and a broken Google setup would lock everyone out.");
+  if (others.length) faults.push(`A login method other than the emailed code and Google is offered: ${others.map((i) => i?.name ?? "one that no longer exists").join(", ")}.`);
+  if (others.some((i) => i?.type === "google-apps")) faults.push("Cloudflare's \"Google Workspace\" login method asks for more than 10x Wiki needs: use \"Google\" instead.");
+  return { google, onlyCode: code && !google && !others.length, fault: faults.join(" ") || null };
+}
+
 const REPAIR = "Choose Repair sign-in on the setup page: it makes the sign-in app again, exactly as it should be.";
 
 /** Compares the Access app behind this install with INSTALL-NOTES A3 and A4. */
@@ -170,8 +188,7 @@ export async function inspectSignIn(api: CloudflareApi, place: InstallPlace, cli
   const s = app.saas_app ?? {};
   const callback = `${place.origin}/callback`;
   const idps = await api.identityProviders(place.accountId);
-  const otp = idps.filter((i) => i.type === "onetimepin").map((i) => i.id);
-  const allowed = app.allowed_idps ?? [];
+  const methods = sortMethods(app.allowed_idps ?? [], idps);
   const scopes = [...(s.scopes ?? [])].sort();
   const out: Finding[] = [];
   const add = (id: string, ok: boolean, good: string, bad: string, fix: string = REPAIR) => out.push({ id, ok, detail: ok ? good : bad, fix: ok ? null : fix });
@@ -179,13 +196,11 @@ export async function inspectSignIn(api: CloudflareApi, place: InstallPlace, cli
   add("scopes", scopes.join(" ") === "email openid", "It asks for the email address only (openid, email).", `It asks for ${scopes.join(", ") || "nothing"}; it should ask for openid and email only.`);
   add("pkce", (s.grant_types ?? []).includes("authorization_code_with_pkce"), "PKCE is on.", "PKCE is off. Sign-in needs it.");
   add("secret", s.allow_pkce_without_client_secret !== true, "The client secret is required.", "\"Allow PKCE without client secret\" is on, so anyone could act as this 10x Wiki at sign-in.");
-  add(
-    "methods",
-    allowed.length > 0 && allowed.every((id) => otp.includes(id)),
-    "Only the emailed code (One-time PIN) is offered.",
-    allowed.length === 0 ? "Every login method on the account is offered, not only the emailed code." : "A login method other than the emailed code is offered.",
-  );
-  add("instant", app.auto_redirect_to_identity === true, "People go straight to the email code.", "People see a \"choose a login method\" screen first.", "Optional. Repair sign-in turns on going straight to the email code.");
+  add("methods", methods.fault === null, methods.google ? "The emailed code (One-time PIN) and Google are offered." : "Only the emailed code (One-time PIN) is offered.", methods.fault ?? "");
+  // Cloudflare advises going straight to a method only when it is the only one.
+  if (methods.fault === null && methods.google) add("instant", true, "People choose the emailed code or Google on Cloudflare's page.", "");
+  else if (methods.onlyCode) add("instant", app.auto_redirect_to_identity === true, "People go straight to the email code.", "People see a \"choose a login method\" screen first.", "Optional. Repair sign-in turns on going straight to the email code.");
+  else add("instant", true, "Checked only when the emailed code is the only login method.", "");
   return out;
 }
 

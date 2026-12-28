@@ -302,6 +302,24 @@ describe("the deeper sign-in check, with a read-only token", () => {
     expect((await deep(cf))["access-instant"]).toMatchObject({ status: "warn" });
   });
 
+  it("the emailed code with Google is right; Google alone, or Google Workspace, isn't (PAR-93)", async () => {
+    const secret = "google-client-secret-value";
+    const look = async (allowed: string[]) => {
+      const { cf, app } = cloudflare();
+      const config = { client_secret: secret };
+      cf.accounts.get("acct1")!.idps.push({ id: "goog", name: "Google", type: "google", config } as never, { id: "gapps", name: "Google Workspace", type: "google-apps", config } as never);
+      Object.assign(app, { allowed_idps: allowed, auto_redirect_to_identity: false });
+      const r = await deep(cf);
+      expect(JSON.stringify(r)).not.toContain(secret);
+      return r;
+    };
+    const both = await look(["otp1", "goog"]);
+    expect(both["access-methods"]).toMatchObject({ status: "ok", detail: "The emailed code (One-time PIN) and Google are offered." });
+    expect(both["access-instant"]).toMatchObject({ status: "ok" });
+    expect((await look(["goog"]))["access-methods"]).toMatchObject({ status: "fail", detail: expect.stringMatching(/guests can't sign in/), fixLink: { href: "/setup?repair=1" } });
+    expect((await look(["otp1", "gapps"]))["access-methods"]).toMatchObject({ status: "fail", detail: expect.stringMatching(/"Google" instead/) });
+  });
+
   it("a deleted app: that one fails, the rest are skipped", async () => {
     const { cf } = cloudflare();
     cf.accounts.get("acct1")!.apps.length = 0;

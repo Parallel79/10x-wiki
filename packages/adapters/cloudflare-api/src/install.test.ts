@@ -130,7 +130,7 @@ describe("the doctor's look at the Access app", () => {
     Object.assign(app.saas_app!, { redirect_uris: ["https://old.example/callback"], scopes: ["openid", "email", "profile", "groups"], allow_pkce_without_client_secret: true, grant_types: ["authorization_code"] });
     Object.assign(app, { allowed_idps: [], auto_redirect_to_identity: false });
     const bad = Object.fromEntries((await inspectSignIn(api, place, s.clientId)).map((f) => [f.id, f]));
-    expect(Object.values(bad).filter((f) => !f.ok).map((f) => f.id).sort()).toEqual(["instant", "methods", "pkce", "redirect", "scopes", "secret"]);
+    expect(Object.values(bad).filter((f) => !f.ok).map((f) => f.id).sort()).toEqual(["methods", "pkce", "redirect", "scopes", "secret"]); // "instant" is judged only when the code is the only method
     expect(bad["redirect"]!.detail).toContain(`isn't ${ORIGIN}/callback`);
     expect(bad["scopes"]!.detail).toMatch(/email, groups, openid, profile/);
     expect(bad["methods"]!.detail).toMatch(/Every login method/);
@@ -138,6 +138,74 @@ describe("the doctor's look at the Access app", () => {
 
     cf.accounts.get("acct1")!.apps.length = 0;
     expect(await inspectSignIn(api, place, s.clientId)).toEqual([expect.objectContaining({ id: "app", ok: false })]);
+  });
+});
+
+/** Login methods as Cloudflare might answer: with settings, and even a secret. */
+const GOOGLE_SECRET = "google-client-secret-value";
+const google = { id: "goog1", name: "Google", type: "google", config: { client_id: "g-client", client_secret: GOOGLE_SECRET } };
+const workspace = { id: "gapps1", name: "Google Workspace", type: "google-apps", config: { client_secret: GOOGLE_SECRET } };
+const github = { id: "gh1", name: "GitHub", type: "github", config: { client_secret: GOOGLE_SECRET } };
+
+async function signedUp() {
+  const { cf, api } = world();
+  const place = (await locate(api, ORIGIN))!;
+  const s = await createSignIn(api, place);
+  const acct = cf.accounts.get("acct1")!;
+  acct.idps.push(google, workspace, github);
+  const app = cf.app("acct1", s.clientId)!;
+  return { cf, api, place, acct, app, clientId: s.clientId, otp: acct.idps[0]!.id };
+}
+
+describe("Health: which login methods are right", () => {
+  async function look(allowed: (otp: string) => string[], instant: boolean) {
+    const w = await signedUp();
+    Object.assign(w.app, { allowed_idps: allowed(w.otp), auto_redirect_to_identity: instant });
+    const findings = await inspectSignIn(w.api, w.place, w.clientId);
+    expect(JSON.stringify(findings)).not.toContain(GOOGLE_SECRET);
+    return Object.fromEntries(findings.map((f) => [f.id, f]));
+  }
+
+  it("the emailed code alone is right; going straight to it is checked", async () => {
+    const on = await look((otp) => [otp], true);
+    expect(on["methods"]).toEqual({ id: "methods", ok: true, detail: "Only the emailed code (One-time PIN) is offered.", fix: null });
+    expect(on["instant"]!.ok).toBe(true);
+    expect((await look((otp) => [otp], false))["instant"]!.ok).toBe(false);
+  });
+
+  it("the emailed code and Google are right, and going straight to the code isn't judged", async () => {
+    for (const instant of [true, false]) {
+      const f = await look((otp) => [otp, google.id], instant);
+      expect(f["methods"]).toEqual({ id: "methods", ok: true, detail: "The emailed code (One-time PIN) and Google are offered.", fix: null });
+      expect(f["instant"]!.ok).toBe(true);
+      expect(f["instant"]!.detail).not.toContain("straight");
+    }
+  });
+
+  it("without the emailed code it's a fault, and says what goes wrong", async () => {
+    const f = await look(() => [google.id], false);
+    expect(f["methods"]!.ok).toBe(false);
+    expect(f["methods"]!.detail).toMatch(/emailed code.*isn't offered.*guests can't sign in.*Google setup.*lock everyone out/);
+    expect(f["instant"]!.ok).toBe(true);
+  });
+
+  it("Google Workspace is another method, and the message says to use Google", async () => {
+    const f = await look((otp) => [otp, workspace.id], false);
+    expect(f["methods"]!.ok).toBe(false);
+    expect(f["methods"]!.detail).toMatch(/other than the emailed code.*Google Workspace.*"Google" instead/);
+  });
+
+  it("any other method is named; every method, or one that is gone, is a fault", async () => {
+    expect((await look((otp) => [otp, google.id, github.id], false))["methods"]).toMatchObject({ ok: false, detail: expect.stringMatching(/GitHub/) });
+    expect((await look(() => [], false))["methods"]).toMatchObject({ ok: false, detail: expect.stringMatching(/Every login method/) });
+    expect((await look((otp) => [otp, "gone"], false))["methods"]!.ok).toBe(false);
+  });
+
+  it("only the id, name and type of a login method are kept", async () => {
+    const { api } = await signedUp();
+    const idps = await api.identityProviders("acct1");
+    expect(idps.map((i) => Object.keys(i).sort())).toEqual(idps.map(() => ["id", "name", "type"]));
+    expect(JSON.stringify(idps)).not.toContain(GOOGLE_SECRET);
   });
 });
 
