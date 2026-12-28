@@ -746,6 +746,7 @@ describe("signing out of the identity provider too (PAR-105)", () => {
     expect(browser.jar.has(SIGNOUT)).toBe(false);
     const html = await (await browser.get("/signed-out")).text();
     expect(html).toContain("You&#39;re signed out");
+    expect(html).toContain("Your memory banks are as you left them.");
     expect(html).toContain("On a shared computer? If you signed in with Google, sign out of Google too.");
     expect(html).not.toContain("may still remember");
   });

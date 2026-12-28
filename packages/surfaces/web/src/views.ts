@@ -598,7 +598,7 @@ export const signIn = (start: string, notice: LicenceNotice) =>
   });
 
 export const signedOut = (signInHref: string, notice: LicenceNotice) =>
-  message({ full: true, badge: wordmark(notice), title: "You're signed out", lines: ["Sign in again to carry on. Your bundles are as you left them.", "On a shared computer? If you signed in with Google, sign out of Google too."], actions: [{ label: "Sign in", href: signInHref, block: true }], help: "signIn" });
+  message({ full: true, badge: wordmark(notice), title: "You're signed out", lines: [`Sign in again to carry on. Your ${W.many} are as you left them.`, "On a shared computer? If you signed in with Google, sign out of Google too."], actions: [{ label: "Sign in", href: signInHref, block: true }], help: "signIn" });
 
 /** On the way to the identity provider's own sign-out (PAR-105). It moves on by itself; the button is for a browser that doesn't. For another email, a session of ours may still be open, so it doesn't say otherwise. */
 export const signingOut = (to: string, notice: LicenceNotice, another = false) =>
