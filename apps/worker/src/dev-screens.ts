@@ -52,6 +52,14 @@ function devIdentity(endSessions: (p: Principal) => Promise<number>): Identity {
       const r = record as Principal | undefined;
       return r?.type === "person" && r.id === r.email ? r : null;
     },
+    // As Access does (PAR-105): it forgets the person, then says nobody is signed in.
+    signOutUrl: ({ state, redirectUri }) => {
+      const url = new URL("/__dev/sign-out", redirectUri);
+      url.searchParams.set("state", state);
+      url.searchParams.set("redirect_uri", redirectUri);
+      return url.href;
+    },
+    signOutAnswer: ({ error }) => (error === "login_required" ? "signed_out" : null),
     revoke: endSessions,
     storageCredential: async () => null,
   };
@@ -65,6 +73,7 @@ export default {
     const url = new URL(request.url);
     if (!LOCAL.has(url.hostname)) return new Response("Not found", { status: 404 });
     if (url.pathname === "/__dev/sign-in") return chooser(url);
+    if (url.pathname === "/__dev/sign-out") return Response.redirect(`${url.origin}/callback?error=login_required&state=${encodeURIComponent(url.searchParams.get("state") ?? "")}`, 302);
     if (url.pathname === "/__dev/seed") return seed(env);
     if (url.pathname === "/__dev/ai-save") return aiSave(env, url);
     if (url.pathname === "/__dev/skills") return skills(env);
@@ -248,7 +257,7 @@ async function skills(env: Env): Promise<Response> {
   }
   // A change to it, waiting for review.
   await core.saveDraft(ana!, { name: "weekly-pipeline-review", files: [{ path: "SKILL.md", content: v1.replace("3. Give the forecast in one line.", "3. Give the forecast in one line, against last week's.") }, { path: "tests.md", content: PIPELINE_TESTS }] }, ai);
-  // A change to the agent, so Review has one that waits for a skill below (D185).
+  // A change to the agent, so Review has one that waits for a skill below (D186).
   await core.saveDraft(ana!, { name: SALES_LEAD.name, files: sampleFiles({ ...SALES_LEAD, skills: ["weekly-pipeline-review", "forecast-check"] }) }, ai);
   // A new skill that overlaps it: a warning to read.
   await core.saveDraft(

@@ -365,9 +365,9 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
 | Library | everyone | published agents, each a card with the skills it names, then the skills no agent names ("On their own"): name, description, version. A search and filters. Admins also see uses in the last 30 days and the **Needs attention** filter (D182) |
 | Skill or agent | everyone | **Instructions**: its published files, the one shown (`SKILL.md` rendered and sanitised, spec 7.1), and its facts; **Versions**; Edit (contributor: opens or makes the draft); Roll back and Retire (admin, in a menu, with a confirm step). Admins also see uses in the last 30 and 90 days (D184) |
 | New skill / Edit draft | contributor, admin | fields for name, description, `use_when`, `dont_use_when`, owner, reads; a plain Markdown text box for the body and each file; check results on save, and the preview on the review page (D150). A file whose frontmatter the fields can't show without loss opens as text |
-| Review | contributor, admin | every open draft, grouped by agent in the order to approve them, with its state (new or a change, errors, warnings, sent back, authors) and what an agent waits for (D185) |
+| Review | contributor, admin | every open draft, grouped by agent in the order to approve them, with its state (new or a change, errors, warnings, sent back, authors) and what an agent waits for (D186) |
 | A draft | contributor, admin; approve and send back: admin | the diff against the published version (or the whole skill when new), the check results, the "I've read these warnings" tick, Approve, Send back with a comment, Discard |
-| Activity | contributor, admin | admins first see **Needs attention**, the skills health check (6.5); then **History**, the bank's changes with kinds, for both. No Undo button: rollback is per skill (D185) |
+| Activity | contributor, admin | admins first see **Needs attention**, the skills health check (6.5); then **History**, the bank's changes with kinds, for both. No Undo button: rollback is per skill (D186) |
 | Import pack | contributor, admin | upload a zip of skill folders; each arrives as a draft with its check results (SK7) |
 
 - **The library (D182)** is the first tab, at `/skills`:
@@ -376,12 +376,12 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
   - `?q=` searches name, description and `use_when`; every word must match, whatever its case or accents. `?show=agents`, `skills` or `attention` filters. Both work together and without the script.
   - **Needs attention** (admins) lists the published items the health check (6.5) finds something wrong with. Old drafts are listed only on Activity.
   - **New** is a menu for contributors and admins: New skill, New agent, Import a pack. **Import a pack** is on Review too.
-- **Review (D185)** is at `/skills/review`:
+- **Review (D186)** is at `/skills/review`:
   - Each open draft is listed once. Groups: agents with an open draft, then published agents that name a drafted skill, then **On their own**; A to Z in each kind. A skill several agents name goes in the first of those groups. In a group: the skills in the agent's own order, then the agent's draft. So approving from the top never publishes an agent before a drafted skill it needs.
   - An agent with an open draft is judged by the draft, not by its published version. Its row says **Waits for** the skills that aren't published but have a draft, and **Needs** those with neither. A published skill is never waited for. Its group says how many of its skills are published.
   - It is advice and blocks nothing: approving is as in 6.3.
   - Every agent's draft is read first, since they decide the order. Checks are shown for the first 50 drafts read; the rest are listed without them. An agent's draft that can't be read is still listed. If that, or an unread published agent, may put a draft in the wrong place, the page says so.
-- **Activity (D185)** is at `/skills/activity`. If the health check fails, it says so and the history still shows.
+- **Activity (D186)** is at `/skills/activity`. If the health check fails, it says so and the history still shows.
 - **Old addresses:** `/skills/drafts`, `/skills/history` and `/skills/health` refuse the people they always refused, then redirect to Review and Activity.
 - **A skill's or agent's page (D184)** is at `/skills/s/<name>`:
   - The trail is Skills / agent / name when exactly one published agent names the skill; otherwise Skills / name.

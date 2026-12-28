@@ -13,6 +13,8 @@ import {
   type Principal,
   type SignInCallback,
   type SignInStart,
+  type SignOutAnswer,
+  type SignOutReturn,
 } from "@10x-wiki/interfaces";
 
 export interface AccessIdentityConfig {
@@ -51,26 +53,51 @@ export function createAccessIdentity(config: AccessIdentityConfig): Identity {
   }
   const jwks = keys;
 
+  const teamDomain = new URL(issuer).origin;
+
+  const signInUrl = ({ redirectUri, state, codeChallenge }: SignInStart): URL => {
+    const url = new URL(`${issuer}/authorization`);
+    url.search = new URLSearchParams({
+      response_type: "code",
+      client_id: config.clientId,
+      redirect_uri: redirectUri,
+      scope: SCOPES,
+      state,
+      code_challenge: codeChallenge,
+      code_challenge_method: "S256",
+    }).toString();
+    return url;
+  };
+
   return {
     provider: "cloudflare-access",
 
-    signInUrl({ redirectUri, state, codeChallenge }: SignInStart): string {
-      const url = new URL(`${issuer}/authorization`);
-      url.search = new URLSearchParams({
-        response_type: "code",
-        client_id: config.clientId,
-        redirect_uri: redirectUri,
-        scope: SCOPES,
-        state,
-        code_challenge: codeChallenge,
-        code_challenge_method: "S256",
-      }).toString();
+    signInUrl: (start) => signInUrl(start).toString(),
+
+    /**
+     * Access's logout sends people on only to addresses it manages, and
+     * refuses ours ("400 Invalid redirect URL", D45). It does accept its own
+     * team domain, where our sign-in starts. With prompt=none (OpenID
+     * Connect) that address asks nothing of the person: it comes back to our
+     * callback saying whether anyone is signed in. Access answers it, but
+     * its docs don't mention it, so docs/testing/manual-checks.md tries it
+     * before each release.
+     */
+    signOutUrl(start: SignInStart): string {
+      const next = signInUrl(start);
+      next.searchParams.set("prompt", "none");
+      const url = new URL(`${teamDomain}/cdn-cgi/access/logout`);
+      url.searchParams.set("returnTo", next.toString());
       return url.toString();
     },
 
-    // No signOutUrl (D44, D45): Access's logout sends people back only to
-    // addresses Access itself protects, and refuses our workers.dev address
-    // ("400 Invalid redirect URL"), so sign-out stays on our own pages.
+    signOutAnswer({ error, code }: SignOutReturn): SignOutAnswer | null {
+      if (code !== null) return null;
+      if (error === "login_required") return "signed_out";
+      // A session Access keeps for another app or login method, not usable for ours.
+      if (error === "interaction_required") return "remembered";
+      return null;
+    },
 
     async completeSignIn({ code, codeVerifier, redirectUri }: SignInCallback): Promise<Principal> {
       let response: Response;

@@ -62,7 +62,7 @@ Deleting a page or removing a source takes it out of the memory bank, but **hist
 - People sign in with a code emailed by Cloudflare Access, or with Google if an admin [turned it on](install/sign-in-with-google.md). 10x Wiki has no passwords. From Google it gets the email address only, and it never sees the Google client secret: that stays in Cloudflare.
 - A web session lasts 30 days. An AI app's connection lasts 30 days.
 - Removing someone from 10x Wiki ends their web session and AI connections at once.
-- **Shared computers:** after Sign out, Cloudflare may still remember the sign-in for up to 24 hours in that browser. Close the browser, or use a private window. This gap is known and not yet closed.
+- **Shared computers:** Sign out ends the 10x Wiki session and Cloudflare's remembered sign-in in that browser, so the next person has to prove who they are. It can't sign anyone out of Google: do that too if you used it. Without Sign out, Cloudflare remembers a sign-in for up to 24 hours. See [Sign in and out](web/sign-in-and-out.md).
 
 <a id="ai-access"></a>
 ## What your AI can do

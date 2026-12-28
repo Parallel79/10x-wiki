@@ -28,7 +28,7 @@ The web app uses the same sign-in, through our own OAuth server, as a first-part
 3. `/sign-in/done` checks that this browser started the sign-in, then swaps the code for tokens on the server. The browser gets one cookie, `__Host-wiki` (HttpOnly, Secure, SameSite=Lax, 30 days). No token appears in any URL.
 4. Every page: the access token is checked and refreshed when it is an hour old. Core re-checks membership with the registry.
 
-A web session can't be used at `/mcp`, and an AI app's token can't be used in the web app. **Sign out** revokes the session's grant. Removing a member ends their web sessions along with their AI connections. A web session has no reach: the web app acts with the person's own roles.
+A web session can't be used at `/mcp`, and an AI app's token can't be used in the web app. **Sign out** revokes the session's grant, then ends Access's own session (below). Removing a member ends their web sessions along with their AI connections. A web session has no reach: the web app acts with the person's own roles.
 
 ## Session keys (F12, D89)
 Each member has a random session key (256 bits) in the member registry. Every grant carries it, and every request and refresh compares it with the registry's, in constant time. So:
@@ -41,7 +41,22 @@ Grants are kept under the member id (the registry's), not a hash of the email. G
 ## Connected apps (F4, D89)
 Account menu → **Connected apps** lists the person's grants, AI apps and web sign-ins, with the host, the name the app chose, dates and reach. They can end one, or sign out everywhere. An install admin sees and ends anyone's from Admin → People → **Apps**. Grant metadata (not encrypted) holds `{ provider, kind, reach }`; reach is bundle ids, never content.
 
-Access remembers a sign-in for 24 hours. So signing in again soon after, even after signing out, may not ask for a new code, and "Sign in with another email" may sign the same email back in. Access's logout won't send people back to our address, so we can't end its session as part of sign-out yet (D44, D45).
+Access remembers a sign-in for 24 hours, so signing in again without having signed out may not ask for a new code.
+
+## Signing out of Access too (D185)
+Sign out, "Sign in with another email", and signing yourself out everywhere:
+1. Our own session ends first: the grant is revoked and the cookie cleared. Nothing after this can undo it.
+2. The browser gets a page, **Signing you out…**, that moves on by itself to `https://<team>.cloudflareaccess.com/cdn-cgi/access/logout`. It sets `__Host-wiki-signout` (HttpOnly, Secure, SameSite=Lax, 10 minutes), which holds a random `state`. "Sign in with another email" starts here, at `/sign-in/another`; signing out everywhere at `/signing-out`.
+3. Access clears its session and goes to `returnTo`. It accepts only addresses it manages (D45), so that is our own authorization address on the team domain, with `prompt=none`.
+4. Access comes back to `/callback` with our `state`. If it matches the cookie, this is a sign-out: the OAuth library never sees it, and a code in it is dropped, not exchanged.
+
+| Access answers | Meaning | The person sees |
+|---|---|---|
+| `login_required` | Nobody is signed in | "You're signed out", or Access's sign-in page for "another email" |
+| `interaction_required` | It still remembers someone, for another app or login method | "Cloudflare may still remember you in this browser" |
+| Anything else, a code included | Unknown, or still signed in | The same |
+
+Access's docs don't mention `prompt=none`, which is standard OpenID Connect. If it stops working, sign-out still ends our session: manual check 27.1 tries it before each release. The log line `provider_sign_out_unconfirmed` counts sign-outs that weren't confirmed.
 
 ## Who is a member
 The member registry is the only source. The `INSTALL_ADMINS` secret seeds it once, as install admins, on an install that has never been seeded, when someone it lists first signs in. (Not on any sign-in attempt, so a typo in `INSTALL_ADMINS` can be corrected without locking in the wrong email.) After that `INSTALL_ADMINS` is ignored: changing it adds nobody, and someone removed from the registry cannot get back in through it, even if every member has been removed. While `INSTALL_ADMINS` is empty, nobody gets in and the install stays unseeded. Adding and removing members comes with the web app (S6).

@@ -616,20 +616,22 @@ If Cloudflare's page has a **Google** button, you can press that instead of step
 
 ## Steps: sign out
 1. Open the account menu: your initial, top right.
-2. Press **Sign out**.
+2. Press **Sign out**. A page says **Signing you out…** for a moment, then moves on by itself. If it doesn't, press **Continue**.
 
 ## What you should see
 - After signing in: **Your memory banks**, listing the memory banks you can read, each with your role. If you came from an invite link, you land on that memory bank.
-- After signing out: **You're signed out**. "Sign in again to carry on. Your memory banks are as you left them."
+- After signing out: **You're signed out**. "Sign in again to carry on. Your memory banks are as you left them." The next sign-in in that browser asks for a code, or for Google if your company turned it on.
 
 ## Good to know
 - A sign-in lasts **30 days** in that browser. 10x Wiki still checks on every page that you're a member, so if you're removed you're out at once.
 - Signing in on your phone doesn't sign you out on your laptop.
-- **On a shared computer:** Sign out ends your 10x Wiki session, but Cloudflare remembers your sign-in for up to 24 hours, and Google may stay signed in too. The next person to press **Continue** in that browser could be signed in as you. On a shared computer, close the browser completely after signing out, or use a private window. This is a known gap (D45).
+- **Sign out also signs you out of Cloudflare** in that browser. If your company uses the same Cloudflare sign-in for other apps, you're signed out of those too.
+- **On a shared computer,** always press **Sign out**. Closing the tab isn't enough: Cloudflare remembers a sign-in for up to 24 hours if you don't. If you signed in with Google, sign out of Google too, or the next person could choose Google and get in as you.
 - Sign-in on the web and your AI app's connection are separate. Signing out here doesn't disconnect your AI.
 
 ## If it didn't work
-- You were signed in at once, with no choice of Google or a code: Cloudflare remembers you for up to 24 hours. [How to choose again](../troubleshooting/signing-in.md#not-asked).
+- You were signed in at once, with no choice of Google or a code: you hadn't signed out, and Cloudflare remembers you for up to 24 hours. [How to choose again](../troubleshooting/signing-in.md#not-asked).
+- "Cloudflare may still remember you in this browser": [Signing in](../troubleshooting/signing-in.md#still-remembered).
 - "*email* isn't a member of this 10x Wiki": [Signing in](../troubleshooting/signing-in.md#not-a-member).
 - "Sign-in is not set up yet": [Signing in](../troubleshooting/signing-in.md#not-set-up).
 - "Sign-in didn't work": [Signing in](../troubleshooting/signing-in.md#sign-in-didnt-work).
@@ -1852,9 +1854,11 @@ When your AI is refused on a memory bank you can change, it may give you a link 
 1. Press **Disconnect** next to it (**Sign out** for a browser).
 2. It can't reach anything from its next request. Your other connections keep working.
 
+To sign out of the browser you're using, press **Sign out** in the account menu instead: that signs it out of Cloudflare too.
+
 ## Sign out everywhere
 1. Under **Sign out everywhere**, press **Sign out everywhere**.
-2. Every AI app and every browser signed in as you ends at once, this one included. You see the sign-in page.
+2. Every AI app and every browser signed in as you ends at once, this one included. This browser is signed out of Cloudflare too, as with [Sign out](sign-in-and-out.md), and you see **You're signed out**.
 3. Reconnect each AI app you still want. See [Reconnect](../connect/reconnect.md).
 
 Use this if you lost a phone or laptop, or think someone else got access.
@@ -2972,7 +2976,7 @@ People then sign in with the code, with the same email and the same roles.
 - **You can't choose Internal.** The Google project isn't in your company's Google Cloud organization. Create it there, or ask whoever runs your Google Workspace.
 - **"*email* isn't a member of this 10x Wiki".** Look at the email it names. If it's a different address from the one that was invited, [invite](../members/invite-someone.md) the one it names.
 - **There is no Google button.** Google isn't ticked on the 10x Wiki app, or **Apply instant authentication** is still on.
-- **You go straight in with Google and never see the emailed code.** Cloudflare remembers your last sign-in for up to 24 hours. The code is still on: [see both again](../troubleshooting/signing-in.md#not-asked).
+- **You go straight in with Google and never see the emailed code.** Cloudflare remembers your last sign-in for up to 24 hours, unless you sign out. The code is still on: [see both again](../troubleshooting/signing-in.md#not-asked).
 - **Google went away after a repair.** On 0.6.2 or older, every repair takes it off: [update](update-10x-wiki.md) first. On a newer version, the old sign-in app had been deleted, or accepted every login method. Then turn Google on again, as in "Turn it on for 10x Wiki".
 - **Google sign-in fails for everyone.** Use the emailed code meanwhile. The client secret in Cloudflare may be wrong or deleted in Google: make a new one and paste it into Cloudflare.
 
@@ -3324,7 +3328,7 @@ Also, from an AI app: "*email* is not a member of this 10x Wiki."
 - **Where:** after you enter the code, or choose a Google account. The page says "Ask an admin to invite you. If you use a different email for work, sign in with that one."
 - **Why:** the email it names isn't on the member list. Either you used another email or Google account, or nobody invited you, or you were removed. With Google, 10x Wiki sees the account's main address, not an alias.
 - **Fix:**
-  1. Press **Sign in with another email** and use the email you were invited with.
+  1. Press **Sign in with another email** and use the email you were invited with. An AI app's page has no such button: follow [these steps](connecting-your-ai.md#not-a-member).
   2. If that doesn't work, ask an install admin to [invite you](../members/invite-someone.md). Members can't invite each other.
 
 <a id="not-set-up"></a>
@@ -3344,7 +3348,7 @@ Followed by one of:
 
 <a id="signed-out"></a>
 ### "You're signed out"
-- **Where:** after Sign out, or when your 30-day sign-in ends.
+- **Where:** after Sign out.
 - **Fix:** press **Sign in**.
 
 ### No code arrives
@@ -3359,14 +3363,23 @@ Followed by one of:
 <a id="not-asked"></a>
 ### I wasn't asked how to sign in
 You press **Continue** and you're signed in at once, with no choice between Google and the emailed code.
-- **Why:** Cloudflare remembers your last sign-in in that browser for up to 24 hours, however you signed in. Signing out of 10x Wiki doesn't end that (a known gap, D45). Both ways to sign in are still on.
-- **Fix:** nothing is wrong, so you can carry on. To choose again, or to use another email:
-  - **The quick way:** close every private window, open a new one, and sign in there.
-  - **In the same browser:** sign out of 10x Wiki, then open `https://<team>.cloudflareaccess.com/cdn-cgi/access/logout`, with your company's Cloudflare team name for `<team>` (an install admin knows it). This also signs you out of other apps that use the same Cloudflare sign-in. Then sign in again.
+- **Why:** you hadn't signed out in that browser, and Cloudflare remembers your last sign-in there for up to 24 hours, however you signed in. Both ways to sign in are still on.
+- **Fix:** nothing is wrong, so you can carry on. To choose again, or to use another email, press **Sign out** in the account menu, then sign in. If you aren't a member, there's no account menu: press **Sign in with another email** instead.
+- **It still happens after Sign out:** your 10x Wiki may be on 0.6.2 or older, where Sign out didn't end Cloudflare's sign-in. An install admin can [update it](../install/update-10x-wiki.md). Until then, sign in from a new private window.
+
+<a id="still-remembered"></a>
+### "Cloudflare may still remember you in this browser."
+- **Where:** after Sign out, or after **Sign in with another email**.
+- **Why:** Cloudflare didn't confirm that it has signed you out. After Sign out, your 10x Wiki session has ended all the same, and the page says so.
+- **Fix:** press **Try again**. If the message comes back and the computer is shared, close every browser window before someone else uses it. If it happens every time, tell an install admin.
+
+### "Signing you out…" stays on the screen, or Cloudflare shows an error
+- **Why:** after Sign out, your 10x Wiki session has already ended. Cloudflare didn't answer, or didn't send you back.
+- **Fix:** press **Continue**, or open your 10x Wiki's address again. On a shared computer, close every browser window.
 
 ### Someone else is signed in on a shared computer
-- **Why:** Sign out ends the 10x Wiki session, but Cloudflare remembers the sign-in for up to 24 hours in that browser (a known gap, D45). Google may stay signed in too.
-- **Fix:** close the browser completely, or use a private window. See [Sign in and out](../web/sign-in-and-out.md).
+- **Why:** they closed the page without pressing **Sign out**. Or you chose Google, and their Google account is still signed in in that browser.
+- **Fix:** press **Sign out** in the account menu, and sign out of Google if it's open there. Then sign in as yourself. See [Sign in and out](../web/sign-in-and-out.md).
 
 <a id="form-expired"></a>
 ### "This form can't be sent"
@@ -3416,7 +3429,11 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 <a id="not-a-member"></a>
 ### "Not a member" / "*email* is not a member of this 10x Wiki."
 - **Why:** you signed in with an email that isn't on the member list.
-- **Fix:** connect again with the email you were invited with, or ask an install admin to invite you.
+- **Fix:** connecting again at once uses the same email, because Cloudflare remembers it. First, in the same browser:
+  1. Open your 10x Wiki's address. If you're signed in, press **Sign out** in the account menu. If not, press **Continue**, then **Sign in with another email**.
+  2. Connect your AI again, with the email you were invited with.
+
+  Or connect in a new private window. If your email is the right one, ask an install admin to invite you.
 
 <a id="not-set-up"></a>
 ### "Sign-in is not set up for this install."
@@ -4132,7 +4149,7 @@ Deleting a page or removing a source takes it out of the memory bank, but **hist
 - People sign in with a code emailed by Cloudflare Access, or with Google if an admin [turned it on](install/sign-in-with-google.md). 10x Wiki has no passwords. From Google it gets the email address only, and it never sees the Google client secret: that stays in Cloudflare.
 - A web session lasts 30 days. An AI app's connection lasts 30 days.
 - Removing someone from 10x Wiki ends their web session and AI connections at once.
-- **Shared computers:** after Sign out, Cloudflare may still remember the sign-in for up to 24 hours in that browser. Close the browser, or use a private window. This gap is known and not yet closed.
+- **Shared computers:** Sign out ends the 10x Wiki session and Cloudflare's remembered sign-in in that browser, so the next person has to prove who they are. It can't sign anyone out of Google: do that too if you used it. Without Sign out, Cloudflare remembers a sign-in for up to 24 hours. See [Sign in and out](web/sign-in-and-out.md).
 
 <a id="ai-access"></a>
 ## What your AI can do
@@ -4219,7 +4236,7 @@ The numbers 10x Wiki enforces. When you hit one, you get a message that names it
 | AI connection | 30 days |
 | AI access token (renewed by the app on its own) | 1 hour |
 | A sign-in attempt | 10 minutes, in the same browser |
-| Cloudflare remembers a sign-in | up to 24 hours, even after Sign out |
+| Cloudflare remembers a sign-in | up to 24 hours, unless you sign out |
 
 All times in the app are shown in UTC.
 
@@ -4456,7 +4473,6 @@ A way to remove something from history for good. Today, [removing isn't erasing]
 
 <a id="sign-in"></a>
 ## Sign-in
-- Signing out of Cloudflare too, so a shared computer is safe straight after Sign out.
 - Remembering that you approved an AI app, so reconnecting skips the question.
 
 <a id="more-ai-apps"></a>

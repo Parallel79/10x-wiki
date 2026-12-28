@@ -68,6 +68,15 @@ export interface SignInCallback {
   readonly redirectUri: string;
 }
 
+/** What the provider sent to our callback after signing out: at most one of these is set. */
+export interface SignOutReturn {
+  readonly error: string | null;
+  readonly code: string | null;
+}
+
+/** After signing out: the provider remembers nobody in this browser, or still does. */
+export type SignOutAnswer = "signed_out" | "remembered";
+
 /** A credential the storage backend should act with on someone's behalf. */
 export interface StorageCredential {
   readonly kind: string;
@@ -113,14 +122,20 @@ export interface Identity {
   completeSignIn(callback: SignInCallback): Promise<Principal>;
 
   /**
-   * Optional (D44). Where to send the browser to end the person's session
-   * with the provider itself, so the next sign-in proves the email again.
-   * Signing out of our app alone leaves that session, and a shared computer
-   * would sign the next person straight back in. `returnTo` is a full
-   * address on our site to come back to. Absent when the provider keeps no
-   * sign-in session of its own.
+   * Optional (D44, PAR-105). Where to send the browser to end the person's
+   * session with the provider itself, so the next sign-in proves the email
+   * again. Signing out of our app alone leaves that session, and a shared
+   * computer would sign the next person straight back in. It comes back to
+   * our callback with our `state`, and never signs anyone in. Absent when
+   * the provider keeps no sign-in session of its own.
    */
-  signOutUrl?(returnTo: string): string;
+  signOutUrl?(start: SignInStart): string;
+
+  /**
+   * With signOutUrl: what the provider said when it came back. Null if this
+   * isn't an answer to that question, so nothing is known.
+   */
+  signOutAnswer?(answer: SignOutReturn): SignOutAnswer | null;
 
   /** Rebuilds the principal from what a session stored; null if it is not a valid record. */
   principal(sessionRecord: unknown): Principal | null;

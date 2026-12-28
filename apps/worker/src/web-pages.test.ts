@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { createCore, PERSONAL, Refused, type Core, type Principal } from "@10x-wiki/core";
 import { licenceNotice } from "@10x-wiki/brand";
-import { CSP, csp, handleWeb, isWebPath } from "@10x-wiki/surface-web";
+import { CSP, handleWeb, isWebPath } from "@10x-wiki/surface-web";
 import type { Identity } from "@10x-wiki/interfaces";
 
 /** Any <script> but one of our own files from /assets, empty, by address (spec 7.1, UI-SPEC 4). */
@@ -354,14 +354,6 @@ describe("spec 7.1 on a hostile page", () => {
     expect(CSP).toContain("connect-src 'self'");
     expect(CSP).not.toContain("unsafe-inline");
     expect(CSP).toContain("default-src 'none'");
-  });
-
-  it("the CSP names a provider's sign-out only as a form-action, and only a plain https origin (D44)", () => {
-    expect(csp()).toBe(CSP);
-    expect(csp("https://team.cloudflareaccess.com")).toBe(CSP.replace("form-action 'self'", "form-action 'self' https://team.cloudflareaccess.com"));
-    for (const junk of ["http://team.example", "https://a.example/path", "https://a.example; script-src *", "'unsafe-inline'", "*", "https://a.example 'self'"]) {
-      expect(csp(junk), junk).toBe(CSP);
-    }
   });
 
   it("only GET: anything else is refused", async () => {

@@ -52,7 +52,6 @@ A way to remove something from history for good. Today, [removing isn't erasing]
 
 <a id="sign-in"></a>
 ## Sign-in
-- Signing out of Cloudflare too, so a shared computer is safe straight after Sign out.
 - Remembering that you approved an AI app, so reconnecting skips the question.
 
 <a id="more-ai-apps"></a>
