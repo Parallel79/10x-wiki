@@ -24,9 +24,9 @@ precedence = "override"
 SPDX-FileCopyrightText = "Copyright (c) 2003 Bitstream, Inc."
 SPDX-License-Identifier = "Bitstream-Vera"
 
-# The guide's screenshots (D167): pictures of the running app, with its brand.
+# The guide's screenshots (D167), and a change's own (docs/changes): pictures of the running app, with its brand.
 [[annotations]]
-path = "docs/guide/images/**"
+path = ["docs/guide/images/**", "docs/changes/**/*.png"]
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright (c) 2026 1617289 B.C. Ltd."
 SPDX-License-Identifier = "AGPL-3.0-only AND LicenseRef-10x-Brand"

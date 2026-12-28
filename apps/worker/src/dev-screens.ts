@@ -14,6 +14,8 @@
  * bo, through core's write path), to show a clash with a web edit (A9).
  * /__dev/skills makes the skills bank (sam admin, ana contributor) with a
  * published skill, a draft that changes it and a new draft (SK5).
+ * /__dev/skills-library makes a fuller bank instead (PAR-102): four agents
+ * with their skills, and drafts that belong together. Run /__dev/seed first.
  */
 import { IdentityError, type Identity, type Principal } from "@10x-wiki/interfaces";
 import { escape } from "@10x-wiki/surface-web";
@@ -65,6 +67,7 @@ export default {
     if (url.pathname === "/__dev/seed") return seed(env);
     if (url.pathname === "/__dev/ai-save") return aiSave(env, url);
     if (url.pathname === "/__dev/skills") return skills(env);
+    if (url.pathname === "/__dev/skills-library") return skillsLibrary(env);
     return worker.fetch!(request as Parameters<NonNullable<typeof worker.fetch>>[0], env, ctx);
   },
 } satisfies ExportedHandler<Env>;
@@ -251,4 +254,102 @@ async function skills(env: Env): Promise<Response> {
     ai,
   );
   return new Response("Skills bank made: one published skill, two drafts.\n");
+}
+
+// ── A fuller skills bank (PAR-102) ────────────────────────────────────────
+
+interface Sample {
+  readonly name: string;
+  readonly description: string;
+  readonly useWhen: string;
+  readonly dontUseWhen: string;
+  readonly reads?: string;
+  /** An agent: the skills it names. Absent for a skill. */
+  readonly skills?: readonly string[];
+  readonly steps: readonly string[];
+  readonly references?: Readonly<Record<string, string>>;
+}
+
+const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replace(/-/g, " ");
+
+/** A sample's files, with two example requests, so the only warnings are the ones a sample is there to show. */
+function sampleFiles(s: Sample): { path: string; content: string }[] {
+  const meta: [string, string][] = [["use_when", s.useWhen], ["dont_use_when", s.dontUseWhen], ["owner", "ana@example.com"], ...(s.reads ? [["reads", s.reads] as [string, string]] : []), ...(s.skills ? [["skills", s.skills.join(", ")] as [string, string]] : [])];
+  const main = `---\nname: ${s.name}\ndescription: ${JSON.stringify(s.description)}\nmetadata:\n${meta.map(([k, v]) => `  ${k}: ${JSON.stringify(v)}\n`).join("")}---\n\n# ${title(s.name)}\n\n${s.steps.map((step, i) => `${i + 1}. ${step}\n`).join("")}`;
+  return [
+    { path: s.skills ? "AGENT.md" : "SKILL.md", content: main },
+    { path: "tests.md", content: `## ${s.useWhen}\n\nIt follows the steps.\n\n## ${s.dontUseWhen}\n\nIt isn't used.\n` },
+    ...Object.entries(s.references ?? {}).map(([file, content]) => ({ path: `references/${file}`, content })),
+  ];
+}
+
+const PRICE_A_DEAL: Sample = { name: "price-a-deal", description: "Prices a deal from the seat count and the term.", useWhen: "A seller wants a quote.", dontUseWhen: "Changing the price list.", reads: "Sales playbook", steps: ["Read the price list.", "Work out the yearly price.", "Show the discount on its own line."] };
+/** Named by two published agents and by a draft agent. */
+const CUSTOMER_BRIEF: Sample = { name: "customer-brief", description: "One page on a customer before a call.", useWhen: "A call with a customer is coming up.", dontUseWhen: "Writing up a call afterwards.", reads: "Sales playbook", steps: ["Read the customer's page.", "List open promises.", "Give three questions to ask."] };
+const BOOK_TRAVEL: Sample = { name: "book-travel", description: "Plans a trip within the travel policy.", useWhen: "Somebody needs flights or a hotel.", dontUseWhen: "Claiming costs back.", reads: "Leadership", steps: ["Read the travel policy.", "Offer two options.", "Ask before booking."] };
+
+const PUBLISHED: readonly Sample[] = [
+  PRICE_A_DEAL,
+  {
+    name: "contract-checklist",
+    description: "Checks a customer's contract against our standard terms.",
+    useWhen: "A signed or marked-up contract arrives.",
+    dontUseWhen: "Writing a contract from nothing.",
+    steps: ["Read the whole contract.", "Compare it with references/standard-terms.md.", "Lead with the biggest risk."],
+    references: { "standard-terms.md": "# Standard terms\n\n- Payment in 30 days\n- Yearly billing\n- Either side may end it with 60 days' notice\n", "red-flags.md": "# Red flags\n\n- Unlimited liability\n- Automatic price cuts\n" },
+  },
+  CUSTOMER_BRIEF,
+  { name: "renewal-check", description: "Finds accounts whose term ends soon.", useWhen: "Planning which renewals come next.", dontUseWhen: "Pricing the renewal.", reads: "Sales playbook", steps: ["List terms ending in 90 days.", "Mark the ones with no owner."] },
+  { name: "quarterly-review", description: "Prepares the slides for an account's quarterly meeting.", useWhen: "An account's quarterly meeting needs slides.", dontUseWhen: "Internal planning.", reads: "Sales playbook", steps: ["Read last quarter's goals.", "Write one slide for each."] },
+  BOOK_TRAVEL,
+  { name: "expense-report", description: "Turns receipts into an expense report.", useWhen: "Receipts have to be claimed.", dontUseWhen: "Paying a supplier.", steps: ["Read each receipt.", "Group them by trip.", "Flag anything over the limit."] },
+  { name: "interview-plan", description: "Writes the questions for a job interview.", useWhen: "A candidate is about to be interviewed.", dontUseWhen: "Deciding who to hire.", steps: ["Read the job description.", "Write five questions."] },
+  { name: "onboarding-week", description: "Plans a new colleague's first week.", useWhen: "A new colleague starts soon.", dontUseWhen: "Moving teams.", reads: "Leadership", steps: ["List who they should meet.", "Plan each day."] },
+  {
+    // A very long description: what makes the table's rows tall today.
+    name: "meeting-notes",
+    description: "Turns a recording, a transcript or rough notes into clean minutes: decisions first, then action items with an owner and a date, then open questions. Leaves out small talk and anything personal. Asks who was there if the notes don't say, checks names against the people pages, and shows the whole page before it saves anything. Use it straight after a meeting, or to catch up on several from the same week.",
+    useWhen: "Minutes or a debrief are wanted from a transcript.",
+    dontUseWhen: "Finding an old decision.",
+    reads: "Leadership",
+    steps: ["Read the transcript.", "List decisions, actions and questions.", "Ask before saving."],
+  },
+  { name: "deal-desk", description: "Prices deals and checks their terms.", useWhen: "A deal needs a second pair of eyes before it goes out.", dontUseWhen: "Support questions.", reads: "Sales playbook", skills: ["price-a-deal", "contract-checklist", "customer-brief"], steps: ["Ask for the deal.", "Price it, then check the terms."] },
+  { name: "account-manager", description: "Looks after customers between the sale and the renewal.", useWhen: "Someone asks how an existing account is doing.", dontUseWhen: "New prospects.", reads: "Sales playbook, Leadership", skills: ["customer-brief", "renewal-check", "quarterly-review"], steps: ["Find the account.", "Say what is due next."] },
+  { name: "office-manager", description: "Handles trips and receipts.", useWhen: "Anything about running the office.", dontUseWhen: "Payroll.", skills: ["book-travel", "expense-report"], steps: ["Ask what is needed.", "Use the matching skill."] },
+  // Names a skill that isn't published.
+  { name: "people-partner", description: "Helps with hiring and first weeks.", useWhen: "Hiring or welcoming people.", dontUseWhen: "Pay and contracts.", reads: "Leadership", skills: ["interview-plan", "onboarding-week", "reference-check"], steps: ["Ask which stage it is.", "Use the matching skill."] },
+];
+
+/** Five that belong together (the agent, saved first, names the other four), and two more. */
+const DRAFTS: readonly Sample[] = [
+  { name: "launch-lead", description: "Runs a product launch from plan to review.", useWhen: "A product launch has to be organised.", dontUseWhen: "Fixing bugs.", reads: "Leadership", skills: ["launch-plan", "launch-message", "customer-brief", "launch-review"], steps: ["Agree the date.", "Plan, announce, then review."] },
+  { name: "launch-plan", description: "Writes the dates and owners for a launch.", useWhen: "Dates and owners are missing for a release.", dontUseWhen: "The release is already out.", steps: ["List the work.", "Give each item an owner and a date."] },
+  { name: "launch-message", description: "Drafts the announcement.", useWhen: "An announcement has to be written.", dontUseWhen: "Replying to one customer.", steps: ["Say what changed.", "Say who it helps."] },
+  { ...CUSTOMER_BRIEF, steps: ["Read the customer's page.", "List open promises.", "Say which launches they asked for.", "Give three questions to ask."] },
+  { name: "launch-review", description: "Compares results with the goals two weeks later.", useWhen: "Two weeks have passed since the release.", dontUseWhen: "Planning.", steps: ["Read the goals.", "Say what was met."] },
+  { name: "weekly-digest", description: "Sums up the week's changes in one page.", useWhen: "Friday's summary is due.", dontUseWhen: "Monthly reports.", steps: ["List the changes.", "Pick the five that matter."] },
+  { ...BOOK_TRAVEL, steps: ["Read the travel policy.", "Offer the cheapest option.", "Ask before booking."] },
+];
+
+async function skillsLibrary(env: Env): Promise<Response> {
+  const { core } = services(env, options);
+  const [sam, ana, bo] = PEOPLE.map((email): Principal => ({ type: "person", id: email, email }));
+  if ((await core.listSkills(sam!)).bank) return new Response("Already made.\n");
+  const { bundle } = await core.createSkillsBank(sam!);
+  await core.setBundleRole(sam!, bundle.id, ana!.email, "contributor");
+  const ai = { trigger: "ai" } as const;
+  const web = { trigger: "web" } as const;
+  const propose = (s: Sample) => core.saveDraft(ana!, { name: s.name, files: sampleFiles(s) }, ai);
+  const publish = async (s: Sample) => {
+    await propose(s);
+    const d = await core.readDraft(sam!, s.name);
+    await core.approveSkill(sam!, { name: s.name, reviewed: Object.fromEntries(d.files.map((f) => [f.path, f.revision])), warningsRead: true }, web);
+  };
+  for (const s of PUBLISHED) await publish(s);
+  await publish({ ...PRICE_A_DEAL, steps: [...PRICE_A_DEAL.steps, "Say how long the price holds."] }); // v2
+  for (const [name, times] of [["deal-desk", 4], ["price-a-deal", 3], ["customer-brief", 2], ["meeting-notes", 1]] as const) for (let i = 0; i < times; i++) await core.readSkill(bo!, name, undefined, { count: true });
+  for (const s of DRAFTS) await propose(s);
+  await core.sendBackSkill(sam!, { name: "book-travel", comment: "Keep two options: people need a choice." }, web);
+  return new Response(`Skills library made: ${PUBLISHED.length} published, ${DRAFTS.length} drafts.\n`);
 }

@@ -30,7 +30,7 @@ You approve once, before any code. After that each step is its own pull request.
 | File | Steps | Change |
 |---|---|---|
 | `apps/worker/src/dev-screens.ts` | 1 | `/__dev/skills-library`: the sample bank below. Local only, never deployed |
-| `scripts/screens.mjs`, `scripts/test/screens.test.ts` | 1 | Take a screens file and an output folder; options for full page, scripts off, dark mode and which seed to use |
+| `scripts/screens.mjs`, `scripts/test/screens.test.ts` | 1 | Take a screens file and an output folder; options for full page, scripts off, dark mode, which seed to use, and keeping the filled install between runs (`--state`) |
 | `docs/changes/PAR-102-skills-library/` | 1–5 | These files, `screens.json`, `before/`, `after/` |
 | `REUSE.toml` | 1 | The screenshots' licence, as for the guide's |
 | `packages/surfaces/web/src/skills-groups.ts` and its test | 2, 3, 4 | New: the grouping functions |
@@ -51,7 +51,7 @@ Nothing in core, interfaces, adapters or MCP.
 ### Step 1. Seed data and "before" screenshots
 
 1. Add the sample bank, with invented names: 4 agents, a skill two agents share, a standalone skill, a skill with a reference file, a very long description, an agent naming a skill that isn't published, and some use counts. Drafts: a related set of five (one agent, three new skills, one change to a published skill), one standalone, one sent back.
-2. Extend the screenshot script. The guide's own run must give the same images as before.
+2. Extend the screenshot script. The guide's own run must give the same images as before, apart from dates and times. A full-page picture makes the window as tall as the page, because the app scrolls inside its panes. Filling the sample bank takes about three minutes, and the whole run about five, so `--state <folder>` keeps it for the next run.
 3. Take "before" pictures of the catalog, a skill, an agent, Drafts, History and Health at 1280 and 390px.
 
 **Done when:** one command makes every "before" image from an empty state; `npm run screens` for the guide still works; the test that keeps `dev-screens.ts` out of the deploy passes; the full proof below passes.
