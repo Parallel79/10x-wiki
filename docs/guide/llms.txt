@@ -93,8 +93,9 @@
 ### Run your install (install admins)
 - [Check health](install/check-health.md): how to see if sign-in, storage and downloads are working (the install's health; a memory bank's pages are checked in its Health tab).
 - [Repair sign-in](install/repair-sign-in.md): how to fix sign-in when health says it's broken.
+- [Let people sign in with Google](install/sign-in-with-google.md): how to add Google beside the emailed code for a company on Google Workspace (optional); its errors, and how to turn it off.
 - [Update 10x Wiki](install/update-10x-wiki.md): how to move to a newer version: Sync fork for GitHub installs, the installer otherwise (not yet verified).
-- [Brand the sign-in page](install/brand-the-sign-in-page.md): how to put your company's name and logo on Cloudflare's email-code page (optional; changes every Access app in the account).
+- [Brand the sign-in page](install/brand-the-sign-in-page.md): how to put your company's name and logo on Cloudflare's sign-in page (optional; changes every Access app in the account).
 - [Install 10x Wiki](install/install-10x-wiki.md): every way to install, and the installer page (not available yet).
 
 ### Copies of your data

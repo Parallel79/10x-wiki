@@ -6,7 +6,7 @@ How a person signs in, where their tokens live, and how access is taken away. Sp
 | Part | Role | Code |
 |---|---|---|
 | Our Worker | OAuth server to every AI app. Issues and checks our own tokens. | `apps/worker/src/worker.ts`, using `@cloudflare/workers-oauth-provider` 1.4.0 |
-| Cloudflare Access | Proves the person's email with a one-time code. Decides nothing else. | `packages/adapters/cloudflare-access` (implements the Identity interface) |
+| Cloudflare Access | Proves the person's email with a one-time code, or with Google where an admin turned it on (D182). Decides nothing else. | `packages/adapters/cloudflare-access` (implements the Identity interface) |
 | Member registry | Decides who gets in. Unknown email gets nothing. One Durable Object per install: strongly consistent, never KV. | `packages/adapters/member-registry` |
 | Core | Admits members at sign-in; re-checks membership on every request and refresh. | `packages/core/src/session.ts` |
 
@@ -14,7 +14,7 @@ How a person signs in, where their tokens live, and how access is taken away. Sp
 1. The AI app (Claude, ChatGPT) calls `/mcp` with no token and gets `401` pointing at `/.well-known/oauth-protected-resource/mcp`.
 2. It registers itself: Claude with a Client ID Metadata Document, ChatGPT with dynamic registration at `/oauth/register`.
 3. It opens `/authorize` in the browser. If the address it wants access sent to (its redirect host) isn't on the install's allowed list (Admin → Settings; `claude.ai`, `claude.com` and `chatgpt.com` by default), the person sees "This app can't connect to this 10x Wiki" and nothing else happens (F4, D89). Otherwise we ask "Connect **host** to your 10x Wiki?", naming the host, with the app's chosen name marked as proving nothing, and the person clicks **Continue**. The page cannot be framed, and the form only works in the browser that opened it.
-4. We send the browser to Access with a one-time `state` and a PKCE challenge. Access emails a code; the person types it in.
+4. We send the browser to Access with a one-time `state` and a PKCE challenge. Access emails a code; the person types it in. With Google on, Access shows a page with both, and the person picks one. We never see which: either way we get a verified email.
 5. Access sends the browser back to `/callback`. We swap the code for an id_token and verify it with `jose`: signature against Access's published keys, issuer, audience (our client id), expiry, RS256 only. Cloudflare's own example checks only the signature and expiry; we check all of these.
 6. Core asks the member registry whether this email belongs to the install. If not, the person sees "*email* is not a member of this 10x Wiki" and the app gets `access_denied`. Nothing is stored.
 7. Members choose what the app may reach (F3, D89): read every bundle they can read, or only some; change only the bundles they tick (their personal one is ticked). The choice goes back to `/authorize/reach` through a one-time, browser-bound step of the library (`beginUpstream`/`finishUpstream`), and the server recomputes it against the person's roles at that moment.
@@ -23,8 +23,8 @@ How a person signs in, where their tokens live, and how access is taken away. Sp
 
 ## Signing in to the web app (S5, D39)
 The web app uses the same sign-in, through our own OAuth server, as a first-party client:
-1. `/sign-in` → **Continue with email** → `/sign-in/start`. There is no consent page: it is the install's own app.
-2. Access emails a code, as in steps 4 and 5 above, and comes back to the same `/callback`. Core admits members only. Anyone else sees "*email* isn't a member of this 10x Wiki" and gets no session.
+1. `/sign-in` → **Continue** → `/sign-in/start`. There is no consent page: it is the install's own app.
+2. Access proves the email, as in steps 4 and 5 above, and comes back to the same `/callback`. Core admits members only. Anyone else sees "*email* isn't a member of this 10x Wiki" and gets no session.
 3. `/sign-in/done` checks that this browser started the sign-in, then swaps the code for tokens on the server. The browser gets one cookie, `__Host-wiki` (HttpOnly, Secure, SameSite=Lax, 30 days). No token appears in any URL.
 4. Every page: the access token is checked and refreshed when it is an hour old. Core re-checks membership with the registry.
 
@@ -85,7 +85,7 @@ In the Cloudflare dashboard, Zero Trust:
    - Scopes: `openid`, `email`.
    - Turn on **PKCE**. Leave **Allow PKCE without Client Secret** off: the Worker sends the secret too.
    - Policy: **Allow**, include **Everyone**. Access then proves any email, and our member registry decides (spec 5). Including only named emails also works, but then every invite needs an Access edit too.
-   - Login methods: turn off **Accept all available identity providers** and tick only **One-time PIN** (a new account may also list a "Cloudflare" login). Turning on **Apply instant authentication** skips the "choose a login method" screen.
+   - Login methods: turn off **Accept all available identity providers** and tick only **One-time PIN** (a new account may also list a "Cloudflare" login). Turning on **Apply instant authentication** skips the "choose a login method" screen. Cloudflare allows it only with a single method.
    - Leave **Refresh tokens** off and **No additional OIDC flows** selected (the defaults).
    - Save, then copy the **Issuer** and **Client ID**. The dashboard (December 2026) hides the client secret on the create form, so open the app again and use **Reset secret** to see a new one; it is shown only until you leave the page.
 3. From `apps/worker`, store them as Worker secrets (never in the repo):
@@ -97,6 +97,15 @@ In the Cloudflare dashboard, Zero Trust:
    ```
    For local runs, put the same four in `.dev.vars` at the repo root, beside `wrangler.jsonc` (ignored by git).
 4. Until these are set, `/authorize` shows "Sign-in is not set up yet" naming what is missing.
+
+## Google beside the emailed code (optional, D182)
+Set up by hand: the guide page [Let people sign in with Google](guide/install/sign-in-with-google.md). What matters here:
+- Cloudflare's plain **Google** provider, asking for `openid email profile`. Not **Google Workspace**, which can also read groups.
+- The Google client's audience is **Internal**, so Google refuses accounts outside the company. We can't read that setting. With External, someone who left could keep a personal Google account under their old work address, and stay a member until removed.
+- The emailed code stays ticked: guests need it, and it is the way in if Google's setup breaks.
+- **Instant authentication** is off with Google on. Cloudflare's page then comes first, which our consent page's `form-action` allows; a redirect straight to Google it wouldn't.
+- Membership matches the email Access passes on: the Google account's main address, never an alias. Nothing else about sign-in, sessions or removal changes.
+- `inspectSignIn` (Health's deeper check and `doctor --deep`) and `createSignIn` (setup, Repair and the command-line installer) hold the rules, in `packages/adapters/cloudflare-api/src/install.ts`.
 
 ## Connecting an AI app
 Server address: `https://<your-worker-address>/mcp`.
@@ -116,4 +125,4 @@ Proven on the pilot install, 2026-12-04:
 **A1 accepted as passed by Shahed on 2026-12-04 (D27).** Not run yet, to do when convenient:
 - Claude on a phone.
 - ChatGPT.
-- Revocation: disconnecting the connector ends access, and reconnecting asks for the email code again. The automated tests cover revocation against the real OAuth library.
+- Revocation: disconnecting the connector ends access, and reconnecting asks for sign-in again. The automated tests cover revocation against the real OAuth library.

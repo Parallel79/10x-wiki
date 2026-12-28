@@ -10,7 +10,7 @@ The **10x Wiki Sync** plugin keeps one folder of your Obsidian vault in two-way 
 ## Before you start
 - Obsidian 1.11.4 or later, on a computer, iPhone, iPad or Android.
 - Your 10x Wiki's address, such as `https://10x-wiki.your-company.workers.dev`. It's the start of the AI address at the bottom of every page, without `/mcp`.
-- The work email you were invited with. Cloudflare emails a code to it.
+- The work email you were invited with. Cloudflare emails a code to it, unless you sign in with Google.
 
 ## Install the plugin
 1. In Obsidian, open **Settings** → **Community plugins**. Install **BRAT** and turn it on.
@@ -22,7 +22,7 @@ The **10x Wiki Sync** plugin keeps one folder of your Obsidian vault in two-way 
 2. Optional: name this device, such as "laptop". 10x Wiki lists it as "Obsidian on laptop".
 3. Press **Sign in**. Your browser opens a 10x Wiki page: "Connect **Obsidian** to your 10x Wiki?"
 4. Check you just pressed Sign in in Obsidian ("Continue only if you just started connecting 10x Wiki Sync in Obsidian."). Press **Continue**.
-5. Type your email and the code Cloudflare sends you.
+5. Type your email and the code Cloudflare sends you (or press **Google**, if your company turned it on).
 6. Choose what this device may reach, as for an AI app: which memory banks it may read, and which it may change. Tick the one you'll sync under **It may change**. Press **Connect**. The skills bank isn't offered: Obsidian never syncs it.
 7. The browser hands you back to Obsidian. Settings says "Signed in as *your email*".
 

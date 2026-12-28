@@ -18,7 +18,7 @@
 For a small team, the US$5 minimum usually covers it. A team that saves very often, or downloads very often, may pay a little more. Check your usage in the Cloudflare dashboard after the first month.
 
 ## Sign-in: Cloudflare Zero Trust (Free plan)
-- People sign in with a one-time code that Cloudflare Zero Trust emails them. Its **Free** plan is enough.
+- People sign in through Cloudflare Zero Trust, with a one-time code it emails them, or with Google if you turn it on. Its **Free** plan is enough for both, and Google charges nothing for it.
 - Cloudflare asks for a payment card when you turn on Zero Trust, even on the Free plan. The Free plan isn't charged.
 - **The Free plan has a limit on how many people can sign in.** It is widely given as **50 users**. **Not yet verified:** Cloudflare's own plan pages didn't state the number when we checked on 6 December 2026.
 - Cloudflare counts a person once they sign in. When every seat is used, Cloudflare blocks anyone new from signing in. In Zero Trust you can free the seats of people who haven't signed in for a while.

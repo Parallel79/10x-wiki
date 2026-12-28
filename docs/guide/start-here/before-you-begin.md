@@ -22,7 +22,7 @@ Start with [Invite your first members](../install/invite-your-first-members.md).
 ## If you're a member
 You need:
 - The **sign-in link** an install admin sent you. There's no email from 10x Wiki itself: they send it to you themselves.
-- Your **work email**, the one they invited. Cloudflare emails a one-time code to it.
+- Your **work email**, the one they invited. Cloudflare emails a one-time code to it, unless you sign in with Google.
 - For your AI: the app you use (Claude, ChatGPT or another) and your 10x Wiki's address. The address ends in `/mcp` for AI apps. It's shown at the bottom of every page in the web app.
 
 Start with [Sign in and out](../web/sign-in-and-out.md), then [Connect your AI](../connect/claude.md).

@@ -380,6 +380,20 @@ On hannah or 10x-wiki, once the release with D180 is live there.
 - [ ] **23.2** In the same chat: "What changed in *one of the memory banks* this week?" Claude now reads only that memory bank (its index or `changes`), not the others.
 - [ ] **23.3** Repeat 23.1 in Claude on the web. Note any extra calls it makes.
 
+## 24. Sign in with Google (D182, PAR-93)
+
+On a test install running the release with D182, with Google set up from the guide page. 24.1 to 24.8 come before the merge.
+- [ ] **24.1** With Google on, run **Repair sign-in**. It finishes, says "People sign in with the emailed code (One-time PIN) or Google.", and Cloudflare lists one 10x Wiki app. (This also proves Cloudflare allows two apps with the same name for a moment.)
+- [ ] **24.2** **Admin → Health**, the deeper check: every sign-in line is Working, before and after 24.1. Login methods says "The emailed code (One-time PIN) and Google are offered."
+- [ ] **24.3** Connect Claude on the web, signing in with Google. `whoami` names the right email.
+- [ ] **24.4** The same from the Claude phone app.
+- [ ] **24.5** A company Google account that isn't a member is refused in plain words, naming its email. So is a member whose invite used an alias.
+- [ ] **24.6** A personal Google account is refused by Google itself. (Passed 2026-12-27, before this change.)
+- [ ] **24.7** Put a wrong client secret in Cloudflare: Google fails, and the emailed code still signs you in. Put the right one back.
+- [ ] **24.8** Remove a member who signed in with Google: their next page and their AI app's next request are refused.
+- [ ] **24.9** Someone new to it turns Google on from the guide page alone. Note the time, and any label that has moved (above all, where Login methods is when you edit the 10x Wiki app).
+- [ ] **24.10** Turn Google off as the guide says. The email box alone is offered, and Health is clean.
+
 ## Notes
 
 | Check | Date | What you saw |

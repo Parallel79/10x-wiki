@@ -43,4 +43,5 @@ The token is used for this setup only. It is never stored.
 ## Next
 - [Invite your first members](invite-your-first-members.md)
 - [Check health](check-health.md)
+- Optional: [Let people sign in with Google](sign-in-with-google.md), if your company uses Google Workspace.
 - Optional: [Brand Cloudflare's sign-in page](brand-the-sign-in-page.md) with your company's name and logo.
