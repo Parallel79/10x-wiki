@@ -592,7 +592,7 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .skill-facts { margin: 0; font-size: .9rem; overflow-wrap: anywhere; }
 .skill-facts dt { font-weight: 600; }
 .skill-facts dt:not(:first-child) { margin-top: 12px; }
-.facts dd { margin: 0; }
+.skill-facts dd { margin: 0; }
 .changes.versions { margin-top: 20px; max-width: 46rem; }
 @container (max-width: 900px) {
   .skill-page { grid-template-columns: 190px minmax(0, 1fr); }

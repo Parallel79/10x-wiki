@@ -20,6 +20,7 @@ import {
   kindOf,
   lineDiff,
   mainFile,
+  readSkillMeta,
   Refused,
   SKILL_FILE,
   skillFieldsOf,
@@ -120,8 +121,8 @@ const DONE: Record<string, views.Banner> = {
   saved: { kind: "ok", title: "Draft saved.", lines: ["Nobody's AI uses it until an admin of the skills bank approves it."] },
   sent: { kind: "ok", title: "Sent back.", lines: ["Its authors see your comment on the draft."] },
   discarded: { kind: "ok", title: "Draft discarded." },
-  // Rolling back an only publish: the skill has no page to go to.
-  "rolledback-none": { kind: "ok", title: "Rolled back. Nothing is published under that name now.", lines: ["That was its only version, so no AI gets it any more. Its history keeps it."] },
+  // Nothing was published before the change it undid: the skill has no page to go to.
+  "rolledback-none": { kind: "ok", title: "Rolled back. Nothing is published under that name now.", lines: ["No AI gets it any more. Its history keeps it."] },
   retired: { kind: "ok", title: "Retired.", lines: ["No AI gets it any more. Its history keeps it, and Roll back brings it back."] },
 };
 
@@ -229,7 +230,9 @@ async function skillPage(ctx: Ctx, list: SkillList, can: SkillsActions, name: st
   }
   const done = problem ?? (q.get("done") === "published" ? { kind: "ok" as const, title: `Published as v${q.get("v") ?? ""}.`, lines: ["Every member's AI uses it from their next request."] } : q.get("done") === "rolledback" ? { kind: "ok" as const, title: `Rolled back. This is v${q.get("v") ?? ""}.`, lines: ["Every member's AI gets this version from their next request."] } : null);
   const confirm = can.publish ? q.get("confirm") : null;
-  const library = libraryOf(list.skills, facts);
+  // This agent's own words are in the file just read, even if they couldn't be read with the others'.
+  const own = main.skill.kind === "agent" ? readSkillMeta(main.content) : null;
+  const library = libraryOf(list.skills, own ? new Map(facts).set(name, own) : facts);
   const view = skillView({
     list,
     can,

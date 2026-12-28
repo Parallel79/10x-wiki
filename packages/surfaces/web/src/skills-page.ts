@@ -76,12 +76,14 @@ ${p.shown ? instructions(p, p.shown) : versionList(p)}
 
 function confirmBox(p: SkillPageInput, what: Confirm): Html {
   const name = p.main.name;
-  const [latest, previous] = p.versions;
+  const previous = p.versions[1]; // what was published before the latest change is what a roll back brings back
   const label = what === "rollback" ? "Roll back" : "Retire";
   const says =
     what === "retire"
       ? "No AI gets it any more, and it leaves the library. Its history keeps it, and Roll back brings it back."
-      : `${previous && latest ? `This undoes ${latest.note.split(":")[0]} and publishes what was there before it, as a new version.` : "This undoes its only publish, so nothing will be published."} Every member's AI gets it from their next request. Roll back again to undo this.`;
+      : previous && previous.content !== null
+        ? `This undoes v${p.main.skill.version} and publishes what was there before it, as a new version. Every member's AI gets it from their next request. Roll back again to undo this.`
+        : `This undoes v${p.main.skill.version}. Nothing was published before it, so nothing will be: no AI gets it any more, and it leaves the library.`;
   return html`<div class="panel confirm"><h2>${label} ${name}?</h2><p>${says}</p><form method="post" action="${skillHref(name)}"><input type="hidden" name="csrf" value="${p.csrf}"><input type="hidden" name="do" value="${what}"><div class="form-actions"><button class="btn" type="submit">${label}</button><a class="btn ghost" href="${skillHref(name)}">Cancel</a></div></form></div>`;
 }
 
@@ -110,7 +112,7 @@ function facts(p: SkillPageInput): Html {
   const link = (name: string) => html`<a href="${skillHref(name)}">${name}</a>`;
   const fact = (label: string, value: Html | string | readonly Html[]) => html`<dt>${label}</dt><dd>${value}</dd>`;
   const used = p.usage?.kept ? p.usage.skills.find((u) => u.name === main.name) : undefined;
-  return html`<aside class="panel" aria-label="About it"><dl class="skill-facts">${
+  return html`<aside class="panel" aria-labelledby="facts-h"><h2 id="facts-h">About it</h2><dl class="skill-facts">${
     p.skills?.length ? fact("Skills", names(p.skills.map((r) => ("skill" in r ? link(r.skill.name) : html`${r.name} (${r.why})`)))) : ""
   }${partOf.agents.length || !partOf.sure ? fact("Part of", [...names(partOf.agents.map(link)), ...(partOf.sure ? [] : [html`<p class="small">An agent couldn't be read just now, so one may be missing here.</p>`])]) : ""}${fact("Use when", s.useWhen)}${fact("Not for", s.dontUseWhen)}${reads.length ? fact("Reads", reads.join(", ")) : ""}${fact("Owner", s.owner)}${used ? fact("Used", `${used.last30} in 30 days · ${used.last90} in 90`) : ""}</dl></aside>`;
 }

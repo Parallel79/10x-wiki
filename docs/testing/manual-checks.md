@@ -336,7 +336,7 @@ On the **test account** only, and only after the user says go, with the skills-b
 - [ ] **19.3** As A, the **Members** tab: the page's trail is Skills / Members and the note says everyone can read published skills. Give C **Contributor**.
 - [ ] **19.4** As C: **New → New skill**, fill every field, two example requests, save. "Draft saved." The review page shows the whole skill, no errors, and the preview. C sees no **Approve and publish**.
 - [ ] **19.5** As C: save a second draft whose "Use when" is nearly the same as the first's. Its review shows an overlap warning.
-- [ ] **19.6** As A: open the first draft. **Approve and publish** works; the skill's page shows v1, its steps, "When an AI uses it" and its versions. In Claude, ask for its task: Claude uses it (as 18.1).
+- [ ] **19.6** As A: open the first draft. **Approve and publish** works; the skill's page shows v1, its steps, its files, "Use when" and one version. In Claude, ask for its task: Claude uses it (as 18.1).
 - [ ] **19.7** As A: open the second draft. **Approve and publish** needs **I've read these warnings** ticked; without it the browser stops you. **Send back** with a comment; as C, the comment shows at the top of the draft.
 - [ ] **19.8** As C: **Edit** the published skill, change one step, save. As A, the review shows only that line as `-` and `+`. Approve: v2.
 - [ ] **19.9** Two tabs as A on the same draft: in tab 1, as C, change the draft; in tab 2, approve. "The draft changed since you opened it. Review it again." Nothing is published.

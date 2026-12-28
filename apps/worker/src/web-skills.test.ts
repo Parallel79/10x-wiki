@@ -239,6 +239,7 @@ for (const [name, make] of adapters) {
       expect(edit).toContain("# Two");
       const confirm = main((await web(s.core, sam, "/skills/s/pipeline?confirm=rollback")).html);
       expect(confirm).toContain("Roll back pipeline?");
+      expect(confirm).toContain("This undoes v2 and publishes what was there before it, as a new version.");
       expect(confirm).toContain('<input type="hidden" name="do" value="rollback">');
       expect(main((await web(s.core, ana, "/skills/s/pipeline?confirm=rollback")).html)).not.toContain("Roll back pipeline?"); // a contributor
       const back = await web(s.core, sam, "/skills/s/pipeline", { do: "rollback" });
@@ -484,6 +485,7 @@ for (const [name, make] of adapters) {
       await s.core.discardDraft(sam, { name: "quote", draftRevision: (await s.core.listSkills(sam)).drafts!.find((d) => d.name === "quote")!.draftRevision }, { trigger: "web" });
       await s.core.retireSkill(sam, { name: "quote" }, { trigger: "web" });
       await s.core.rollbackSkill(sam, { name: "quote" }, { trigger: "web" });
+      expect(await at("/skills/s/quote?confirm=rollback", sam)).toContain("This undoes v2. Nothing was published before it"); // it was retired
       const versions = await at("/skills/s/quote?view=versions", bo);
       expect(versions).toContain('<a href="/skills/s/quote?view=versions" aria-current="page">Versions <span class="count">2</span></a>');
       expect([...versions.matchAll(/<li><span>([^<]+)<\/span>/g)].map((m) => decode(m[1]!))).toEqual(["v2: reinstated with v1's content", "retired (was v1, with v1's content)", "v1: published"]);
@@ -496,6 +498,15 @@ for (const [name, make] of adapters) {
       const page = main((await web(broken, bo, "/skills/s/quote")).html);
       expect(crumbsOf(page)).not.toContain("sales-desk"); // not sure it's the only one
       expect(factsOf(page)["Part of"]).toBe("sales-deskAn agent couldn't be read just now, so one may be missing here.");
+      // The agent itself: its own file was read, so its page keeps its skills.
+      expect(factsOf(main((await web(broken, bo, "/skills/s/account-lead")).html)).Skills).toBe("customer-brief, secret-plan (not published)");
+      // A form that's refused redraws the page, with why.
+      const busy: Core = { ...s.core, retireSkill: async () => { throw new Refused("locked", "Someone else is saving. Try again in a moment."); } };
+      const refused = await web(busy, sam, "/skills/s/minutes", { do: "retire" });
+      expect(refused.status).toBe(400);
+      expect(main(refused.html)).toContain("Someone else is saving. Try again in a moment.");
+      expect(filesOf(main(refused.html)).shown).toBe("SKILL.md");
+      expect(main((await web(s.core, sam, "/skills/s/minutes?confirm=rollback")).html)).toContain("Nothing was published before it, so nothing will be");
       const back = await web(s.core, sam, "/skills/s/minutes", { do: "rollback" });
       expect([back.status, back.location]).toEqual([303, "/skills?done=rolledback-none"]);
       expect(main((await web(s.core, sam, back.location!)).html)).toContain("Rolled back. Nothing is published under that name now.");
