@@ -22,7 +22,7 @@ What you write is a draft. Nobody's AI uses it until an admin of the skills bank
 ## What you should see
 - "Draft saved. Nobody's AI uses it until an admin of the skills bank approves it."
 - The draft's review page: the whole skill (or, for a published skill, what changed), its checks, and a preview.
-- Under **Skills → Drafts**, your draft.
+- Under **Skills → Review**, your draft.
 
 ## Good to know
 - A skill whose file can't be shown as fields opens as text instead. Edit it as text; the checks are the same.

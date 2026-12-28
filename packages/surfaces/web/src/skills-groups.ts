@@ -6,7 +6,7 @@
  * it reads: the caller gets those from core (agentUses) and passes them in
  * as `facts`.
  */
-import type { SkillSummary } from "@10x-wiki/core";
+import type { DraftSummary, SkillSummary } from "@10x-wiki/core";
 
 /** What an agent's file says. Null: the file couldn't be read. */
 export type AgentFacts = { readonly skills: readonly string[]; readonly reads: readonly string[] } | null;
@@ -100,4 +100,86 @@ export function searchLibrary(library: Library, query: string): Library {
     return rows.length ? [{ ...g, rows }] : [];
   });
   return { ...library, agents, alone: library.alone.filter(match) };
+}
+
+// ── Review (R18 to R24) ───────────────────────────────────────────────────
+
+export interface ReviewRow {
+  readonly draft: DraftSummary;
+  /** An agent's draft: the skills it names that aren't published but have an open draft. */
+  readonly waits: readonly string[];
+  /** An agent's draft: the skills it names that are neither published nor drafted. */
+  readonly needs: readonly string[];
+}
+
+export interface ReviewGroup {
+  /** The agent, or null for the skills on their own. */
+  readonly agent: string | null;
+  /** Skills in the agent's own order, then the agent's draft if it has one. */
+  readonly rows: readonly ReviewRow[];
+  /** With an agent's draft: how many of the skills it names are published now. Null: no draft of it, or its skills couldn't be read. */
+  readonly progress: { readonly published: number; readonly of: number } | null;
+}
+
+export interface ReviewQueue {
+  readonly groups: readonly ReviewGroup[];
+  /**
+   * Agents whose skills couldn't be read, where that may change the list: a
+   * draft may come before a skill it needs, and a published agent's drafted
+   * skills may be on their own.
+   */
+  readonly unread: { readonly drafts: readonly string[]; readonly published: readonly string[] };
+}
+
+/**
+ * Every open draft once, in the order to approve them: agents with a draft,
+ * then published agents that name a drafted skill, then the rest. A skill
+ * several agents name goes in the first of their groups, so from the top no
+ * agent comes before a skill it needs.
+ *
+ * `drafted` holds the skills each agent's draft names (null: unreadable), and
+ * `facts` those of the published agents. An agent with an open draft is judged
+ * by the draft alone.
+ */
+export function reviewQueue(drafts: readonly DraftSummary[], published: readonly SkillSummary[], drafted: ReadonlyMap<string, readonly string[] | null>, facts: ReadonlyMap<string, AgentFacts>): ReviewQueue {
+  const open = new Map(drafts.map((d) => [d.name, d]));
+  const live = new Map(published.map((s) => [s.name, s.kind]));
+  const isDraftedSkill = (name: string) => open.get(name)?.kind === "skill";
+  const placed = new Set<string>();
+  const unread = { drafts: [] as string[], published: [] as string[] };
+  /** The drafted skills an agent names that no group above has taken. */
+  const take = (names: readonly string[]): ReviewRow[] =>
+    names.flatMap((name) => {
+      if (!isDraftedSkill(name) || placed.has(name)) return [];
+      placed.add(name);
+      return [{ draft: open.get(name)!, waits: [], needs: [] }];
+    });
+  const sorted = <T extends { readonly name: string }>(items: readonly T[]) => [...items].sort((a, b) => (a.name < b.name ? -1 : 1));
+
+  const withDraft = sorted(drafts.filter((d) => d.kind === "agent")).map((draft): ReviewGroup => {
+    const names = drafted.get(draft.name) ?? null;
+    if (!names) {
+      unread.drafts.push(draft.name);
+      return { agent: draft.name, rows: [{ draft, waits: [], needs: [] }], progress: null };
+    }
+    // Another agent's name isn't a skill to wait for: the draft's own checks warn about it.
+    const skills = [...new Set(names)].filter((n) => live.get(n) === "skill" || isDraftedSkill(n) || (!live.has(n) && !open.has(n)));
+    const missing = skills.filter((n) => live.get(n) !== "skill");
+    return {
+      agent: draft.name,
+      rows: [...take(skills), { draft, waits: missing.filter(isDraftedSkill), needs: missing.filter((n) => !isDraftedSkill(n)) }],
+      progress: { published: skills.length - missing.length, of: skills.length },
+    };
+  });
+  const withoutDraft = sorted(published.filter((s) => s.kind === "agent" && !open.has(s.name))).flatMap((agent): ReviewGroup[] => {
+    const f = facts.get(agent.name) ?? null;
+    if (!f) unread.published.push(agent.name);
+    const rows = take(f?.skills ?? []);
+    return rows.length ? [{ agent: agent.name, rows, progress: null }] : [];
+  });
+  const rest = sorted(drafts.filter((d) => d.kind === "skill" && !placed.has(d.name))).map((draft): ReviewRow => ({ draft, waits: [], needs: [] }));
+  return {
+    groups: [...withDraft, ...withoutDraft, ...(rest.length ? [{ agent: null, rows: rest, progress: null }] : [])],
+    unread: { drafts: unread.drafts, published: rest.length ? unread.published : [] }, // nothing on its own: nothing misplaced
+  };
 }

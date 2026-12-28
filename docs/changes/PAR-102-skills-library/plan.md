@@ -81,7 +81,7 @@ Nothing in interfaces, adapters or MCP, and nothing else in core.
 ### Step 4. Review and Activity
 
 1. Add review order and waits to the grouping functions, with tests: a skill two agents share, a dropped skill, a missing skill, more than 50 drafts.
-2. Build Review. Read agents' drafts first, since they decide the groups. Show checks for the first 50 drafts read, as today; list the rest without them.
+2. Build Review, in a new `skills-review.ts`. Read every agent's draft first, since they decide the groups. Show checks for the first 50 drafts read, as today; list the rest without them.
 3. Build Activity. Redirect the old addresses after the same role check.
 4. Guide: review-and-publish-a-skill, check-skills-health, propose-a-skill, write-a-skill-in-the-web, import-a-skill-pack, make-the-skills-bank, roll-back-or-retire-a-skill, browse-skills.
 

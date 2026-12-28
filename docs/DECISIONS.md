@@ -2671,3 +2671,20 @@ Closes the gap left open in D39, D44 and D45.
 - **Tests:** `web-session.test.ts`, "signing out of the identity provider too"; the adapter's address and answers. Tests of D44's behaviour and of where Sign out everywhere goes were replaced.
 - **Live checks:** the steps were tried by hand in a real browser on 2026-12-28, before building; manual checks section 27.
 - **Docs:** web/sign-in-and-out.md, web/connected-apps.md, troubleshooting/signing-in.md, troubleshooting/connecting-your-ai.md, security-and-privacy.md, limits.md, coming-later.md, install/sign-in-with-google.md; `llms-full.txt` rebuilt.
+
+## 2026-12-28 · Review and Activity (PAR-102, step 4)
+
+### D186. Drafts are listed in the order to approve them, and health and history share a tab (2026-12-28) — SKILLS-BANK.md 6.9, spec 7 and UI-SPEC change
+- **Why:** Drafts was one flat list that stopped at 50. Nothing said that an agent's skills should be published before the agent, so an admin could publish an agent whose skills no AI could use yet.
+- **What a person sees:** the Skills tabs are now Library, Review, Activity and Members.
+  - **Review** lists every open draft once, grouped by agent: skills first, then the agent. An agent's draft says which skills it waits for, and which are missing altogether.
+  - **Activity** has the health check (the bank's admins) above the history (contributors and admins).
+- **The order:** agents with an open draft, then published agents that name a drafted skill, then the rest. A skill several agents share goes in the first of their groups, so the order holds across groups. An agent with an open draft is judged by the draft, because that is what gets published.
+- **Advice, not a rule.** Approval is unchanged: any draft can be opened and approved at any time. Blocking would be a new approval rule, and an admin may have a reason.
+- **Reads:** every agent's draft first, however many, because they decide the order; then skills' drafts up to 50 in all, for their checks. Drafts past that are listed without checks, and the page says so. An agent that can't be read is named, with what may be in the wrong place.
+- **Who sees what is unchanged.** `/skills/drafts`, `/skills/history` and `/skills/health` make the same role check as before, then redirect, so a redirect tells a viewer nothing.
+- **A failed health check** no longer takes the page down: it says so, and the history still shows.
+- **Also:** in the history, a change's text ran into the name of who made it. There's a space now.
+- **Unchanged:** core, interfaces, adapters and MCP.
+- **Tests:** `skills-groups.test.ts` (the order, and 200 made-up banks approved from the top); `web-skills.test.ts` on both adapter sets.
+- **Docs:** skills/review-and-publish-a-skill.md, skills/check-skills-health.md, skills/browse-skills.md, skills/make-the-skills-bank.md, skills/import-a-skill-pack.md, skills/company-agents.md, skills/propose-a-skill.md, skills/write-a-skill-in-the-web.md, skills/roll-back-or-retire-a-skill.md, export/restore-a-memory-bank.md, members/read-the-audit-log.md; `llms-full.txt` rebuilt. Manual checks sections 19 to 21 corrected, section 28 added.

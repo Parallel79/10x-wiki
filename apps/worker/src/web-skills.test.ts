@@ -5,9 +5,11 @@
  *
  * - No bank: install admins make one; everyone else is told an admin can.
  * - The library (PAR-102): every member reads it: agents with their skills,
- *   then the rest; search and filters. Use counts, Needs attention and
- *   Health are the bank's admins'; drafts and history are its contributors'
- *   and admins'. No page counts as a use.
+ *   then the rest; search and filters. Use counts and Needs attention are
+ *   the bank's admins'. No page counts as a use.
+ * - Review and Activity (PAR-102): every open draft once, in the order to
+ *   approve them; the health check for the bank's admins, and the history.
+ *   Contributors and admins only. The old addresses refuse, then redirect.
  * - The editor makes a draft from fields, byte for byte; a viewer can't open it.
  * - The review shows the diff and the checks; approve is bound to the
  *   revisions shown (stale) and needs the warnings tick; send back, discard.
@@ -150,7 +152,7 @@ for (const [name, make] of adapters) {
       expect(review).toContain('<span class="chip warn">new file</span>');
       expect(review).not.toContain("Approve and publish"); // a contributor can't
       // A viewer: no draft anywhere, the same answer as no skill at all.
-      for (const path of ["/skills/s/pipeline", "/skills/s/pipeline/draft", "/skills/drafts", "/skills/history"]) {
+      for (const path of ["/skills/s/pipeline", "/skills/s/pipeline/draft", "/skills/review", "/skills/activity", "/skills/drafts", "/skills/history", "/skills/health"]) {
         const r = await web(s.core, bo, path);
         expect(r.status, path).toBeGreaterThanOrEqual(403);
         expect(r.html, path).not.toContain("Read the pipeline page");
@@ -158,7 +160,7 @@ for (const [name, make] of adapters) {
       const catalog = main((await web(s.core, bo, "/skills")).html);
       expect(catalog).toContain("No skills are published yet");
       expect(catalog).not.toContain("pipeline");
-      expect(catalog).not.toContain("Drafts");
+      expect(catalog).not.toContain("/skills/review");
       // Errors refuse the save with each reason, and keep what was typed.
       const bad = await web(s.core, ana, "/skills/new", newSkill("Bad Name", { owner: "nobody@example.com" }));
       expect(bad.status).toBe(400);
@@ -202,7 +204,7 @@ for (const [name, make] of adapters) {
       await s.core.readSkill(bo, "pipeline", "SKILL.md", { count: true });
       const admin = main((await web(s.core, sam, "/skills")).html);
       expect(admin).toContain('<span class="skill-uses">1 use</span>');
-      expect(admin).toContain('href="/skills/health"');
+      expect(admin).toContain('href="/skills/activity"');
     }, LONG);
 
     it("send back shows the comment to the author; discard; history lists every change with its kind and no undo", async () => {
@@ -213,7 +215,7 @@ for (const [name, make] of adapters) {
       const theirs = main((await web(s.core, ana, "/skills/s/pipeline/draft")).html);
       expect(theirs).toContain("Sent back");
       expect(theirs).toContain("Say which page to read &#60;b&#62;first&#60;/b&#62;.");
-      const history = main((await web(s.core, ana, "/skills/history")).html);
+      const history = main((await web(s.core, ana, "/skills/activity")).html);
       expect(history).toContain("sent back");
       expect(history).toContain("draft");
       expect(history.indexOf(">sent back<")).toBeLessThan(history.indexOf(">draft<")); // newest first (PAR-104)
@@ -294,11 +296,10 @@ for (const [name, make] of adapters) {
       expect(main((await web(s.core, ana, "/skills/s/deal-desk/edit")).html)).toContain('<input type="hidden" name="kind" value="agent">');
     }, LONG);
 
-    /** A bank with two agents that share a skill, one of them naming a skill that isn't published (a draft of it is open), and a skill on its own. */
-    async function library() {
-      const s = await withBank(make);
-      const save = (n: string, o: { use: string; about?: string; skills?: string; reads?: string }) =>
-        s.core.saveDraft(ana, {
+    interface Fields { use: string; about?: string; skills?: string; reads?: string }
+    const authoring = (core: Core) => {
+      const save = (n: string, o: Fields) =>
+        core.saveDraft(ana, {
           name: n,
           files: [
             { path: o.skills === undefined ? "SKILL.md" : "AGENT.md", content: `---\nname: ${n}\ndescription: "${o.about ?? `Does ${n}.`}"\nmetadata:\n  use_when: "${o.use}"\n  dont_use_when: "Anything else."\n  owner: "ana@example.com"\n${o.reads ? `  reads: "${o.reads}"\n` : ""}${o.skills === undefined ? "" : `  skills: "${o.skills}"\n`}---\n\n# Steps\n\n1. Start.\n` },
@@ -306,10 +307,19 @@ for (const [name, make] of adapters) {
             ...(n === "quote" ? [{ path: "references/price-list.md", content: "# Prices\n" }] : []),
           ],
         }, ai);
-      const publish = async (n: string, o: Parameters<typeof save>[1]) => {
+      const approve = async (n: string) => {
+        const d = await core.readDraft(sam, n);
+        await core.approveSkill(sam, { name: n, reviewed: Object.fromEntries(d.files.map((f) => [f.path, f.revision])), warningsRead: true }, { trigger: "web" });
+      };
+      return { save, approve };
+    };
+    /** A bank with two agents that share a skill, one of them naming a skill that isn't published (a draft of it is open), and a skill on its own. */
+    async function library() {
+      const s = await withBank(make);
+      const { save, approve } = authoring(s.core);
+      const publish = async (n: string, o: Fields) => {
         await save(n, o);
-        const d = await s.core.readDraft(sam, n);
-        await s.core.approveSkill(sam, { name: n, reviewed: Object.fromEntries(d.files.map((f) => [f.path, f.revision])), warningsRead: true }, { trigger: "web" });
+        await approve(n);
       };
       await publish("quote", { use: "Someone wants a price." });
       await publish("customer-brief", { use: "A call is coming up.", about: "One page on a <b>customer</b>." });
@@ -345,9 +355,9 @@ for (const [name, make] of adapters) {
       const viewer = await web(s.core, bo, "/skills?show=attention");
       expect(parts(main(viewer.html))).toEqual(parts(main((await web(s.core, bo, "/skills")).html))); // not theirs: All
       expect(main(viewer.html)).toContain("secret-plan</span><span class=\"skill-what\">not published</span>");
-      for (const no of ["Needs attention", "Hush", "Drafts", "History", "Health", "/skills/new", "/skills/import", "skill-uses", "30 days"]) expect(viewer.html, no).not.toContain(no);
+      for (const no of ["Needs attention", "Hush", "/skills/review", "/skills/activity", "History", "/skills/new", "/skills/import", "skill-uses", "30 days"]) expect(viewer.html, no).not.toContain(no);
       const contributor = main((await web(s.core, ana, "/skills?show=attention")).html);
-      for (const no of ["Needs attention", "skill-uses", "30 days", "/skills/health"]) expect(contributor, no).not.toContain(no);
+      for (const no of ["Needs attention", "skill-uses", "30 days"]) expect(contributor, no).not.toContain(no);
       for (const yes of ['href="/skills/new"', 'href="/skills/new?kind=agent"', 'href="/skills/import"', '<details class="menu"><summary']) expect(contributor, yes).toContain(yes);
       const admin = main((await web(s.core, sam, "/skills")).html);
       expect(admin).toMatch(/quote<\/a>.*?<span class="skill-uses">1 use<\/span>/s);
@@ -384,7 +394,7 @@ for (const [name, make] of adapters) {
       const twice = main((await web({ ...s.core, skillsHealth: async () => found } as Core, sam, "/skills?show=attention")).html);
       expect(twice.split("Uses a skill that isn&#39;t published")).toHaveLength(2);
       expect(twice).toContain("quote and customer-brief are for nearly the same requests.");
-      expect(twice).toContain('<a href="/skills/health">Health</a>');
+      expect(twice).toContain('<a href="/skills/activity">Activity</a>');
     }, LONG);
 
     it("an agent that can't be read says so, and the rest of the library still shows; no page here counts as a use", async () => {
@@ -400,7 +410,7 @@ for (const [name, make] of adapters) {
       // A health check that fails leaves the page working.
       const unwell: Core = { ...s.core, skillsHealth: async () => { throw new Refused("unavailable", "Storage isn't answering."); } };
       expect(main((await web(unwell, sam, "/skills?show=attention")).html)).toContain("The health check couldn't run.");
-      for (const path of ["/skills", "/skills?show=skills", "/skills?show=agents", "/skills?show=attention", "/skills?q=quote", "/skills/s/quote", "/skills/s/quote?file=tests.md", "/skills/s/quote?view=versions", "/skills/s/sales-desk", "/skills/health", "/skills/history", "/skills/drafts"]) await web(s.core, sam, path);
+      for (const path of ["/skills", "/skills?show=skills", "/skills?show=agents", "/skills?show=attention", "/skills?q=quote", "/skills/s/quote", "/skills/s/quote?file=tests.md", "/skills/s/quote?view=versions", "/skills/s/sales-desk", "/skills/review", "/skills/activity"]) await web(s.core, sam, path);
       expect((await s.core.skillUsage(sam)).skills.filter((u) => u.last90 > 0)).toEqual([]);
     }, LONG);
 
@@ -513,13 +523,114 @@ for (const [name, make] of adapters) {
       expect(main((await web(s.core, sam, back.location!)).html)).toContain("Rolled back. Nothing is published under that name now.");
     }, LONG);
 
-    it("health is the bank's admins'; others are refused", async () => {
+    /** The Review tab in page order: each group's name, and its rows with what an agent's draft waits for or needs. */
+    const queue = (page: string) =>
+      page.split('<section class="review-group"').slice(1).map((g) => [
+        /<h2>([^<]+)</.exec(g)![1]!,
+        [...g.matchAll(/<span class="skill-name">([^<]+)<\/span><span class="skill-what">((?:<strong class="waits">[^<]*<\/strong>)*)/g)].map((m) => m[1]! + (m[2] ? ` (${decode(m[2]).replace(/<\/strong><strong[^>]*>/g, "; ").replace(/<[^>]+>/g, "")})` : "")),
+      ]);
+
+    it("Review (PAR-102, A3): every draft once, grouped by agent; approved from the top, no agent comes before a skill it needs", async () => {
+      const s = await library();
+      const { save, approve } = authoring(s.core);
+      await save("quote", { use: "Someone wants a price or a discount." });
+      await save("customer-brief", { use: "A call is coming up soon." });
+      await save("tidy-up", { use: "A folder is a mess." });
+      await save("new-lead", { use: "Leading.", skills: "secret-plan, minutes, quote, ghost" });
+      const at = async (who = sam) => main((await web(s.core, who, "/skills/review")).html);
+      const first = await at();
+      expect(queue(first)).toEqual([
+        // secret-plan is account-lead's too, and quote sales-desk's: they go in the first group.
+        ["new-lead", ["1 · secret-plan", "2 · quote", "3 · new-lead (Waits for secret-plan; Needs ghost: not published, and no draft)"]],
+        ["account-lead", ["4 · customer-brief"]],
+        ["On their own", ["5 · tidy-up"]],
+      ]);
+      expect(first).toContain('<span class="chip role">New agent</span><span class="review-progress">2 of 4 skills published</span>');
+      expect(first).toContain("New skill · no errors · by ana");
+      expect(first).toContain("Changes a published skill · no errors");
+      expect(first).toContain('Review <span class="count">5</span>');
+      for (const [, href] of first.matchAll(/<a class="btn ghost" href="([^"]+)"/g)) expect(href).toMatch(/^\/skills\/s\/[a-z-]+\/draft$/);
+      expect(queue(await at(ana))).toEqual(queue(first)); // a contributor sees the same list
+      expect(await at(ana)).not.toContain("Approve from the top");
+      // From the top, looking again after each.
+      const order: string[] = [];
+      for (let page = first; queue(page).length; page = await at()) {
+        const top = (queue(page)[0]![1] as string[])[0]!;
+        expect(top).not.toContain("Waits for");
+        order.push(top.replace(/^1 · /, "").replace(/ \(.*/, ""));
+        await approve(order.at(-1)!);
+      }
+      expect(order).toEqual(["secret-plan", "quote", "new-lead", "customer-brief", "tidy-up"]);
+      expect(await at()).toContain("No open drafts");
+    }, LONG);
+
+    it("Review lists every draft past 50, reads agents' drafts first, and copes with drafts and agents it can't read", async () => {
       const s = await withBank(make);
-      const r = await web(s.core, sam, "/skills/health");
-      expect(r.status).toBe(200);
-      expect(main(r.html)).toContain("Nothing to look at");
-      expect((await web(s.core, ana, "/skills/health")).status).toBe(403);
-      expect((await web(s.core, bo, "/skills/health")).status).toBe(403);
+      await authoring(s.core).save("lead", { use: "Leading.", skills: "skill-59" });
+      const real = await s.core.listSkills(sam);
+      const drafts = [...Array.from({ length: 60 }, (_, i) => ({ name: `skill-${String(i).padStart(2, "0")}`, kind: "skill" as const, draftRevision: "r", published: false, sentBack: i === 3 })), ...real.drafts!];
+      const read: string[] = [];
+      const many: Core = { ...s.core, listSkills: async () => ({ ...real, drafts }), readDraft: async (p, n) => { read.push(n); return s.core.readDraft(p, n); } };
+      const page = main((await web(many, sam, "/skills/review")).html);
+      const rows = queue(page);
+      expect(rows[0]).toEqual(["lead", ["1 · skill-59", "2 · lead (Waits for skill-59)"]]);
+      expect(rows[1]![1]).toHaveLength(59);
+      expect(read).toHaveLength(50);
+      expect(read.slice(0, 2)).toEqual(["lead", "skill-59"]);
+      expect(page).toContain("11 drafts are listed without their checks.");
+      expect(decode(page)).toContain("New skill · its checks couldn't be read"); // skill-00 has no file here
+      expect(page).toContain("<span>New skill</span>"); // past the 50
+      expect(page).toContain("New skill · sent back");
+      const unread: Core = { ...many, readDraft: async () => { throw new Refused("unavailable", "Storage isn't answering."); } };
+      const worse = main((await web(unread, sam, "/skills/review")).html);
+      expect(queue(worse)[0]).toEqual(["lead", ["1 · lead"]]);
+      expect(queue(worse)[1]![1]).toHaveLength(60);
+      expect(worse).toContain("The skills of lead couldn't be read, so it may come before one it needs.");
+      // Only an agent's draft is open, and another agent is published: nothing is wrong.
+      const other = { name: "other", kind: "agent" as const, description: "", useWhen: "", dontUseWhen: "", version: 1, owner: "", approvedBy: "", approvedAt: "", note: "" };
+      const agentOnly: Core = { ...s.core, listSkills: async () => ({ ...real, skills: [other] }) };
+      expect(main((await web(agentOnly, sam, "/skills/review")).html)).not.toContain("couldn't be read");
+      // A published agent that can't be read: its drafted skill is on its own, and the page says why.
+      const noFacts: Core = { ...many, listSkills: async () => ({ ...real, skills: [other], drafts }), agentUses: async () => { throw new Refused("unavailable", "Storage isn't answering."); } };
+      expect(main((await web(noFacts, sam, "/skills/review")).html)).toContain("The skills of other couldn't be read, so a draft it uses may be under On their own.");
+      // A sign-in that ends midway ends the request.
+      const ended: Core = { ...many, readDraft: async () => { throw new Refused("not_signed_in", "Sign in again."); } };
+      await expect(web(ended, sam, "/skills/review")).rejects.toMatchObject({ code: "not_signed_in" }); // the host sends them to sign in
+    }, LONG);
+
+    it("Activity and the old addresses (PAR-102, A4): each role sees what's theirs; the old ones refuse, then redirect", async () => {
+      const s = await library();
+      const admin = main((await web(s.core, sam, "/skills/activity")).html);
+      expect(admin.indexOf(">Needs attention</h2>")).toBeGreaterThan(0);
+      expect(admin.indexOf(">Needs attention</h2>")).toBeLessThan(admin.indexOf(">History</h2>"));
+      expect(admin).toContain('<a href="/skills/s/account-lead"><strong>account-lead</strong><span>Uses a skill that isn&#39;t published');
+      const contributor = main((await web(s.core, ana, "/skills/activity")).html);
+      expect(contributor).toContain(">History</h2>");
+      expect(contributor).toMatch(/draft<\/span> [^<]+ <small>/); // a space between the change and who made it
+      for (const no of ["Needs attention", "isn&#39;t published", "/members"]) expect(contributor, no).not.toContain(no);
+      const tabs = async (who: Principal) => [...main((await web(s.core, who, "/skills")).html).matchAll(/<nav class="tabs".*?<\/nav>/gs)].flatMap((m) => [...m[0].matchAll(/<a [^>]*>([A-Za-z]+)/g)].map((a) => a[1]));
+      expect(await tabs(sam)).toEqual(["Library", "Review", "Activity", "Members"]);
+      expect(await tabs(ana)).toEqual(["Library", "Review", "Activity"]);
+      expect(await tabs(bo)).toEqual(["Library"]);
+      const answers = async (who: Principal) => Promise.all(["/skills/review", "/skills/activity", "/skills/drafts", "/skills/history", "/skills/health"].map(async (path) => {
+        const r = await web(s.core, who, path);
+        return r.location ?? r.status;
+      }));
+      expect(await answers(sam)).toEqual([200, 200, "/skills/review", "/skills/activity#history", "/skills/activity"]);
+      expect(await answers(ana)).toEqual([200, 200, "/skills/review", "/skills/activity#history", 403]);
+      expect(await answers(bo)).toEqual([403, 403, 403, 403, 403]);
+      // A health check that fails says so, and the history still shows.
+      const unwell: Core = { ...s.core, skillsHealth: async () => { throw new Refused("unavailable", "Storage isn't answering."); } };
+      const down = await web(unwell, sam, "/skills/activity");
+      expect(down.status).toBe(200);
+      expect(main(down.html)).toContain("The health check couldn't run.");
+      expect(main(down.html)).toContain('<ul class="changes history"><li>');
+    }, LONG);
+
+    it("a bank with nothing to look at says so", async () => {
+      const s = await withBank(make);
+      expect(main((await web(s.core, sam, "/skills/activity")).html)).toContain("Nothing to look at");
+      expect(main((await web(s.core, sam, "/skills/review")).html)).toContain("No open drafts");
     }, LONG);
 
     it("import a pack (SK7, SKT29): a contributor uploads a zip; each skill arrives as a draft; refused skills and files are listed; nothing is published", async () => {
@@ -529,7 +640,7 @@ for (const [name, make] of adapters) {
       expect(form.status).toBe(200);
       expect(main(form.html)).toContain('enctype="multipart/form-data"');
       expect(main(form.html)).toContain('name="owner"');
-      expect(main((await web(s.core, ana, "/skills/drafts")).html)).toContain('href="/skills/import"');
+      expect(main((await web(s.core, ana, "/skills/review")).html)).toContain('href="/skills/import"');
       // No file, and a file that isn't a zip.
       expect(main((await web(s.core, ana, "/skills/import", {})).html)).toContain("Choose the zip file to import.");
       const notZip = await web(s.core, ana, "/skills/import", {}, new TextEncoder().encode("not a zip"));
@@ -545,7 +656,7 @@ for (const [name, make] of adapters) {
       expect(done.status).toBe(200);
       const shown = main(done.html);
       expect(shown).toContain("1 draft imported.");
-      expect(shown).toMatch(/Drafts <span class="count">1<\/span>/); // counted after the import
+      expect(shown).toMatch(/Review <span class="count">1<\/span>/); // counted after the import
       expect(shown).toContain('href="/skills/s/pipeline/draft"');
       expect(shown).toContain("Not imported");
       expect(shown).toContain("pack/forecast");

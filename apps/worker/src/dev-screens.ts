@@ -257,6 +257,8 @@ async function skills(env: Env): Promise<Response> {
   }
   // A change to it, waiting for review.
   await core.saveDraft(ana!, { name: "weekly-pipeline-review", files: [{ path: "SKILL.md", content: v1.replace("3. Give the forecast in one line.", "3. Give the forecast in one line, against last week's.") }, { path: "tests.md", content: PIPELINE_TESTS }] }, ai);
+  // A change to the agent, so Review has one that waits for a skill below (D186).
+  await core.saveDraft(ana!, { name: SALES_LEAD.name, files: sampleFiles({ ...SALES_LEAD, skills: ["weekly-pipeline-review", "forecast-check"] }) }, ai);
   // A new skill that overlaps it: a warning to read.
   await core.saveDraft(
     ana!,

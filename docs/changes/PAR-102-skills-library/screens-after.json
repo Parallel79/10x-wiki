@@ -8,6 +8,10 @@
     { "name": "skill", "as": "sam@example.com", "path": "/skills/s/contract-checklist", "full": true, "sizes": ["desktop", "phone"] },
     { "name": "skill-file-dark-no-script", "as": "sam@example.com", "path": "/skills/s/contract-checklist?file=references%2Fred-flags.md", "full": true, "js": false, "dark": true, "click": "details.menu summary", "sizes": ["desktop", "phone"] },
     { "name": "agent", "as": "ana@example.com", "path": "/skills/s/deal-desk", "full": true, "sizes": ["desktop", "phone"] },
-    { "name": "versions", "as": "sam@example.com", "path": "/skills/s/price-a-deal?view=versions", "full": true, "sizes": ["desktop", "phone"] }
+    { "name": "versions", "as": "sam@example.com", "path": "/skills/s/price-a-deal?view=versions", "full": true, "sizes": ["desktop", "phone"] },
+    { "name": "review", "as": "sam@example.com", "path": "/skills/review", "full": true, "sizes": ["desktop", "phone"] },
+    { "name": "review-dark-no-script", "as": "ana@example.com", "path": "/skills/review", "full": true, "js": false, "dark": true, "sizes": ["desktop", "phone"] },
+    { "name": "activity", "as": "sam@example.com", "path": "/skills/activity", "full": true, "sizes": ["desktop", "phone"] },
+    { "name": "activity-contributor", "as": "ana@example.com", "path": "/skills/activity", "full": true, "sizes": ["desktop", "phone"] }
   ]
 }

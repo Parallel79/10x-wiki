@@ -4,7 +4,7 @@
 **Role needed:** Admin on the skills bank. Publishing is in the web app only: no AI can publish a skill.
 
 ## Steps
-1. Select **Skills → Drafts**, then a draft.
+1. Select **Skills → Review**. It lists every open draft, in the order to approve them. Start at the top and select **Review** beside a draft.
 2. Read it:
    - **Errors** must be fixed before it can be published. Send it back, or select **Edit** and fix it yourself.
    - **Warnings** don't stop it, such as fewer than two example requests, or overlap with another skill's "Use when". Read each one.
@@ -15,6 +15,15 @@
    - **Send back** with what should change. Its authors see your comment on the draft.
 
 ![A draft's review: its changes against the published version on the left, and Approve and publish and Send back on the right](../images/skill-review-desktop.png)
+
+![The Review tab: drafts grouped by agent and numbered, with a skill's checks beside it and an agent that waits for its skills](../images/skills-review-desktop.png)
+
+## The order
+- Drafts are grouped by agent: first the agents that have a draft themselves, then published agents that use a drafted skill, then the skills **On their own**.
+- In a group, the skills come first and the agent's own draft last. So if you approve from the top, no agent is published before a skill it needs.
+- A skill that several agents use is listed once, in the first of their groups.
+- **Waits for** names the skills an agent's draft needs that are still drafts. **Needs** names the ones that aren't published and have no draft: ask for them, or take them out of the agent.
+- The order is advice. You can review any draft at any time.
 
 ## What you should see
 - After approving: the skill's page, "Every member's AI uses it from their next request.", and a new version in the **Versions** tab.
@@ -28,4 +37,6 @@
 ## If it didn't work
 - "The draft changed since you opened it. Review it again." Reload the draft, read the changes, approve again.
 - "Fix the errors first: a draft with errors can't be published." Send it back or edit it.
+- "The skills of *an agent* couldn't be read": the order may be wrong for that agent. Reload the page. If it stays, open the agent and read which skills it names.
+- "*N* drafts are listed without their checks." With more than 50 drafts, only the first 50 show them. Open a draft to see its checks.
 - You don't see **Approve and publish**: you're a Contributor. Ask an admin of the skills bank.

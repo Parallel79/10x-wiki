@@ -2089,7 +2089,7 @@ With your AI instead: ask it to write the agent with you and propose it. It send
 ## What you should see
 - In the library, the agent with an **Agent** label and its skills under it. Its page lists its **Skills**, each a link.
 - When a draft names a skill that isn't published, a warning: "metadata.skills names "…", but no skill of that name is published."
-- **Skills → Health** lists a published agent whose skill was retired.
+- **Skills → Activity**, under **Needs attention**, lists a published agent whose skill was retired.
 
 ## Good to know
 - A name is a skill or an agent, never both. A draft with the other main file changes which it is when it's approved.
@@ -2120,7 +2120,7 @@ With your AI instead: ask it to write the agent with you and propose it. It send
 ## What you should see
 - "Saved as a draft. An admin of the skills bank must approve it in the web app before anyone's AI uses it."
 - Any warnings the checks found, such as "tests.md has fewer than two example requests" or a skill it overlaps with. Warnings don't stop the draft; the admin reads them before approving.
-- In the web app, under **Skills → Drafts**, the draft with its checks.
+- In the web app, under **Skills → Review**, the draft with its checks.
 
 To change your draft, ask your AI to change it and propose it again: the new draft replaces the old one. If an admin sent it back, your AI sees the comment in the draft.
 
@@ -2153,10 +2153,10 @@ On a skill's page:
 - **About it:** the agents it's **Part of**, the requests it's for (**Use when**), the ones it isn't (**Not for**), the memory banks it **Reads**, and its **Owner**. An agent lists its **Skills** instead of what it's part of.
 - **Versions:** each publish, roll back and retire, who did it and when.
 
-If you're an admin of the skills bank, a skill's page also shows how many times an AI fetched it in the last 30 and 90 days (**Used**). The library also shows how many times an AI fetched each skill and agent in the last 30 days, and a **Needs attention** filter: the published ones that [Health](check-skills-health.md) finds something wrong with.
+If you're an admin of the skills bank, a skill's page also shows how many times an AI fetched it in the last 30 and 90 days (**Used**). The library also shows how many times an AI fetched each skill and agent in the last 30 days, and a **Needs attention** filter: the published ones that the [health check](check-skills-health.md) finds something wrong with.
 
 ## Good to know
-- Drafts never show in the library. Only the skills bank's contributors and admins see drafts, under **Drafts**.
+- Drafts never show in the library. Only the skills bank's contributors and admins see drafts, under **Review**.
 - Your AI picks a skill by its "Use when" line. If it picks the wrong one, tell the skill's owner.
 - To use a skill, ask your AI for the task ([Use a company skill](use-a-company-skill.md)).
 
@@ -2194,7 +2194,7 @@ What you write is a draft. Nobody's AI uses it until an admin of the skills bank
 ## What you should see
 - "Draft saved. Nobody's AI uses it until an admin of the skills bank approves it."
 - The draft's review page: the whole skill (or, for a published skill, what changed), its checks, and a preview.
-- Under **Skills → Drafts**, your draft.
+- Under **Skills → Review**, your draft.
 
 ## Good to know
 - A skill whose file can't be shown as fields opens as text instead. Edit it as text; the checks are the same.
@@ -2628,7 +2628,7 @@ A **Failed** mark means the action was recorded but then didn't happen.
   - settings: the word for memory banks, AI apps allowed to connect, and each memory bank's out-of-date setting;
   - changes to what a connection may reach;
   - skills published, rolled back and retired.
-- It doesn't record page edits: those are in each memory bank's History. Skill drafts are in **Skills** → **History**.
+- It doesn't record page edits: those are in each memory bank's History. Skill drafts are in **Skills** → **Activity**.
 - The **Show** filters cover memberships, memory banks and downloads. Lines about settings, reach and skills show under **Everything**.
 - It's kept for the life of the install. It's a record for visibility, not a tamper-proof audit trail.
 - It's included in every [download](../export/download-everything.md), as `audit-log.json`.
@@ -2653,7 +2653,7 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 
 ## What you should see
 - "The skills bank is ready."
-- **Skills** shows the library, with no skills yet, and the tabs Drafts, History, Health and Members.
+- **Skills** shows the library, with no skills yet, and the tabs Review, Activity and Members.
 - Under **Admin → Memory banks** (or your word for them), the skills bank is listed with a **Skills** label.
 - Under **Admin → Health**, the **Skills bank** check says which memory bank is the skills bank and how many admins it has.
 
@@ -2675,7 +2675,7 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 **Role needed:** Admin on the skills bank. Publishing is in the web app only: no AI can publish a skill.
 
 ## Steps
-1. Select **Skills → Drafts**, then a draft.
+1. Select **Skills → Review**. It lists every open draft, in the order to approve them. Start at the top and select **Review** beside a draft.
 2. Read it:
    - **Errors** must be fixed before it can be published. Send it back, or select **Edit** and fix it yourself.
    - **Warnings** don't stop it, such as fewer than two example requests, or overlap with another skill's "Use when". Read each one.
@@ -2686,6 +2686,15 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
    - **Send back** with what should change. Its authors see your comment on the draft.
 
 ![A draft's review: its changes against the published version on the left, and Approve and publish and Send back on the right](../images/skill-review-desktop.png)
+
+![The Review tab: drafts grouped by agent and numbered, with a skill's checks beside it and an agent that waits for its skills](../images/skills-review-desktop.png)
+
+## The order
+- Drafts are grouped by agent: first the agents that have a draft themselves, then published agents that use a drafted skill, then the skills **On their own**.
+- In a group, the skills come first and the agent's own draft last. So if you approve from the top, no agent is published before a skill it needs.
+- A skill that several agents use is listed once, in the first of their groups.
+- **Waits for** names the skills an agent's draft needs that are still drafts. **Needs** names the ones that aren't published and have no draft: ask for them, or take them out of the agent.
+- The order is advice. You can review any draft at any time.
 
 ## What you should see
 - After approving: the skill's page, "Every member's AI uses it from their next request.", and a new version in the **Versions** tab.
@@ -2699,6 +2708,8 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 ## If it didn't work
 - "The draft changed since you opened it. Review it again." Reload the draft, read the changes, approve again.
 - "Fix the errors first: a draft with errors can't be published." Send it back or edit it.
+- "The skills of *an agent* couldn't be read": the order may be wrong for that agent. Reload the page. If it stays, open the agent and read which skills it names.
+- "*N* drafts are listed without their checks." With more than 50 drafts, only the first 50 show them. Open a draft to see its checks.
 - You don't see **Approve and publish**: you're a Contributor. Ask an admin of the skills bank.
 
 === page: skills/roll-back-or-retire-a-skill.md ===
@@ -2729,7 +2740,7 @@ Neither deletes anything: the skill's history keeps every version.
 
 ## If it didn't work
 - You don't see **⋯** on the skill's page: you're not an admin of the skills bank.
-- "There's no published skill by that name": it was retired already. Its history is under **Skills → History**.
+- "There's no published skill by that name": it was retired already. Its history is under **Skills → Activity**.
 
 === page: skills/import-a-skill-pack.md ===
 
@@ -2750,7 +2761,7 @@ A skill pack is a zip of skill folders. Each folder holds a `SKILL.md` (or an ag
 - "*N* drafts imported.", then each draft with a link to its review, and its number of warnings.
 - **Not imported:** each skill left out, with why. For example, a check failed, or a draft of it is already open.
 - **Files left out:** files a skill can't hold, such as a script, each with why.
-- In **History**, one change: "import: *the zip's name* (*N* drafts)".
+- Under **Activity**, in **History**, one change: "import: *the zip's name* (*N* drafts)".
 
 An admin then reviews each draft as usual ([Review and publish a skill](review-and-publish-a-skill.md)). You're the drafts' author, so you can change them first ([Write a skill in the web app](write-a-skill-in-the-web.md)).
 
@@ -2773,7 +2784,7 @@ An admin then reviews each draft as usual ([Review and publish a skill](review-a
 **Role needed:** Admin on the skills bank.
 
 ## Steps
-1. Select **Skills → Health**.
+1. Select **Skills → Activity**, and read **Needs attention**.
 
 ## What you should see
 Either "Nothing to look at", or a list of skills under these headings:
@@ -2784,14 +2795,17 @@ Either "Nothing to look at", or a list of skills under these headings:
 - **Draft untouched for 30 days:** review it, send it back or discard it.
 - **Overlaps another skill:** two skills' "Use when" lines are alike, so an AI may pick the wrong one. Make them distinct, or merge them.
 
-In the library, **Needs attention** shows the published skills and agents listed here, but not old drafts, and each one shows its uses in the last 30 days.
+Below it, **History** lists the changes to the skills bank, newest first. Contributors see the history without the health check.
+
+In the library, the **Needs attention** filter shows the published skills and agents listed here, but not old drafts, and each one shows its uses in the last 30 days.
 
 ## Good to know
 - Install admins see one more check under **Admin → Health**: that the 10x Wiki has one skills bank, and that it has an admin.
 - If this 10x Wiki keeps no usage counts, the page says "not used" isn't checked.
 
 ## If it didn't work
-- **No Health tab under Skills:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
+- **No Needs attention under Activity:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
+- **"The health check couldn't run.":** reload the page to try again. The history below it still shows.
 - **"This 10x Wiki has no skills bank yet":** an install admin [makes it](make-the-skills-bank.md).
 - "You can't do that here. Only the skills bank's admins can do that.": you opened the address directly, without being an admin of the skills bank.
 
@@ -3248,7 +3262,7 @@ A restore always makes a **new** memory bank. "Nothing that's already here is ch
 A download includes the company's skills bank. Restoring it works differently:
 - **Only when this 10x Wiki has no skills bank.** An install has one. Otherwise you see "Nothing was restored." and the reason: "This 10x Wiki already has a skills bank, and an install has one only."
 - **Every skill comes back as a draft. Nothing is published,** so no one's AI uses a restored skill until an admin of the skills bank approves it again. A skill that had an open draft comes back as that draft.
-- The restore page says "*name* is a new skills bank with *n* skills, all as drafts. None is published, so no one's AI uses them yet." The skills are under **Skills** → **Drafts**. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
+- The restore page says "*name* is a new skills bank with *n* skills, all as drafts. None is published, so no one's AI uses them yet." The skills are under **Skills** → **Review**. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
 
 ## If it didn't work
 "Nothing was restored." means exactly that: nothing was created. The reason follows, such as:

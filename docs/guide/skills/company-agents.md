@@ -22,7 +22,7 @@ With your AI instead: ask it to write the agent with you and propose it. It send
 ## What you should see
 - In the library, the agent with an **Agent** label and its skills under it. Its page lists its **Skills**, each a link.
 - When a draft names a skill that isn't published, a warning: "metadata.skills names "…", but no skill of that name is published."
-- **Skills → Health** lists a published agent whose skill was retired.
+- **Skills → Activity**, under **Needs attention**, lists a published agent whose skill was retired.
 
 ## Good to know
 - A name is a skill or an agent, never both. A draft with the other main file changes which it is when it's approved.
