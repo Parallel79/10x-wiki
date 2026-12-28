@@ -40,6 +40,14 @@ Followed by one of:
 - **"Error 400: redirect_uri_mismatch"** or **"org_internal"**: these come from Google. If you're a member, use the emailed code and tell an install admin. If you're the admin, see [Let people sign in with Google](../install/sign-in-with-google.md#if-it-didnt-work).
 - **No Google button:** it isn't turned on, or isn't set up fully. Use the emailed code, and ask an install admin.
 
+<a id="not-asked"></a>
+### I wasn't asked how to sign in
+You press **Continue** and you're signed in at once, with no choice between Google and the emailed code.
+- **Why:** Cloudflare remembers your last sign-in in that browser for up to 24 hours, however you signed in. Signing out of 10x Wiki doesn't end that (a known gap, D45). Both ways to sign in are still on.
+- **Fix:** nothing is wrong, so you can carry on. To choose again, or to use another email:
+  - **The quick way:** close every private window, open a new one, and sign in there.
+  - **In the same browser:** sign out of 10x Wiki, then open `https://<team>.cloudflareaccess.com/cdn-cgi/access/logout`, with your company's Cloudflare team name for `<team>` (an install admin knows it). This also signs you out of other apps that use the same Cloudflare sign-in. Then sign in again.
+
 ### Someone else is signed in on a shared computer
 - **Why:** Sign out ends the 10x Wiki session, but Cloudflare remembers the sign-in for up to 24 hours in that browser (a known gap, D45). Google may stay signed in too.
 - **Fix:** close the browser completely, or use a private window. See [Sign in and out](../web/sign-in-and-out.md).

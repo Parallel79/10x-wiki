@@ -31,6 +31,7 @@ If Cloudflare's page has a **Google** button, you can press that instead of step
 - Sign-in on the web and your AI app's connection are separate. Signing out here doesn't disconnect your AI.
 
 ## If it didn't work
+- You were signed in at once, with no choice of Google or a code: Cloudflare remembers you for up to 24 hours. [How to choose again](../troubleshooting/signing-in.md#not-asked).
 - "*email* isn't a member of this 10x Wiki": [Signing in](../troubleshooting/signing-in.md#not-a-member).
 - "Sign-in is not set up yet": [Signing in](../troubleshooting/signing-in.md#not-set-up).
 - "Sign-in didn't work": [Signing in](../troubleshooting/signing-in.md#sign-in-didnt-work).

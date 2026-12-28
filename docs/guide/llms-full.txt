@@ -629,6 +629,7 @@ If Cloudflare's page has a **Google** button, you can press that instead of step
 - Sign-in on the web and your AI app's connection are separate. Signing out here doesn't disconnect your AI.
 
 ## If it didn't work
+- You were signed in at once, with no choice of Google or a code: Cloudflare remembers you for up to 24 hours. [How to choose again](../troubleshooting/signing-in.md#not-asked).
 - "*email* isn't a member of this 10x Wiki": [Signing in](../troubleshooting/signing-in.md#not-a-member).
 - "Sign-in is not set up yet": [Signing in](../troubleshooting/signing-in.md#not-set-up).
 - "Sign-in didn't work": [Signing in](../troubleshooting/signing-in.md#sign-in-didnt-work).
@@ -2950,6 +2951,7 @@ People then sign in with the code, with the same email and the same roles.
 - **You can't choose Internal.** The Google project isn't in your company's Google Cloud organization. Create it there, or ask whoever runs your Google Workspace.
 - **"*email* isn't a member of this 10x Wiki".** Look at the email it names. If it's a different address from the one that was invited, [invite](../members/invite-someone.md) the one it names.
 - **There is no Google button.** Google isn't ticked on the 10x Wiki app, or **Apply instant authentication** is still on.
+- **You go straight in with Google and never see the emailed code.** Cloudflare remembers your last sign-in for up to 24 hours. The code is still on: [see both again](../troubleshooting/signing-in.md#not-asked).
 - **Google went away after a repair.** On 0.6.2 or older, every repair takes it off: [update](update-10x-wiki.md) first. On a newer version, the old sign-in app had been deleted, or accepted every login method. Then turn Google on again, as in "Turn it on for 10x Wiki".
 - **Google sign-in fails for everyone.** Use the emailed code meanwhile. The client secret in Cloudflare may be wrong or deleted in Google: make a new one and paste it into Cloudflare.
 
@@ -3332,6 +3334,14 @@ Followed by one of:
 ### Google shows an error, or there is no Google button
 - **"Error 400: redirect_uri_mismatch"** or **"org_internal"**: these come from Google. If you're a member, use the emailed code and tell an install admin. If you're the admin, see [Let people sign in with Google](../install/sign-in-with-google.md#if-it-didnt-work).
 - **No Google button:** it isn't turned on, or isn't set up fully. Use the emailed code, and ask an install admin.
+
+<a id="not-asked"></a>
+### I wasn't asked how to sign in
+You press **Continue** and you're signed in at once, with no choice between Google and the emailed code.
+- **Why:** Cloudflare remembers your last sign-in in that browser for up to 24 hours, however you signed in. Signing out of 10x Wiki doesn't end that (a known gap, D45). Both ways to sign in are still on.
+- **Fix:** nothing is wrong, so you can carry on. To choose again, or to use another email:
+  - **The quick way:** close every private window, open a new one, and sign in there.
+  - **In the same browser:** sign out of 10x Wiki, then open `https://<team>.cloudflareaccess.com/cdn-cgi/access/logout`, with your company's Cloudflare team name for `<team>` (an install admin knows it). This also signs you out of other apps that use the same Cloudflare sign-in. Then sign in again.
 
 ### Someone else is signed in on a shared computer
 - **Why:** Sign out ends the 10x Wiki session, but Cloudflare remembers the sign-in for up to 24 hours in that browser (a known gap, D45). Google may stay signed in too.

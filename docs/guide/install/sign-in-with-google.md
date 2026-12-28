@@ -73,6 +73,7 @@ People then sign in with the code, with the same email and the same roles.
 - **You can't choose Internal.** The Google project isn't in your company's Google Cloud organization. Create it there, or ask whoever runs your Google Workspace.
 - **"*email* isn't a member of this 10x Wiki".** Look at the email it names. If it's a different address from the one that was invited, [invite](../members/invite-someone.md) the one it names.
 - **There is no Google button.** Google isn't ticked on the 10x Wiki app, or **Apply instant authentication** is still on.
+- **You go straight in with Google and never see the emailed code.** Cloudflare remembers your last sign-in for up to 24 hours. The code is still on: [see both again](../troubleshooting/signing-in.md#not-asked).
 - **Google went away after a repair.** On 0.6.2 or older, every repair takes it off: [update](update-10x-wiki.md) first. On a newer version, the old sign-in app had been deleted, or accepted every login method. Then turn Google on again, as in "Turn it on for 10x Wiki".
 - **Google sign-in fails for everyone.** Use the emailed code meanwhile. The client secret in Cloudflare may be wrong or deleted in Google: make a new one and paste it into Cloudflare.
 
