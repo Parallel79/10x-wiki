@@ -1,6 +1,6 @@
 # Spec: Sign in with Google (PAR-93)
 
-Status: waiting for approval. This touches sign-in, so it is high risk: `plan.md` is written only after this is approved.
+Status: approved on 2026-12-27. This touches sign-in, so it is high risk: it was approved on its own, before [plan.md](plan.md) was written.
 
 ## What the live checks showed
 
