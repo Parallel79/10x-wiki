@@ -1,7 +1,8 @@
 /**
  * The skills bank in the web app (docs/SKILLS-BANK.md 6.9, stage SK5):
- * a skill, the editor, drafts, the review with its diff, the bank's history
- * and its health check. The library at /skills is made by skills-library.ts.
+ * the editor, drafts, the review with its diff, the bank's history and its
+ * health check. The library at /skills is made by skills-library.ts, and a
+ * skill's page by skills-page.ts.
  *
  * Like the rest of this surface it decides nothing: core refuses what a
  * person may not do, and the buttons come from core's table (skillsActions),
@@ -19,7 +20,6 @@ import {
   kindOf,
   lineDiff,
   mainFile,
-  readSkillMeta,
   Refused,
   SKILL_FILE,
   skillFieldsOf,
@@ -28,25 +28,24 @@ import {
   type ChangeRecord,
   type DraftView,
   type ImportResult,
-  type PublishedFile,
   type SkillFields,
   type SkillFile,
   type SkillKind,
   type SkillList,
   type SkillsActions,
   type SkillsHealthReport,
-  type SkillVersion,
   type SkillWarning,
 } from "@10x-wiki/core";
 import { colourFile, colourLine, startState } from "./code-colour";
 import { field, type Ctx } from "./context";
 import { when } from "./forms";
 import { bundleHref, html, skillHref, trusted, type Html } from "./html";
-import { renderMarkdown } from "./markdown";
 import { openPack } from "./restore-upload";
 import { learnMore, type HelpTopic } from "./help";
 import { page, redirect } from "./respond";
+import { libraryOf, partOf } from "./skills-groups";
 import { agentFacts, asked, libraryView } from "./skills-library";
+import { rendered, skillView } from "./skills-page";
 import * as views from "./views";
 
 const web = { trigger: "web" } as const;
@@ -121,6 +120,8 @@ const DONE: Record<string, views.Banner> = {
   saved: { kind: "ok", title: "Draft saved.", lines: ["Nobody's AI uses it until an admin of the skills bank approves it."] },
   sent: { kind: "ok", title: "Sent back.", lines: ["Its authors see your comment on the draft."] },
   discarded: { kind: "ok", title: "Draft discarded." },
+  // Rolling back an only publish: the skill has no page to go to.
+  "rolledback-none": { kind: "ok", title: "Rolled back. Nothing is published under that name now.", lines: ["That was its only version, so no AI gets it any more. Its history keeps it."] },
   retired: { kind: "ok", title: "Retired.", lines: ["No AI gets it any more. Its history keeps it, and Roll back brings it back."] },
 };
 
@@ -135,12 +136,6 @@ function shown(error: unknown): views.Banner | null {
 
 function warningList(warnings: readonly SkillWarning[]): Html | string {
   return warnings.length ? html`<ul class="skill-checks warn">${warnings.map((w) => html`<li>${w.message}</li>`)}</ul>` : "";
-}
-
-/** A skill's body below its frontmatter, rendered and sanitised like any page (spec 7.1). */
-function rendered(bank: string, name: string, content: string, file = SKILL_FILE): Html {
-  const f = skillFieldsOf(content);
-  return trusted(renderMarkdown(f ? f.body : content, { bundle: bank, path: `skills/${name}/${file}`, title: name }));
 }
 
 // ── Library ───────────────────────────────────────────────────────────────
@@ -210,59 +205,60 @@ async function skill(ctx: Ctx, list: SkillList, can: SkillsActions, name: string
 
 async function skillPage(ctx: Ctx, list: SkillList, can: SkillsActions, name: string, hasDraft: boolean, problem: views.Banner | null, status: number): Promise<Response> {
   const { app } = ctx;
-  let published: PublishedFile;
-  try {
-    published = await app.core.readSkill(app.principal, name);
-  } catch (error) {
-    // Only a draft: its authors and the bank's admins go to the draft; everyone else gets "not found" (SKT23).
-    if (error instanceof Refused && error.code === "not_found" && hasDraft && can.draft) return redirect(skillHref(name, "/draft"));
-    if (error instanceof Refused && error.code === "not_found") return page(404, "Not found", noSkill(name), ctx.frame);
-    throw error;
-  }
-  const [versions, others] = await Promise.all([
-    app.core.skillHistory(app.principal, name),
-    Promise.all(published.files.filter((f) => f !== published.file).map((f) => app.core.readSkill(app.principal, name, f).catch(() => null))),
-  ]);
   const q = ctx.url.searchParams;
+  const versionsTab = q.get("view") === "versions";
+  const file = versionsTab ? null : q.get("file");
+  // Together, not in turn: each is a slow storage read. The main file is always read: the facts beside every file come from it.
+  const [main, other, versions, facts, usage] = await Promise.all([
+    app.core.readSkill(app.principal, name).catch(refusal),
+    file === null ? null : app.core.readSkill(app.principal, name, file).catch(refusal),
+    app.core.skillHistory(app.principal, name),
+    agentFacts(ctx, list),
+    can.publish ? app.core.skillUsage(app.principal).catch(() => null) : null,
+  ]);
+  if (main instanceof Refused) {
+    // Only a draft: its authors and the bank's admins go to the draft; everyone else gets "not found" (SKT23).
+    if (main.code === "not_found" && hasDraft && can.draft) return redirect(skillHref(name, "/draft"));
+    if (main.code === "not_found") return page(404, "Not found", noSkill(name), ctx.frame);
+    throw main;
+  }
+  if (other instanceof Refused) {
+    // One answer for a file that isn't there, one only its draft has, and a name no file can have (R15).
+    if (other.code === "not_found" || other.code === "bad_format") return page(404, "Not found", noFile(name), ctx.frame);
+    throw other;
+  }
   const done = problem ?? (q.get("done") === "published" ? { kind: "ok" as const, title: `Published as v${q.get("v") ?? ""}.`, lines: ["Every member's AI uses it from their next request."] } : q.get("done") === "rolledback" ? { kind: "ok" as const, title: `Rolled back. This is v${q.get("v") ?? ""}.`, lines: ["Every member's AI gets this version from their next request."] } : null);
   const confirm = can.publish ? q.get("confirm") : null;
-  return page(status, `Skill: ${name}`, skillView(list, can, published, others.filter((o): o is PublishedFile => o !== null), versions, hasDraft, done, confirm === "rollback" || confirm === "retire" ? confirm : null, app.csrf, ctx.now), ctx.frame);
+  const library = libraryOf(list.skills, facts);
+  const view = skillView({
+    list,
+    can,
+    main,
+    shown: versionsTab ? null : (other ?? main),
+    partOf: partOf(library, name),
+    skills: library.agents.find((g) => g.agent.name === name)?.rows ?? null,
+    versions,
+    usage,
+    hasDraft,
+    done,
+    confirm: confirm === "rollback" || confirm === "retire" ? confirm : null,
+    csrf: app.csrf,
+    now: ctx.now,
+  });
+  return page(status, `${main.skill.kind === "agent" ? "Agent" : "Skill"}: ${name}`, view, ctx.frame);
+}
+
+/** A refusal as a value, so reads made together can each be answered in their own way. Anything else still fails the request. */
+function refusal(error: unknown): Refused {
+  if (error instanceof Refused) return error;
+  throw error;
 }
 
 const noSkill = (name: string) =>
   views.message({ icon: "file", title: "There's no published skill by that name", lines: [`${name} isn't published, or it was retired.`], actions: [{ label: "All skills", href: "/skills", ghost: true }] });
 
-function skillView(list: SkillList, can: SkillsActions, f: PublishedFile, others: readonly PublishedFile[], versions: readonly SkillVersion[], hasDraft: boolean, done: views.Banner | null, confirm: "rollback" | "retire" | null, csrf: string, now: Date): Html {
-  const s = f.skill;
-  const meta = readSkillMeta(f.content);
-  const reads = meta?.reads ?? [];
-  const uses = s.kind === "agent" ? (meta?.skills ?? []) : [];
-  const previous = versions[1];
-  const confirmBox =
-    confirm === "rollback"
-      ? html`<div class="panel confirm"><h2>Roll back ${f.name}?</h2><p>${previous ? `This undoes ${versions[0]!.note.split(":")[0]} and publishes what was there before it, as a new version.` : "This undoes its only publish, so nothing will be published."} Every member's AI gets it from their next request. Roll back again to undo this.</p><form method="post" action="${skillHref(f.name)}">${csrfField(csrf)}<input type="hidden" name="do" value="rollback"><div class="form-actions"><button class="btn" type="submit">Roll back</button><a class="btn ghost" href="${skillHref(f.name)}">Cancel</a></div></form></div>`
-      : confirm === "retire"
-        ? html`<div class="panel confirm"><h2>Retire ${f.name}?</h2><p>No AI gets it any more, and it leaves the library. Its history keeps it, and Roll back brings it back.</p><form method="post" action="${skillHref(f.name)}">${csrfField(csrf)}<input type="hidden" name="do" value="retire"><div class="form-actions"><button class="btn" type="submit">Retire</button><a class="btn ghost" href="${skillHref(f.name)}">Cancel</a></div></form></div>`
-        : "";
-  const actions = html`${can.draft ? html`<a class="btn small" href="${skillHref(f.name, hasDraft ? "/draft" : "/edit")}">${hasDraft ? "Open its draft" : "Edit"}</a>` : ""}${can.publish ? html`<a class="btn small ghost" href="${skillHref(f.name)}?confirm=rollback">Roll back</a><a class="btn small ghost" href="${skillHref(f.name)}?confirm=retire">Retire</a>` : ""}`;
-  return html`<main class="main">
-${views.crumbs(["Skills", "/skills"], f.name)}
-<div class="title-row"><div class="title-chips"><h1>${f.name}</h1><div class="chips">${s.kind === "agent" ? html`<span class="chip">agent</span>` : ""}<span class="chip role">v${s.version}</span>${hasDraft && can.draft ? html`<span class="chip warn">Draft open</span>` : ""}</div></div><div class="page-actions">${learnMore(can.publish ? "rollBackSkill" : "skills")}${actions}</div></div>
-<p class="lede">${s.description}</p>
-${views.banner(done)}
-${confirmBox}
-<div class="split">
-<section aria-labelledby="skill-h"><h2 id="skill-h" class="sr-only">${s.kind === "agent" ? "The agent" : "The skill"}</h2><div class="prose">${rendered(list.bank ?? "", f.name, f.content, f.file)}</div>
-${others.map((o) => html`<details class="skill-file"><summary>${o.file}</summary><pre class="code">${colourFile(o.content)}</pre></details>`)}
-<details class="skill-file"><summary>${f.file}, exactly as approved</summary><pre class="code">${colourFile(f.content)}</pre></details>
-</section>
-<aside class="aside">
-<div class="panel"><h2>When an AI uses it</h2><p><strong>Use when:</strong> ${s.useWhen}</p><p><strong>Not for:</strong> ${s.dontUseWhen}</p>${reads.length ? html`<p><strong>Reads:</strong> ${reads.join(", ")}</p>` : ""}${uses.length ? html`<p><strong>Skills it uses:</strong> ${uses.map((u, i) => html`${i ? ", " : ""}<a href="${skillHref(u)}">${u}</a>`)}</p>` : ""}<p><strong>Owner:</strong> ${s.owner}</p></div>
-<div class="panel"><h2>Versions</h2><ul class="changes">${versions.map((v) => html`<li><span>${v.note}</span><small>${v.by.split("@")[0]} · <time datetime="${v.at}">${when(v.at, now)}</time></small></li>`)}</ul></div>
-</aside>
-</div>
-</main>`;
-}
+const noFile = (name: string) =>
+  views.message({ icon: "file", title: "There's no file by that name", lines: [`${name} is published, but not with that file.`], actions: [{ label: `Open ${name}`, href: skillHref(name), ghost: true }] });
 
 // ── Editor ────────────────────────────────────────────────────────────────
 

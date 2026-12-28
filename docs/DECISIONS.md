@@ -2611,3 +2611,19 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Unchanged:** interfaces, adapters, MCP tools, the skill format, permissions, approval rules and every address.
 - **Tests:** `skills-groups.test.ts` (grouping, search), `web-skills.test.ts` and `skills.test.ts` on both adapter sets.
 - **Docs:** skills/browse-skills.md, skills/make-the-skills-bank.md, skills/company-agents.md, skills/write-a-skill-in-the-web.md, skills/import-a-skill-pack.md, skills/roll-back-or-retire-a-skill.md, skills/check-skills-health.md; `llms-full.txt` rebuilt. Manual checks sections 19 to 21 corrected, section 24 added.
+
+### D183. A skill's page has its files, its facts and its versions (2026-12-28) — SKILLS-BANK.md 6.9, spec 7 and UI-SPEC change
+- **Why:** the page showed a skill's other files as folded blocks under its steps, read all of them on every visit, and never said which agents use the skill.
+- **What a person sees** at `/skills/s/<name>`, for a skill or an agent:
+  - Two tabs: **Instructions** and **Versions**, with its number. A retire is listed there but makes no version, so it isn't counted.
+  - Instructions has the list of published files, the one being shown, and the facts: Part of (or an agent's Skills), Use when, Not for, Reads, Owner. The bank's admins also see uses in the last 30 and 90 days, which left the library in D182.
+  - The trail goes through the agent when exactly one names the skill.
+  - **Edit** is a full-size button. **Roll back** and **Retire** moved into a **⋯** menu, each with the same confirm step.
+  - Rolling back a skill's only publish now says so in the library. It said nothing before.
+- **Who sees what is unchanged.** Files are the published ones. `?file=` with a name that's unknown, only in a draft or malformed gives the same 404 and the same words, so it never tells of a draft (SKT23).
+- **Kept as it was:** the main file's rendering, "exactly as approved", the redirect to the draft for a skill that is only a draft, the forms, and every address. A link in a skill's text to one of its own files still shows as plain text; the file list opens them.
+- **Reads:** the main file, the file shown, the history, the agents' files (`agentUses`, D182) and, for admins, the counts, all together.
+- **Also:** the numbers on tabs sat low and made the tabs tall, because a margin meant for another count applied to them. Fixed for every tab.
+- **Unchanged:** core, interfaces, adapters and MCP.
+- **Tests:** `skills-groups.test.ts` (Part of); `web-skills.test.ts` on both adapter sets.
+- **Docs:** skills/browse-skills.md, skills/company-agents.md, skills/roll-back-or-retire-a-skill.md, skills/review-and-publish-a-skill.md; `llms-full.txt` rebuilt. Manual checks 19 and 20 corrected, section 25 added.

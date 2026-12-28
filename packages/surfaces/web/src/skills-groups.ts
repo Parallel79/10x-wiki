@@ -65,6 +65,19 @@ export function agentsOf(library: Library): ReadonlyMap<string, readonly string[
   return out;
 }
 
+export interface PartOf {
+  /** The published agents that name the skill, A to Z. */
+  readonly agents: readonly string[];
+  /** False when an agent couldn't be read: it may name the skill too. */
+  readonly sure: boolean;
+}
+
+/** Which agents a skill is part of. An agent is part of none. */
+export function partOf(library: Library, name: string): PartOf {
+  if (library.agents.some((g) => g.agent.name === name)) return { agents: [], sure: true };
+  return { agents: agentsOf(library).get(name) ?? [], sure: library.complete };
+}
+
 /** Lower case without accents, so "resume" finds "Résumé". */
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 

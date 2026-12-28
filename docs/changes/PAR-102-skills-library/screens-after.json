@@ -4,6 +4,10 @@
   "screens": [
     { "name": "library", "as": "sam@example.com", "path": "/skills", "full": true, "sizes": ["desktop", "phone"] },
     { "name": "library-attention", "as": "sam@example.com", "path": "/skills?show=attention", "full": true, "sizes": ["desktop", "phone"] },
-    { "name": "library-dark-no-script", "as": "ana@example.com", "path": "/skills?show=skills", "full": true, "js": false, "dark": true, "click": "details.menu summary", "sizes": ["desktop", "phone"] }
+    { "name": "library-dark-no-script", "as": "ana@example.com", "path": "/skills?show=skills", "full": true, "js": false, "dark": true, "click": "details.menu summary", "sizes": ["desktop", "phone"] },
+    { "name": "skill", "as": "sam@example.com", "path": "/skills/s/contract-checklist", "full": true, "sizes": ["desktop", "phone"] },
+    { "name": "skill-file-dark-no-script", "as": "sam@example.com", "path": "/skills/s/contract-checklist?file=references%2Fred-flags.md", "full": true, "js": false, "dark": true, "click": "details.menu summary", "sizes": ["desktop", "phone"] },
+    { "name": "agent", "as": "ana@example.com", "path": "/skills/s/deal-desk", "full": true, "sizes": ["desktop", "phone"] },
+    { "name": "versions", "as": "sam@example.com", "path": "/skills/s/price-a-deal?view=versions", "full": true, "sizes": ["desktop", "phone"] }
   ]
 }

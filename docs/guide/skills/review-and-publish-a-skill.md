@@ -17,7 +17,7 @@
 ![A draft's review: its changes against the published version on the left, and Approve and publish and Send back on the right](../images/skill-review-desktop.png)
 
 ## What you should see
-- After approving: the skill's page, "Every member's AI uses it from their next request.", and a new version under **Versions**.
+- After approving: the skill's page, "Every member's AI uses it from their next request.", and a new version in the **Versions** tab.
 - After sending back: "Sent back. Its authors see your comment on the draft."
 
 ## Good to know
