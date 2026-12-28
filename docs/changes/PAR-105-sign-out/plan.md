@@ -1,6 +1,6 @@
 # Plan: Signing out really signs you out (PAR-105)
 
-Status: waiting for approval.
+Status: approved on 2026-12-28.
 
 Builds [spec.md](spec.md). R1 to R14 are its requirements.
 

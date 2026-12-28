@@ -147,10 +147,13 @@ export async function route(ctx: Ctx, admin: boolean): Promise<Response> {
     } else if (what === "everywhere") {
       if (whose) {
         await app.core.signOutEverywhere(app.principal, member);
+        // An install admin's own row: this browser's session has gone too.
+        if (whose.email === app.principal.email) return redirect("/signing-out");
         done = { kind: "ok", title: `${whose.email} is signed out everywhere.`, lines: ["Every AI app they connected must be connected again."] };
       } else {
         await app.core.signOutEverywhere(app.principal);
-        return redirect("/sign-in");
+        // The host ends the identity provider's session there too (PAR-105).
+        return redirect("/signing-out");
       }
     } else done = { kind: "warn", title: "That form wasn't understood.", lines: ["Reload the page and try again."] };
   }

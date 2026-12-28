@@ -79,9 +79,32 @@ describe("Cloudflare Access sign-in", () => {
     });
   });
 
-  it("offers no provider sign-out: Access won't send people back to us (D45)", () => {
+  it("signs out through Access's own logout, then asks our sign-in address whether anyone is signed in (PAR-105)", () => {
     const { identity } = access(respondWith(idToken()));
-    expect(identity.signOutUrl).toBeUndefined();
+    const start = { redirectUri: callback.redirectUri, state: "s t&x=1", codeChallenge: "ch" };
+    const logout = new URL(identity.signOutUrl!(start));
+    expect(logout.origin + logout.pathname).toBe("https://team.cloudflareaccess.com/cdn-cgi/access/logout");
+    expect([...logout.searchParams.keys()]).toEqual(["returnTo"]);
+    // Access sends people on only to its own team domain (D45), which is where our sign-in starts.
+    const next = new URL(logout.searchParams.get("returnTo")!);
+    expect(next.origin + next.pathname).toBe(`${issuer}/authorization`);
+    expect(Object.fromEntries(next.searchParams)).toEqual({ ...Object.fromEntries(new URL(identity.signInUrl(start)).searchParams), prompt: "none" });
+    expect(next.searchParams.get("state")).toBe(start.state);
+    expect(new URL(identity.signInUrl(start)).searchParams.has("prompt")).toBe(false);
+  });
+
+  it.each([
+    ["error=login_required&state=s", "signed_out"],
+    ["error=interaction_required&error_description=Access%20denied&state=s", "remembered"],
+    ["code=abc&state=s", null],
+    ["error=access_denied&state=s", null],
+    ["error=login_required&code=abc", null],
+    ["error=LOGIN_REQUIRED", null],
+    ["", null],
+  ])("reads what came back after signing out: %s", (query, answer) => {
+    const { identity } = access(respondWith(idToken()));
+    const q = new URLSearchParams(query);
+    expect(identity.signOutAnswer!({ error: q.get("error"), code: q.get("code") })).toBe(answer);
   });
 
   it("exchanges the code and proves a lower-cased email", async () => {

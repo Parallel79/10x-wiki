@@ -26,11 +26,6 @@ export interface WebApp {
   readonly upload?: Uint8Array | null;
   readonly now?: () => Date;
   /**
-   * Where the sign-out form ends up when the identity provider has its own
-   * sign-out (D44): its origin, added to the CSP's form-action.
-   */
-  readonly signOutOrigin?: string;
-  /**
    * Event codes for failures we did not expect. Never page content, paths,
    * search words, emails or tokens (spec 7.1).
    */

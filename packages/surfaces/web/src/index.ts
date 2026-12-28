@@ -36,7 +36,7 @@ export type { WebApp, WebOps } from "./context";
 export { renderMarkdown, sanitize, linkTarget } from "./markdown";
 export { html, escape, type Html } from "./html";
 export { HELP, helpHref, docsRoute, type HelpTopic } from "./help";
-export { CSP, csp, securityHeaders, page, redirect } from "./respond";
+export { CSP, securityHeaders, page, redirect } from "./respond";
 export { leaveHref };
 export { zipStream, openZip, ZipRefused } from "./zip";
 export { openUpload } from "./restore-upload";
@@ -103,7 +103,6 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
     user,
     terms,
     ...(app.licence ? { licence: app.licence } : {}),
-    ...(app.signOutOrigin ? { signOutOrigin: app.signOutOrigin } : {}),
     ...(app.ops ? { release: app.ops.release } : {}),
   };
   if ((request.method !== "GET" && !post) || (post && !acceptsPost(url.pathname))) {
