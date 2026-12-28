@@ -116,7 +116,7 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
     const now = (app.now ?? (() => new Date()))();
     const installRole = await app.core.installRole(app.principal);
     // A POST answers with a redirect, or a page saying why not: the right panel isn't built for it.
-    const [nav, aside] = fragment || json ? [null, null] : await Promise.all([panelFor(app, route, installRole), post ? null : asideFor(app, route, installRole, url, now)]);
+    const [nav, aside] = fragment || json ? [null, null] : await Promise.all([panelFor(app, route, installRole, url.pathname), post ? null : asideFor(app, route, installRole, url, now)]);
     frame = { ...base, nav, aside, admin: installRole === "admin", notice: installRole === "admin" && !post ? await updateLine(app, url.pathname) : null };
     const ctx: Ctx = { app, url, frame, post, json, form: app.form ?? new URLSearchParams(), now, installRole };
     if (url.pathname === "/") return await home(ctx);
@@ -165,7 +165,7 @@ export async function handleWeb(request: Request, given: WebApp): Promise<Respon
  * them read. A panel that can't be built leaves the page without it; it
  * never stops the page or changes its answer.
  */
-async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>, installRole: InstallRole | null): Promise<Html | null> {
+async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>, installRole: InstallRole | null, pathname: string): Promise<Html | null> {
   try {
     const bundles = await app.core.listBundles(app.principal);
     const at: TreeAt | null = route && bundles.some((b) => b.id === route.bundle) ? { bundle: route.bundle, path: route.path, current: route.action === null || route.action === "edit" } : null;
@@ -182,6 +182,7 @@ async function panelFor(app: WebApp, route: ReturnType<typeof bundleRoute>, inst
       canCreateBundle: isInstallAdmin(installRole),
       ...(index !== undefined ? { index, folders: folders ?? [] } : {}),
       csrf: app.csrf,
+      skills: !skills.isSkillsPath(pathname) ? null : pathname === "/skills" ? "page" : "true",
       ...(app.licence ? { markLead: app.licence.markLead, markRest: app.licence.markRest } : {}),
     });
   } catch (error) {

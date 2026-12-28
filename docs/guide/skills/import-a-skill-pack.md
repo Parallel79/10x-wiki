@@ -6,7 +6,7 @@
 A skill pack is a zip of skill folders. Each folder holds a `SKILL.md` (or an agent's `AGENT.md`), and usually `tests.md` and a `references/` folder. Importing turns every skill in the zip into a draft. Nothing is published, and nobody's AI uses a skill until an admin approves it.
 
 ## Import a pack
-1. Select **Skills**, then the **Drafts** tab, then **Import a pack**.
+1. Select **Skills**, then **New**, then **Import a pack**.
 2. Choose the zip file.
 3. If the pack's skills name an owner who isn't in your 10x Wiki, type a member's email under **Owner for skills whose owner isn't a member**. Only that line of each skill changes.
 4. Select **Import as drafts**.

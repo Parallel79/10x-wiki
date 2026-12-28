@@ -6,7 +6,7 @@ How a person signs in, where their tokens live, and how access is taken away. Sp
 | Part | Role | Code |
 |---|---|---|
 | Our Worker | OAuth server to every AI app. Issues and checks our own tokens. | `apps/worker/src/worker.ts`, using `@cloudflare/workers-oauth-provider` 1.4.0 |
-| Cloudflare Access | Proves the person's email with a one-time code, or with Google where an admin turned it on (D182). Decides nothing else. | `packages/adapters/cloudflare-access` (implements the Identity interface) |
+| Cloudflare Access | Proves the person's email with a one-time code, or with Google where an admin turned it on (D183). Decides nothing else. | `packages/adapters/cloudflare-access` (implements the Identity interface) |
 | Member registry | Decides who gets in. Unknown email gets nothing. One Durable Object per install: strongly consistent, never KV. | `packages/adapters/member-registry` |
 | Core | Admits members at sign-in; re-checks membership on every request and refresh. | `packages/core/src/session.ts` |
 
@@ -98,7 +98,7 @@ In the Cloudflare dashboard, Zero Trust:
    For local runs, put the same four in `.dev.vars` at the repo root, beside `wrangler.jsonc` (ignored by git).
 4. Until these are set, `/authorize` shows "Sign-in is not set up yet" naming what is missing.
 
-## Google beside the emailed code (optional, D182)
+## Google beside the emailed code (optional, D183)
 Set up by hand: the guide page [Let people sign in with Google](guide/install/sign-in-with-google.md). What matters here:
 - Cloudflare's plain **Google** provider, asking for `openid email profile`. Not **Google Workspace**, which can also read groups.
 - The Google client's audience is **Internal**, so Google refuses accounts outside the company. We can't read that setting. With External, someone who left could keep a personal Google account under their old work address, and stay a member until removed.

@@ -334,23 +334,23 @@ On the **test account** only, and only after the user says go, with the skills-b
 - [ ] **19.1** As C, before there's a bank: **Skills** in the left panel says "This 10x Wiki has no skills bank yet" and "An install admin can make one." No button.
 - [ ] **19.2** As A: **Skills → Make the skills bank**. "The skills bank is ready." **Admin → Memory banks** lists it with a **Skills** label; **Admin → Health** has a **Skills bank** line: "Skills is the skills bank, with 1 admin."
 - [ ] **19.3** As A, the **Members** tab: the page's trail is Skills / Members and the note says everyone can read published skills. Give C **Contributor**.
-- [ ] **19.4** As C: **New skill**, fill every field, two example requests, save. "Draft saved." The review page shows the whole skill, no errors, and the preview. C sees no **Approve and publish**.
+- [ ] **19.4** As C: **New → New skill**, fill every field, two example requests, save. "Draft saved." The review page shows the whole skill, no errors, and the preview. C sees no **Approve and publish**.
 - [ ] **19.5** As C: save a second draft whose "Use when" is nearly the same as the first's. Its review shows an overlap warning.
 - [ ] **19.6** As A: open the first draft. **Approve and publish** works; the skill's page shows v1, its steps, "When an AI uses it" and its versions. In Claude, ask for its task: Claude uses it (as 18.1).
 - [ ] **19.7** As A: open the second draft. **Approve and publish** needs **I've read these warnings** ticked; without it the browser stops you. **Send back** with a comment; as C, the comment shows at the top of the draft.
 - [ ] **19.8** As C: **Edit** the published skill, change one step, save. As A, the review shows only that line as `-` and `+`. Approve: v2.
 - [ ] **19.9** Two tabs as A on the same draft: in tab 1, as C, change the draft; in tab 2, approve. "The draft changed since you opened it. Review it again." Nothing is published.
 - [ ] **19.10** As A: **Roll back**, read the confirm box, confirm. v3 has v1's steps. In Claude, a fresh chat gets v1's steps.
-- [ ] **19.11** As A: **Retire**, confirm. The catalog no longer lists it; as C, its address says "There's no published skill by that name". In Claude, `get_skill` for it is refused.
+- [ ] **19.11** As A: **Retire**, confirm. The library no longer lists it; as C, its address says "There's no published skill by that name". In Claude, `get_skill` for it is refused.
 - [ ] **19.12** As A: **History** lists every change above with its kind (draft, published, sent back, rolled back, retired), and has no Undo. **Health** shows "Nothing to look at", or the open draft once it's 30 days old.
-- [ ] **19.13** As a member with no role in the skills bank: the catalog shows published skills, no Drafts, History or Health tabs, no usage column; `/skills/drafts` and a draft's address are refused.
-- [ ] **19.14** On a phone: catalog, a skill, a draft's review (diff readable, buttons reachable) and the editor all fit the screen with no sideways scrolling except inside the diff.
+- [ ] **19.13** As a member with no role in the skills bank: the library shows published skills, no Drafts, History or Health tabs, no **New**, no uses and no **Needs attention**; `/skills/drafts` and a draft's address are refused.
+- [ ] **19.14** On a phone: the library, a skill, a draft's review (diff readable, buttons reachable) and the editor all fit the screen with no sideways scrolling except inside the diff.
 
 ## 20. Company agents (SKILLS-BANK SK6, D151)
 
 On the **test account** only, and only after the user says go, with sections 17 and 18's setup.
-- [ ] **20.1** As the Contributor: **Skills → New agent**. Name it `deal-desk`, **Skills it uses**: the skill from 17, plus `ghost-skill`. Save. The review shows the warning that `ghost-skill` isn't published.
-- [ ] **20.2** As the admin: approve it (tick the warnings). The catalog shows it with an **agent** label; its page links the skill it uses.
+- [ ] **20.1** As the Contributor: **Skills → New → New agent**. Name it `deal-desk`, **Skills it uses**: the skill from 17, plus `ghost-skill`. Save. The review shows the warning that `ghost-skill` isn't published.
+- [ ] **20.2** As the admin: approve it (tick the warnings). The library shows it with an **Agent** label, the skill under it and `ghost-skill` as "not published"; its page links the skill it uses.
 - [ ] **20.3** In Claude, a fresh chat: "Deal desk: review this deal." Claude calls `get_agent`, then `get_skill` for the skill it names, and works as the agent says. A save still waits for your yes.
 - [ ] **20.4** Ask Claude to call `get_skill` for `deal-desk`: it's refused with "deal-desk is an agent, not a skill: call get_agent for it."
 - [ ] **20.5** Retire the skill the agent uses. **Skills → Health** lists the agent under "Uses a skill that isn't published". Roll the skill's retire back.
@@ -359,7 +359,7 @@ On the **test account** only, and only after the user says go, with sections 17 
 ## 21. Import a skill pack (SKILLS-BANK SK7, D152)
 
 On the **test account** only, and only after the user says go, with section 17's setup. The packs are in the local folder `10x-wiki-skill-packs` (not yet in a repo: D-S12).
-- [ ] **21.1** Zip the `founder` and `sales` folders together. As the Contributor: **Skills → Drafts → Import a pack**, choose the zip, leave the owner empty, **Import as drafts**. Nothing is imported; each skill says its owner isn't a member.
+- [ ] **21.1** Zip the `founder` and `sales` folders together. As the Contributor: **Skills → New → Import a pack**, choose the zip, leave the owner empty, **Import as drafts**. Nothing is imported; each skill says its owner isn't a member.
 - [ ] **21.2** Import again with your own email as the owner. "10 drafts imported." Each links to its review; none has warnings. **History** shows one change, "import: … (10 drafts)".
 - [ ] **21.3** As a member with no role on the skills bank: **Skills** shows none of the ten, and **Drafts** and **Import a pack** aren't offered (opening `/skills/import` is refused).
 - [ ] **21.4** Add a file `scripts/run.sh` to one skill's folder, zip again and import. It's listed under **Files left out**, and the skill is listed under **Not imported** because its draft is already open.
@@ -380,19 +380,26 @@ On hannah or 10x-wiki, once the release with D180 is live there.
 - [ ] **23.2** In the same chat: "What changed in *one of the memory banks* this week?" Claude now reads only that memory bank (its index or `changes`), not the others.
 - [ ] **23.3** Repeat 23.1 in Claude on the web. Note any extra calls it makes.
 
-## 24. Sign in with Google (D182, PAR-93)
+## 24. The skills library (PAR-102, D182)
 
-On a test install running the release with D182, with Google set up from the guide page. 24.1 to 24.8 come before the merge.
-- [ ] **24.1** With Google on, run **Repair sign-in**. It finishes, says "People sign in with the emailed code (One-time PIN) or Google.", and Cloudflare lists one 10x Wiki app. (This also proves Cloudflare allows two apps with the same name for a moment.)
-- [ ] **24.2** **Admin → Health**, the deeper check: every sign-in line is Working, before and after 24.1. Login methods says "The emailed code (One-time PIN) and Google are offered."
-- [ ] **24.3** Connect Claude on the web, signing in with Google. `whoami` names the right email.
-- [ ] **24.4** The same from the Claude phone app.
-- [ ] **24.5** A company Google account that isn't a member is refused in plain words, naming its email. So is a member whose invite used an alias.
-- [ ] **24.6** A personal Google account is refused by Google itself. (Passed 2026-12-27, before this change.)
-- [ ] **24.7** Put a wrong client secret in Cloudflare: Google fails, and the emailed code still signs you in. Put the right one back.
-- [ ] **24.8** Remove a member who signed in with Google: their next page and their AI app's next request are refused.
-- [ ] **24.9** Someone new to it turns Google on from the guide page alone. Note the time, and any label that has moved (above all, where Login methods is when you edit the 10x Wiki app).
-- [ ] **24.10** Turn Google off as the guide says. The email box alone is offered, and Health is clean.
+On 10x-wiki, once the pull request is merged and live there.
+- [ ] **24.1** Ask your AI for `list_skills`. Every published agent in its answer has one card in **Skills**, and every skill is under an agent or **On their own**. Nothing is missing or extra.
+- [ ] **24.2** On a phone: search for a word from a skill's description, open a card's skill, go back, open and close **New**. Nothing scrolls sideways and nothing is hard to tap.
+- [ ] **24.3** Time how long **Skills** takes to open. More than two seconds: tell us how many agents you have.
+
+## 25. Sign in with Google (D183, PAR-93)
+
+On a test install running the release with D183, with Google set up from the guide page. 25.1 to 25.8 come before the release: the change was merged with most of them still open.
+- [ ] **25.1** With Google on, run **Repair sign-in**. It finishes, says "People sign in with the emailed code (One-time PIN) or Google.", and Cloudflare lists one 10x Wiki app. (This also proves Cloudflare allows two apps with the same name for a moment.)
+- [ ] **25.2** **Admin → Health**, the deeper check: every sign-in line is Working, before and after 25.1. Login methods says "The emailed code (One-time PIN) and Google are offered."
+- [ ] **25.3** Connect Claude on the web, signing in with Google. `whoami` names the right email.
+- [ ] **25.4** The same from the Claude phone app.
+- [ ] **25.5** A company Google account that isn't a member is refused in plain words, naming its email. So is a member whose invite used an alias.
+- [ ] **25.6** A personal Google account is refused by Google itself. (Passed 2026-12-27, before this change.)
+- [ ] **25.7** Put a wrong client secret in Cloudflare: Google fails, and the emailed code still signs you in. Put the right one back.
+- [ ] **25.8** Remove a member who signed in with Google: their next page and their AI app's next request are refused.
+- [ ] **25.9** Someone new to it turns Google on from the guide page alone. Note the time, and any label that has moved (above all, where Login methods is when you edit the 10x Wiki app).
+- [ ] **25.10** Turn Google off as the guide says. The email box alone is offered, and Health is clean.
 
 ## Notes
 
@@ -403,4 +410,4 @@ On a test install running the release with D182, with Google set up from the gui
 | 14.1 to 14.4 | 2026-12-11 | The user checked `brief` from Claude on the web against the live install and reported that it works. 14.5 (optional, a connection with only some memory banks) wasn't reported. |
 | 18 to 21 | 2026-12-23 | A quick try on hannah, not the written steps: the user added a skill and ran it from their AI, and it worked. Every box in 18 to 21 stays open. Next: the Contributor proposes a skill and an admin approves it (18.6 to 18.8, 19.4 to 19.7). |
 | | | |
-| 24.1 | 2026-12-27 | On a test install with this branch: Repair with Google on finished and kept Google. So Cloudflare allows two apps with the same name for a moment. Still to confirm: that one app is left. Afterwards the browser went straight in with Google: Cloudflare's remembered sign-in (D45), not the repair. Its own sign-out page brought the choice back, and the guide now says so. |
+| 25.1 | 2026-12-27 | On a test install with this branch: Repair with Google on finished and kept Google. So Cloudflare allows two apps with the same name for a moment. Still to confirm: that one app is left. Afterwards the browser went straight in with Google: Cloudflare's remembered sign-in (D45), not the repair. Its own sign-out page brought the choice back, and the guide now says so. |

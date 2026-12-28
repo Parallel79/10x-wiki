@@ -123,6 +123,7 @@ Phone (< 768 px)
 - **Expand and collapse:** click the arrow, or use the keys (section 6). Bundles and folders keep their open state (section 5).
 - **Resizable:** drag the edge (from 200 to 480 px; double-click resets to 280 px), or use Shift+arrow keys on the focused edge. **Collapsible:** a button or Mod-\ hides it entirely, and the content pane takes the width.
 - **New folder (D174):** asks for a name (lower-case letters, digits and hyphens: core's own file-name rule, checked again by core) and saves the folder at once, through core's `createFolder`: one change that adds the folder's empty `memory/<folder>/.keep` (git keeps no empty folders). The script posts it, reloads the level it went into, chooses the new folder and says "Folder *name* added." A refusal (a folder that's there, a bad name) shows under the field. The folder stays, empty or not, until its change is undone. History, the log and the Undo step name it "Folder *name*", never its `.keep`.
+- **Skills** is highlighted on every skills page, as the current page is in the tree (D182).
 - **Not in the tree:** `memory/index.md`, `memory/log.md` (answer 1), raw/ (answer 2) and a folder's `.keep`, whose address answers as a page that isn't there (D174).
 
 ### 2.3 Content pane
@@ -198,6 +199,14 @@ Undo, members and export are therefore never in the main reading view.
 - Signed out there's no account menu, so each signed-out page's footer starts with **Help**, to the page about it: sign-in and signed out → Sign in and out; not a member and sign-in failures → Troubleshooting: signing in; `/setup` and "not set up yet" → Set up sign-in; an AI app's consent, reach and refusal pages → Troubleshooting: connecting your AI. The sign-in and signed-out cards fill the window, which puts the footer below the fold, so they also end with **Learn more** to Sign in and out.
 - The targets are one table, `HELP` in `packages/surfaces/web/src/help.ts`. Links stay on the install's own origin, so they need no leaving step.
 
+### 2.9 The skills library (D182)
+- Skills has a title row with **New**, a menu (`<details>`) for the skills bank's contributors and admins, then the tabs. `docs/SKILLS-BANK.md` 6.9 says what each shows and to whom.
+- **Tools:** the search box, then the filters as links: All, Agents, Skills, and Needs attention for admins. The current one is filled and has `aria-current`.
+- **An agent's card** starts open. Its summary has the arrow, the name, an **Agent** chip, the description and a line of facts; **Open** sits beside the summary, not in it, so it is a link of its own. Under it, one row for each skill: name, description, version, and uses for admins.
+- **Descriptions** are cut by CSS to one line on a wide pane and two on a narrow one. The whole text is in the page.
+- **Without the script** all of it works. With it, a menu closes on Esc, a click outside, or when focus leaves it, as the account menu does.
+- Every control is at least 44px high, and nothing scrolls sideways at 390px.
+
 ## 3. Properties block
 
 - **Rows:** every top-level frontmatter field, in the file's order, with friendly labels where we have them. These are the labels today's details use: Sources, Also called, Kind, Filed. Fields we don't know show their own key.
@@ -217,7 +226,7 @@ Undo, members and export are therefore never in the main reading view.
   - It sends the usual headers (`no-store, private`) and refuses POST with 405.
   - `tree` joins the action words. Bundle files sit under `memory/` and `raw/`, so it can't clash with a file (D53).
 - **One response variant:** the JSON answer of the edit POST (section 2.4). It's the same route, checks and core call.
-- **New folder (D174):** `POST /b/<bundle>/folder` with `csrf`, `parent` and `name`, form-encoded, with the usual origin and token checks. With `Accept: application/json` it answers `{state, folder?, message?}`; otherwise it redirects to the bundle. GET is 405. `folder` joins the action words. It calls core's `createFolder`; the tree route and the panel also call `folders`, a read authorised like `read`. These are the only core functions added for the web app since this layout.
+- **New folder (D174):** `POST /b/<bundle>/folder` with `csrf`, `parent` and `name`, form-encoded, with the usual origin and token checks. With `Accept: application/json` it answers `{state, folder?, message?}`; otherwise it redirects to the bundle. GET is 405. `folder` joins the action words. It calls core's `createFolder`; the tree route and the panel also call `folders`, a read authorised like `read`. With `agentUses`, a read for the skills library (D182), these are the only core functions added for the web app since this layout.
 - **Scripts:**
   - A new `shell.js` handles the tree, panels, resizing, drawer, shortcuts and fetch-save. It's built by `scripts/build-assets.mjs`, content-hashed (D55), and covered by the asset build test (no `eval`, no `new Function`, no style injection, no source map).
   - **No new libraries.** `layers.json` is unchanged.

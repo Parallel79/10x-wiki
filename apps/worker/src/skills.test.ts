@@ -14,7 +14,7 @@
  * catalog must be rebuilt from history (SKT15).
  */
 import { env, reset } from "cloudflare:test";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryAudit, MemoryCoordination, MemoryPermissions, MemorySearch, MemorySettings, MemoryStorage } from "@10x-wiki/adapter-memory";
 import { ArtifactsStorage } from "@10x-wiki/adapter-artifacts";
 import { durableCoordination, durableSearch } from "@10x-wiki/adapter-durable-objects";
@@ -631,6 +631,37 @@ for (const [name, make] of adapters) {
         ["unused", "old-unused"],
       ]);
       expect((await refusal(s.core.skillsHealth(ana))).code).toBe("read_only");
+    }, LONG);
+
+    it("agentUses (D182): what published agents name, for any member; a draft, a skill and an unknown name are alike; nothing is counted; one that can't be read is null", async () => {
+      const s = await install(make);
+      await publishVia(s.core, "pipeline");
+      await s.core.saveDraft(ana, { name: "deal-desk", files: agentFiles("deal-desk", { skills: "pipeline, ghost" }) }, ai);
+      const names = ["deal-desk", "pipeline", "nobody", "../deal-desk", "deal-desk"];
+      // A draft: null for its own author too, like the others.
+      for (const who of [bo, ana]) expect([...(await s.core.agentUses(who, names))]).toEqual([["deal-desk", null], ["pipeline", null], ["nobody", null], ["../deal-desk", null]]);
+      await approve(s.core, "deal-desk");
+      // A new draft of it changes nothing until it's approved.
+      await s.core.saveDraft(ana, { name: "deal-desk", files: agentFiles("deal-desk", { skills: "hidden-plan" }) }, ai);
+      expect((await s.core.agentUses(bo, names)).get("deal-desk")).toEqual({ skills: ["pipeline", "ghost"], reads: [] });
+      expect((await s.core.skillUsage(sam)).skills.filter((u) => u.last90 > 0)).toEqual([]);
+      // Someone outside the install, and a connection that wasn't given the bank.
+      await expect(s.core.agentUses({ type: "person", id: "zed@example.com", email: "zed@example.com" }, names)).rejects.toMatchObject({ code: "not_a_member" });
+      await expect(s.core.agentUses(reached(bo, { read: [s.ops], write: [] }), names)).rejects.toMatchObject({ code: "no_access" });
+      // More than one batch: each name keeps its own answer.
+      const many = [...Array.from({ length: 24 }, (_, i) => `nobody-${i}`), "deal-desk"];
+      const all = await s.core.agentUses(bo, many);
+      expect([...all.keys()]).toEqual(many);
+      expect([...all.values()].filter((u) => u !== null)).toEqual([{ skills: ["pipeline", "ghost"], reads: [] }]);
+      // One file storage can't read is null; the others still answer.
+      await s.core.saveDraft(ana, { name: "second-desk", files: agentFiles("second-desk", { skills: "pipeline" }) }, ai);
+      await approve(s.core, "second-desk");
+      const real = s.storage.read.bind(s.storage);
+      const broken = vi.spyOn(s.storage, "read").mockImplementation((c, b, path) => (path === "skills/deal-desk/AGENT.md" ? Promise.reject(new Error("storage is down")) : real(c, b, path)));
+      expect([...(await s.core.agentUses(bo, ["deal-desk", "second-desk"]))]).toEqual([["deal-desk", null], ["second-desk", { skills: ["pipeline"], reads: [] }]]);
+      broken.mockRestore();
+      await s.core.retireSkill(sam, { name: "deal-desk" }, web);
+      expect((await s.core.agentUses(bo, ["deal-desk"])).get("deal-desk")).toBeNull();
     }, LONG);
 
     it("SKT22, SKT23: get_skill wraps the approved bytes, a planted </skill> can't close it, a draft is never served", async () => {

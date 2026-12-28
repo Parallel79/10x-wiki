@@ -2594,9 +2594,27 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **hannah, claudia and demo-brain** take this release when `stable` moves. **10xwiki.com/docs/** takes it from the docs zip, in a pull request into `Parallel79/10x-wiki-website` (D168).
 - **Docs:** ai/start-a-conversation.md, ai/what-to-ask.md, connect/other-mcp-clients.md, export/restore-a-memory-bank.md, get-started.md, glossary.md, index.md, install/install-from-github.md, install/name-your-memory-banks.md, members/create-a-memory-bank.md, skills/browse-skills.md, skills/review-and-publish-a-skill.md, start-here/naming-your-wiki.md, troubleshooting/connecting-your-ai.md, web/create-a-page-or-folder.md, whats-new.md
 
+## 2026-12-27 · Skills library redesign (PAR-102)
+
+### D182. The skills page is a library: each agent with its skills, then the rest (2026-12-27) — SKILLS-BANK.md 6.9, spec 7 and UI-SPEC change
+- **Why:** the catalog was one flat table. With agents in it, nobody could see which skills belong to which agent, and on a phone the table was hard to read.
+- **What a person sees** at `/skills`:
+  - A card for each published agent, open, with the skills it names; then **On their own**, the skills no agent names. A skill several agents name shows under each.
+  - A search (name, description, "Use when") and the filters All, Agents and Skills. The bank's admins also get **Needs attention**: the published items Health finds something wrong with, not old drafts.
+  - **New**, one menu for New skill, New agent and Import a pack, in place of two buttons and a link on Drafts (that link stays).
+  - The Catalog tab is called Library. Skills is highlighted in the left panel.
+  - A row has the name, description, version and, for admins, uses in the last 30 days. Owner and publish date are on the skill's page. The 90-day count left the list; Health still checks 90 days.
+- **Who sees what is unchanged:** every member sees published items; counts stay with the bank's admins (D148). A name that isn't published says only "not published", never whether a draft exists (SKT23); a published agent's name says "an agent, not a skill".
+- **One new core read, `agentUses(principal, names)`:** `CATALOG.md` doesn't say which skills an agent names, so the page reads each agent's `AGENT.md`. With `readSkill` for each, a viewer's page was 1.2 s slower, over the 1-second limit the plan set, because each call also read the catalog and the file list. `agentUses` makes the same access check once and reads only those files, 20 at a time. It never counts a use, and gives the same null for an agent that's unreadable, unpublished or only a draft.
+- **Measured** on live Artifacts from one computer, 6 agents and 18 skills, median of 10 loads: a viewer 0.46 s before and 0.89 s after; an admin 1.40 s before and 1.57 s after.
+- **Rejected:** keeping agents' skills in `CATALOG.md` (a stored format change, ruled out in the ticket's intent); caching between requests (spec 7.1).
+- **Unchanged:** interfaces, adapters, MCP tools, the skill format, permissions, approval rules and every address.
+- **Tests:** `skills-groups.test.ts` (grouping, search), `web-skills.test.ts` and `skills.test.ts` on both adapter sets.
+- **Docs:** skills/browse-skills.md, skills/make-the-skills-bank.md, skills/company-agents.md, skills/write-a-skill-in-the-web.md, skills/import-a-skill-pack.md, skills/roll-back-or-retire-a-skill.md, skills/check-skills-health.md; `llms-full.txt` rebuilt. Manual checks sections 19 to 21 corrected, section 24 added.
+
 ## 2026-12-27 · Sign in with Google (PAR-93)
 
-### D182. Google beside the emailed code, set up by hand (2026-12-27) — spec 5 change, IDENTITY.md change
+### D183. Google beside the emailed code, set up by hand (2026-12-27) — spec 5 change, IDENTITY.md change
 - **Why:** companies on Google Workspace want people to press Google instead of waiting for a code. Cloudflare Access could already offer it, but Health called it a fault and Repair sign-in took it off.
 - **Chosen:** guide first. An admin sets Google up in Google Cloud and Cloudflare from a guide page; 10x Wiki accepts it, keeps it, and its words are true either way.
   - **The emailed code always stays on.** Guests need it, and it is the way in when Google's setup breaks. Google without the code is a fault in Health, and Repair puts the code back.
@@ -2611,5 +2629,5 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Doesn't change:** a new install (the code only, straight to it), membership, roles, reach, sessions, the sign-in protocol, Cloudflare token permissions, stored data. Uninstall never deletes a Google login method.
 - **Where:** `createSignIn`, `inspectSignIn` and `methodLines` in `packages/adapters/cloudflare-api/src/install.ts`; `identityProviders` in `api.ts`; the wording in `packages/surfaces/web`, `apps/worker` and `apps/cli`.
 - **Tests:** each login-method case in Health, Repair and the command line; the command line pointing to the guide page; Repair failing while making the new app and while deleting the old one; a secret in Cloudflare's answer reaching no result, page or log. One line of an older Health test changed: it judged "Straight to the email code" on an app that accepts every method.
-- **Live checks:** manual checks section 24.
+- **Live checks:** manual checks section 25.
 - **Docs:** new `install/sign-in-with-google.md`; every guide page that mentions the emailed code; `llms.txt`, `llms-full.txt`.
