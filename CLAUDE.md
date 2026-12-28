@@ -21,6 +21,11 @@ Read docs/SPEC.md and docs/PLAN.md before any work.
 - The brief and the server instructions are full (D180). The brief's worst-case test is at exactly 2,000 bytes, and the instructions are at 1,498 of 1,500 characters at the 30-character word. Put a new rule for the AI in a tool's description, or take as many bytes out as you add.
 - When an AI app reports something slow, time the tool itself first. The app's time is the whole turn: its other calls and its thinking.
 - A change to the sign-in or consent pages can break `scripts/screens.mjs` and the test helpers that walk OAuth. Run `npm run screens` before the release, not at it.
+- Never answer a form POST with a redirect to an app's address. CSP `form-action` also covers every redirect after the post, and the app's address may redirect again (www.cursor.com → cursor.com). Use `backToApp` in apps/worker/src/pages.ts (D179). Chrome's CSP error names the form's own URL, not the one it blocked.
+- `escape` and the `html` tag (packages/surfaces/web/src/html.ts) write numeric entities: `>` becomes `&#62;`, not `&gt;`. Tests must expect those.
+- To see a UI change locally: `npx wrangler dev -c wrangler.screens.jsonc --port 8799 --persist-to /tmp/<dir>`, seed with `/__dev/seed` (and `/__dev/skills`), sign in at `/sign-in/start` (sam is an admin, ana a contributor). Drive it with playwright-core, channel "chrome", from a script inside the repo so the package resolves.
+- When renaming your D-number, change only your own files. Other files cite the real decision with that number.
+- If a PR conflicts when you merge it, another PR has usually just added a decision. Merge origin/main, keep both decisions in number order, run the checks again and wait for CI before merging.
 
 ## Keep the spec current (D159)
 docs/SPEC.md describes the design as built now; docs/DECISIONS.md says why it changed.
@@ -28,6 +33,7 @@ docs/SPEC.md describes the design as built now; docs/DECISIONS.md says why it ch
 - Before opening a pull request, check that SPEC.md is still true for what you built, even if no decision says "spec change".
 - Number a new decision with the next free number on `main` when you start. Other worktrees may take it first: if `check-spec` says the number is used, renumber yours, and its references, to the next free one.
 - `node scripts/check-spec.mjs origin/main`, after `git fetch`, runs the same check CI runs. The local `main` is usually stale, and then every recent decision counts as new.
+- check-spec and check-docs read committed changes only. To check before you commit, run them in a temporary worktree at a throwaway commit of your changes (`git write-tree`, `git commit-tree`), with node_modules linked in.
 
 ## Keep the guide current (D161)
 docs/guide/ is the user guide: what people and their AIs see and do in this version. Every install serves it, so it must match the code.
