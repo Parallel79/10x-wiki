@@ -15,7 +15,7 @@ Either "Nothing to look at", or a list of skills under these headings:
 - **Draft untouched for 30 days:** review it, send it back or discard it.
 - **Overlaps another skill:** two skills' "Use when" lines are alike, so an AI may pick the wrong one. Make them distinct, or merge them.
 
-The catalog also shows each skill's **Used (30 / 90 days)** count.
+In the library, **Needs attention** shows only the published skills and agents listed here, and each one shows its uses in the last 30 days.
 
 ## Good to know
 - Install admins see one more check under **Admin → Health**: that the 10x Wiki has one skills bank, and that it has an admin.
@@ -23,5 +23,5 @@ The catalog also shows each skill's **Used (30 / 90 days)** count.
 
 ## If it didn't work
 - **No Health tab under Skills:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
-- **Skills opens the catalog instead:** this 10x Wiki has no skills bank yet. An install admin [makes it](make-the-skills-bank.md).
+- **"This 10x Wiki has no skills bank yet":** an install admin [makes it](make-the-skills-bank.md).
 - "You can't do that here. Only the skills bank's admins can do that.": you opened the address directly, without being an admin of the skills bank.

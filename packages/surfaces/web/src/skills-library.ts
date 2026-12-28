@@ -2,14 +2,14 @@
  * The skills library (docs/SKILLS-BANK.md 6.9, PAR-102): the page at
  * /skills. One open card per published agent with the skills it names, the
  * other skills "On their own", a search and filters. Which skills go where
- * is skills-groups.ts; this reads the agents' files and makes the page.
+ * is skills-groups.ts; this gets what they need and makes the page.
  *
  * It works without the script: a card is a <details>, the search a GET
  * form, a filter a link. A name an agent lists that isn't published says
  * only that, never whether a draft of it exists. Use counts are here only
  * when the caller read them, which core allows the bank's admins alone.
  */
-import { readSkillMeta, Refused, type SkillList, type SkillSummary, type SkillUsage } from "@10x-wiki/core";
+import { Refused, type SkillList, type SkillSummary, type SkillUsage } from "@10x-wiki/core";
 import type { Ctx } from "./context";
 import { html, skillHref, trusted, type Html } from "./html";
 import { SHELL_ICON } from "./shell";
@@ -27,22 +27,14 @@ export function asked(url: URL, admin: boolean): { show: Show; query: string } {
   return { show, query: (url.searchParams.get("q") ?? "").trim().slice(0, 200) };
 }
 
-/**
- * Each published agent's skills and what it reads, from its AGENT.md, all
- * read at once. Not counted as a use (no `count`). An agent that can't be
- * read is null; a sign-in that ended still ends the request.
- */
-export async function agentFacts(ctx: Ctx, list: SkillList): Promise<Map<string, AgentFacts>> {
-  const { core, principal } = ctx.app;
-  const read = async (name: string): Promise<AgentFacts> => {
-    try {
-      return readSkillMeta((await core.readSkill(principal, name)).content);
-    } catch (error) {
-      if (!(error instanceof Refused) || error.code === "not_signed_in" || error.code === "not_a_member") throw error;
-      return null;
-    }
-  };
-  return new Map(await Promise.all(list.skills.filter((s) => s.kind === "agent").map(async (s) => [s.name, await read(s.name)] as const)));
+/** What each published agent uses, from core (never counted as a use). If none can be read, each card says so; a sign-in that ended still ends the request. */
+export async function agentFacts(ctx: Ctx, list: SkillList): Promise<ReadonlyMap<string, AgentFacts>> {
+  const agents = list.skills.filter((s) => s.kind === "agent").map((s) => s.name);
+  if (!agents.length) return new Map();
+  return ctx.app.core.agentUses(ctx.app.principal, agents).catch((error: unknown) => {
+    if (!(error instanceof Refused) || error.code === "not_signed_in" || error.code === "not_a_member") throw error;
+    return new Map();
+  });
 }
 
 export interface LibraryInput {

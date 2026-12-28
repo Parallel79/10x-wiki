@@ -11,7 +11,7 @@ An agent is a role your AI takes on for a kind of request, such as a deal desk t
 3. It works as the agent describes. It still shows you each page before saving and waits for your yes.
 
 ## Write an agent in the web app
-1. Select **Skills**, then **New agent**.
+1. Select **Skills**, then **New**, then **New agent**.
 2. Fill in the same fields as a skill ([Write a skill in the web app](write-a-skill-in-the-web.md)), plus **Skills it uses**: published skills' names, comma-separated.
 3. Write its **Purpose and instructions**, then **Save draft**.
 
@@ -20,7 +20,7 @@ An admin reviews and publishes it like a skill ([Review and publish a skill](rev
 With your AI instead: ask it to write the agent with you and propose it. It sends an `AGENT.md` in place of a `SKILL.md`.
 
 ## What you should see
-- In the catalog, the agent with an **agent** label. Its page lists **Skills it uses**, each a link.
+- In the library, the agent with an **Agent** label and its skills under it. Its page lists **Skills it uses**, each a link.
 - When a draft names a skill that isn't published, a warning: "metadata.skills names "…", but no skill of that name is published."
 - **Skills → Health** lists a published agent whose skill was retired.
 

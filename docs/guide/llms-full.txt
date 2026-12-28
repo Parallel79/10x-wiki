@@ -2070,7 +2070,7 @@ An agent is a role your AI takes on for a kind of request, such as a deal desk t
 3. It works as the agent describes. It still shows you each page before saving and waits for your yes.
 
 ## Write an agent in the web app
-1. Select **Skills**, then **New agent**.
+1. Select **Skills**, then **New**, then **New agent**.
 2. Fill in the same fields as a skill ([Write a skill in the web app](write-a-skill-in-the-web.md)), plus **Skills it uses**: published skills' names, comma-separated.
 3. Write its **Purpose and instructions**, then **Save draft**.
 
@@ -2079,7 +2079,7 @@ An admin reviews and publishes it like a skill ([Review and publish a skill](rev
 With your AI instead: ask it to write the agent with you and propose it. It sends an `AGENT.md` in place of a `SKILL.md`.
 
 ## What you should see
-- In the catalog, the agent with an **agent** label. Its page lists **Skills it uses**, each a link.
+- In the library, the agent with an **Agent** label and its skills under it. Its page lists **Skills it uses**, each a link.
 - When a draft names a skill that isn't published, a warning: "metadata.skills names "…", but no skill of that name is published."
 - **Skills → Health** lists a published agent whose skill was retired.
 
@@ -2130,25 +2130,31 @@ To change your draft, ask your AI to change it and propose it again: the new dra
 
 ## Steps
 1. Select **Skills** in the left panel.
-2. The **Catalog** lists each published skill: its name, what it does, its version and when it was published.
-3. Select a skill's name to read it.
+2. The **Library** shows each published [agent](company-agents.md) with the skills it uses under it. Skills that no agent uses are under **On their own**.
+3. To find one, type in the search box and press Enter. It looks in the name, what it does and its "Use when" line. **Agents** and **Skills** show only those; **All** shows everything again.
+4. Select a skill's name to read it. For an agent, select **Open**.
 
-![Skills: the catalog of published skills, each with what it does, its version, owner and date, and the Drafts and History tabs](../images/skills-desktop.png)
+![Skills: the library, with a search box, the All, Agents and Skills filters, an agent with the skills it uses, and the skills on their own](../images/skills-desktop.png)
 
 ## What you should see
+In the library, a skill that several agents use shows under each of them. Select an agent's name to fold its skills away.
+
+On a skill's page:
 - The skill's steps, as a formatted page.
 - **When an AI uses it:** the requests it's for ("Use when"), the ones it isn't ("Not for"), the memory banks it reads, and its owner.
 - **Versions:** each publish, roll back and retire, who did it and when.
 - Its other files (examples, references) and **SKILL.md, exactly as approved**, each folded until you open it. They show the file as text, with its Markdown and front matter in colour.
 
-If you're an admin of the skills bank, the catalog also shows **Used (30 / 90 days)**: how many times an AI fetched each skill.
+If you're an admin of the skills bank, the library also shows how many times an AI fetched each skill and agent in the last 30 days, and a **Needs attention** filter: the published ones that [Health](check-skills-health.md) lists.
 
 ## Good to know
-- Drafts never show in the catalog. Only the skills bank's contributors and admins see drafts, under **Drafts**.
+- Drafts never show in the library. Only the skills bank's contributors and admins see drafts, under **Drafts**.
 - Your AI picks a skill by its "Use when" line. If it picks the wrong one, tell the skill's owner.
 - To use a skill, ask your AI for the task ([Use a company skill](use-a-company-skill.md)).
 
 ## If it didn't work
+- "not published" beside a skill's name: the agent names a skill that isn't published. Tell the agent's owner.
+- "Its skills couldn't be read just now": reload the page.
 - "This 10x Wiki has no skills bank yet": an install admin hasn't made one ([Make the skills bank](make-the-skills-bank.md)).
 - "No skills are published yet": the bank exists, but no admin has approved a skill.
 - "There's no published skill by that name": it isn't published, or it was retired.
@@ -2163,7 +2169,7 @@ If you're an admin of the skills bank, the catalog also shows **Used (30 / 90 da
 What you write is a draft. Nobody's AI uses it until an admin of the skills bank approves it. To write one with your AI instead, see [Propose a skill with your AI](propose-a-skill.md).
 
 ## Steps
-1. Select **Skills**, then **New skill**. To change a published skill, open it and select **Edit**.
+1. Select **Skills**, then **New**, then **New skill**. To change a published skill, open it and select **Edit**.
 2. Fill in:
    - **Name:** lowercase letters, digits and hyphens, such as `weekly-pipeline-review`. It can't change later.
    - **What it does:** one or two sentences: what it does, and when to use it.
@@ -2638,7 +2644,7 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 
 ## What you should see
 - "The skills bank is ready."
-- **Skills** shows the catalog, with no skills yet, and the tabs Drafts, History, Health and Members.
+- **Skills** shows the library, with no skills yet, and the tabs Drafts, History, Health and Members.
 - Under **Admin → Memory banks** (or your word for them), the skills bank is listed with a **Skills** label.
 - Under **Admin → Health**, the **Skills bank** check says which memory bank is the skills bank and how many admins it has.
 
@@ -2694,7 +2700,7 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 **Role needed:** Admin on the skills bank.
 
 - **Roll back** undoes the last publish and publishes what was there before, as a new version.
-- **Retire** takes the skill out of use. No AI gets it, and it leaves the catalog.
+- **Retire** takes the skill out of use. No AI gets it, and it leaves the library.
 
 Neither deletes anything: the skill's history keeps every version.
 
@@ -2705,7 +2711,7 @@ Neither deletes anything: the skill's history keeps every version.
 
 ## What you should see
 - After a roll back: the earlier steps, a new version under **Versions**, and "Every member's AI gets this version from their next request."
-- After retiring: the catalog, without it, and "Retired. No AI gets it any more. Its history keeps it, and Roll back brings it back."
+- After retiring: the library, without it, and "Retired. No AI gets it any more. Its history keeps it, and Roll back brings it back."
 
 ## Good to know
 - Roll back again to undo a roll back.
@@ -2726,7 +2732,7 @@ Neither deletes anything: the skill's history keeps every version.
 A skill pack is a zip of skill folders. Each folder holds a `SKILL.md` (or an agent's `AGENT.md`), and usually `tests.md` and a `references/` folder. Importing turns every skill in the zip into a draft. Nothing is published, and nobody's AI uses a skill until an admin approves it.
 
 ## Import a pack
-1. Select **Skills**, then the **Drafts** tab, then **Import a pack**.
+1. Select **Skills**, then **New**, then **Import a pack**.
 2. Choose the zip file.
 3. If the pack's skills name an owner who isn't in your 10x Wiki, type a member's email under **Owner for skills whose owner isn't a member**. Only that line of each skill changes.
 4. Select **Import as drafts**.
@@ -2769,7 +2775,7 @@ Either "Nothing to look at", or a list of skills under these headings:
 - **Draft untouched for 30 days:** review it, send it back or discard it.
 - **Overlaps another skill:** two skills' "Use when" lines are alike, so an AI may pick the wrong one. Make them distinct, or merge them.
 
-The catalog also shows each skill's **Used (30 / 90 days)** count.
+In the library, **Needs attention** shows only the published skills and agents listed here, and each one shows its uses in the last 30 days.
 
 ## Good to know
 - Install admins see one more check under **Admin → Health**: that the 10x Wiki has one skills bank, and that it has an admin.
@@ -2777,7 +2783,7 @@ The catalog also shows each skill's **Used (30 / 90 days)** count.
 
 ## If it didn't work
 - **No Health tab under Skills:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
-- **Skills opens the catalog instead:** this 10x Wiki has no skills bank yet. An install admin [makes it](make-the-skills-bank.md).
+- **"This 10x Wiki has no skills bank yet":** an install admin [makes it](make-the-skills-bank.md).
 - "You can't do that here. Only the skills bank's admins can do that.": you opened the address directly, without being an admin of the skills bank.
 
 === page: install/check-health.md ===

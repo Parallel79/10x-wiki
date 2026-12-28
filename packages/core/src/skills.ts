@@ -454,6 +454,42 @@ export async function readSkill(deps: SkillsDeps, principal: Principal, name: st
   }
 }
 
+/** An agent's own words on what it uses: skill names and memory bank names, in its order. */
+export interface AgentUses {
+  readonly skills: readonly string[];
+  readonly reads: readonly string[];
+}
+
+const AGENTS_AT_ONCE = 20;
+
+/**
+ * What published agents say they use, for the web app's library (D182): the
+ * names are the caller's, from listSkills. It reads only skills/<name>/AGENT.md,
+ * where nothing but approved files are, with readSkill's checks once for all
+ * of them and neither the catalog nor a file list per agent. Never counted
+ * as a use. Null for one that can't be read, isn't an agent or isn't
+ * published, alike: a draft is never told apart (SKT23).
+ */
+export async function agentUses(deps: SkillsDeps, principal: Principal, names: readonly string[]): Promise<Map<string, AgentUses | null>> {
+  const ctx0 = await callContext(deps, principal);
+  if (!(await deps.permissions.isMember(ctx0))) throw new Refused("not_a_member", `${principal.email} is not a member of this 10x Wiki.`);
+  const bank = await requireBank(deps, ctx0);
+  const { ctx } = await authorise(deps, principal, null, bank, "readSkills");
+  const read = async (name: string): Promise<AgentUses | null> => {
+    if (nameProblem(name)) return null;
+    const page = await deps.storage.read(ctx, bank, `${publishedDir(name)}${AGENT_FILE}`).catch(() => null);
+    const meta = page && readSkillMeta(page.content);
+    return meta ? { skills: meta.skills, reads: meta.reads } : null;
+  };
+  const out = new Map<string, AgentUses | null>();
+  const wanted = [...new Set(names)];
+  for (let i = 0; i < wanted.length; i += AGENTS_AT_ONCE) {
+    const batch = wanted.slice(i, i + AGENTS_AT_ONCE);
+    (await Promise.all(batch.map(read))).forEach((uses, j) => out.set(batch[j]!, uses));
+  }
+  return out;
+}
+
 export interface DraftView {
   readonly name: string;
   readonly draftRevision: string;

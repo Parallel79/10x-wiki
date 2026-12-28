@@ -381,12 +381,14 @@ for (const [name, make] of adapters) {
 
     it("an agent that can't be read says so, and the rest of the library still shows; no page here counts as a use", async () => {
       const s = await library();
-      const broken: Core = { ...s.core, readSkill: async (p, n, f, o) => { if (n === "sales-desk") throw new Refused("unavailable", "Storage isn't answering."); return s.core.readSkill(p, n, f, o); } };
+      const broken: Core = { ...s.core, agentUses: async (p, names) => new Map(await s.core.agentUses(p, names)).set("sales-desk", null) };
       const r = await web(broken, sam, "/skills");
       expect(r.status).toBe(200);
       expect(main(r.html)).toContain("Its skills couldn't be read just now.");
       expect(main(r.html)).toContain("Some of these may belong to an agent above");
       expect(parts(main(r.html)).rest).toEqual(["minutes", "quote"]);
+      const none: Core = { ...s.core, agentUses: async () => { throw new Refused("unavailable", "Storage isn't answering."); } };
+      expect(main((await web(none, bo, "/skills")).html).match(/Its skills couldn't be read just now/g)).toHaveLength(2);
       // A health check that fails leaves the page working.
       const unwell: Core = { ...s.core, skillsHealth: async () => { throw new Refused("unavailable", "Storage isn't answering."); } };
       expect(main((await web(unwell, sam, "/skills?show=attention")).html)).toContain("The health check couldn't run.");

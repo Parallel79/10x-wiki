@@ -15,7 +15,7 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 
 ## What you should see
 - "The skills bank is ready."
-- **Skills** shows the catalog, with no skills yet, and the tabs Drafts, History, Health and Members.
+- **Skills** shows the library, with no skills yet, and the tabs Drafts, History, Health and Members.
 - Under **Admin → Memory banks** (or your word for them), the skills bank is listed with a **Skills** label.
 - Under **Admin → Health**, the **Skills bank** check says which memory bank is the skills bank and how many admins it has.
 

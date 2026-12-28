@@ -221,6 +221,8 @@ export interface Core {
   /** With { count: true }, an AI fetching the skill (get_skill): counted by day, with no principal (6.8). */
   /** A published skill's or agent's file (SK6: kind refuses the other kind, naming its tool). */
   readSkill(principal: Principal, name: string, file?: string, options?: { count?: boolean; kind?: SkillKind }): Promise<skilling.PublishedFile>;
+  /** What published agents say they use (skills, memory banks), by name; null for one that can't be read (D182). Never counted. */
+  agentUses(principal: Principal, names: readonly string[]): Promise<Map<string, skilling.AgentUses | null>>;
   /** The bank's admins: get_skill counts for the last 30 and 90 days. */
   skillUsage(principal: Principal): Promise<skillsHealth.SkillUsage>;
   /** The bank's admins: the skills health check (6.5). */
@@ -341,6 +343,7 @@ export function createCore(coreDeps: CoreDeps): Core {
     discardDraft: (principal, input, acting) => skilling.discardDraft(deps, principal, input, acting),
     importSkills: (principal, archive, input, acting) => skillsImport.importPack(deps, principal, archive, input, acting),
     readSkill: (principal, name, file, options) => skilling.readSkill(deps, principal, name, file, options),
+    agentUses: (principal, names) => skilling.agentUses(deps, principal, names),
     skillUsage: (principal) => skillsHealth.skillUsage(deps, principal),
     skillsHealth: (principal) => skillsHealth.skillsHealth(deps, principal),
     readDraft: (principal, name) => skilling.readDraft(deps, principal, name),

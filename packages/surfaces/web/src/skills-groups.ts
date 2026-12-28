@@ -3,8 +3,8 @@
  * functions, no I/O and no markup, so they're tested without a Worker.
  *
  * The catalog (listSkills) doesn't say which skills an agent names or what
- * it reads: the caller reads those from each published AGENT.md and passes
- * them in as `facts`.
+ * it reads: the caller gets those from core (agentUses) and passes them in
+ * as `facts`.
  */
 import type { SkillSummary } from "@10x-wiki/core";
 
