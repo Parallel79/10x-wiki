@@ -87,7 +87,7 @@ Text only. The layout doesn't change.
 | On the way to Cloudflare, for another email | (none) | **Signing you out of Cloudflare…** "So you can sign in with another email." Button: **Continue** |
 | Cloudflare may still remember, for another email | (none) | **Cloudflare may still remember you in this browser** "So it may sign you in with the same email again. On a shared computer, close every browser window before someone else uses it." Buttons: **Try again**, **Sign in** |
 
-The last two rows were added after the review, and Shahed hasn't approved their words yet. **Sign in with another email** can be reached while a 10x Wiki session is still open, so those pages must not say it has ended.
+The last two rows were added after the review. Shahed approved their words on 2026-12-28. **Sign in with another email** can be reached while a 10x Wiki session is still open, so those pages must not say it has ended.
 
 The Google line shows on every install, because the Worker doesn't know whether Google is on (PAR-93).
 

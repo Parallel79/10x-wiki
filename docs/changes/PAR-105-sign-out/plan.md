@@ -108,6 +108,8 @@ They need Shahed for the codes, a second member's email, and a phone.
 
 **Done when:** 1 to 3 pass and 4 is written down.
 
+**Result, 2026-12-28:** Shahed reported that all passed, and that the second browser stayed signed in to 10x Wiki. Whether Cloudflare asks that browser for a code at its next sign-in is still to be written down (27.9).
+
 ## Risks and how to roll back
 
 | Risk | What we do |
