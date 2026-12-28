@@ -25,9 +25,9 @@ So both halves of the ticket are real.
 |---|---|
 | `packages/core/src/skills.ts` | `bankChanges` reads the whole history with `bankHistory` (already imported there), returns the last `limit` reversed, and sets `more` when there were more |
 | `apps/worker/src/skills.test.ts` | New test for 1 and 2, on both adapter sets |
-| `apps/worker/src/web-skills.test.ts` | The existing History test also checks the order on the page, and that a viewer is refused |
+| `apps/worker/src/web-skills.test.ts` | The existing History test also checks the order on the page. A viewer's refusal on the page already has a test; the new core test checks it too |
 
-Unchanged: the signature of `skillsBankChanges`, interfaces, adapters, the page's words and layout, MCP, stored data. No decision entry: the design already says newest first. Docs: none, because no guide page describes the order.
+Unchanged: the signature of `skillsBankChanges`, interfaces, adapters, the page's words and layout, MCP, stored data. No decision entry: the design already says newest first. Docs: none, because the guide already says History is newest first and shows the latest 100 changes, which becomes true for the skills bank too.
 
 ## Order of work
 
