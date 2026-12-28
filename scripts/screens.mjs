@@ -15,11 +15,22 @@
 //   npm run screens                 every screen
 //   npm run screens -- allow members  only these
 //   CHROME=/path/to/chrome npm run screens   another browser
+//
+// Pictures for a pull request, not the guide (PAR-102), take their own list
+// and folder. Each screen may also have "full" (the whole page, not one
+// screenful), "js": false (scripts off) and "dark"; the list may have "seed",
+// the /__dev/ addresses that fill the install:
+//   npm run screens -- --screens <list.json> --out <folder> [names]
+// Filling a bigger install takes minutes. --state <folder> keeps it there, so
+// the next run with the same folder starts filled. Delete the folder to start
+// again. The guide's own pictures always start empty.
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { get as httpGet } from "node:http";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { chromium } from "playwright-core";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -41,16 +52,44 @@ export function loadScreens(file = join(IMAGES, "screens.json")) {
     names.add(s.name);
     if (!s.path?.startsWith("/")) throw new Error(`screens.json: ${s.name} has no path starting with /.`);
     if (!/^[a-z]+@example\.com$/.test(s.as ?? "")) throw new Error(`screens.json: ${s.name} must sign in as an example.com person.`);
+    for (const k of ["full", "js", "dark"]) if (s[k] !== undefined && typeof s[k] !== "boolean") throw new Error(`screens.json: ${s.name}'s "${k}" must be true or false.`);
     if (!s.sizes?.length || s.sizes.some((z) => !(z in SIZES))) throw new Error(`screens.json: ${s.name} needs sizes from ${Object.keys(SIZES).join(", ")}.`);
   }
   return screens;
 }
 
+/** What fills the install before the pictures: the list's own "seed", else the guide's. Only the dev entry's addresses. */
+export function loadSeed(file = join(IMAGES, "screens.json")) {
+  const { seed = ["/__dev/seed", "/__dev/skills"] } = JSON.parse(readFileSync(file, "utf8"));
+  if (!Array.isArray(seed) || !seed.length || seed.some((p) => !/^\/__dev\/[a-z-]+$/.test(p))) throw new Error('screens.json: "seed" must list /__dev/ addresses.');
+  return seed;
+}
+
+/** The command line: which screens, and for a pull request's pictures, its own list and folder (both or neither). */
+export function options(argv) {
+  const { values, positionals } = parseArgs({ args: argv, options: { screens: { type: "string" }, out: { type: "string" }, state: { type: "string" } }, allowPositionals: true });
+  if (!values.screens !== !values.out) throw new Error("Give --screens and --out together: a list of its own never writes to the guide's images.");
+  if (values.state && !values.screens) throw new Error("--state goes with --screens: the guide's pictures start from an empty install.");
+  if (values.out && resolve(values.out) === IMAGES) throw new Error("--out can't be the guide's images folder: run it without options to retake those.");
+  return { state: values.state ? resolve(values.state) : null, file: values.screens ? resolve(values.screens) : join(IMAGES, "screens.json"), out: values.out ? resolve(values.out) : IMAGES, only: new Set(positionals) };
+}
+
+const MARK = "filled.json";
+
+/** Whether a kept install is already filled with this seed. Refuses one that stopped part-way, or holds another seed: its pictures would be wrong. */
+export function isFilled(state, seed) {
+  if (!existsSync(state) || !readdirSync(state).length) return false;
+  const mark = join(state, MARK);
+  if (!existsSync(mark)) throw new Error(`${state} is only part filled, or isn't a kept install. Delete it, or give an empty folder.`);
+  if (readFileSync(mark, "utf8") !== JSON.stringify(seed)) throw new Error(`${state} was filled with another seed. Give another folder.`);
+  return true;
+}
+
 /** The image files a screen makes. */
 export const imagesOf = (screen) => screen.sizes.map((size) => `images/${screen.name}-${size}.png`);
 
-async function startWrangler() {
-  const state = mkdtempSync(join(tmpdir(), "10x-wiki-screens-"));
+async function startWrangler(kept) {
+  const state = kept ?? mkdtempSync(join(tmpdir(), "10x-wiki-screens-"));
   const child = spawn("npx", ["wrangler", "dev", "-c", "wrangler.screens.jsonc", "--port", String(PORT), "--ip", "127.0.0.1", "--persist-to", state], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
   const ready = new Promise((resolve, reject) => {
@@ -62,19 +101,25 @@ async function startWrangler() {
     child.stderr.on("data", seen);
     child.on("exit", (code) => reject(new Error(`wrangler dev stopped (${code}):\n${log.slice(-2000)}`)));
   });
-  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error(`wrangler dev didn't start in 120 s:\n${log.slice(-2000)}`)), 120_000));
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error(`wrangler dev didn't start in 120 s:\n${log.slice(-2000)}`)), 120_000).unref()); // unref: a finished run doesn't wait for it
   await Promise.race([ready, timeout]);
   return {
     stop() {
       child.kill("SIGTERM");
-      rmSync(state, { recursive: true, force: true });
+      if (!kept) rmSync(state, { recursive: true, force: true });
     },
   };
 }
 
-async function get(path) {
-  const res = await fetch(ORIGIN + path);
-  if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
+/** Runs one seed address. Not fetch: that gives up after 300 s without an answer, and a seed answers only when it's done. */
+export function get(path, origin = ORIGIN) {
+  return new Promise((resolve, reject) => {
+    httpGet(origin + path, (res) => {
+      let text = "";
+      res.setEncoding("utf8").on("data", (chunk) => (text += chunk)).on("error", reject);
+      res.on("end", () => (res.statusCode === 200 ? resolve() : reject(new Error(`${path}: ${res.statusCode} ${text}`))));
+    }).on("error", (error) => reject(new Error(`${path}: ${error.message}`)));
+  });
 }
 
 /** Connects an AI app as `email` through OAuth and the fake sign-in, as an AI app would; returns its access token. */
@@ -127,17 +172,22 @@ async function bundleIds(token) {
 }
 
 async function main() {
-  const only = new Set(process.argv.slice(2));
-  const screens = loadScreens().filter((s) => !only.size || only.has(s.name));
+  const { file: list, out, only, state } = options(process.argv.slice(2));
+  const seed = loadSeed(list);
+  const screens = loadScreens(list).filter((s) => !only.size || only.has(s.name));
   if (!screens.length) throw new Error(`No screen called ${[...only].join(", ")}.`);
-  const wrangler = await startWrangler();
+  const filled = state !== null && isFilled(state, seed);
+  mkdirSync(out, { recursive: true });
+  const wrangler = await startWrangler(state);
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" });
   try {
-    await get("/__dev/seed");
-    await get("/__dev/skills");
+    if (!filled) {
+      for (const path of seed) await get(path);
+      if (state) writeFileSync(join(state, MARK), JSON.stringify(seed));
+    }
     const token = await connect("ana@example.com");
     const fill = { ...(await bundleIds(token)), grant: token.split(":")[1] };
-    const filled = (path) => path.replace(/\{([^}]+)\}/g, (_, key) => {
+    const address = (path) => path.replace(/\{([^}]+)\}/g, (_, key) => {
       if (!(key in fill)) throw new Error(`No value for {${key}}.`);
       return encodeURIComponent(fill[key]);
     });
@@ -157,16 +207,22 @@ async function main() {
     };
     for (const screen of screens) {
       for (const size of screen.sizes) {
-        const context = await browser.newContext({ ...SIZES[size], colorScheme: "light", reducedMotion: "reduce", baseURL: ORIGIN, storageState: await signIn(screen.as) });
+        const context = await browser.newContext({ ...SIZES[size], javaScriptEnabled: screen.js !== false, colorScheme: screen.dark ? "dark" : "light", reducedMotion: "reduce", baseURL: ORIGIN, storageState: await signIn(screen.as) });
         const page = await context.newPage();
-        await page.goto(filled(screen.path));
+        await page.goto(address(screen.path));
         await page.waitForLoadState("networkidle");
         if (screen.click) {
           await page.locator(screen.click).first().click();
           await page.waitForTimeout(300);
         }
-        const file = join(IMAGES, `${screen.name}-${size}.png`);
-        await page.screenshot({ path: file, animations: "disabled", caret: "hide" });
+        if (screen.full) {
+          // The app scrolls inside its panes, not the window: make the window as tall as the longest pane needs.
+          const more = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll("*")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.scrollHeight - e.clientHeight)));
+          const { width, height } = SIZES[size].viewport;
+          await page.setViewportSize({ width, height: height + more });
+        }
+        const file = join(out, `${screen.name}-${size}.png`);
+        await page.screenshot({ path: file, fullPage: screen.full === true, animations: "disabled", caret: "hide" });
         console.log(`screens: ${screen.name}-${size}.png`);
         await context.close();
       }
