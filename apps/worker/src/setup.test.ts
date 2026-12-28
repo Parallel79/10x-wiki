@@ -192,11 +192,14 @@ describe("once sign-in is set up", () => {
     const call = site(cf, true);
     const shown = await call("/setup");
     expect(shown.headers.get("x-10x-wiki-setup")).toBe("done");
-    expect(await shown.text()).toContain('href="/setup?repair=1"');
+    const already = await shown.text();
+    expect(already).toContain('href="/setup?repair=1"');
+    expect(already).toContain("or with Google, if you turned it on in Cloudflare");
     expect((await call("/setup?repair=1")).headers.get("x-10x-wiki-setup")).toBe("done");
     // A form from an earlier visit, without Repair, is refused.
     const { jar, csrf, html } = await open(call, "/setup?repair=1");
     expect(html).toContain("Repair sign-in");
+    expect(html).toContain("Google stays on if the old sign-in app had it.");
     expect(html).not.toContain('name="email"'); // the first admin is only asked once
     const plain = await post(call, jar, { csrf, token: TOKEN });
     expect(plain.status).toBe(400);

@@ -58,7 +58,7 @@ Nobody is signed out, and AI apps stay connected.
 - **Guests without a company Google account** type their email and use the code.
 - **Other apps in the same Cloudflare account** that accept every login method now offer Google too.
 - **On a shared computer,** Google can stay signed in after you sign out of 10x Wiki. Sign out of Google as well, or use a private window.
-- **Repair sign-in keeps Google on.** If the old sign-in app was deleted, there is nothing to copy the setting from: the result says so, and you do "Turn it on for 10x Wiki" again.
+- **Repair sign-in keeps Google on.** If the old sign-in app was deleted, or accepted every login method, Google isn't carried over: the result says so, and you do "Turn it on for 10x Wiki" again.
 
 ## Steps: turn it off
 1. Open the 10x Wiki app in Cloudflare, as in "Turn it on for 10x Wiki". Untick **Google**, keep **One-time PIN**, and save.
@@ -73,7 +73,7 @@ People then sign in with the code, with the same email and the same roles.
 - **You can't choose Internal.** The Google project isn't in your company's Google Cloud organization. Create it there, or ask whoever runs your Google Workspace.
 - **"*email* isn't a member of this 10x Wiki".** Look at the email it names. If it's a different address from the one that was invited, [invite](../members/invite-someone.md) the one it names.
 - **There is no Google button.** Google isn't ticked on the 10x Wiki app, or **Apply instant authentication** is still on.
-- **Google went away after a repair.** Either this 10x Wiki is 0.6.2 or older, or there was no old sign-in app to read. Update it, then turn Google on again.
+- **Google went away after a repair.** On 0.6.2 or older, every repair takes it off: [update](update-10x-wiki.md) first. On a newer version, the old sign-in app had been deleted, or accepted every login method. Then turn Google on again, as in "Turn it on for 10x Wiki".
 - **Google sign-in fails for everyone.** Use the emailed code meanwhile. The client secret in Cloudflare may be wrong or deleted in Google: make a new one and paste it into Cloudflare.
 
 ## Next

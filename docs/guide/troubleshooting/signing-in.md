@@ -38,7 +38,7 @@ Followed by one of:
 
 ### Google shows an error, or there is no Google button
 - **"Error 400: redirect_uri_mismatch"** or **"org_internal"**: these come from Google. If you're a member, use the emailed code and tell an install admin. If you're the admin, see [Let people sign in with Google](../install/sign-in-with-google.md#if-it-didnt-work).
-- **No Google button:** your company hasn't turned it on. Use the emailed code.
+- **No Google button:** it isn't turned on, or isn't set up fully. Use the emailed code, and ask an install admin.
 
 ### Someone else is signed in on a shared computer
 - **Why:** Sign out ends the 10x Wiki session, but Cloudflare remembers the sign-in for up to 24 hours in that browser (a known gap, D45). Google may stay signed in too.

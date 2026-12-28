@@ -127,8 +127,9 @@ describe("install on a brand-new account", () => {
 
 describe("re-running", () => {
   it("an install where Google was turned on: nothing changes; and fixing something else keeps Google (PAR-93)", async () => {
-    const w = world({ replies: [FIRST, AGAIN, AGAIN], onPoll: grantAfterPolls(1) });
+    const w = world({ replies: [FIRST, AGAIN, AGAIN, AGAIN], onPoll: grantAfterPolls(1) });
     expect(await main(["install"], w.deps)).toBe(0);
+    expect(w.out.join("\n")).toContain("Cloudflare emails you a code (or choose Google, if you turned it on)");
     const secret = "google-client-secret-value";
     const a = acct(w);
     const otp = a.idps[0]!.id;
@@ -144,7 +145,14 @@ describe("re-running", () => {
     expect(a.apps).toHaveLength(1);
     expect(a.apps[0]).toMatchObject({ allowed_idps: [otp, "goog"], auto_redirect_to_identity: false });
     expect(w.out.join("\n")).toContain("People sign in with the emailed code (One-time PIN) or Google");
+    expect(w.out.join("\n")).not.toContain("sign-in-with-google");
     expect(w.everything()).not.toContain(secret);
+
+    // The app was deleted in Cloudflare: nothing to read Google from, so say how to turn it on again.
+    a.apps.length = 0;
+    w.out.length = 0;
+    expect(await main(["install"], w.deps)).toBe(0);
+    expect(w.out.join("\n")).toContain("it has to be turned on again. How: https://10x-wiki.acme.workers.dev/docs/install/sign-in-with-google");
   });
 
   it("skips everything already done and changes nothing in Cloudflare", async () => {

@@ -178,7 +178,7 @@ describe("Health: which login methods are right", () => {
       const f = await look((otp) => [otp, google.id], instant);
       expect(f["methods"]).toEqual({ id: "methods", ok: true, detail: "The emailed code (One-time PIN) and Google are offered.", fix: null });
       expect(f["instant"]!.ok).toBe(true);
-      expect(f["instant"]!.detail).not.toContain("straight");
+      expect(f["instant"]!.detail).toBe("Checked only when the emailed code is the only login method."); // it can't promise a Google button
     }
   });
 
@@ -217,7 +217,7 @@ describe("Repair: which login methods the new app gets", () => {
     const acct = cf.accounts.get("acct1")!;
     acct.idps.push(google);
     const s = await createSignIn(api, (await locate(api, ORIGIN))!);
-    expect(s.methods).toEqual({ google: false, dropped: [], acceptedEvery: false, replaced: false });
+    expect(s.methods).toEqual({ google: false, dropped: [], gone: false, acceptedEvery: false, replaced: false });
     expect(acct.apps[0]).toMatchObject({ allowed_idps: [acct.idps.find((i) => i.type === "onetimepin")!.id], auto_redirect_to_identity: true });
   });
 
@@ -225,18 +225,18 @@ describe("Repair: which login methods the new app gets", () => {
     const w = await signedUp();
     w.app.allowed_idps = [google.id]; // even if the code was missing
     const s = await createSignIn(w.api, w.place);
-    expect(s.methods).toEqual({ google: true, dropped: [], acceptedEvery: false, replaced: true });
+    expect(s.methods).toEqual({ google: true, dropped: [], gone: false, acceptedEvery: false, replaced: true });
     expect(w.acct.apps).toHaveLength(1);
     expect(w.acct.apps[0]).toMatchObject({ allowed_idps: [w.otp, google.id], auto_redirect_to_identity: false });
     expect((await inspectSignIn(w.api, w.place, s.clientId)).every((f) => f.ok)).toBe(true);
     expect(JSON.stringify(s)).not.toContain(GOOGLE_SECRET);
   });
 
-  it("drops any other method and names it; a method that is gone is left out", async () => {
+  it("drops any other method and names it; says so if one is gone", async () => {
     const w = await signedUp();
     w.app.allowed_idps = [w.otp, workspace.id, github.id, "gone"];
     const s = await createSignIn(w.api, w.place);
-    expect(s.methods).toEqual({ google: false, dropped: ["Google Workspace", "GitHub"], acceptedEvery: false, replaced: true });
+    expect(s.methods).toEqual({ google: false, dropped: ["Google Workspace", "GitHub"], gone: true, acceptedEvery: false, replaced: true });
     expect(w.acct.apps[0]).toMatchObject({ allowed_idps: [w.otp], auto_redirect_to_identity: true });
     expect(w.acct.idps.map((i) => i.id)).toEqual([w.otp, google.id, workspace.id, github.id]); // the account's own methods stay
   });
@@ -245,7 +245,7 @@ describe("Repair: which login methods the new app gets", () => {
     const w = await signedUp();
     w.app.allowed_idps = [];
     const s = await createSignIn(w.api, w.place);
-    expect(s.methods).toEqual({ google: false, dropped: [], acceptedEvery: true, replaced: true });
+    expect(s.methods).toEqual({ google: false, dropped: [], gone: false, acceptedEvery: true, replaced: true });
     expect(allowedTypes(w)).toEqual([["onetimepin"]]);
   });
 
@@ -261,7 +261,7 @@ describe("Repair: which login methods the new app gets", () => {
   it("no old app: says there was none to read", async () => {
     const w = await signedUp();
     w.acct.apps.length = 0;
-    expect((await createSignIn(w.api, w.place)).methods).toEqual({ google: false, dropped: [], acceptedEvery: false, replaced: false });
+    expect((await createSignIn(w.api, w.place)).methods).toEqual({ google: false, dropped: [], gone: false, acceptedEvery: false, replaced: false });
   });
 
   it("making the new app fails: the old one still works, and the next repair keeps Google", async () => {

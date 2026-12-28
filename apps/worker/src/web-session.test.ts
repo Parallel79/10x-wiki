@@ -226,6 +226,15 @@ describe("signing in to the web app", () => {
     expect(res.headers.get("location")).toBe("/search");
   });
 
+  it("a cancelled sign-in says so in words true for the code and for Google (PAR-93)", async () => {
+    const browser = new Browser();
+    const start = await browser.get("/sign-in/start");
+    const state = new URL(start.headers.get("location")!).searchParams.get("state")!;
+    const res = await browser.get(`/callback?error=access_denied&state=${encodeURIComponent(state)}`);
+    expect(res.status).toBe(400);
+    expect(await res.text()).toMatch(/Sign-in was cancelled or didn(&#39;|')t finish\./);
+  });
+
   it("a sign-in finished in another browser does nothing", async () => {
     const mine = new Browser();
     const start = await mine.get("/sign-in/start");

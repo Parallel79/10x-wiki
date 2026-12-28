@@ -9,6 +9,7 @@ export {
   isTenX,
   locate,
   methodLines,
+  pointToGoogle,
   parseWorkersHost,
   POLICY_NAME,
   prerequisites,

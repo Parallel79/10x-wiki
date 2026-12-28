@@ -18,6 +18,7 @@ import {
   hasWorkersPaid,
   inspectSignIn,
   methodLines,
+  pointToGoogle,
   isTenX,
   POLICY_NAME,
   SECRET_NAMES,
@@ -223,7 +224,8 @@ export async function install(deps: Deps, rep: Reporter, o: InstallOptions): Pro
     const policy = (await api.accessPolicies(acct)).find((p) => p.name === POLICY_NAME);
     if (policy && !policiesBefore.some((p) => p.id === policy.id)) state.created.policy = policy.id;
     const again = settings.methods.replaced || names.includes("ACCESS_ISSUER");
-    did("sign_in", again ? `Sign-in is set up again. ${methodLines(settings.methods).join(" ")}` : "Sign-in is set up: Cloudflare Access emails people a code");
+    const guide = pointToGoogle(settings.methods) ? ` How: ${origin}/docs/install/sign-in-with-google` : "";
+    did("sign_in", again ? `Sign-in is set up again. ${methodLines(settings.methods).join(" ")}${guide}` : "Sign-in is set up: Cloudflare Access emails people a code");
   }
   if (names.includes("INSTALL_ADMINS")) skip("first_admin", "The first admin is set");
   else {

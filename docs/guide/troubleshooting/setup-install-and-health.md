@@ -99,7 +99,8 @@ Also: "This Cloudflare account hasn't turned on Zero Trust yet. …"
 | What sign-in asks for | "It asks for *…*; it should ask for openid and email only." | Repair sign-in. |
 | PKCE | "PKCE is off. Sign-in needs it." | Repair sign-in. |
 | Client secret required | ""Allow PKCE without client secret" is on, so anyone could act as this 10x Wiki at sign-in." | Repair sign-in **now**. |
-| Login methods | "Every login method on the account is offered, not only the emailed code." / "A login method other than the emailed code and Google is offered: *name*." | Repair sign-in. It keeps Google and takes the others off. |
+| Login methods | "Every login method on the account is offered, not only the emailed code." | Repair sign-in. It leaves the emailed code only: if people use Google, [turn it on again](../install/sign-in-with-google.md) afterwards. |
+| Login methods | "A login method other than the emailed code and Google is offered: *name*." | Repair sign-in. It keeps Google and takes the others off. |
 | Login methods | "The emailed code (One-time PIN) isn't offered, so guests can't sign in, and a broken Google setup would lock everyone out." | Repair sign-in: it puts the code back and keeps Google. |
 | Login methods | "Cloudflare's "Google Workspace" login method asks for more than 10x Wiki needs: use "Google" instead." | [Let people sign in with Google](../install/sign-in-with-google.md), then Repair sign-in. |
 | Straight to the email code | "People see a "choose a login method" screen first." | Optional. Repair sign-in turns it on. Checked only when the emailed code is the only login method. |

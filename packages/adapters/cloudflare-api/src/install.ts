@@ -95,16 +95,22 @@ export interface SignInMethods {
   readonly google: boolean;
   /** Names of the old app's other login methods, which weren't carried over. */
   readonly dropped: readonly string[];
+  /** The old app allowed a login method that is no longer on the account. */
+  readonly gone: boolean;
   /** The old app accepted every login method on the account. */
   readonly acceptedEvery: boolean;
   /** There was an old app to read. */
   readonly replaced: boolean;
 }
 
+/** After a repair: Google may have been in use and isn't on now, so say how to turn it on. */
+export const pointToGoogle = (m: SignInMethods): boolean => !m.google && (m.dropped.length > 0 || m.gone || m.acceptedEvery || !m.replaced);
+
 /** A repair's result in whole sentences, for the page and the command line. */
 export function methodLines(m: SignInMethods): string[] {
   const out = [`People sign in with the emailed code (One-time PIN)${m.google ? " or Google" : ""}.`];
   if (m.dropped.length) out.push(`These login methods were taken off, because 10x Wiki doesn't use them: ${m.dropped.join(", ")}.`);
+  if (m.gone) out.push("A login method that no longer exists was taken off.");
   if (!m.google && m.acceptedEvery) out.push("The old sign-in app accepted every login method on the account. If people used Google to sign in, it has to be turned on again.");
   if (!m.replaced) out.push("There was no old sign-in app to read. If people used Google to sign in, it has to be turned on again.");
   return out;
@@ -121,7 +127,7 @@ export type Progress = (step: string) => void;
  *
  * If the earlier app offered Google, so does the new one (PAR-93); no other
  * method is carried over. The new app is made before the old one is
- * deleted, so a failure in between loses neither sign-in nor that setting.
+ * deleted, so a failure in between doesn't lose that setting.
  */
 export async function createSignIn(api: CloudflareApi, place: InstallPlace, progress: Progress = () => {}): Promise<SignInSettings> {
   const org = await api.accessOrganization(place.accountId);
@@ -143,6 +149,7 @@ export async function createSignIn(api: CloudflareApi, place: InstallPlace, prog
   const methods: SignInMethods = {
     google: google.length > 0,
     dropped: idps.filter((i) => had.has(i.id) && i.type !== "onetimepin" && i.type !== "google").map((i) => i.name),
+    gone: [...had].some((id) => id !== otp.id && !idps.some((i) => i.id === id)),
     acceptedEvery: olds.some((a) => !a.allowed_idps?.length),
     replaced: olds.length > 0,
   };
@@ -232,8 +239,7 @@ export async function inspectSignIn(api: CloudflareApi, place: InstallPlace, cli
   add("secret", s.allow_pkce_without_client_secret !== true, "The client secret is required.", "\"Allow PKCE without client secret\" is on, so anyone could act as this 10x Wiki at sign-in.");
   add("methods", methods.fault === null, methods.google ? "The emailed code (One-time PIN) and Google are offered." : "Only the emailed code (One-time PIN) is offered.", methods.fault ?? "");
   // Cloudflare advises going straight to a method only when it is the only one.
-  if (methods.fault === null && methods.google) add("instant", true, "People choose the emailed code or Google on Cloudflare's page.", "");
-  else if (methods.onlyCode) add("instant", app.auto_redirect_to_identity === true, "People go straight to the email code.", "People see a \"choose a login method\" screen first.", "Optional. Repair sign-in turns on going straight to the email code.");
+  if (methods.onlyCode) add("instant", app.auto_redirect_to_identity === true, "People go straight to the email code.", "People see a \"choose a login method\" screen first.", "Optional. Repair sign-in turns on going straight to the email code.");
   else add("instant", true, "Checked only when the emailed code is the only login method.", "");
   return out;
 }

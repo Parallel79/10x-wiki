@@ -14,7 +14,7 @@
 4. Open the email from Cloudflare and copy the code.
 5. Type the code on Cloudflare's page.
 
-If Cloudflare's page has a **Google** button, you can press that instead of steps 3 to 5. Choose your work account, the one you were invited with. No button means your company hasn't turned it on.
+If Cloudflare's page has a **Google** button, you can press that instead of steps 3 to 5. Choose your work account, the one you were invited with. No button means it isn't turned on: use the code.
 
 ## Steps: sign out
 1. Open the account menu: your initial, top right.

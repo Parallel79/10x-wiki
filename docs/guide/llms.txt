@@ -16,7 +16,7 @@
 - [Invite your first members](install/invite-your-first-members.md): what to do right after setup.
 
 ### 2. Sign in on the web
-- [Sign in and out](web/sign-in-and-out.md): how to sign in with an emailed code, and sign out on a shared computer.
+- [Sign in and out](web/sign-in-and-out.md): how to sign in with an emailed code or Google, and sign out on a shared computer.
 - [Find your way around](web/find-your-way-around.md): what the left panel, page and right panel show.
 
 ### 3. Connect your AI app (MCP)

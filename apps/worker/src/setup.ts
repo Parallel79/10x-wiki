@@ -16,6 +16,7 @@ import {
   createSignIn,
   locate,
   methodLines,
+  pointToGoogle,
   prerequisites,
   SECRET_NAMES,
   storeSecrets,
@@ -100,7 +101,7 @@ export async function setupPage(request: Request, env: Env, origin: string, o: S
     if (admin) steps.push(`${admin} will be the first admin`);
     o.log?.({ event: repair ? "setup_repaired" : "setup_done", code: "ok" });
     const m = settings.methods;
-    const methods = admin ? null : { lines: methodLines(m), googleGuide: !m.google && (m.dropped.length > 0 || m.acceptedEvery || !m.replaced) };
+    const methods = admin ? null : { lines: methodLines(m), googleGuide: pointToGoogle(m) };
     return page(200, "Sign-in is set up", setupViews.setupDoneView({ steps, methods, email: admin, tokensPage: TOKENS_PAGE, planUnknown: pre.plan === "unknown" }), frame);
   } catch (error) {
     if (error instanceof Refused) return again(error.message, null, error.code === "read_only" ? 403 : 400);

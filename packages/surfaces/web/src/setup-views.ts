@@ -77,7 +77,7 @@ ${brand}
 <h1>${v.repair ? "Repair sign-in" : "Set up sign-in"}</h1>
 <p class="lead">${
     v.repair
-      ? `This makes the sign-in app in Cloudflare again, exactly as 10x Wiki needs it, and stores its new settings. If you turned on Google, it stays on. Members, roles and ${W.many} stay as they are. People who are signed in stay signed in.`
+      ? `This makes the sign-in app in Cloudflare again, exactly as 10x Wiki needs it, and stores its new settings. Google stays on if the old sign-in app had it. Members, roles and ${W.many} stay as they are. People who are signed in stay signed in.`
       : "One last step. People sign in to this 10x Wiki with a code Cloudflare emails them. This page sets that up in your Cloudflare account. It takes about five minutes."
   }</p>
 ${banner(v.problem)}

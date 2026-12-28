@@ -612,7 +612,7 @@ A short checklist for the first day. Each step links to its own page.
 4. Open the email from Cloudflare and copy the code.
 5. Type the code on Cloudflare's page.
 
-If Cloudflare's page has a **Google** button, you can press that instead of steps 3 to 5. Choose your work account, the one you were invited with. No button means your company hasn't turned it on.
+If Cloudflare's page has a **Google** button, you can press that instead of steps 3 to 5. Choose your work account, the one you were invited with. No button means it isn't turned on: use the code.
 
 ## Steps: sign out
 1. Open the account menu: your initial, top right.
@@ -2935,7 +2935,7 @@ Nobody is signed out, and AI apps stay connected.
 - **Guests without a company Google account** type their email and use the code.
 - **Other apps in the same Cloudflare account** that accept every login method now offer Google too.
 - **On a shared computer,** Google can stay signed in after you sign out of 10x Wiki. Sign out of Google as well, or use a private window.
-- **Repair sign-in keeps Google on.** If the old sign-in app was deleted, there is nothing to copy the setting from: the result says so, and you do "Turn it on for 10x Wiki" again.
+- **Repair sign-in keeps Google on.** If the old sign-in app was deleted, or accepted every login method, Google isn't carried over: the result says so, and you do "Turn it on for 10x Wiki" again.
 
 ## Steps: turn it off
 1. Open the 10x Wiki app in Cloudflare, as in "Turn it on for 10x Wiki". Untick **Google**, keep **One-time PIN**, and save.
@@ -2950,7 +2950,7 @@ People then sign in with the code, with the same email and the same roles.
 - **You can't choose Internal.** The Google project isn't in your company's Google Cloud organization. Create it there, or ask whoever runs your Google Workspace.
 - **"*email* isn't a member of this 10x Wiki".** Look at the email it names. If it's a different address from the one that was invited, [invite](../members/invite-someone.md) the one it names.
 - **There is no Google button.** Google isn't ticked on the 10x Wiki app, or **Apply instant authentication** is still on.
-- **Google went away after a repair.** Either this 10x Wiki is 0.6.2 or older, or there was no old sign-in app to read. Update it, then turn Google on again.
+- **Google went away after a repair.** On 0.6.2 or older, every repair takes it off: [update](update-10x-wiki.md) first. On a newer version, the old sign-in app had been deleted, or accepted every login method. Then turn Google on again, as in "Turn it on for 10x Wiki".
 - **Google sign-in fails for everyone.** Use the emailed code meanwhile. The client secret in Cloudflare may be wrong or deleted in Google: make a new one and paste it into Cloudflare.
 
 ## Next
@@ -3331,7 +3331,7 @@ Followed by one of:
 
 ### Google shows an error, or there is no Google button
 - **"Error 400: redirect_uri_mismatch"** or **"org_internal"**: these come from Google. If you're a member, use the emailed code and tell an install admin. If you're the admin, see [Let people sign in with Google](../install/sign-in-with-google.md#if-it-didnt-work).
-- **No Google button:** your company hasn't turned it on. Use the emailed code.
+- **No Google button:** it isn't turned on, or isn't set up fully. Use the emailed code, and ask an install admin.
 
 ### Someone else is signed in on a shared computer
 - **Why:** Sign out ends the 10x Wiki session, but Cloudflare remembers the sign-in for up to 24 hours in that browser (a known gap, D45). Google may stay signed in too.
@@ -3864,7 +3864,8 @@ Also: "This Cloudflare account hasn't turned on Zero Trust yet. …"
 | What sign-in asks for | "It asks for *…*; it should ask for openid and email only." | Repair sign-in. |
 | PKCE | "PKCE is off. Sign-in needs it." | Repair sign-in. |
 | Client secret required | ""Allow PKCE without client secret" is on, so anyone could act as this 10x Wiki at sign-in." | Repair sign-in **now**. |
-| Login methods | "Every login method on the account is offered, not only the emailed code." / "A login method other than the emailed code and Google is offered: *name*." | Repair sign-in. It keeps Google and takes the others off. |
+| Login methods | "Every login method on the account is offered, not only the emailed code." | Repair sign-in. It leaves the emailed code only: if people use Google, [turn it on again](../install/sign-in-with-google.md) afterwards. |
+| Login methods | "A login method other than the emailed code and Google is offered: *name*." | Repair sign-in. It keeps Google and takes the others off. |
 | Login methods | "The emailed code (One-time PIN) isn't offered, so guests can't sign in, and a broken Google setup would lock everyone out." | Repair sign-in: it puts the code back and keeps Google. |
 | Login methods | "Cloudflare's "Google Workspace" login method asks for more than 10x Wiki needs: use "Google" instead." | [Let people sign in with Google](../install/sign-in-with-google.md), then Repair sign-in. |
 | Straight to the email code | "People see a "choose a login method" screen first." | Optional. Repair sign-in turns it on. Checked only when the emailed code is the only login method. |

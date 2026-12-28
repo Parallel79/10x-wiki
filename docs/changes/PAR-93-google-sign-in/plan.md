@@ -88,6 +88,8 @@ No screenshots of Google's or Cloudflare's screens: they change often and would 
 1. A fresh agent that didn't write the code reviews the diff against the spec, this plan and security. Important findings are fixed.
 2. The pull request maps each acceptance check to its evidence, and lists what is still to be tried live.
 
+**Reviewed on 2026-12-27.** Four Important findings, all fixed: the command line didn't link to the guide page (R9); Health implied a Google button it can't see; a troubleshooting row was wrong for an app that accepts every method; some wording had no test.
+
 **Done when:** the proof output is pasted, nothing Important is open, and the ticket is In Review.
 
 ### Step 8. Live checks, with Shahed, before merging
