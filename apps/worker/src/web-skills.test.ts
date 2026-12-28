@@ -525,6 +525,7 @@ for (const [name, make] of adapters) {
       const again = await web(s.core, ana, "/skills/new", newSkill("minutes"));
       expect(again.location).toBe("/skills/s/minutes/draft?done=saved");
       const review = (await web(s.core, sam, "/skills/s/minutes/draft")).html;
+      expect(main(review)).toContain("Nothing is published under that name now."); // not "as v1": it becomes v3
       const ok = await web(s.core, sam, "/skills/s/minutes/draft", [["do", "approve"], ...revisions(review), ["warnings_read", "yes"]]);
       expect(ok.location).toBe("/skills/s/minutes?done=published&v=3");
     }, LONG);
