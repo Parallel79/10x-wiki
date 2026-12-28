@@ -1,6 +1,6 @@
 # Spec: Signing out really signs you out (PAR-105)
 
-Status: waiting for approval. This touches sign-in, so it is high risk: it is approved on its own, before plan.md is written.
+Status: approved on 2026-12-28, with **Sign out everywhere** added (requirement 14). This touches sign-in, so it is high risk: it was approved on its own, before [plan.md](plan.md) was written.
 
 ## What the live checks showed
 
@@ -38,6 +38,10 @@ Run on 2026-12-28 in a real browser, against a live install, with no code change
 
 9. The signed-out page says that someone who used Google on a shared computer should sign out of Google too.
 
+**Sign out everywhere** (added when the spec was approved)
+
+14. Ending every session of your own goes through the same steps in the browser where you press it, from Connected apps or, for an install admin, from their own row under People → Apps. Ending someone else's stays as it is today.
+
 **Unchanged**
 
 10. Someone who hasn't signed out sees no change. Connecting an AI app or Obsidian doesn't ask for an extra code.
@@ -60,6 +64,8 @@ Run on 2026-12-28 in a real browser, against a live install, with no code change
 **Why a page in step 2, not a redirect:** browsers limit where a form's redirects may go. D44 listed Cloudflare's address on every page for this. A page that was open before the update wouldn't have it, so its **Sign out** would seem to do nothing. The Connect page already moves on this way (D179). It also covers requirement 5, because it is on screen if Cloudflare doesn't answer.
 
 **Sign in with another email** is a new address, `/sign-in/another`, which starts at step 2 and goes on to `/sign-in/start`.
+
+**Sign out everywhere** ends every session as today, clears this browser's cookie, and goes to `/signing-out`, which starts at step 2. That address does nothing for someone who is still signed in: it sends them home, so a link to it can't claim they are signed out.
 
 **If the sign-out cookie is missing** (blocked, or older than 10 minutes), `login_required` and `interaction_required` still end on the page from requirement 3, not on "This sign-in link no longer works". We only ask Cloudflare that question when signing out.
 
@@ -96,6 +102,7 @@ The Google line shows on every install, because the Worker doesn't know whether 
 | A returned code is never exchanged and creates no session | Automated | 4 |
 | Wrong or missing `state`; a sign-in in another tab during sign-out | Automated | 12 |
 | Sign in with another email, both outcomes | Automated | 7, 8 |
+| Sign out everywhere: your own, an admin's own row, and someone else's | Automated | 14 |
 | A provider without `signOutUrl`, and an install not set up yet | Automated | 2 |
 | Existing sign-in, AI app, Obsidian, membership and removal tests pass | Automated | 10, 11 |
 | Wording, with screenshots at 1280 and 390 px | Automated and by eye | 3, 9 |
@@ -118,5 +125,7 @@ The Google line shows on every install, because the Worker doesn't know whether 
 
 ## Questions for Shahed
 
-1. **Sign out everywhere** has the same gap in the browser where it's pressed: it ends every session, goes to the sign-in page, and the next **Continue** goes straight back in. The intent leaves it out for *other* devices, but doesn't mention this browser. *Recommended: include this browser. It uses the same steps and adds little work.*
-2. Is the wording in the table right?
+None open. Answered on 2026-12-28:
+
+1. Sign out everywhere is included, for the browser where it's pressed.
+2. The wording in the table is right.
