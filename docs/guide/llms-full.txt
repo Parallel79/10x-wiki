@@ -2149,7 +2149,7 @@ In the library, a skill that several agents use shows under each of them. Select
 
 On a skill's page:
 - **Instructions:** the skill's steps, as a formatted page. **SKILL.md, exactly as approved**, folded under them, shows the same file as text.
-- **Its files,** in a list beside the steps: `SKILL.md`, its example requests (`tests.md`) and its reference files. Select one to read it as text, with its Markdown and front matter in colour.
+- Its files, in a list beside the steps: `SKILL.md`, its example requests (`tests.md`) and its reference files. Select one to read it as text, with its Markdown and front matter in colour.
 - **About it:** the agents it's **Part of**, the requests it's for (**Use when**), the ones it isn't (**Not for**), the memory banks it **Reads**, and its **Owner**. An agent lists its **Skills** instead of what it's part of.
 - **Versions:** each publish, roll back and retire, who did it and when.
 
@@ -2186,8 +2186,8 @@ What you write is a draft. Nobody's AI uses it until an admin of the skills bank
    - **Not for:** requests that sound alike but need something else.
    - **Owner:** a member's email: who keeps it up to date.
    - **Reads:** the memory banks it uses, comma-separated (optional).
-   - **The steps:** Markdown, kept exactly as you type it. Keep it under 500 lines.
-   - **Example requests (tests.md):** two or more, each a `##` heading, with what should happen.
+   - **Steps:** Markdown, kept exactly as you type it. Keep it under 500 lines.
+   - **tests.md: example requests:** two or more, each a `##` heading, with what should happen.
    - **Reference files** (optional): longer material the steps point to, in `references/`.
 3. Say what you changed, then select **Save draft**.
 
@@ -2687,9 +2687,9 @@ A 10x Wiki has one skills bank. It is a memory bank that holds skills instead of
 
 ![A draft's review: its changes against the published version on the left, and Approve and publish and Send back on the right](../images/skill-review-desktop.png)
 
+## The order
 ![The Review tab: drafts grouped by agent and numbered, with a skill's checks beside it and an agent that waits for its skills](../images/skills-review-desktop.png)
 
-## The order
 - Drafts are grouped by agent: first the agents that have a draft themselves, then published agents that use a drafted skill, then the skills **On their own**.
 - In a group, the skills come first and the agent's own draft last. So if you approve from the top, no agent is published before a skill it needs.
 - A skill that several agents use is listed once, in the first of their groups.
@@ -2736,6 +2736,7 @@ Neither deletes anything: the skill's history keeps every version.
 ## Good to know
 - Roll back again to undo a roll back.
 - Rolling back a skill's only publish leaves nothing published, like retiring it. You're back in the library, which says "Rolled back. Nothing is published under that name now."
+- To bring back a retired skill, write it again under the same name with **New skill** and publish it. Its version numbers go on from the last one. The message says Roll back brings it back, but a retired skill has no page to do that from yet.
 - To change a skill rather than undo it, select **Edit**: it makes a draft that you review and publish.
 
 ## If it didn't work
@@ -2807,7 +2808,7 @@ In the library, the **Needs attention** filter shows the published skills and ag
 - **No Needs attention under Activity:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
 - **"The health check couldn't run.":** reload the page to try again. The history below it still shows.
 - **"This 10x Wiki has no skills bank yet":** an install admin [makes it](make-the-skills-bank.md).
-- "You can't do that here. Only the skills bank's admins can do that.": you opened the address directly, without being an admin of the skills bank.
+- "Only an admin of the skills bank sees its health check.": you opened its old address, without being an admin of the skills bank.
 
 === page: install/check-health.md ===
 

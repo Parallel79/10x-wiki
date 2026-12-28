@@ -20,6 +20,7 @@ Neither deletes anything: the skill's history keeps every version.
 ## Good to know
 - Roll back again to undo a roll back.
 - Rolling back a skill's only publish leaves nothing published, like retiring it. You're back in the library, which says "Rolled back. Nothing is published under that name now."
+- To bring back a retired skill, write it again under the same name with **New skill** and publish it. Its version numbers go on from the last one. The message says Roll back brings it back, but a retired skill has no page to do that from yet.
 - To change a skill rather than undo it, select **Edit**: it makes a draft that you review and publish.
 
 ## If it didn't work

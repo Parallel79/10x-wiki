@@ -16,9 +16,9 @@
 
 ![A draft's review: its changes against the published version on the left, and Approve and publish and Send back on the right](../images/skill-review-desktop.png)
 
+## The order
 ![The Review tab: drafts grouped by agent and numbered, with a skill's checks beside it and an agent that waits for its skills](../images/skills-review-desktop.png)
 
-## The order
 - Drafts are grouped by agent: first the agents that have a draft themselves, then published agents that use a drafted skill, then the skills **On their own**.
 - In a group, the skills come first and the agent's own draft last. So if you approve from the top, no agent is published before a skill it needs.
 - A skill that several agents use is listed once, in the first of their groups.

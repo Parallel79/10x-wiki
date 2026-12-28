@@ -404,7 +404,7 @@ ${f
   ? html`<input type="hidden" name="kept" value="${JSON.stringify(f.kept)}">
 <label class="field"><span class="label">What it does</span><textarea name="description" rows="2" required maxlength="1024">
 ${f.description}</textarea><span class="hint">One or two sentences: what it does, and when to use it.</span></label>
-<label class="field"><span class="label">Use when</span><input type="text" name="use_when" value="${f.useWhen}" required maxlength="500" placeholder="Someone asks for the weekly pipeline review or a forecast check."><span class="hint">The requests it's for. AIs read this line to pick a ${what}.</span></label>
+<label class="field"><span class="label">Use when</span><input type="text" name="use_when" value="${f.useWhen}" required maxlength="500" placeholder="Someone asks for the weekly pipeline review or a forecast check."><span class="hint">The requests it's for. AIs read this line to pick ${what === "agent" ? "an agent" : `a ${what}`}.</span></label>
 <label class="field"><span class="label">Not for</span><input type="text" name="dont_use_when" value="${f.dontUseWhen}" required maxlength="500" placeholder="A question about one deal."></label>
 <label class="field"><span class="label">Owner</span><input type="email" name="owner" value="${f.owner}" required><span class="hint">A member's email: who keeps it up to date.</span></label>
 <label class="field"><span class="label">Reads <span class="small">(optional)</span></span><input type="text" name="reads" value="${f.reads}" maxlength="500" placeholder="Sales, Customers"><span class="hint">The memory banks it uses, comma-separated.</span></label>

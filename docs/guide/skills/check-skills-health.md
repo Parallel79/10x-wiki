@@ -27,4 +27,4 @@ In the library, the **Needs attention** filter shows the published skills and ag
 - **No Needs attention under Activity:** only admins of the skills bank see it. An admin of the skills bank can make you one from **Skills** → **Members**. See [Change a role](../members/change-a-role.md).
 - **"The health check couldn't run.":** reload the page to try again. The history below it still shows.
 - **"This 10x Wiki has no skills bank yet":** an install admin [makes it](make-the-skills-bank.md).
-- "You can't do that here. Only the skills bank's admins can do that.": you opened the address directly, without being an admin of the skills bank.
+- "Only an admin of the skills bank sees its health check.": you opened its old address, without being an admin of the skills bank.

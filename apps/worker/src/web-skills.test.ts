@@ -521,6 +521,12 @@ for (const [name, make] of adapters) {
       const back = await web(s.core, sam, "/skills/s/minutes", { do: "rollback" });
       expect([back.status, back.location]).toEqual([303, "/skills?done=rolledback-none"]);
       expect(main((await web(s.core, sam, back.location!)).html)).toContain("Rolled back. Nothing is published under that name now.");
+      // A retired name can be written again: its versions go on from there.
+      const again = await web(s.core, ana, "/skills/new", newSkill("minutes"));
+      expect(again.location).toBe("/skills/s/minutes/draft?done=saved");
+      const review = (await web(s.core, sam, "/skills/s/minutes/draft")).html;
+      const ok = await web(s.core, sam, "/skills/s/minutes/draft", [["do", "approve"], ...revisions(review), ["warnings_read", "yes"]]);
+      expect(ok.location).toBe("/skills/s/minutes?done=published&v=3");
     }, LONG);
 
     /** The Review tab in page order: each group's name, and its rows with what an agent's draft waits for or needs. */
