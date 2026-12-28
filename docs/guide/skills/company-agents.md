@@ -20,7 +20,7 @@ An admin reviews and publishes it like a skill ([Review and publish a skill](rev
 With your AI instead: ask it to write the agent with you and propose it. It sends an `AGENT.md` in place of a `SKILL.md`.
 
 ## What you should see
-- In the library, the agent with an **Agent** label and its skills under it. Its page lists **Skills it uses**, each a link.
+- In the library, the agent with an **Agent** label and its skills under it. Its page lists its **Skills**, each a link.
 - When a draft names a skill that isn't published, a warning: "metadata.skills names "…", but no skill of that name is published."
 - **Skills → Health** lists a published agent whose skill was retired.
 

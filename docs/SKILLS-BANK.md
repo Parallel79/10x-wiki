@@ -354,7 +354,7 @@ They go through `authorise` like every action. The role table (D51) gains a `Ski
 - Counts are kept 90 days in the skills bank (30 elsewhere, unchanged).
 - They hold no principal and nothing finer than the day. A failed count never fails the call.
 - `Search.reads` gains `counts(bundle, sinceDay)`, which returns `[{ path, count }]`. It's optional, so native search returns nothing and the library shows no counts.
-- **Shown only to skills-bank admins:** the last 30 days' count, in the library (D182). The health check looks at 90 days (6.5). Not in MCP, not to viewers. On a small install a count can say what a colleague did (D128's reason). Admins need counts to retire what nobody uses.
+- **Shown only to skills-bank admins:** the last 30 days' count in the library (D182), and 30 and 90 days on the skill's page (D184). The health check looks at 90 days (6.5). Not in MCP, not to viewers. On a small install a count can say what a colleague did (D128's reason). Admins need counts to retire what nobody uses.
 
 ### 6.9 Web app
 
@@ -363,7 +363,7 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
 | Screen | Who | What |
 |---|---|---|
 | Library | everyone | published agents, each a card with the skills it names, then the skills no agent names ("On their own"): name, description, version. A search and filters. Admins also see uses in the last 30 days and the **Needs attention** filter (D182) |
-| Skill | everyone | the rendered `SKILL.md` (sanitised, spec 7.1), its files, its versions; Edit (contributor: opens or makes the draft); Roll back and Retire (admin, with a confirm step) |
+| Skill or agent | everyone | **Instructions**: its published files, the one shown (`SKILL.md` rendered and sanitised, spec 7.1), and its facts; **Versions**; Edit (contributor: opens or makes the draft); Roll back and Retire (admin, in a menu, with a confirm step). Admins also see uses in the last 30 and 90 days (D184) |
 | New skill / Edit draft | contributor, admin | fields for name, description, `use_when`, `dont_use_when`, owner, reads; a plain Markdown text box for the body and each file; check results on save, and the preview on the review page (D150). A file whose frontmatter the fields can't show without loss opens as text |
 | Drafts | contributor, admin | open drafts with their state (errors, warnings, sent back) |
 | Review | admin | the diff against the published version (or the whole skill when new), the check results, the "I've read these warnings" tick, Approve, Send back with a comment, Discard |
@@ -377,6 +377,12 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
   - `?q=` searches name, description and `use_when`; every word must match, whatever its case or accents. `?show=agents`, `skills` or `attention` filters. Both work together and without the script.
   - **Needs attention** (admins) lists the published items the health check (6.5) finds something wrong with. Old drafts stay in Health.
   - **New** is a menu for contributors and admins: New skill, New agent, Import a pack. **Import a pack** is on Drafts too.
+- **A skill's or agent's page (D184)** is at `/skills/s/<name>`:
+  - The trail is Skills / agent / name when exactly one published agent names the skill; otherwise Skills / name.
+  - **Instructions** lists every published file, `references/` as a group. `?file=<path>` shows another file as coloured text. A file that isn't published answers 404 with the same words whether it's unknown, only in a draft or not a name a file can have.
+  - **The facts:** Part of (a skill: every agent that names it) or Skills (an agent), Use when, Not for, Reads, Owner, and Used for admins. If an agent can't be read, Part of says one may be missing.
+  - **Versions** (`?view=versions`) lists each publish, roll back and retire. Its number leaves out a retire, which makes no version.
+  - It reads the main file, the file shown, the history and the agents' files together, and never counts a use.
 - **Why a Markdown text box, not the page editor:** the page editor hides Markdown and edits only pages with frontmatter (D46, D90). A skill is mostly frontmatter plus instructions where every character matters, and the review is a text diff. A plain text box keeps what's typed byte for byte, and the preview shows what it looks like.
 - **The diff** is a line diff (Myers, O(ND)), in core. It's capped at the size limits in 6.2, with an edit-distance limit beyond which it shows "replaced whole". It's timed on hostile input like the other parsers. The review shows it, and a skill's files as text, with each line's Markdown and YAML front matter coloured, in light and dark mode (D176).
 - **Forms** follow D52 (origin and per-session token).

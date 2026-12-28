@@ -336,12 +336,12 @@ On the **test account** only, and only after the user says go, with the skills-b
 - [ ] **19.3** As A, the **Members** tab: the page's trail is Skills / Members and the note says everyone can read published skills. Give C **Contributor**.
 - [ ] **19.4** As C: **New → New skill**, fill every field, two example requests, save. "Draft saved." The review page shows the whole skill, no errors, and the preview. C sees no **Approve and publish**.
 - [ ] **19.5** As C: save a second draft whose "Use when" is nearly the same as the first's. Its review shows an overlap warning.
-- [ ] **19.6** As A: open the first draft. **Approve and publish** works; the skill's page shows v1, its steps, "When an AI uses it" and its versions. In Claude, ask for its task: Claude uses it (as 18.1).
+- [ ] **19.6** As A: open the first draft. **Approve and publish** works; the skill's page shows v1, its steps, its files, "Use when" and one version. In Claude, ask for its task: Claude uses it (as 18.1).
 - [ ] **19.7** As A: open the second draft. **Approve and publish** needs **I've read these warnings** ticked; without it the browser stops you. **Send back** with a comment; as C, the comment shows at the top of the draft.
 - [ ] **19.8** As C: **Edit** the published skill, change one step, save. As A, the review shows only that line as `-` and `+`. Approve: v2.
 - [ ] **19.9** Two tabs as A on the same draft: in tab 1, as C, change the draft; in tab 2, approve. "The draft changed since you opened it. Review it again." Nothing is published.
-- [ ] **19.10** As A: **Roll back**, read the confirm box, confirm. v3 has v1's steps. In Claude, a fresh chat gets v1's steps.
-- [ ] **19.11** As A: **Retire**, confirm. The library no longer lists it; as C, its address says "There's no published skill by that name". In Claude, `get_skill` for it is refused.
+- [ ] **19.10** As A: **⋯ → Roll back**, read the confirm box, confirm. v3 has v1's steps. In Claude, a fresh chat gets v1's steps.
+- [ ] **19.11** As A: **⋯ → Retire**, confirm. The library no longer lists it; as C, its address says "There's no published skill by that name". In Claude, `get_skill` for it is refused.
 - [ ] **19.12** As A: **History** lists every change above with its kind (draft, published, sent back, rolled back, retired), and has no Undo. **Health** shows "Nothing to look at", or the open draft once it's 30 days old.
 - [ ] **19.13** As a member with no role in the skills bank: the library shows published skills, no Drafts, History or Health tabs, no **New**, no uses and no **Needs attention**; `/skills/drafts` and a draft's address are refused.
 - [ ] **19.14** On a phone: the library, a skill, a draft's review (diff readable, buttons reachable) and the editor all fit the screen with no sideways scrolling except inside the diff.
@@ -400,6 +400,13 @@ On a test install running the release with D183, with Google set up from the gui
 - [ ] **25.8** Remove a member who signed in with Google: their next page and their AI app's next request are refused.
 - [ ] **25.9** Someone new to it turns Google on from the guide page alone. Note the time, and any label that has moved (above all, where Login methods is when you edit the 10x Wiki app).
 - [ ] **25.10** Turn Google off as the guide says. The email box alone is offered, and Health is clean.
+
+## 26. A skill's page (PAR-102, D184)
+
+On 10x-wiki, once the pull request is merged and live there.
+- [ ] **26.1** Open a skill with reference files. Each file in its list opens, and its text matches what your AI gets from `get_skill` with that `file`.
+- [ ] **26.2** On a phone: the files, the text and the facts follow each other, and nothing scrolls sideways except code.
+- [ ] **26.3** As an admin, open **⋯** and choose **Roll back**, then **Cancel**. Nothing changed.
 
 ## Notes
 

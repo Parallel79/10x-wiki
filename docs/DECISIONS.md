@@ -2631,3 +2631,21 @@ The user accepted every recommendation in `docs/CONNECTION-REACH.md` section 5 o
 - **Tests:** each login-method case in Health, Repair and the command line; the command line pointing to the guide page; Repair failing while making the new app and while deleting the old one; a secret in Cloudflare's answer reaching no result, page or log. One line of an older Health test changed: it judged "Straight to the email code" on an app that accepts every method.
 - **Live checks:** manual checks section 25.
 - **Docs:** new `install/sign-in-with-google.md`; every guide page that mentions the emailed code; `llms.txt`, `llms-full.txt`.
+
+## 2026-12-28 · The page of a skill (PAR-102, step 3)
+
+### D184. A skill's page has its files, its facts and its versions (2026-12-28) — SKILLS-BANK.md 6.9, spec 7 and UI-SPEC change
+- **Why:** the page showed a skill's other files as folded blocks under its steps, read all of them on every visit, and never said which agents use the skill.
+- **What a person sees** at `/skills/s/<name>`, for a skill or an agent:
+  - Two tabs: **Instructions** and **Versions**, with its number. A retire is listed there but makes no version, so it isn't counted.
+  - Instructions has the list of published files, the one being shown, and the facts: Part of (or an agent's Skills), Use when, Not for, Reads, Owner. The bank's admins also see uses in the last 30 and 90 days; the 90-day count left the library in D182.
+  - The trail goes through the agent when exactly one names the skill.
+  - **Edit** is a full-size button. **Roll back** and **Retire** moved into a **⋯** menu, each with the same confirm step.
+  - Rolling back to nothing published (an only publish, or one just brought back) now says so, in the confirm step and afterwards in the library. The library said nothing before.
+- **Who sees what is unchanged.** Files are the published ones. `?file=` with a name that's unknown, only in a draft or malformed gives the same 404 and the same words, so it never tells of a draft (SKT23).
+- **Kept as it was:** the main file's rendering, "exactly as approved", the redirect to the draft for a skill that is only a draft, the forms, and every address. A link in a skill's text to one of its own files still shows as plain text; the file list opens them.
+- **Reads:** the main file, the file shown, the history, the agents' files (`agentUses`, D182) and, for admins, the counts, all together.
+- **Also:** the numbers on tabs sat low and made the tabs tall, because a margin meant for another count applied to them. Fixed for every tab.
+- **Unchanged:** core, interfaces, adapters and MCP.
+- **Tests:** `skills-groups.test.ts` (Part of); `web-skills.test.ts` on both adapter sets.
+- **Docs:** skills/browse-skills.md, skills/company-agents.md, skills/roll-back-or-retire-a-skill.md, skills/review-and-publish-a-skill.md; `llms-full.txt` rebuilt. Manual checks section 19 corrected, section 26 added.
