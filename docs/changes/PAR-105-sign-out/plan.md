@@ -19,7 +19,7 @@ One pull request, this one. No code until this plan is approved.
 | `packages/surfaces/web/src/respond.ts`, `context.ts`, `views.ts`, `index.ts` | Remove D44's extra address from the security header |
 | `apps/worker/src/web-session.test.ts`, `web-pages.test.ts`, `web-help.test.ts` | See steps 2 to 4 |
 | `apps/worker/src/dev-screens.ts` | Added while building: the local stand-in for Cloudflare's sign-out, so the steps can be tried in a real browser without an install |
-| Seven guide pages, `llms-full.txt` | See step 5 |
+| Eight guide pages, `llms-full.txt` | See step 5 |
 | `docs/SPEC.md` 2.2 and 5, `docs/IDENTITY.md`, `docs/UI-SPEC.md`, `docs/DECISIONS.md`, `docs/testing/manual-checks.md`, `docs/RELEASING.md` | See step 6 |
 
 Not touched: core, storage, the member registry, MCP, the sync API, setup, Repair, Health, the command line, and how AI apps connect.
@@ -69,6 +69,7 @@ Not touched: core, storage, the member registry, MCP, the sync API, setup, Repai
 | `web/sign-in-and-out.md` | What Sign out now does, the new pages, other company apps, and Google |
 | `web/connected-apps.md` | Sign out everywhere also signs this browser out of Cloudflare |
 | `troubleshooting/signing-in.md` | The two "known gap" entries become true; a new entry for "Cloudflare may still remember you" |
+| `troubleshooting/connecting-your-ai.md` | Added after review: steps a non-member can follow |
 | `security-and-privacy.md`, `limits.md` | The shared-computer line; Cloudflare's 24 hours apply only if you don't sign out |
 | `coming-later.md` | Remove the line about signing out of Cloudflare |
 | `install/sign-in-with-google.md` | The two lines about going straight in, and shared computers |
@@ -89,6 +90,8 @@ Then rebuild `llms-full.txt`.
 
 1. A fresh agent that didn't write the code reviews the diff against the spec, this plan and security. Important findings are fixed.
 2. The pull request maps each acceptance check to its evidence, with screenshots of the three pages at 1280 and 390 px.
+
+**Reviewed on 2026-12-28.** Three Important findings, all fixed: pages that could say "You're signed out" to someone still signed in; the AI app test didn't share a browser with the sign-out; the guide gave non-members steps they couldn't follow. Six minor ones are fixed too. `web-help.test.ts` needed no change.
 
 **Done when:** the proof output is pasted, nothing Important is open, and the ticket is In Review.
 

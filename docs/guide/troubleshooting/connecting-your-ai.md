@@ -38,7 +38,11 @@ Messages you see while connecting an AI app, or that your AI reports from 10x Wi
 <a id="not-a-member"></a>
 ### "Not a member" / "*email* is not a member of this 10x Wiki."
 - **Why:** you signed in with an email that isn't on the member list.
-- **Fix:** connect again with the email you were invited with, or ask an install admin to invite you.
+- **Fix:** connecting again at once uses the same email, because Cloudflare remembers it. First, in the same browser:
+  1. Open your 10x Wiki's address. If you're signed in, press **Sign out** in the account menu. If not, press **Continue**, then **Sign in with another email**.
+  2. Connect your AI again, with the email you were invited with.
+
+  Or connect in a new private window. If your email is the right one, ask an install admin to invite you.
 
 <a id="not-set-up"></a>
 ### "Sign-in is not set up for this install."

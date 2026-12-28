@@ -2641,6 +2641,7 @@ Closes the gap left open in D39, D44 and D45.
 - **Chosen:** at the click. Our session ends, then Access's, then our signed-out page. The same for "Sign in with another email" (which then goes on to a fresh sign-in) and for signing yourself out everywhere, in the browser where it's pressed.
   - **A page that moves on, not a redirect.** Browsers hold redirects after a form to the page's `form-action`. A page opened before the update doesn't name Access there, so its Sign out would seem to do nothing (as D179). The page also stays on screen, saying our session has ended, if Cloudflare doesn't answer. D44's extra `form-action` address is removed.
   - **Only `login_required` counts as signed out.** For anything else the page says Cloudflare may still remember the person. `interaction_required` was seen live, for a session kept from another app in the same account.
+  - **No page says "You're signed out" to someone who isn't.** The signed-out pages and `/signing-out` send a signed-in person home. "Sign in with another email" can be reached with a session of ours still open, so its pages speak of Cloudflare only.
   - **Signing out never signs anyone in.** A code that comes back is dropped, and its verifier was never kept.
   - **Its own cookie, checked before the OAuth library.** Every other visit to `/callback` works as before.
 - **Interface:** `Identity.signOutUrl` takes what `signInUrl` takes, and the new `signOutAnswer` reads what came back. Both optional; no adapter had provided `signOutUrl` since D45.
@@ -2651,4 +2652,4 @@ Closes the gap left open in D39, D44 and D45.
 - **Where:** `packages/adapters/cloudflare-access`, `apps/worker/src/worker.ts` (`providerSignOut`, `afterProviderSignOut`) and `web.ts`, `packages/surfaces/web/src/views.ts`.
 - **Tests:** `web-session.test.ts`, "signing out of the identity provider too"; the adapter's address and answers. Tests of D44's behaviour and of where Sign out everywhere goes were replaced.
 - **Live checks:** the steps were tried by hand in a real browser on 2026-12-28, before building; manual checks section 26.
-- **Docs:** web/sign-in-and-out.md, web/connected-apps.md, troubleshooting/signing-in.md, security-and-privacy.md, limits.md, coming-later.md, install/sign-in-with-google.md; `llms-full.txt` rebuilt.
+- **Docs:** web/sign-in-and-out.md, web/connected-apps.md, troubleshooting/signing-in.md, troubleshooting/connecting-your-ai.md, security-and-privacy.md, limits.md, coming-later.md, install/sign-in-with-google.md; `llms-full.txt` rebuilt.

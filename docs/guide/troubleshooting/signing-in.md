@@ -8,7 +8,7 @@ Also, from an AI app: "*email* is not a member of this 10x Wiki."
 - **Where:** after you enter the code, or choose a Google account. The page says "Ask an admin to invite you. If you use a different email for work, sign in with that one."
 - **Why:** the email it names isn't on the member list. Either you used another email or Google account, or nobody invited you, or you were removed. With Google, 10x Wiki sees the account's main address, not an alias.
 - **Fix:**
-  1. Press **Sign in with another email** and use the email you were invited with.
+  1. Press **Sign in with another email** and use the email you were invited with. An AI app's page has no such button: follow [these steps](connecting-your-ai.md#not-a-member).
   2. If that doesn't work, ask an install admin to [invite you](../members/invite-someone.md). Members can't invite each other.
 
 <a id="not-set-up"></a>
@@ -44,17 +44,17 @@ Followed by one of:
 ### I wasn't asked how to sign in
 You press **Continue** and you're signed in at once, with no choice between Google and the emailed code.
 - **Why:** you hadn't signed out in that browser, and Cloudflare remembers your last sign-in there for up to 24 hours, however you signed in. Both ways to sign in are still on.
-- **Fix:** nothing is wrong, so you can carry on. To choose again, or to use another email, press **Sign out** in the account menu, then sign in.
+- **Fix:** nothing is wrong, so you can carry on. To choose again, or to use another email, press **Sign out** in the account menu, then sign in. If you aren't a member, there's no account menu: press **Sign in with another email** instead.
 - **It still happens after Sign out:** your 10x Wiki may be on 0.6.2 or older, where Sign out didn't end Cloudflare's sign-in. An install admin can [update it](../install/update-10x-wiki.md). Until then, sign in from a new private window.
 
 <a id="still-remembered"></a>
 ### "Cloudflare may still remember you in this browser."
-- **Where:** after Sign out, or after **Sign in with another email**. The page is headed **You're signed out of 10x Wiki**.
-- **Why:** your 10x Wiki session has ended, but Cloudflare didn't confirm that its own has.
+- **Where:** after Sign out, or after **Sign in with another email**.
+- **Why:** Cloudflare didn't confirm that it has signed you out. After Sign out, your 10x Wiki session has ended all the same, and the page says so.
 - **Fix:** press **Try again**. If the message comes back and the computer is shared, close every browser window before someone else uses it. If it happens every time, tell an install admin.
 
 ### "Signing you out…" stays on the screen, or Cloudflare shows an error
-- **Why:** your 10x Wiki session has already ended. Cloudflare didn't answer, or didn't send you back.
+- **Why:** after Sign out, your 10x Wiki session has already ended. Cloudflare didn't answer, or didn't send you back.
 - **Fix:** press **Continue**, or open your 10x Wiki's address again. On a shared computer, close every browser window.
 
 ### Someone else is signed in on a shared computer

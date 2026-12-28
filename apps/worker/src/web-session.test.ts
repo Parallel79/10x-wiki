@@ -121,7 +121,8 @@ async function allowTestClient() {
   await memberRegistry(env.MEMBERS).setSetting("app_hosts", JSON.stringify(["claude.ai", "claude.com", "chatgpt.com", "client.test"]));
 }
 
-async function connect(email: string) {
+/** Connects an AI app. `meanwhile` happens in the same browser between Allow and the identity provider's answer. */
+async function connect(email: string, browser = new Browser(), meanwhile: () => Promise<unknown> = async () => {}) {
   const reg = await call("/oauth/register", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -130,12 +131,12 @@ async function connect(email: string) {
   const clientId = ((await reg.json()) as { client_id: string }).client_id;
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-  const browser = new Browser();
   const q = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: CLIENT_REDIRECT, state: "s", code_challenge: challenge, code_challenge_method: "S256", scope: "wiki", resource: `${ORIGIN}${MCP_ROUTE}` });
   const consent = await browser.get(`/authorize?${q}`);
   const handle = (await consent.text()).match(/name="handle" value="([^"]+)"/)![1]!;
   const toIdp = await browser.store(await call("/authorize", { method: "POST", body: new URLSearchParams({ handle, decision: "approve", scope: "wiki" }), headers: browser.header({ "content-type": "application/x-www-form-urlencoded" }) }));
   const state = new URL(toIdp.headers.get("location")!).searchParams.get("state")!;
+  await meanwhile();
   const reach = await browser.get(`/callback?code=email:${encodeURIComponent(email)}&state=${encodeURIComponent(state)}`);
   const html = await reach.text();
   const action = html.match(/<form method="post" action="([^"]+)"/)![1]!.replace(/&#38;/g, "&");
@@ -768,8 +769,10 @@ describe("signing out of the identity provider too (PAR-105)", () => {
   it("an answer works once, and only in the browser that signed out", async () => {
     const { browser, state } = await signedOutTo("error=nobody");
     // Again, with the cookie gone: nothing is known, and the page doesn't claim it.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect((await answer(browser, state, "error=nobody")).headers.get("location")).toBe("/signed-out?still=1");
     expect((await answer(new Browser(), state, "error=somebody")).headers.get("location")).toBe("/signed-out?still=1");
+    expect(warn.mock.calls.map(([line]) => JSON.parse(line as string))).toEqual(Array(2).fill({ event: "provider_sign_out_unconfirmed", code: "no_cookie" }));
     // A code with no sign-in behind it is refused, as before.
     expect((await answer(new Browser(), state, "code=email:ana%40example.com")).status).toBe(403);
     expect(exchanged).toBe(0);
@@ -804,8 +807,17 @@ describe("signing out of the identity provider too (PAR-105)", () => {
     expect(await res.text()).toContain("Sign-in was cancelled or didn&#39;t finish.");
   });
 
-  it("an AI app connects as before, in a browser that is signing out", async () => {
-    const app = await connect("ana@example.com");
+  it("an AI app being connected in the same browser finishes, and so does the sign-out", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    let state = "";
+    const app = await connect("ana@example.com", browser, async () => {
+      ({ state } = await movesTo(await browser.post("/sign-out", { origin: ORIGIN })));
+    });
+    expect((await tool(app.access_token, "whoami")).status).toBe(200);
+    expect(browser.jar.has(SIGNOUT)).toBe(true);
+    expect((await answer(browser, state, "error=nobody")).headers.get("location")).toBe("/signed-out");
+    // The sign-out ended the web session only.
+    expect(browser.session).toBeUndefined();
     expect((await tool(app.access_token, "whoami")).status).toBe(200);
   });
 
@@ -813,12 +825,35 @@ describe("signing out of the identity provider too (PAR-105)", () => {
     const { res, browser } = await webSignIn("dan@example.com");
     expect(res.status).toBe(403);
     expect(await res.text()).toContain('href="/sign-in/another">Sign in with another email</a>');
-    const { url, state } = await movesTo(await browser.get("/sign-in/another"));
+    const { html, url, state } = await movesTo(await browser.get("/sign-in/another"));
+    expect(html).toContain("Signing you out of Cloudflare…");
+    expect(html).toContain("So you can sign in with another email.");
     expect(url.pathname).toBe("/logout");
     expect((await answer(browser, state, "error=nobody")).headers.get("location")).toBe("/sign-in/start");
     // Still remembered: the page, not round in a circle.
     const again = await movesTo(await browser.get("/sign-in/another"));
-    expect((await answer(browser, again.state, "error=somebody")).headers.get("location")).toBe("/signed-out?still=1");
+    expect((await answer(browser, again.state, "error=somebody")).headers.get("location")).toBe("/signed-out?still=another");
+    const still = await (await browser.get("/signed-out?still=another")).text();
+    expect(still).toContain("Cloudflare may still remember you in this browser");
+    // Try again carries on to a fresh sign-in, not to "You're signed out".
+    expect(still).toContain('href="/sign-in/another">Try again</a>');
+  });
+
+  it("no page tells someone who is signed in that they are signed out", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    for (const path of ["/signed-out", "/signed-out?still=1"]) {
+      const res = await browser.get(path);
+      expect(res.status, path).toBe(303);
+      expect(res.headers.get("location"), path).toBe("/");
+    }
+    // Another email, with a session of ours still open: these pages speak of Cloudflare only.
+    const claim = "You&#39;re signed out";
+    const { html, state } = await movesTo(await browser.get("/sign-in/another"));
+    expect(html).not.toContain(claim);
+    const still = (await answer(browser, state, "error=somebody")).headers.get("location")!;
+    expect(still).toBe("/signed-out?still=another");
+    expect(await (await browser.get(still)).text()).not.toContain(claim);
+    expect((await browser.get("/")).status).toBe(200);
   });
 
   it("someone removed while signed in gets the same button", async () => {
@@ -854,6 +889,18 @@ describe("signing out of the identity provider too (PAR-105)", () => {
     await own("/account/connections");
     const id = (await registry().listMembers(INSTALL)).find((m) => m.email === "ana@example.com")!.id;
     await own(`/admin/connections?member=${encodeURIComponent(id)}`);
+  });
+
+  it("signing out everywhere forgets this browser's cookie even when the same request renewed it", async () => {
+    const { browser } = await webSignIn("ana@example.com");
+    const csrf = (await (await browser.get("/account/connections")).text()).match(/name="csrf" value="([^"]+)"/)![1]!;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 3601 * 1000);
+    const res = browser.store(await call("/account/connections", { method: "POST", body: new URLSearchParams({ csrf, do: "everywhere" }), headers: browser.header({ "content-type": "application/x-www-form-urlencoded", origin: ORIGIN }) }));
+    expect(res.headers.get("location")).toBe("/signing-out");
+    const wiki = res.headers.getSetCookie().filter((c) => c.startsWith("__Host-wiki="));
+    expect(wiki).toHaveLength(2); // renewed, then forgotten
+    expect(browser.session).toBeUndefined();
   });
 
   it("a provider without a sign-out of its own: straight to our pages", async () => {

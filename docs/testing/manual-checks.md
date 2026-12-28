@@ -36,7 +36,7 @@ Checks the automated tests can't do for you: they need the live install, a real 
 - [ ] **1.11** The page reads well on your phone, too.
 - [ ] **1.12** Press **Disconnect** next to Claude. "Disconnected." shows, and Claude's next 10x Wiki call fails. Reconnect Claude afterwards.
 - [ ] **1.13** Sign in on a second browser or your phone. Then press **Sign out everywhere** on the first one:
-  - you land on the sign-in page;
+  - you end on **You're signed out**;
   - the other browser is signed out on its next page;
   - Claude's tools fail.
 

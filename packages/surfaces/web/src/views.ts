@@ -600,17 +600,17 @@ export const signIn = (start: string, notice: LicenceNotice) =>
 export const signedOut = (signInHref: string, notice: LicenceNotice) =>
   message({ full: true, badge: wordmark(notice), title: "You're signed out", lines: ["Sign in again to carry on. Your bundles are as you left them.", "On a shared computer? If you signed in with Google, sign out of Google too."], actions: [{ label: "Sign in", href: signInHref, block: true }], help: "signIn" });
 
-/** On the way to the identity provider's own sign-out (PAR-105). It moves on by itself; the button is for a browser that doesn't. */
-export const signingOut = (to: string, notice: LicenceNotice) =>
-  message({ full: true, badge: wordmark(notice), title: "Signing you out…", lines: [`You're signed out of ${notice.productName}. Now signing you out of Cloudflare…`], actions: [{ label: "Continue", href: to, block: true }] });
+/** On the way to the identity provider's own sign-out (PAR-105). It moves on by itself; the button is for a browser that doesn't. For another email, a session of ours may still be open, so it doesn't say otherwise. */
+export const signingOut = (to: string, notice: LicenceNotice, another = false) =>
+  message({ full: true, badge: wordmark(notice), title: another ? "Signing you out of Cloudflare…" : "Signing you out…", lines: [another ? "So you can sign in with another email." : `You're signed out of ${notice.productName}. Now signing you out of Cloudflare…`], actions: [{ label: "Continue", href: to, block: true }] });
 
-/** Signed out of ours, but Cloudflare didn't say it remembers nobody (PAR-105). */
-export const stillRemembered = (signInHref: string, retry: string, notice: LicenceNotice) =>
+/** Cloudflare didn't say it remembers nobody (PAR-105). After Sign out our own session has ended; for another email that isn't known, so it isn't said. */
+export const stillRemembered = (signInHref: string, retry: string, notice: LicenceNotice, another = false) =>
   message({
     full: true,
     badge: wordmark(notice),
-    title: `You're signed out of ${notice.productName}`,
-    lines: ["Cloudflare may still remember you in this browser. On a shared computer, close every browser window before someone else uses it."],
+    title: another ? "Cloudflare may still remember you in this browser" : `You're signed out of ${notice.productName}`,
+    lines: [another ? "So it may sign you in with the same email again. On a shared computer, close every browser window before someone else uses it." : "Cloudflare may still remember you in this browser. On a shared computer, close every browser window before someone else uses it."],
     actions: [{ label: "Try again", href: retry }, { label: "Sign in", href: signInHref, ghost: true }],
     help: "signingIn",
   });

@@ -75,6 +75,8 @@ const SIGNING_OUT = "/signing-out";
 const ANOTHER_EMAIL = "/sign-in/another";
 /** The signed-out page when the provider didn't say it remembers nobody. */
 const STILL_REMEMBERED = "/signed-out?still=1";
+/** The same after "Sign in with another email", where a session of ours may still be open. */
+const ANOTHER_STILL_REMEMBERED = "/signed-out?still=another";
 
 /**
  * Each Obsidian device's sync API limits (plugin spec S-8, D93). Normal use is
@@ -375,22 +377,26 @@ async function authorizationPages(request: Request, env: Env, origin: string, op
       return await providerSignOut(env, origin, options, "signed-out", new Headers({ "set-cookie": clearCookie(SESSION_COOKIE) }));
     }
     if (pathname === SIGNING_OUT && request.method === "GET") {
-      // A link here must not tell someone who is signed in that they aren't.
-      const session = await webSession(request, env, token);
-      if (session) return redirect("/", session.setCookie ? new Headers({ "set-cookie": session.setCookie }) : undefined);
-      return await providerSignOut(env, origin, options, "signed-out");
+      return (await homeIfSignedIn(request, env, token)) ?? (await providerSignOut(env, origin, options, "signed-out"));
     }
     if (pathname === ANOTHER_EMAIL && request.method === "GET") return await providerSignOut(env, origin, options, "sign-in");
     // UI-SPEC 5: the signed-out page has shell.js forget the panel state kept in this browser.
     if (pathname === "/signed-out" && request.method === "GET") {
-      const still = new URL(request.url).searchParams.has("still");
-      const view = still ? views.stillRemembered("/sign-in", SIGNING_OUT, signedOutFrame.licence) : views.signedOut("/sign-in", signedOutFrame.licence);
-      return webPage(200, "Signed out", view, { ...signedOutFrame, clearState: true, help: "signIn" });
+      const still = new URL(request.url).searchParams.get("still");
+      // This one speaks of Cloudflare only, so it's true for someone still signed in to ours.
+      if (still === "another") return webPage(200, "Sign in with another email", views.stillRemembered("/sign-in", ANOTHER_EMAIL, signedOutFrame.licence, true), { ...signedOutFrame, help: "signingIn" });
+      const home = await homeIfSignedIn(request, env, token);
+      if (home) return home;
+      const view = still === null ? views.signedOut("/sign-in", signedOutFrame.licence) : views.stillRemembered("/sign-in", SIGNING_OUT, signedOutFrame.licence);
+      return webPage(200, "Signed out", view, { ...signedOutFrame, clearState: true, help: still === null ? "signIn" : "signingIn" });
     }
     if (isWebPath(pathname)) return await webApp(request, env, origin, options, token);
     return webPage(404, "Not found", views.notFound(), signedOutFrame);
   } catch (error) {
-    if (error instanceof LateSignOut) return redirect(STILL_REMEMBERED);
+    if (error instanceof LateSignOut) {
+      console.warn(JSON.stringify({ event: "provider_sign_out_unconfirmed", code: "no_cookie" }));
+      return redirect(STILL_REMEMBERED);
+    }
     if (error instanceof AuthorizationError && error.redirectTo) return Response.redirect(error.redirectTo, 302);
     if (error instanceof AuthorizationError) {
       return refusalPage("This sign-in link no longer works", `${error.description} Start connecting again from your app.`, signedOutFrame);
@@ -424,7 +430,13 @@ async function providerSignOut(env: Env, origin: string, options: HostOptions, t
   if (!leaving) return redirect(then === "sign-in" ? "/sign-in/start" : "/signed-out", headers);
   headers.append("set-cookie", leaving.cookie);
   const frame = pageFrame(env, options, { help: "signIn" });
-  return webPage(200, "Signing you out", views.signingOut(leaving.url, frame.licence), { ...frame, refresh: leaving.url }, headers);
+  return webPage(200, "Signing you out", views.signingOut(leaving.url, frame.licence, then === "sign-in"), { ...frame, refresh: leaving.url }, headers);
+}
+
+/** A link to a signed-out page must not tell someone who is signed in that they aren't. */
+async function homeIfSignedIn(request: Request, env: Env, token: TokenEndpoint): Promise<Response | null> {
+  const session = await webSession(request, env, token);
+  return session ? redirect("/", session.setCookie ? new Headers({ "set-cookie": session.setCookie }) : undefined) : null;
 }
 
 function signOutAnswer(request: Request, env: Env, options: HostOptions): SignOutAnswer | null {
@@ -442,7 +454,7 @@ function afterProviderSignOut(request: Request, env: Env, options: HostOptions, 
   const answer = signOutAnswer(request, env, options);
   if (answer === "signed_out") return redirect(then === "sign-in" ? "/sign-in/start" : "/signed-out", headers);
   console.warn(JSON.stringify({ event: "provider_sign_out_unconfirmed", code: answer ?? "unknown" }));
-  return redirect(STILL_REMEMBERED, headers);
+  return redirect(then === "sign-in" ? ANOTHER_STILL_REMEMBERED : STILL_REMEMBERED, headers);
 }
 
 /** A redirect with the web app's security headers. */

@@ -84,6 +84,10 @@ Text only. The layout doesn't change.
 | On the way to Cloudflare | (none) | **Signing you out…** "You're signed out of 10x Wiki. Now signing you out of Cloudflare…" Button: **Continue** |
 | Signed out | "Sign in again to carry on. Your memory banks are as you left them." | The same, plus: "On a shared computer? If you signed in with Google, sign out of Google too." |
 | Cloudflare may still remember | (none) | **You're signed out of 10x Wiki** "Cloudflare may still remember you in this browser. On a shared computer, close every browser window before someone else uses it." Buttons: **Try again**, **Sign in** |
+| On the way to Cloudflare, for another email | (none) | **Signing you out of Cloudflare…** "So you can sign in with another email." Button: **Continue** |
+| Cloudflare may still remember, for another email | (none) | **Cloudflare may still remember you in this browser** "So it may sign you in with the same email again. On a shared computer, close every browser window before someone else uses it." Buttons: **Try again**, **Sign in** |
+
+The last two rows were added after the review, and Shahed hasn't approved their words yet. **Sign in with another email** can be reached while a 10x Wiki session is still open, so those pages must not say it has ended.
 
 The Google line shows on every install, because the Worker doesn't know whether Google is on (PAR-93).
 
@@ -116,7 +120,7 @@ The Google line shows on every install, because the Worker doesn't know whether 
 ## Concerns
 
 - **Relies on something undocumented.** Cloudflare's documentation doesn't mention `prompt=none`, though it is part of the OpenID Connect standard and Cloudflare answers it correctly. If that stops, people are still signed out of 10x Wiki, but may be left on a Cloudflare page. A live check before each release catches it.
-- **Security, false reassurance:** the plain signed-out page can be opened by typing its address, as today. Our own flow shows it only after `login_required`.
+- **Security, false reassurance:** the plain signed-out page can be opened by typing its address, as today, but only by someone who isn't signed in: anyone else is sent home. Our own flow shows it only after `login_required`.
 - **Security, forced sign-out:** another site could link to `/sign-in/another` and end someone's Cloudflare session. It can already do that with Cloudflare's own address. It can't end a 10x Wiki session, because `POST /sign-out` still refuses other sites.
 - **Security, addresses:** the sign-out address carries no email and no token. The random value works once, in that browser.
 - **Google stays signed in.** The next person could choose Google and get in as the previous person. We can only warn about it.
