@@ -1,5 +1,5 @@
 /* The app shell (docs/UI-SPEC.md, stage 1): header, left panel and content pane.
-   From the approved mock (mocks/ui/css/shell.css and theme.css). Uses app.css's tokens:
+   From the approved mock (deleted; mocks/ui in Git at f2a85bd). Uses app.css's tokens:
    the Parallel79 style, no new fonts. app.css is unchanged; load this after it.
    Breakpoints follow the spec: phone < 768, tablet 768–1023, desktop ≥ 1024.
    shell.js sets on <html>: js (or no-js), left-hidden, drawer-open, data-theme, and --left-w. */

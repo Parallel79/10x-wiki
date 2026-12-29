@@ -43,3 +43,5 @@ These must be true for the code on this branch.
 | `architecture/` | Deleted, out of date. In Git at `a4293f5` |
 | Pictures in `changes/` for PAR-93, 102, 104 and 105 | Deleted. In Git at `a4293f5`, and in their pull requests |
 | Pictures in `changes/` for PAR-106 | Deleted. In Git at `032f046`, and in pull request #78 |
+| Picture lists (`screens.json`, `screens-after.json`) in `changes/` for PAR-102 and PAR-104 | Deleted. In Git at `f2a85bd` |
+| `mocks/ui/`, at the top of the repo: the layout mock approved on 6 December 2026 | Deleted, built since. In Git at `f2a85bd` |
