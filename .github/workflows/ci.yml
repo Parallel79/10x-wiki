@@ -1,7 +1,17 @@
 name: CI
+# Once per commit (D192): a pull request's commit as the pull request, a merge
+# as a push to main. stable and the release tags only ever point at a commit
+# main has tested (docs/RELEASING.md), so they don't run again.
 on:
   push:
+    branches: [main]
   pull_request:
+# A newer commit on a pull request cancels its older run. On main each commit
+# has a group of its own, so a second merge never cancels the first one's run:
+# its spec check compares with the commit before it, and nothing else would.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 # Read the code, nothing else: a step can't push, comment or change settings
 # with the job's token (security review ST14).
 permissions:
