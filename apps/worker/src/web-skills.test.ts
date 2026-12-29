@@ -97,6 +97,10 @@ const decode = (s: string) => s.replace(/&#(\d+);/g, (_, n: string) => String.fr
 const main = (html: string) => html.slice(html.indexOf("<main"), html.indexOf("</main>"));
 /** The hidden revision fields the review screen shows, as the form sends them back. */
 const revisions = (html: string) => [...html.matchAll(/<input type="hidden" name="(rev:[^"]+)" value="([^"]+)">/g)].map((m) => [decode(m[1]!), decode(m[2]!)] as [string, string]);
+/** The fields a confirm step sends, without the token `web` adds. */
+const confirmForm = (page: string) => [...page.slice(page.indexOf('class="panel confirm"')).matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)].map((m) => [m[1]!, decode(m[2]!)] as [string, string]).filter(([k]) => k !== "csrf");
+/** Opens a skill's confirm step and sends its form, as a person does. */
+const press = async (core: Core, who: Principal, name: string, what: "rollback" | "retire") => web(core, who, `/skills/s/${name}`, confirmForm(main((await web(core, who, `/skills/s/${name}?confirm=${what}`)).html)));
 const newSkill = (name: string, extra: Record<string, string> = {}) => ({
   name,
   description: "Reviews this week's pipeline. Use when someone asks for a pipeline review.",
@@ -245,11 +249,11 @@ for (const [name, make] of adapters) {
       expect(confirm).toContain("This undoes v2 and publishes what was there before it, as a new version.");
       expect(confirm).toContain('<input type="hidden" name="do" value="rollback">');
       expect(main((await web(s.core, ana, "/skills/s/pipeline?confirm=rollback")).html)).not.toContain("Roll back pipeline?"); // a contributor
-      const back = await web(s.core, sam, "/skills/s/pipeline", { do: "rollback" });
+      const back = await press(s.core, sam, "pipeline", "rollback");
       expect([back.status, back.location]).toEqual([303, "/skills/s/pipeline?done=rolledback&v=3"]);
       expect((await s.core.readSkill(bo, "pipeline")).content).toContain("# One");
       expect((await web(s.core, ana, "/skills/s/pipeline", { do: "retire" })).status).toBe(403);
-      const retired = await web(s.core, sam, "/skills/s/pipeline", { do: "retire" });
+      const retired = await press(s.core, sam, "pipeline", "retire");
       expect([retired.status, retired.location]).toEqual([303, "/skills?done=retired"]);
       expect((await web(s.core, bo, "/skills/s/pipeline")).status).toBe(404);
       expect(main((await web(s.core, bo, "/skills")).html)).not.toContain("/skills/s/pipeline");
@@ -494,8 +498,8 @@ for (const [name, make] of adapters) {
       expect(await at("/skills/s/quote", bo)).toBe(viewer);
       // Retired and brought back: three lines, two versions.
       await s.core.discardDraft(sam, { name: "quote", draftRevision: (await s.core.listSkills(sam)).drafts!.find((d) => d.name === "quote")!.draftRevision }, { trigger: "web" });
-      await s.core.retireSkill(sam, { name: "quote" }, { trigger: "web" });
-      await s.core.rollbackSkill(sam, { name: "quote" }, { trigger: "web" });
+      await s.core.retireSkill(sam, { name: "quote", change: (await s.core.skillHistory(sam, "quote"))[0]!.change }, { trigger: "web" });
+      await s.core.rollbackSkill(sam, { name: "quote", change: (await s.core.skillHistory(sam, "quote"))[0]!.change }, { trigger: "web" });
       expect(await at("/skills/s/quote?confirm=rollback", sam)).toContain("This undoes v2. Nothing was published before it"); // it was retired
       const versions = await at("/skills/s/quote?view=versions", bo);
       expect(versions).toContain('<a href="/skills/s/quote?view=versions" aria-current="page">Versions <span class="count">2</span></a>');
@@ -513,12 +517,12 @@ for (const [name, make] of adapters) {
       expect(factsOf(main((await web(broken, bo, "/skills/s/account-lead")).html)).Skills).toBe("customer-brief, secret-plan (not published)");
       // A form that's refused redraws the page, with why.
       const busy: Core = { ...s.core, retireSkill: async () => { throw new Refused("locked", "Someone else is saving. Try again in a moment."); } };
-      const refused = await web(busy, sam, "/skills/s/minutes", { do: "retire" });
+      const refused = await press(busy, sam, "minutes", "retire");
       expect(refused.status).toBe(400);
       expect(main(refused.html)).toContain("Someone else is saving. Try again in a moment.");
       expect(filesOf(main(refused.html)).shown).toBe("SKILL.md");
       expect(main((await web(s.core, sam, "/skills/s/minutes?confirm=rollback")).html)).toContain("Nothing was published before it, so nothing will be");
-      const back = await web(s.core, sam, "/skills/s/minutes", { do: "rollback" });
+      const back = await press(s.core, sam, "minutes", "rollback");
       expect([back.status, back.location]).toEqual([303, "/skills?done=rolledback-none"]);
       expect(main((await web(s.core, sam, back.location!)).html)).toContain("Rolled back. Nothing is published under that name now.");
       // A retired name can be written again: its versions go on from there.
@@ -641,7 +645,6 @@ for (const [name, make] of adapters) {
       const section = page.slice(at, page.indexOf("</section>", at));
       return [...section.matchAll(/<li>(.*?)<\/li>/gs)].map((m) => ({ name: /<strong>([^<]+)/.exec(m[1]!)![1]!, words: decode(m[1]!.replace(/<a .*<\/a>/s, "").replace(/<[^>]+>/g, "|").replace(/\|+/g, "|")), href: decode(/href="([^"]+)"/.exec(m[1]!)![1]!) }));
     };
-    const confirmForm = (page: string) => [...page.slice(page.indexOf('class="panel confirm"')).matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)].map((m) => [m[1]!, decode(m[2]!)] as [string, string]).filter(([k]) => k !== "csrf");
     const text = (h: string) => decode(h.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
 
     it("a retired skill (PAR-106): Activity lists it for the bank's admins, and Bring back publishes it again with the web app alone", async () => {
@@ -650,12 +653,12 @@ for (const [name, make] of adapters) {
       const before = (await s.core.readSkill(bo, "quote")).content;
       const askRetire = main((await web(s.core, sam, "/skills/s/quote?confirm=retire")).html);
       expect(askRetire).toContain("No AI gets it any more, and it leaves the library. Its history keeps it, and an admin can bring it back from Activity.");
-      const retired = await web(s.core, sam, "/skills/s/quote", { do: "retire" });
+      const retired = await press(s.core, sam, "quote", "retire");
       const said = main((await web(s.core, sam, retired.location!)).html);
       expect(said).toContain("Retired.");
       expect(said).toContain('No AI gets it any more. Its history keeps it, and an admin can <a href="/skills/activity#out-of-use">bring it back from Activity</a>.');
       expect(main((await web(s.core, sam, "/skills/s/sales-desk?confirm=rollback")).html)).toContain("it leaves the library. An admin can bring it back from Activity.");
-      const undone = await web(s.core, sam, "/skills/s/sales-desk", { do: "rollback" });
+      const undone = await press(s.core, sam, "sales-desk", "rollback");
       const saidToo = main((await web(s.core, sam, undone.location!)).html);
       expect(saidToo).toContain("Rolled back. Nothing is published under that name now.");
       expect(saidToo).toContain('<a href="/skills/activity#out-of-use">bring it back from Activity</a>');
@@ -705,7 +708,7 @@ for (const [name, make] of adapters) {
         const r = await web(s.core, who, `/skills/s/${n}`);
         return [r.status, r.location, text(main(r.html)).replaceAll(n, "X")];
       };
-      await s.core.retireSkill(sam, { name: "minutes" }, { trigger: "web" });
+      await s.core.retireSkill(sam, { name: "minutes", change: (await s.core.skillHistory(sam, "minutes"))[0]!.change }, { trigger: "web" });
       for (const who of [sam, ana, bo]) {
         expect(await words(who, "minutes")).toEqual(await words(who, "never-was"));
         expect((await words(who, "minutes"))[0]).toBe(404);
@@ -724,6 +727,66 @@ for (const [name, make] of adapters) {
         expect([real.status, text(main(real.html))]).toEqual([403, text(main(unknown.html))]);
       }
       expect((await s.core.listSkills(bo)).skills.some((k) => k.name === "minutes")).toBe(false);
+    }, LONG);
+
+    it("roll back and retire act once on what the page showed (PAR-107): the same form again changes nothing and says why", async () => {
+      const s = await library();
+      const { save, approve } = authoring(s.core);
+      const publish = async (about: string) => {
+        await save("quote", { use: "Someone wants a price.", about });
+        await approve("quote");
+      };
+      const ask = async (n: string, what: string) => confirmForm(main((await web(s.core, sam, `/skills/s/${n}?confirm=${what}`)).html));
+      const good = (await s.core.readSkill(bo, "quote")).content;
+      await publish("The bad one.");
+      const form = await ask("quote", "rollback");
+      expect((await web(s.core, sam, "/skills/s/quote", form)).location).toBe("/skills/s/quote?done=rolledback&v=3");
+      const twice = await web(s.core, sam, "/skills/s/quote", form);
+      expect(twice.status).toBe(400);
+      expect(text(main(twice.html))).toContain("quote changed since you opened this page, and is now v3. Nothing was rolled back. Look again before you roll it back.");
+      expect(main(twice.html)).toContain("Skill · v3"); // the skill's own page, as it is now
+      expect((await s.core.readSkill(bo, "quote")).content).toBe(good);
+      // A form from before this version has no id.
+      expect((await web(s.core, sam, "/skills/s/quote", { do: "rollback" })).status).toBe(400);
+      // Retire, from a page opened before someone else published.
+      const retire = await ask("quote", "retire");
+      await publish("Theirs.");
+      const old = await web(s.core, sam, "/skills/s/quote", retire);
+      expect(text(main(old.html))).toContain("quote changed since you opened this page, and is now v4. Nothing was retired. Look again before you retire it.");
+      expect((await s.core.readSkill(bo, "quote")).skill.version).toBe(4);
+      // Nothing published any more: Activity says so, with the skill under Out of use.
+      for (const [n, what] of [["quote", "retire"], ["minutes", "rollback"]] as const) {
+        const last = await ask(n, what);
+        expect((await web(s.core, sam, `/skills/s/${n}`, last)).status).toBe(303);
+        const again = await web(s.core, sam, `/skills/s/${n}`, last);
+        expect(again.status).toBe(400);
+        expect(text(main(again.html))).toContain(`${n} isn't published any more. Nothing was changed.`);
+        expect(outOfUse(main(again.html))!.map((o) => o.name)).toContain(n);
+      }
+      // With an open draft too, not the draft's page.
+      const desk = await ask("sales-desk", "retire");
+      await web(s.core, sam, "/skills/s/sales-desk", desk);
+      await save("sales-desk", { use: "Selling." });
+      expect(text(main((await web(s.core, sam, "/skills/s/sales-desk", desk)).html))).toContain("sales-desk isn't published any more. Nothing was changed.");
+      // Everyone else is refused as before.
+      for (const who of [ana, bo]) expect((await web(s.core, who, "/skills/s/customer-brief", { do: "rollback", change: "x" })).status).toBe(403);
+    }, LONG);
+
+    it("the confirm step's words and its id come from the same change (PAR-107)", async () => {
+      const s = await library();
+      const { save, approve } = authoring(s.core);
+      const file = await s.core.readSkill(sam, "quote");
+      await save("quote", { use: "Someone wants a price.", about: "Two." });
+      await approve("quote");
+      // The file was read just before someone published v2; the versions just after.
+      const raced: Core = { ...s.core, readSkill: async () => file };
+      const page = main((await web(raced, sam, "/skills/s/quote?confirm=rollback")).html);
+      expect(page).toContain("This undoes v2 and publishes what was there before it");
+      expect(confirmForm(page)).toContainEqual(["change", (await s.core.skillHistory(sam, "quote"))[0]!.change]);
+      // Retired just after: nothing to confirm.
+      const history = await s.core.skillHistory(sam, "quote");
+      const gone: Core = { ...s.core, skillHistory: async () => [{ ...history[0]!, version: null, kind: "retire", content: null }, ...history] };
+      expect(main((await web(gone, sam, "/skills/s/quote?confirm=retire")).html)).not.toContain('class="panel confirm"');
     }, LONG);
 
     it("a bank with nothing to look at says so", async () => {
