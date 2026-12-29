@@ -1,5 +1,7 @@
 # Spec: Tidy the docs folder (PAR-108)
 
+Status: approved on 2026-12-28, with yes to both questions.
+
 From [intent.md](intent.md). Checked against `main` at `a4293f5`.
 
 ## Requirements
