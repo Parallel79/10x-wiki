@@ -1,7 +1,17 @@
 name: CI
+# Once per commit (D192): a pull request's commit as the pull request, a merge
+# as a push to main. stable and the release tags don't run it: a release waits
+# for its commit's run on main first (docs/RELEASING.md, step 2).
 on:
   push:
+    branches: [main]
   pull_request:
+# A newer commit on a pull request cancels its older run. On main each commit
+# has a group of its own, so a second merge never cancels the first one's run:
+# its spec check compares with the commit before it, and nothing else would.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 # Read the code, nothing else: a step can't push, comment or change settings
 # with the job's token (security review ST14).
 permissions:
@@ -26,11 +36,31 @@ jobs:
       # Fails if core imports a vendor SDK (spec 2.1), then type-checks.
       # prepare:build writes the git tree hash the AGPL source offer uses.
       - run: npm run build
-      # Includes the parsers' time budget on hostile pages (pages.test.ts, review ST1).
-      - run: npm test
       - run: npm run check:licensing
       - run: pip install "reuse[charset-normalizer]==6.3.0"
       - run: reuse lint
+
+  # The whole test suite, a quarter of the files on each runner (D192): one
+  # runner has too few processors for it. Every file is in exactly one part,
+  # and a part that fails doesn't stop the others. To change how many there
+  # are, change the list: the count comes from it, so no part can go missing.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Includes the parsers' time budget on hostile pages (pages.test.ts, review ST1).
+      - run: npm test -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
   # The spec moves with the decisions that change it, and decision numbers
   # don't collide between worktrees (D159). Needs history to compare with the

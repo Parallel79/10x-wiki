@@ -15,9 +15,11 @@ Read docs/SPEC.md and docs/SDLC.md before any work. docs/README.md maps the fold
 - Merging to main deploys the live 10x-wiki Worker. hannah, demo-brain and claudia deploy only from stable (a release); claudia is on another Cloudflare account, so check it with the user. Red "Workers Builds" checks on PRs are failing preview builds, not deploys. A finished deploy can serve old files for up to a minute, so retry before calling it stale.
 - Wrangler's sign-in gets 403 on the Workers Builds API. For build logs or settings, ask the user to open the dashboard.
 - A new worktree needs its own `npm ci` first. Without it, scripts pick up the parent checkout's packages and fail in odd ways.
-- The full suite takes over 10 minutes. Run it in the background with `> file 2>&1`, not piped to `tail`, so the names of failing tests are kept.
+- The full suite takes about 10 minutes on one computer. CI runs it in four parts (D192). Run it in the background with `> file 2>&1`, not piped to `tail`, so the names of failing tests are kept.
 - HT1 (health-check.test.ts) and the linear-time test (markdown.test.ts) can time out under full-suite load. Rerun the full suite; never loosen their limits. Don't run Cloudflare-storage tests beside `wrangler dev` or another suite: they time out.
 - `console.log` in Worker tests doesn't show. To see a value, throw it in an error.
+- CI needs an open pull request (a draft will do) with no conflict with main. Rerun only its newest run: rerunning an old one cancels the newest (D192).
+- A test file's tests run one after another, so split a file that grows past the others. The skills tests' shared set-up is in apps/worker/src/testing/. The local Artifacts simulator starts several git processes for each read, which is most of a storage test's time.
 - PRs target main. The default branch is stable, which holds releases only, so always pass the base explicitly.
 - Never tell a user to delete a live Worker or clear its Build command (it must stay `npm run build`). Deleting a Worker wipes its members, roles and audit log.
 - Releases follow docs/RELEASING.md.

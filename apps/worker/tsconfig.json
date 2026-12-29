@@ -15,7 +15,8 @@
   ],
   "exclude": [
     "src/**/*.test.ts",
-    "src/**/*.measure.ts"
+    "src/**/*.measure.ts",
+    "src/testing"
   ],
   "references": [
     {
