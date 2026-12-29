@@ -214,7 +214,7 @@ async function skill(ctx: Ctx, list: SkillList, can: SkillsActions, name: string
     } catch (error) {
       const problem = shown(error);
       if (!problem) throw error;
-      // Refused because it's gone since (D189): it has no page to say so on, and Activity lists it.
+      // Refused because it's gone since (D190): it has no page to say so on, and Activity lists it.
       if (error instanceof Refused && error.code === "stale" && (await isGone(ctx, name))) return activityPage(ctx, list, can, problem, 400);
       return skillPage(ctx, list, can, name, openDraft !== null, problem, 400);
     }

@@ -438,7 +438,7 @@ On 10x-wiki, once the pull request is merged and live there. Use a test skill.
 - [ ] **29.4** As a contributor, Activity shows History only.
 - [ ] **29.5** On a phone, the list and the confirm step read well.
 
-## 30. Roll back and Retire, pressed twice (PAR-107, D189)
+## 30. Roll back and Retire, pressed twice (PAR-107, D190)
 
 On 10x-wiki, once the pull request is merged and live there. Use a test skill with two versions.
 - [ ] **30.1** Open its Roll back confirm step in two tabs. Confirm in one, then in the other. The second says the skill changed and is now v3, and the skill keeps v3.

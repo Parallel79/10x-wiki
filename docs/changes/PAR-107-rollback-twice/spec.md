@@ -64,7 +64,7 @@ A1 to A9 run on both in-memory and Cloudflare storage. The failing tests are com
 - **Permissions, sign-in, stored formats, licence, dependencies:** no change.
 - **Compatibility:** nothing stored changes, so reverting the merge is safe.
 - **Speed:** no new reads when a roll back succeeds.
-- **Docs:** the guide page `skills/roll-back-or-retire-a-skill.md`, `docs/SKILLS-BANK.md` 6.4 and its test table, `docs/UI-SPEC.md` if it describes the confirm step, the manual checks, and a new decision (D189 if it's still free).
+- **Docs:** the guide page `skills/roll-back-or-retire-a-skill.md`, `docs/SKILLS-BANK.md` 6.4 and its test table, `docs/UI-SPEC.md` if it describes the confirm step, the manual checks, and a new decision (D190 if it's still free).
 
 ## Question for the owner
 

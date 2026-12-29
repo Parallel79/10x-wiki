@@ -12,7 +12,7 @@ Builds [spec.md](spec.md). On 2026-12-29 the owner approved the spec, included R
 | `packages/surfaces/web/src/skills-page.ts` | The confirm step's hidden id; no form if the page shows another version than the latest (found in review) |
 | `apps/worker/src/skills.test.ts`, `web-skills.test.ts` | New tests, on both adapter sets. Existing calls send the id; what they expect stays |
 | `docs/guide/skills/roll-back-or-retire-a-skill.md`, `llms-full.txt` | The two new messages |
-| `docs/SKILLS-BANK.md`, `docs/UI-SPEC.md`, `docs/DECISIONS.md` (D189), `docs/testing/manual-checks.md` (section 30) | As built |
+| `docs/SKILLS-BANK.md`, `docs/UI-SPEC.md`, `docs/DECISIONS.md` (D190), `docs/testing/manual-checks.md` (section 30) | As built |
 
 Nothing in interfaces, adapters or MCP.
 

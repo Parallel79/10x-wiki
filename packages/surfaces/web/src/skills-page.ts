@@ -75,7 +75,7 @@ ${p.shown ? instructions(p, p.shown) : versionList(p)}
 }
 
 /**
- * Bound to the skill's latest change: core refuses it once anything newer happened (D189).
+ * Bound to the skill's latest change: core refuses it once anything newer happened (D190).
  * The file and the versions are read apart, so a publish between the two is caught here.
  */
 function confirmBox(p: SkillPageInput, what: Confirm): Html {

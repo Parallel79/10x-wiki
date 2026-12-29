@@ -2719,9 +2719,20 @@ Closes the gap left open in D39, D44 and D45.
 - **Names** of people from private conversations are out of `HEALTH-CHECK.md` and the archived skills brief. They stay in Git history.
 - **Docs:** none, because nothing a person or an AI app sees changes.
 
+## 2026-12-29 · Bug fixes need one approval
+
+### D189. A bug fix has one approval, which covers the merge to main (2026-12-29)
+- **Why:** the full flow, with an intent, a spec, a plan and a separate merge, is too much for something that should already work.
+- **What:** `docs/SDLC.md` gains **Bug fixes**, copied from the master procedure. The EM agent finds the cause and writes a bug brief on the ticket. The owner's "approved" on it covers the fix, the merge to `main` and the deploy of our live install. If the live check fails, the agent reverts its own change without asking again.
+- **Limits:** the full flow still applies when the cause isn't confirmed, when the fix touches core interfaces, permissions, sign-in, approval rules, stored formats or licence, and in the other cases listed there. A release to `stable` still needs its own yes.
+- **Green checks** don't include the "Workers Builds" previews on a pull request, which fail on every one. The deploy after the merge must still succeed.
+- **`CLAUDE.md`** says who merges, that an approved brief is one step, and where a bug fix's pull request text comes from. `docs/README.md` no longer asks for a spec folder for a fix.
+- **Also:** PAR-106's pictures are deleted from `main`, as D188 says. #78 links them by branch name, so keep the branch `shahed/par-106-bring-back-skill`.
+- **Docs:** none, because this is how we work. Nothing a person or an AI app sees changes.
+
 ## 2026-12-29 · Roll back and Retire act on what the admin saw (PAR-107)
 
-### D189. Roll back and Retire are bound to the change the admin saw (2026-12-29) — SKILLS-BANK.md 6.3, 6.4 and 6.9 and UI-SPEC change
+### D190. Roll back and Retire are bound to the change the admin saw (2026-12-29) — SKILLS-BANK.md 6.3, 6.4 and 6.9 and UI-SPEC change
 - **Why:** Roll back undoes whatever happened to a skill last. Sent twice, by a double press or the Back button, the second undid the first: the content the admin had just removed was published again, and the page still said "Rolled back". Rolling back an only version twice published it again. Retire, from an old page, took down a version the admin had never seen. Found while preparing PAR-106; nobody had reported it.
 - **What:** `rollbackSkill` and `retireSkill` take `{ name, change }`, as `bringBackSkill` does (D187). Under the bank's lock, core refuses as `stale` unless that is still the skill's latest publish, roll back or retire. A refusal writes nothing, in the history or the audit log.
 - **Required, not optional:** a caller that left it out would bring the bug back unnoticed. The web app is the only caller.

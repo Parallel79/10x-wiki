@@ -128,7 +128,7 @@ async function publishVia(core: Core, name: string, body?: string) {
   await core.saveDraft(ana, { name, files: files(name, body ? { body } : {}), draftRevision: open?.draftRevision ?? null }, ai);
   return approve(core, name);
 }
-/** A skill as an admin's page shows it now: what Roll back and Retire send (D189). */
+/** A skill as an admin's page shows it now: what Roll back and Retire send (D190). */
 async function asSeen(core: Core, name: string) {
   return { name, change: (await core.skillHistory(sam, name))[0]?.change ?? "none" };
 }

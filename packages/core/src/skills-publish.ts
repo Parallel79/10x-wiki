@@ -165,7 +165,7 @@ export async function sendBack(deps: SkillsDeps, principal: Principal, input: { 
 /**
  * Takes a skill out of use (6.3): deletes skills/<name>/. The history keeps
  * it, and a rollback reinstates it (SKT14). Bound to the change the admin saw,
- * as rollback is (D189).
+ * as rollback is (D190).
  */
 export async function retire(deps: SkillsDeps, principal: Principal, input: SeenSkill, acting: Acting): Promise<{ changeId: ChangeId }> {
   const { ctx, bank } = await admin(deps, principal, acting, input.name);
@@ -195,7 +195,7 @@ export interface SeenSkill {
 
 /**
  * Refuses as stale if the skill has had a newer publish, rollback or retire
- * than the one the admin saw (D189). Call it under the bank's lock. A name
+ * than the one the admin saw (D190). Call it under the bank's lock. A name
  * that was never published is left to the caller.
  */
 function requireSeen(seen: SeenSkill, versions: readonly SkillVersion[], nothingDone: string): void {
@@ -222,7 +222,7 @@ export interface RolledBack {
  * new version. The draft folder and the generated files are skipped, and
  * the generated files are written anew in the same change. Rolling back a
  * rollback puts back what it undid; rolling back a retire reinstates. So it
- * is bound to the change the admin saw: sent twice, it would undo itself (D189).
+ * is bound to the change the admin saw: sent twice, it would undo itself (D190).
  */
 export async function rollback(deps: SkillsDeps, principal: Principal, input: SeenSkill, acting: Acting): Promise<RolledBack> {
   const { ctx, bank } = await admin(deps, principal, acting, input.name);
