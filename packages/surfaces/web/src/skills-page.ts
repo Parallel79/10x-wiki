@@ -80,10 +80,10 @@ function confirmBox(p: SkillPageInput, what: Confirm): Html {
   const label = what === "rollback" ? "Roll back" : "Retire";
   const says =
     what === "retire"
-      ? "No AI gets it any more, and it leaves the library. Its history keeps it, and Roll back brings it back."
+      ? "No AI gets it any more, and it leaves the library. Its history keeps it, and an admin can bring it back from Activity."
       : previous && previous.content !== null
         ? `This undoes v${p.main.skill.version} and publishes what was there before it, as a new version. Every member's AI gets it from their next request. Roll back again to undo this.`
-        : `This undoes v${p.main.skill.version}. Nothing was published before it, so nothing will be: no AI gets it any more, and it leaves the library.`;
+        : `This undoes v${p.main.skill.version}. Nothing was published before it, so nothing will be: no AI gets it any more, and it leaves the library. An admin can bring it back from Activity.`;
   return html`<div class="panel confirm"><h2>${label} ${name}?</h2><p>${says}</p><form method="post" action="${skillHref(name)}"><input type="hidden" name="csrf" value="${p.csrf}"><input type="hidden" name="do" value="${what}"><div class="form-actions"><button class="btn" type="submit">${label}</button><a class="btn ghost" href="${skillHref(name)}">Cancel</a></div></form></div>`;
 }
 

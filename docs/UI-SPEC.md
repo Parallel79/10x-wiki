@@ -213,11 +213,12 @@ Undo, members and export are therefore never in the main reading view.
 - **Instructions** has three columns on a wide window: the files, the one shown, the facts. The facts move below the text at 900px, and all three stack at 720px, files first. The current file is marked and has `aria-current`.
 - The main file is rendered, with "exactly as approved" folded under it. Other files show as coloured text.
 
-### 2.11 Review and Activity (D186)
+### 2.11 Review and Activity (D186, D187)
 - The Skills tabs are Library, Review with the number of open drafts, Activity, and Members, as links. `docs/SKILLS-BANK.md` 6.9 says who sees which.
 - **Review:** a line that says to approve from the top, then one bordered section for each agent, and one for the skills on their own. Its header has the name, a chip (New agent, Agent change or Agent) and "2 of 4 skills published". Rows are an ordered list, numbered through the whole page.
 - **A row** has the number and name, the state in words, and **Review**, whose accessible name includes the skill's. "Waits for" and "Needs" come first, in the warning colour. A waiting agent's button is muted, and still works.
-- **Activity:** two sections with headings, Needs attention and History, one under the other.
+- **Activity:** sections with headings, one under the other: Needs attention, Out of use when something is, and History. Contributors see History only.
+- **Out of use (D187):** a row for each, with the name, "Draft open" if so, then "Skill · retired by sam · " and when, and **Bring back** on the right, whose accessible name includes the skill's. The confirm step opens above the sections.
 - At 390px a row's name, state and button stack.
 
 ## 3. Properties block

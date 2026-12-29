@@ -48,4 +48,4 @@ After the merge you check section 29 on 10x-wiki. hannah, demo-brain and claudia
 
 ## Separate ticket
 
-Pressing **Roll back** twice on a published skill also undoes itself: the second press puts back what the first removed. The intent leaves that out, so I'll open a ticket for it while building.
+Pressing **Roll back** twice on a published skill also undoes itself: the second press puts back what the first removed. The intent leaves that out, so it has its own ticket, PAR-107.

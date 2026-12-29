@@ -674,7 +674,7 @@ for (const [name, make] of adapters) {
 
       const ask = main((await web(s.core, sam, quote!.href)).html);
       expect(ask).toContain("Bring back quote?");
-      expect(ask).toContain("This publishes v1&#39;s content again, as v2. Every member&#39;s AI gets it from their next request. Its open draft stays as it is.");
+      expect(ask).toContain("This publishes v1's content again, as v2. Every member's AI gets it from their next request. Its open draft stays as it is.");
       expect(main((await web(s.core, sam, desk!.href)).html)).not.toContain("Its open draft");
       const back = await web(s.core, sam, "/skills/activity", confirmForm(ask));
       expect([back.status, back.location]).toEqual([303, "/skills/s/quote?done=broughtback&v=2"]);

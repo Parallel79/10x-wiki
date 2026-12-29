@@ -1,7 +1,7 @@
 /**
  * The skills bank in the web app (docs/SKILLS-BANK.md 6.9, stage SK5):
  * the editor, a draft's review with its diff, importing, and Activity: the
- * health check and the bank's history. The library at /skills is made by
+ * health check, what is out of use and the bank's history. The library at /skills is made by
  * skills-library.ts, a skill's page by skills-page.ts and the list of drafts
  * to review by skills-review.ts.
  *
@@ -30,6 +30,7 @@ import {
   type ChangeRecord,
   type DraftView,
   type ImportResult,
+  type OutOfUse,
   type SkillFields,
   type SkillFile,
   type SkillKind,
@@ -58,9 +59,9 @@ export const isSkillsPath = (pathname: string) => pathname === "/skills" || path
 
 const SKILL_ROUTE = /^\/skills\/s\/([^/]{1,200})(?:\/(edit|draft))?$/;
 
-/** Paths whose forms change something: making the bank, a new skill, a skill, its editor and its draft. */
+/** Paths whose forms change something: making the bank, a new skill, a skill, its editor and its draft, and bringing one back on Activity. */
 export function skillsPost(pathname: string): boolean {
-  return pathname === "/skills" || pathname === "/skills/new" || SKILL_ROUTE.test(pathname);
+  return pathname === "/skills" || pathname === "/skills/new" || pathname === "/skills/activity" || SKILL_ROUTE.test(pathname);
 }
 
 /** Importing a pack (SK7, D152): its form sends a zip, so the host reads it as an upload. */
@@ -127,14 +128,17 @@ ${tabs(current, can, list)}
 ${views.banner(done)}`;
 }
 
+/** What Retire, and rolling back to nothing, say afterwards: only admins get there, and Activity lists it for them. */
+const OUT_OF_USE: Html = html`No AI gets it any more. Its history keeps it, and an admin can <a href="/skills/activity#out-of-use">bring it back from Activity</a>.`;
+
 const DONE: Record<string, views.Banner> = {
   created: { kind: "ok", title: "The skills bank is ready.", lines: ["Give people a Contributor or Admin role under Members, so they can write and publish skills."] },
   saved: { kind: "ok", title: "Draft saved.", lines: ["Nobody's AI uses it until an admin of the skills bank approves it."] },
   sent: { kind: "ok", title: "Sent back.", lines: ["Its authors see your comment on the draft."] },
   discarded: { kind: "ok", title: "Draft discarded." },
   // Nothing was published before the change it undid: the skill has no page to go to.
-  "rolledback-none": { kind: "ok", title: "Rolled back. Nothing is published under that name now.", lines: ["No AI gets it any more. Its history keeps it."] },
-  retired: { kind: "ok", title: "Retired.", lines: ["No AI gets it any more. Its history keeps it, and Roll back brings it back."] },
+  "rolledback-none": { kind: "ok", title: "Rolled back. Nothing is published under that name now.", lines: [OUT_OF_USE] },
+  retired: { kind: "ok", title: "Retired.", lines: [OUT_OF_USE] },
 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -239,7 +243,7 @@ async function skillPage(ctx: Ctx, list: SkillList, can: SkillsActions, name: st
     if (other.code === "not_found" || other.code === "bad_format") return page(404, "Not found", noFile(name), ctx.frame);
     throw other;
   }
-  const done = problem ?? (q.get("done") === "published" ? { kind: "ok" as const, title: `Published as v${q.get("v") ?? ""}.`, lines: ["Every member's AI uses it from their next request."] } : q.get("done") === "rolledback" ? { kind: "ok" as const, title: `Rolled back. This is v${q.get("v") ?? ""}.`, lines: ["Every member's AI gets this version from their next request."] } : null);
+  const done = problem ?? (q.get("done") === "published" ? { kind: "ok" as const, title: `Published as v${q.get("v") ?? ""}.`, lines: ["Every member's AI uses it from their next request."] } : q.get("done") === "rolledback" ? { kind: "ok" as const, title: `Rolled back. This is v${q.get("v") ?? ""}.`, lines: ["Every member's AI gets this version from their next request."] } : q.get("done") === "broughtback" ? { kind: "ok" as const, title: `Brought back. This is v${q.get("v") ?? ""}.`, lines: ["Every member's AI gets it from their next request."] } : null);
   const confirm = can.publish ? q.get("confirm") : null;
   // This agent's own words are in the file just read, even if they couldn't be read with the others'.
   const own = main.skill.kind === "agent" ? readSkillMeta(main.content) : null;
@@ -600,22 +604,57 @@ async function needsAttention(ctx: Ctx, list: SkillList): Promise<Map<string, st
   return out;
 }
 
-// ── Activity: the health check, then the history ──────────────────────────
+// ── Activity: the health check, what is out of use, then the history ──────
 
 async function activity(ctx: Ctx, list: SkillList, can: SkillsActions): Promise<Response> {
   const { app } = ctx;
+  if (!ctx.post) return activityPage(ctx, list, can, null, 200);
+  try {
+    if (field(ctx, "do", 20) !== "bringback") throw new Refused("bad_format", "That form wasn't understood. Reload the page and try again.");
+    const name = field(ctx, "name", 200);
+    const r = await app.core.bringBackSkill(app.principal, { name, change: field(ctx, "change", 200) }, web);
+    return redirect(`${skillHref(name)}?done=broughtback&v=${r.version}`);
+  } catch (error) {
+    const problem = shown(error);
+    if (!problem) throw error;
+    return activityPage(ctx, list, can, problem, 400);
+  }
+}
+
+async function activityPage(ctx: Ctx, list: SkillList, can: SkillsActions, problem: views.Banner | null, status: number): Promise<Response> {
+  const { app } = ctx;
   // Together, not in turn. A health check that fails leaves the history; a sign-in that ended ends the request.
-  const [report, bank] = await Promise.all([
+  const [report, out, bank] = await Promise.all([
     can.publish
       ? app.core.skillsHealth(app.principal).catch((error: unknown) => {
           if (error instanceof Refused && (error.code === "not_signed_in" || error.code === "not_a_member")) throw error;
           return "failed" as const;
         })
       : null,
+    can.publish ? app.core.outOfUseSkills(app.principal) : [],
     app.core.skillsBankChanges(app.principal, 100),
   ]);
+  // Asked to bring one back: its confirm step, or why it can't be.
+  const wanted = can.publish && !ctx.post ? ctx.url.searchParams.get("bringback") : null;
+  const item = wanted === null ? null : (out.find((o) => o.name === wanted) ?? null);
+  const now = wanted === null || item ? undefined : list.skills.find((s) => s.name === wanted);
+  const done: views.Banner | null = problem ?? (wanted === null || item ? null : { kind: "warn", title: now ? `${now.name} is published already, as v${now.version}. Nothing was changed.` : "There's nothing to bring back under that name." });
+  const drafts = new Set(list.drafts?.map((d) => d.name));
   const attention = report === null ? "" : html`<section aria-labelledby="attention"><h2 id="attention">Needs attention</h2>${report === "failed" ? HEALTH_FAILED : healthView(report)}</section>`;
-  return page(200, "Skills: activity", html`<main class="main">${head("Activity", list, can, "activity", null)}<div class="activity">${attention}<section aria-labelledby="history"><h2 id="history">History</h2>${historyView(ctx, bank)}</section></div></main>`, ctx.frame);
+  return page(status, "Skills: activity", html`<main class="main">${head("Activity", list, can, "activity", done)}${item ? bringBackBox(item, drafts.has(item.name), app.csrf) : ""}<div class="activity">${attention}${out.length ? outOfUseView(out, drafts, ctx.now) : ""}<section aria-labelledby="history"><h2 id="history">History</h2>${historyView(ctx, bank)}</section></div></main>`, ctx.frame);
+}
+
+function outOfUseView(out: readonly OutOfUse[], drafts: ReadonlySet<string>, now: Date): Html {
+  const rows = out.map(
+    (o) =>
+      html`<li><div><strong>${o.name}</strong>${drafts.has(o.name) ? html` <span class="chip warn">Draft open</span>` : ""}<small>${o.kind === "agent" ? "Agent" : "Skill"} · ${o.how === "retire" ? "retired" : "rolled back"} by ${o.by.split("@")[0]} · <time datetime="${o.at}">${when(o.at, now)}</time></small></div><a class="btn ghost" href="/skills/activity?bringback=${encodeURIComponent(o.name)}" aria-label="Bring back ${o.name}">Bring back</a></li>`,
+  );
+  return html`<section aria-labelledby="out-of-use"><h2 id="out-of-use">Out of use</h2><p class="small">No AI gets these. Bringing one back publishes what it last had, as a new version.</p><ul class="changes out-of-use">${rows}</ul></section>`;
+}
+
+/** Bound to the change that took it out of use: core refuses it once anything newer happened (D187). */
+function bringBackBox(o: OutOfUse, draft: boolean, csrf: string): Html {
+  return html`<div class="panel confirm"><h2>Bring back ${o.name}?</h2><p>This publishes v${o.content}'s content again, as v${o.next}. Every member's AI gets it from their next request.${draft ? " Its open draft stays as it is." : ""}</p><form method="post" action="/skills/activity">${csrfField(csrf)}<input type="hidden" name="do" value="bringback"><input type="hidden" name="name" value="${o.name}"><input type="hidden" name="change" value="${o.change}"><div class="form-actions"><button class="btn" type="submit">Bring back</button><a class="btn ghost" href="/skills/activity#out-of-use">Cancel</a></div></form></div>`;
 }
 
 function healthView(report: SkillsHealthReport): Html {
