@@ -57,9 +57,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - run: npm ci
       # Includes the parsers' time budget on hostile pages (pages.test.ts, review ST1).
       - run: npm test -- --shard=${{ matrix.part }}/3
