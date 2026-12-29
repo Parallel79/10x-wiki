@@ -2718,3 +2718,13 @@ Closes the gap left open in D39, D44 and D45.
 - **Spec:** its table of detailed specs drops three archived files. Section 5 gains Cloudflare's limits for one push, which only an archived file had. It also says that scheduled filing isn't built, and gains three rules for it that only an archived security review had.
 - **Names** of people from private conversations are out of `HEALTH-CHECK.md` and the archived skills brief. They stay in Git history.
 - **Docs:** none, because nothing a person or an AI app sees changes.
+
+## 2026-12-29 · Bug fixes need one approval
+
+### D189. A bug fix has one approval, which covers the merge to main (2026-12-29)
+- **Why:** the full flow, with an intent, a spec, a plan and a separate merge, is too much for something that should already work.
+- **What:** `docs/SDLC.md` gains **Bug fixes**, copied from the master procedure. The EM agent finds the cause and writes a bug brief on the ticket. The owner's "approved" on it covers the fix, the merge to `main` and the deploy of our live install. If the live check fails, the agent reverts its own change without asking again.
+- **Limits:** the full flow still applies when the cause isn't confirmed, when the fix touches core interfaces, permissions, sign-in, approval rules, stored formats or licence, and in the other cases listed there. A release to `stable` still needs its own yes.
+- **`CLAUDE.md`** says who merges, that an approved brief is one step, and where a bug fix's pull request text comes from. `docs/README.md` no longer asks for a spec folder for a fix.
+- **Also:** PAR-106's pictures are deleted from `main`, as D188 says. #78 links them by branch name, so keep the branch `shahed/par-106-bring-back-skill`.
+- **Docs:** none, because this is how we work. Nothing a person or an AI app sees changes.

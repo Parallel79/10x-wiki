@@ -1,13 +1,14 @@
 # 10x Wiki
 Read docs/SPEC.md and docs/SDLC.md before any work. docs/README.md maps the folder.
-- Do only the step you are given. Stop at its "Done when" and report evidence.
+- Do only the step you are given. Stop at its "Done when" and report evidence. An approved bug brief is one step: it runs through the merge and the live check (docs/SDLC.md, Bug fixes).
 - Core never imports a vendor SDK.
 - No secrets in the repo. It's public, so never name a customer in it, or in an issue or PR.
 - If current vendor docs contradict the spec, stop and tell me.
 - Record decisions in docs/DECISIONS.md.
 - A new feature's spec and plan go only in docs/changes/PAR-nn-name/. Don't work from docs/archive/: it is history.
 - Pictures of a change stay in its docs/changes folder until the ticket's last PR is merged, then they are deleted from main. Link them in the PR by commit, so the links keep working.
-- Write PR and release text from the DECISIONS.md entries, not from memory.
+- Write PR and release text from the DECISIONS.md entries, not from memory. A bug fix without a decision uses its brief, made safe for a public repo.
+- The user merges, or tells you to. The only exception is an approved bug fix and its revert (docs/SDLC.md, Bug fixes).
 - Merge PRs with a merge commit and keep the branch.
 - To type-check a single script outside the build: `npx tsc --ignoreConfig --strict --noEmit <file>`.
 - Before taking a D-number, check origin/main's docs/DECISIONS.md. Branches clash, so renumber upward before opening the PR.

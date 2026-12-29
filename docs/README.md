@@ -26,7 +26,7 @@ These must be true for the code on this branch.
 
 ## Where new work goes
 
-- **A feature or fix:** `changes/PAR-nn-name/`, with `intent.md`, `spec.md` and `plan.md`. Don't add a feature spec at the top of this folder.
+- **A feature or change:** `changes/PAR-nn-name/`, with `intent.md`, `spec.md` and `plan.md`. A bug fix has a brief on its ticket instead ([SDLC.md](SDLC.md#bug-fixes)). Don't add a feature spec at the top of this folder.
 - **What it changes:** the live files above, in the same pull request, and a decision in `DECISIONS.md`.
 - **Pictures of a change:** in its folder while the pull request is open. Link them by commit. They are deleted from `main` once the ticket's last pull request is merged.
 
@@ -42,3 +42,4 @@ These must be true for the code on this branch.
 | `tests/agent-install.md` | `testing/agent-install.md` |
 | `architecture/` | Deleted, out of date. In Git at `a4293f5` |
 | Pictures in `changes/` for PAR-93, 102, 104 and 105 | Deleted. In Git at `a4293f5`, and in their pull requests |
+| Pictures in `changes/` for PAR-106 | Deleted. In Git at `032f046`, and in pull request #78 |
