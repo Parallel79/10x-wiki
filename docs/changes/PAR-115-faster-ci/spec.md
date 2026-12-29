@@ -16,9 +16,9 @@
 3. A run on `main` is never cancelled by a later merge. Every merge gets its own result, and its own `spec` check against the commit before it.
 4. `web-skills.test.ts` and `skills.test.ts` are split along their existing parts. No file made from them takes more than 40% of the whole test step.
 5. In those files, one test asks git for the same object (a folder or a file, named by the hash of its content) once. Which commit is newest, the history, every save and every push still go to real git each time.
-6. The build job takes under 5 minutes on a typical runner, and under 10 on the slowest one seen.
+6. A CI run takes under 5 minutes on typical runners, and under 10 on the slowest one seen, counted to the end of its longest job.
 7. The same tests run: the same names, 1,838 passed and 33 skipped or more. No test is removed, skipped, retried, or given a longer limit.
-8. Every check in `ci.yml` still runs: build with the layer check, tests, licensing, `reuse lint`, and `spec`. Job names stay `build` and `spec`.
+8. Every check in `ci.yml` still runs: build with the layer check, tests, licensing, `reuse lint`, and `spec`. The jobs are `build`, `spec` and, for the tests, `test` in three parts.
 9. Permissions stay read-only and pinned actions stay pinned.
 
 ## Design
@@ -29,7 +29,9 @@
 
 **Split files.** Shared set-up moves, unchanged, into two helper files. The tests move, unchanged, with the same `describe` names, so each test's full name stays the same.
 
-**Not included.** Copying a prepared bank into each test: its state is spread over Artifacts and five Durable Object classes, and sharing it would let tests affect one another. Splitting over several runners (`--shard`) is only for a miss on requirement 6.
+**Not included.** Copying a prepared bank into each test: its state is spread over Artifacts and four Durable Object classes, and sharing it would let tests affect one another.
+
+**Three runners.** Splitting the files and the cheaper reads weren't enough alone: the build job took 10 min 11 s on a typical runner. A runner runs only three test files at a time, so the total was the limit. The tests now run as `npm test -- --shard=1/3` to `3/3` in a job of their own. The tool gives each file to exactly one part, and a failing part doesn't stop the others. Runners are free for a public repo.
 
 **Unchanged:** the product, `npm test`, `docs.yml`, and Cloudflare's builds.
 
@@ -41,17 +43,17 @@
 | A2 | 1, 3 | After the merge: one `CI` run on `main` for the merge commit, finished |
 | A3 | 4 | Time for each file in the CI log |
 | A4 | 5 | The count of `git` processes for the same test, before and after |
-| A5 | 6 | The build job's time. For the slowest runner: scaled by the test files this change doesn't touch, compared with the slow run |
-| A6 | 7 | The list of test names before and after is the same. CI's totals. A diff of moved lines shows only moves |
+| A5 | 6 | The run's time. For the slowest runner: scaled by the test files this change doesn't touch, compared with the slow run |
+| A6 | 7 | The list of test names before and after is the same. CI's totals, added over the three parts. A diff of moved lines shows only moves |
 | A7 | 7 | The full suite passes in CI twice in a row on the same commit |
 | A8 | 8, 9 | The steps of the finished run, and the diff of `ci.yml` |
 
 ## Concerns
 
 - **Security:** none added. Runs from forks still have read-only access.
-- **A branch with no pull request has no CI.** Open a draft pull request to get it. The intent asks for this.
-- **A release relies on `main`'s run.** `stable` and the tags only ever point at a commit already tested there (`docs/RELEASING.md`).
-- **The kept reads could hide a fault** where storage loses or changes an object part-way through a skills test. Git can't change one without changing its hash, and the adapter's own tests don't use the helper.
+- **A branch with no pull request has no CI.** Open a draft pull request to get it. The intent asks for this. A pull request that conflicts with `main` has none either, until the conflict is gone.
+- **A release relies on `main`'s run,** because `stable` and the tags no longer start one. `docs/RELEASING.md` didn't say to wait for it, so it gains that step.
+- **The kept reads could hide a fault** where storage loses or changes an object part-way through a skills test, or where the adapter reads through a repo it has already released. Git can't change one without changing its hash, and the adapter's own tests don't use the helper.
 - **Permissions, privacy, licence, stored data:** checked, none.
 - **Docs:** nothing in the user guide changes.
 

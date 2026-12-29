@@ -2778,11 +2778,13 @@ Closes the gap left open in D39, D44 and D45.
 
 ### D192. CI runs once per commit, and no test file sets the pace (2026-12-29) — spec 12 change
 - **Why:** CI took 11 to 24 minutes, and tested most commits two or three times: as a push, as a pull request, and again for `stable` and each release tag. Two test files, `web-skills.test.ts` and `skills.test.ts`, were 70% of the test time, and a file's tests run one after another.
-- **When it runs:** `ci.yml` runs on pull requests and on pushes to `main`. `stable` and the tags only ever point at a commit `main` has tested. A branch with no pull request has no CI: open a draft.
-- **Cancelling:** a newer commit cancels its own pull request's older run. A run on `main` is never cancelled. Its `spec` check compares with the commit before it, so a cancelled one would leave that merge unchecked.
+- **When it runs:** `ci.yml` runs on pull requests and on pushes to `main`. `stable` and the tags don't start a run, so a release now waits for its merge commit's run on `main` to pass (`docs/RELEASING.md`, step 2). `docs.yml` is unchanged.
+- **Cancelling:** a newer commit cancels its own pull request's older run. A run on `main` is never cancelled. Its `spec` check compares with the commit before it, so a cancelled one would leave that merge unchecked. All of a pull request's runs share one group, so rerun only the newest: rerunning an old one cancels it.
+- **When there is no CI:** a branch with no pull request (open a draft), and a pull request that conflicts with `main` (GitHub doesn't start one until the conflict is gone).
 - **What was slow:** starting `git`. The local Artifacts simulator answers every read with 3 to 6 new processes, one after another. One test started 9,264 of them, and 22 served pushes. So a memory disk, `core.fsync` and `gc.auto` have little to save, and aren't used.
 - **Asking git once:** the skills tests' binding (`apps/worker/src/testing/git-objects.ts`) keeps each folder and file git returned, by repo and hash, for one test's adapters. A hash always names the same content, so a kept answer can't be out of date. That test now starts 4,204 processes. Which commit is newest, the history and every push still go to git each time. `artifacts.test.ts` and the conformance tests keep the plain binding.
 - **Split files:** the two files are now seven, along the parts they had, with their set-up in `apps/worker/src/testing/`. The tests moved as they were, with the same names. No test is removed, skipped, retried or given a longer limit.
-- **Not done:** sharing a prepared bank between tests, because its state is spread over Artifacts and five Durable Object classes, and tests could then affect one another.
-- **Found on the way:** the GitHub rules require no check on `main` or `stable`, so nothing there names these jobs. The jobs are still `build` and `spec`.
+- **Three runners:** those two changes left the build job at 10 min 11 s, because one runner runs only three files at a time. The tests are now a job of their own, `test`, in three parts (`npm test -- --shard=1/3` to `3/3`). Each file is in exactly one part.
+- **Not done:** sharing a prepared bank between tests, because its state is spread over Artifacts and four Durable Object classes, and tests could then affect one another.
+- **Found on the way:** the GitHub rules require no check on `main` or `stable`, so nothing there names these jobs. If it ever does, it needs `build`, `spec` and all three parts of `test`.
 - **Docs:** none, because nothing a person or an AI app sees changes.
