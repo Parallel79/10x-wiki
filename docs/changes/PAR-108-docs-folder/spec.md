@@ -31,7 +31,7 @@ From [intent.md](intent.md). Checked against `main` at `a4293f5`.
 
 **`SDLC.md`.** The procedure's sections 1 to 9 (roles, flow, intent, handoff, spec, plan, test, deploy, decision rules) and how we learn from bugs. Left out: the setup list, and how we choose what to build and follow customers, which are company matters. It says "the owner", as `RELEASING.md` does. Where the procedure and the repo differ on a command, the repo's is used (`check-spec.mjs origin/main`, not `main`). It says at the top that the master copy is kept elsewhere.
 
-**Pictures.** The merged pull requests I checked show their pictures by commit, not by branch, and the ticket branches are kept, so those pictures still show after this.
+**Pictures.** The merged pull requests show their pictures by commit, except #74 (PAR-105), which uses its branch's name. Ticket branches are kept, so all of them still show after this. #74's would break if its branch were deleted.
 
 **Unchanged:** the user guide's pages, the app, the tools, settings, data, and what a release contains.
 

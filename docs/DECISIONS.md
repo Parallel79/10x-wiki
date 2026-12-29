@@ -2697,7 +2697,7 @@ Closes the gap left open in D39, D44 and D45.
   - `docs/archive/` holds 17 finished plans, reviews and records, with their names unchanged. Each says at the top what is current instead.
   - `docs/README.md` maps the folder and says where each moved file went. `docs/SDLC.md` is the working procedure. `CLAUDE.md` sends agents to it.
   - A new feature's intent, spec and plan go only in `docs/changes/PAR-nn-name/`.
-  - Pictures of a change are deleted from `main` once its ticket's last pull request is merged. Pull requests link them by commit, so they still show there.
+  - Pictures of a change are deleted from `main` once its ticket's last pull request is merged. Pull requests link them by commit, so they still show there. #74 (PAR-105) links by branch name, so keep that branch.
   - `docs/architecture/` is deleted: it was drawn before the skills bank. It is in Git at `a4293f5`.
   - The live install's address is out of the docs (F24). It stays in Git history.
 - **Live specs didn't move,** because code comments, `check-spec` and these decisions cite their paths.
