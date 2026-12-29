@@ -1,7 +1,0 @@
-{
-  "about": "PAR-104's \"after\" pictures, at 1280 and 390 px: npm run screens -- --screens docs/changes/PAR-104-history-order/screens-after.json --out docs/changes/PAR-104-history-order/after",
-  "seed": ["/__dev/seed", "/__dev/skills-library"],
-  "screens": [
-    { "name": "history", "as": "sam@example.com", "path": "/skills/history", "full": true, "sizes": ["desktop", "phone"] }
-  ]
-}
