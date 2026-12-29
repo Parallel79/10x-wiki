@@ -1,7 +1,7 @@
 /**
  * Publishing in the skills bank (docs/SKILLS-BANK.md 6.3, 6.4; D132, D133):
- * approve, send back, roll back and retire. Admins of the bank only, and in
- * the web app only. That is enforced here, not just by leaving out the MCP
+ * approve, send back, roll back, retire and bring back. Admins of the bank
+ * only, and in the web app only. That is enforced here, not just by leaving out the MCP
  * tools: a caller with a connection's reach (every AI app and device), an
  * agent acting for someone, or any trigger but "web" is refused (SKT10).
  *
@@ -10,15 +10,15 @@
  * first (D50): skills steer every agent, so install admins see them even
  * without a role in the bank.
  */
-import { INSTALL, type BundleId, type CallContext, type ChangeId, type PageEdit, type Principal, type Revision } from "@10x-wiki/interfaces";
+import { INSTALL, type BundleId, type CallContext, type ChangeId, type ChangeRecord, type PageEdit, type Principal, type Revision } from "@10x-wiki/interfaces";
 import { authorise } from "./authorise";
 import { Refused, refusalFrom } from "./errors";
 import { audited } from "./members";
 import { hiddenText, withoutHidden } from "./pages";
 import { callContext } from "./session";
 import { readSkillMeta, skillProblems, type SkillFile } from "./skill-format";
-import { bankHistory, lastVersion, readSkillsGenerated, rowFor, skillsGeneratedEdits, skillVersions, type CatalogRow } from "./skills-generated";
-import { draftDir, kindOf, mainFile, nameProblem, publishedDir, REVIEW_FILE, type SkillKind } from "./skills-layout";
+import { bankHistory, lastVersion, readSkillsGenerated, rowFor, skillsGeneratedEdits, skillVersions, type CatalogRow, type SkillVersion } from "./skills-generated";
+import { draftDir, kindOf, mainFile, nameProblem, publishedDir, REVIEW_FILE, SKILLS_DIR, skillOf, type SkillKind } from "./skills-layout";
 import { draftWriters, requireBank, warningContext, writeSkillsChange, type SkillsDeps } from "./skills";
 import { skillWarnings } from "./skill-warnings";
 import type { Acting } from "./wiki";
@@ -26,7 +26,7 @@ import type { Acting } from "./wiki";
 const now = (deps: SkillsDeps) => (deps.now ?? (() => new Date()))();
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
-export const WEB_ONLY = "Only an admin of the skills bank can do that, in the web app. No AI app or device can publish, send back, roll back or retire a skill.";
+export const WEB_ONLY = "Only an admin of the skills bank can do that, in the web app. No AI app or device can publish, send back, roll back, retire or bring back a skill.";
 
 /** The web app, as the person themselves: no connection's reach, no agent, trigger "web" (6.3). */
 function requireWeb(principal: Principal, acting: Acting) {
@@ -204,49 +204,120 @@ export interface RolledBack {
 export async function rollback(deps: SkillsDeps, principal: Principal, input: { name: string }, acting: Acting): Promise<RolledBack> {
   const { ctx, bank } = await admin(deps, principal, acting, input.name);
   const name = input.name;
+  return deps.coordination
+    .withBundleLock(bank, async () => {
+      const history = await bankHistory(deps.storage, ctx, bank);
+      const versions = skillVersions(history, name);
+      if (!versions.length) throw new Refused("not_found", `${name} has never been published, so there's nothing to roll back.`);
+      return undoLatest(deps, principal, acting, ctx, bank, name, history, versions);
+    })
+    .catch(refusalFrom);
+}
+
+/** Undoes the last of `versions` (oldest first, at least one), under the lock the caller holds. */
+async function undoLatest(deps: SkillsDeps, principal: Principal, acting: Acting, ctx: CallContext, bank: BundleId, name: string, history: readonly ChangeRecord[], versions: readonly SkillVersion[]): Promise<RolledBack> {
   const dir = publishedDir(name);
+  const latest = versions[versions.length - 1]!;
+  const target = history.find((c) => c.id === latest.change)!;
+  const version = lastVersion(versions) + 1;
+  // What this rollback publishes: the content from before the change it undoes.
+  const content = versions.length > 1 ? versions[versions.length - 2]!.content : null;
+  const note = content === null ? `v${version}: rolled back, so nothing is published` : latest.content === null ? `v${version}: reinstated with v${content}'s content` : `v${version}: rollback to v${content}'s content`;
+  const g = await readSkillsGenerated(deps.storage, ctx, bank);
+  const time = now(deps);
+  let published = false;
+  const detail = `${name} ${note}`;
+  const applied = await audited(deps, ctx, { action: "skill_rolled_back", subject: null, scope: bank, bundleName: g.name, personal: false, role: null, detail }, () =>
+    deps.storage.revertChange(
+      ctx,
+      bank,
+      target.id,
+      { actor: principal.id, onBehalfOf: null, trigger: acting.trigger, time: time.toISOString(), sourceId: null, summary: `rollback: ${name} ${note}`, kind: "rollback" },
+      {
+        skip: target.paths.filter((p) => !p.startsWith(dir)),
+        alsoApply: async (restored) => {
+          // The main file after the rollback: SKILL.md, else AGENT.md (a change may have turned one into the other).
+          const after = async (kind: SkillKind) => {
+            const r = restored.find((x) => x.path === `${dir}${mainFile(kind)}`);
+            return r ? r.content : ((await deps.storage.read(ctx, bank, `${dir}${mainFile(kind)}`))?.content ?? null);
+          };
+          const skillText = await after("skill");
+          const kind: SkillKind = skillText !== null ? "skill" : "agent";
+          const text = skillText ?? (await after("agent"));
+          const meta = text === null ? null : readSkillMeta(text);
+          published = meta !== null;
+          const rows: CatalogRow[] = g.rows.filter((r) => r.name !== name);
+          if (meta) rows.push(rowFor(name, meta, { version, approvedBy: principal.id, approvedAt: day(time), draftedBy: [], note }, kind));
+          return skillsGeneratedEdits(g, { kind: "rollback", summary: `rollback: ${name}`, who: who(ctx), time: time.toISOString(), detail }, rows);
+        },
+      },
+    ),
+  );
+  return { name, version, published, note, changeId: applied.changeId };
+}
+
+/** A skill or agent that was published and isn't now: retired, or rolled back to nothing. */
+export interface OutOfUse {
+  readonly name: string;
+  readonly kind: SkillKind;
+  readonly how: "retire" | "rollback";
+  /** A principal id: an email for a person. */
+  readonly by: string;
+  /** ISO time. */
+  readonly at: string;
+  /** The change that took it out of use: bringing it back undoes this one and no other. */
+  readonly change: ChangeId;
+  /** The version whose content comes back. */
+  readonly content: number;
+  /** The version it comes back as. */
+  readonly next: number;
+}
+
+/** What is out of use, from the bank's whole history, the latest first: the bank's admins (D187). A name with only a draft is never here. */
+export async function outOfUse(deps: SkillsDeps, principal: Principal): Promise<OutOfUse[]> {
+  const bank = await requireBank(deps, await callContext(deps, principal));
+  const { ctx } = await authorise(deps, principal, null, bank, "publishSkills");
+  // Each name's own changes, so the versions of one aren't looked for in every other's.
+  const of = new Map<string, { record: ChangeRecord; at: number }[]>();
+  (await bankHistory(deps.storage, ctx, bank).catch(refusalFrom)).forEach((record, at) => {
+    for (const name of new Set(record.paths.map((p) => skillOf(p, SKILLS_DIR)))) {
+      if (!name) continue;
+      const own = of.get(name);
+      if (own) own.push({ record, at });
+      else of.set(name, [{ record, at }]);
+    }
+  });
+  const out: (OutOfUse & { order: number })[] = [];
+  for (const [name, own] of of) {
+    const versions = skillVersions(own.map((c) => c.record), name);
+    const latest = versions[versions.length - 1];
+    const content = versions[versions.length - 2]?.content ?? null; // only something published can be taken out of use
+    if (!latest || latest.content !== null || latest.kind === "publish" || content === null) continue;
+    const { record, at } = own.find((c) => c.record.id === latest.change)!;
+    const kind: SkillKind = record.paths.includes(`${publishedDir(name)}${mainFile("agent")}`) ? "agent" : "skill";
+    out.push({ name, kind, how: latest.kind, by: latest.by, at: latest.at, change: latest.change, content, next: lastVersion(versions) + 1, order: at });
+  }
+  return out.sort((a, b) => b.order - a.order).map(({ order: _, ...o }) => o);
+}
+
+/**
+ * Publishes again what a retired skill, or one rolled back to nothing, last
+ * had (D187): a rollback bound to the change the admin saw. A rollback undoes
+ * whatever came last, so on its own a double press would take the skill away
+ * again; here anything newer, or anything published, is refused as stale.
+ */
+export async function bringBack(deps: SkillsDeps, principal: Principal, input: { name: string; change: ChangeId }, acting: Acting): Promise<RolledBack> {
+  const { ctx, bank } = await admin(deps, principal, acting, input.name);
+  const name = input.name;
   return deps.coordination
     .withBundleLock(bank, async () => {
       const history = await bankHistory(deps.storage, ctx, bank);
       const versions = skillVersions(history, name);
       const latest = versions[versions.length - 1];
-      if (!latest) throw new Refused("not_found", `${name} has never been published, so there's nothing to roll back.`);
-      const target = history.find((c) => c.id === latest.change)!;
-      const version = lastVersion(versions) + 1;
-      // What this rollback publishes: the content from before the change it undoes.
-      const content = versions.length > 1 ? versions[versions.length - 2]!.content : null;
-      const note = content === null ? `v${version}: rolled back, so nothing is published` : latest.content === null ? `v${version}: reinstated with v${content}'s content` : `v${version}: rollback to v${content}'s content`;
-      const g = await readSkillsGenerated(deps.storage, ctx, bank);
-      const time = now(deps);
-      let published = false;
-      const detail = `${name} ${note}`;
-      const applied = await audited(deps, ctx, { action: "skill_rolled_back", subject: null, scope: bank, bundleName: g.name, personal: false, role: null, detail }, () =>
-        deps.storage.revertChange(
-          ctx,
-          bank,
-          target.id,
-          { actor: principal.id, onBehalfOf: null, trigger: acting.trigger, time: time.toISOString(), sourceId: null, summary: `rollback: ${name} ${note}`, kind: "rollback" },
-          {
-            skip: target.paths.filter((p) => !p.startsWith(dir)),
-            alsoApply: async (restored) => {
-              // The main file after the rollback: SKILL.md, else AGENT.md (a change may have turned one into the other).
-              const after = async (kind: SkillKind) => {
-                const r = restored.find((x) => x.path === `${dir}${mainFile(kind)}`);
-                return r ? r.content : ((await deps.storage.read(ctx, bank, `${dir}${mainFile(kind)}`))?.content ?? null);
-              };
-              const skillText = await after("skill");
-              const kind: SkillKind = skillText !== null ? "skill" : "agent";
-              const text = skillText ?? (await after("agent"));
-              const meta = text === null ? null : readSkillMeta(text);
-              published = meta !== null;
-              const rows: CatalogRow[] = g.rows.filter((r) => r.name !== name);
-              if (meta) rows.push(rowFor(name, meta, { version, approvedBy: principal.id, approvedAt: day(time), draftedBy: [], note }, kind));
-              return skillsGeneratedEdits(g, { kind: "rollback", summary: `rollback: ${name}`, who: who(ctx), time: time.toISOString(), detail }, rows);
-            },
-          },
-        ),
-      );
-      return { name, version, published, note, changeId: applied.changeId };
+      if (!latest) throw new Refused("not_found", "There's nothing to bring back under that name.");
+      if ((await deps.storage.list(ctx, bank, publishedDir(name))).length) throw new Refused("stale", `${name} is published already, as v${lastVersion(versions)}. Nothing was changed.`);
+      if (latest.change !== input.change) throw new Refused("stale", `${name} changed since you opened this page. Look again before you bring it back.`);
+      return undoLatest(deps, principal, acting, ctx, bank, name, history, versions);
     })
     .catch(refusalFrom);
 }

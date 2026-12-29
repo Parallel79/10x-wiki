@@ -2689,9 +2689,21 @@ Closes the gap left open in D39, D44 and D45.
 - **Tests:** `skills-groups.test.ts` (the order, and 200 made-up banks approved from the top); `web-skills.test.ts` on both adapter sets.
 - **Docs:** skills/review-and-publish-a-skill.md, skills/check-skills-health.md, skills/browse-skills.md, skills/make-the-skills-bank.md, skills/import-a-skill-pack.md, skills/company-agents.md, skills/propose-a-skill.md, skills/write-a-skill-in-the-web.md, skills/roll-back-or-retire-a-skill.md, export/restore-a-memory-bank.md, members/read-the-audit-log.md; `llms-full.txt` rebuilt. Manual checks sections 19 to 21 corrected, section 28 added.
 
+### D187. A retired skill can be brought back from Activity (2026-12-28) — SKILLS-BANK.md 6.4 and 6.9, spec 7 and UI-SPEC change
+
+- **Why:** Retire said "Roll back brings it back", but a retired skill has no page, so there was no button. Rolling back a skill's only version ended the same way. The way round was to write it again from your own copy.
+- **Out of use:** Skills → Activity lists, for the bank's admins, every skill and agent that was published and isn't now, from the whole history, with **Bring back** and a confirm step. The messages after Retire and Roll back link there.
+- **A list, not a page for each:** a retired skill's address keeps answering like an unknown name, for everyone. So it still never tells anyone that a name or a draft exists (SKT23).
+- **Bound to what the admin saw:** `bringBack` takes the id of the change that took the skill out of use, and core checks it under the lock. A rollback undoes whatever came last, so a double press on a plain Roll back would take the skill away again. That was seen in a local copy before this was built.
+- **Core gains two functions**, `outOfUseSkills` and `bringBackSkill`. Bringing back is recorded as reinstating always was: kind `rollback`, and `skill_rolled_back` in the audit log. Stored files, version numbers, permissions and MCP are unchanged.
+- **No new review:** a skill comes back as it was, as with Roll back. If its owner or a memory bank it reads has gone, Needs attention lists it.
+- **Not here:** pressing Roll back twice on a published skill still undoes itself. That is PAR-107.
+- **Tests:** SKT30 to SKT33, and `web-skills.test.ts` on both adapter sets.
+- **Docs:** skills/roll-back-or-retire-a-skill.md, members/read-the-audit-log.md, index.md, llms.txt
+
 ## 2026-12-28 · Tidying the docs folder (PAR-108)
 
-### D187. Finished plans go to an archive, and new specs live with their ticket (2026-12-28)
+### D188. Finished plans go to an archive, and new specs live with their ticket (2026-12-28)
 - **Why:** live specs, finished plans and test records sat side by side, and `CLAUDE.md` still sent every agent to the first build plan of 4 December.
 - **What:**
   - `docs/archive/` holds 17 finished plans, reviews and records, with their names unchanged. Each says at the top what is current instead.

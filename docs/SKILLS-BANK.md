@@ -249,8 +249,9 @@ log.md                              generated: one line per draft, approval, rol
 | `approve` | admin, web only | `publish` | moves the draft into `skills/<name>/` (writes, deletes for removed files) and removes the draft, in one change |
 | `rollback` | admin, web only | `rollback` | undoes the latest `publish`, `rollback` or `retire` of that skill (6.4) |
 | `retire` | admin, web only | `retire` | deletes `skills/<name>/`; history keeps it |
+| `bringBack` | admin, web only | `rollback` | publishes again a skill that is out of use, if nothing has happened to it since the admin looked (6.4, D187) |
 
-- **"Web only" is enforced in core, not just by leaving out the MCP tool.** `approve`, `sendBack`, `rollback` and `retire` refuse:
+- **"Web only" is enforced in core, not just by leaving out the MCP tool.** `approve`, `sendBack`, `rollback`, `retire` and `bringBack` refuse:
   - any caller whose principal has a reach (every AI app and device connection);
   - any trigger other than `web`.
 
@@ -271,6 +272,10 @@ Rollback calls `storage.revertChange` on the skill's latest `publish`, `rollback
 D24's rule makes it safe: the skill's files are still at that change's "after", because only skills functions write them.
 
 Rolling back a retire reinstates the skill. Rolling back a rollback re-applies the version it undid, so rolling back twice returns to where it started (SKT13). Built that way in SK2 (D147); this paragraph used to say "rolling back twice steps back twice", which contradicted SKT13. "Republish any older version" in one step would need a read-at-revision in Storage. That's out of v1 (section 10).
+
+**Bringing one back (D187).** A skill is out of use when its latest publish, rollback or retire left nothing published under its name.
+- `outOfUse` lists these for the bank's admins, from the whole history, the latest first: name, kind, retired or rolled back, who, when, the change's id, whose content comes back, and the next version. A name that only had a draft is never there.
+- `bringBack` takes the change's id the admin saw. Under the bank's lock it refuses as `stale` if anything is published under the name, or if that change is no longer the skill's latest. Otherwise it is the rollback above. A plain rollback undoes whatever came last, so a double press would take the skill away again; the id stops that.
 
 ### 6.5 Overlap and the skills health check
 
@@ -367,7 +372,7 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
 | New skill / Edit draft | contributor, admin | fields for name, description, `use_when`, `dont_use_when`, owner, reads; a plain Markdown text box for the body and each file; check results on save, and the preview on the review page (D150). A file whose frontmatter the fields can't show without loss opens as text |
 | Review | contributor, admin | every open draft, grouped by agent in the order to approve them, with its state (new or a change, errors, warnings, sent back, authors) and what an agent waits for (D186) |
 | A draft | contributor, admin; approve and send back: admin | the diff against the published version (or the whole skill when new), the check results, the "I've read these warnings" tick, Approve, Send back with a comment, Discard |
-| Activity | contributor, admin | admins first see **Needs attention**, the skills health check (6.5); then **History**, the bank's changes with kinds, for both. No Undo button: rollback is per skill (D186) |
+| Activity | contributor, admin | admins first see **Needs attention**, the skills health check (6.5); and **Out of use**, with **Bring back** (D187); then **History**, the bank's changes with kinds, for both. No Undo button: rollback is per skill (D186) |
 | Import pack | contributor, admin | upload a zip of skill folders; each arrives as a draft with its check results (SK7) |
 
 - **The library (D182)** is the first tab, at `/skills`:
@@ -382,6 +387,8 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
   - It is advice and blocks nothing: approving is as in 6.3.
   - Every agent's draft is read first, since they decide the order. Checks are shown for the first 50 drafts read; the rest are listed without them. An agent's draft that can't be read is still listed. If that, or an unread published agent, may put a draft in the wrong place, the page says so.
 - **Activity (D186)** is at `/skills/activity`. If the health check fails, it says so and the history still shows.
+  - **Out of use (D187)** is there for admins when something is. `?bringback=<name>` opens the confirm step, which says whose content comes back and as which version. Its form posts to `/skills/activity` with the change's id. A name that isn't out of use gets the reason instead of the form.
+  - A retired skill's own address still answers as an unknown name does, for admins too, unless it has an open draft that person may see.
 - **Old addresses:** `/skills/drafts`, `/skills/history` and `/skills/health` refuse the people they always refused, then redirect to Review and Activity.
 - **A skill's or agent's page (D184)** is at `/skills/s/<name>`:
   - The trail is Skills / agent / name when exactly one published agent names the skill; otherwise Skills / name.
@@ -470,6 +477,10 @@ On both adapter sets unless noted: in-memory, and Artifacts (local simulator) wi
 | SKT27 | Tool list | The three tools are present; `list_skills` and `get_skill` are read-only; only `ping` and `whoami` declare output schemas (D76) |
 | SKT28 | Agents | SKT4, SKT10–SKT14 and SKT23 repeated for agents; `metadata.skills` naming a missing skill warns |
 | SKT29 | Import pack | Every skill in the zip arrives as a draft with its checks; nothing is published; files the format refuses are listed |
+| SKT30 | Out of use | Retired skills and agents, and those rolled back to nothing, are listed latest first; bringing one back publishes the same bytes as the next version and leaves its draft alone |
+| SKT31 | Bring back, twice | Twice, two at once, or from an old page: refused as stale, and the published skill stays |
+| SKT32 | Bring back, who | Only the bank's admins in the web app; the refusal is the same for an unknown name |
+| SKT33 | Out of use, old | A skill retired hundreds of changes ago is listed and comes back |
 
 The layer check (core imports no vendor SDK) runs in CI as now.
 

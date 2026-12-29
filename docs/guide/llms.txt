@@ -86,7 +86,7 @@
 ### The skills bank
 - [Make the skills bank](skills/make-the-skills-bank.md): how an install admin makes the one skills bank, and the roles in it.
 - [Review and publish a skill](skills/review-and-publish-a-skill.md): how an admin of the skills bank reads a draft's checks and changes, then approves or sends it back.
-- [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md): how to undo a publish or take a skill out of use.
+- [Roll back or retire a skill, or bring one back](skills/roll-back-or-retire-a-skill.md): how to undo a publish, take a skill out of use, or publish a retired one again.
 - [Import a skill pack](skills/import-a-skill-pack.md): a zip of skill folders, imported as drafts for an admin to review.
 - [Check the skills bank's health](skills/check-skills-health.md): unused skills, gone memory banks, owners who left, old drafts and overlaps.
 

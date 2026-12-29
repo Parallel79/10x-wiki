@@ -41,6 +41,7 @@ One line per event, newest first, with a time in UTC:
 | "sam published the skill weekly-pipeline-review v2" | An admin of the skills bank published a skill or a new version. "(drafted and approved by the same person)" follows when they approved their own draft. See [Review and publish a skill](../skills/review-and-publish-a-skill.md). |
 | "sam rolled back the skill weekly-pipeline-review v3: rollback to v1's content" | A skill went back to an earlier version's content, as a new version. See [Roll back or retire a skill](../skills/roll-back-or-retire-a-skill.md). |
 | "sam retired the skill weekly-pipeline-review (was v3)" | A skill was taken out of use. |
+| "sam rolled back the skill weekly-pipeline-review v4: reinstated with v3's content" | A skill that was out of use was brought back. |
 
 A **Failed** mark means the action was recorded but then didn't happen.
 
