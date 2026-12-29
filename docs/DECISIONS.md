@@ -2765,7 +2765,7 @@ Closes the gap left open in D39, D44 and D45.
   - Google is off until an admin sets it up. Once it's on, Health accepts it and Repair sign-in keeps it (D183).
   - Nobody needs to sign in again. No stored data changes.
 - **Exception: released with manual checks open.** The owner chose this on 2026-12-29. D183's checks 25.1 to 25.8 were to pass before the release.
-  - **Google sign-in, section 25:** 25.1 passed on a test install, except confirming that one 10x Wiki app is left in Cloudflare. 25.6 passed before the change was built. 25.2 to 25.5 and 25.7 to 25.10 haven't been run.
+  - **Google sign-in, section 25:** 25.2, 25.3, 25.5 and 25.6 passed on 2026-12-29, as the owner reported. 25.1 passed on a test install, except confirming that one 10x Wiki app is left in Cloudflare. 25.4 (the Claude phone app), 25.7 (a wrong client secret), 25.8 (removing a member), 25.9 and 25.10 are still open.
   - **Also open:** 24 (library), 26 (a skill's page), 27.8 and 27.9 (sign-out), 28 (Review and Activity), 29 (Bring back) and 30 (Roll back twice).
   - **What that risks:** a fault in Google sign-in that only a live account shows. Installs without Google keep the emailed code alone, and on installs with Google the code stays on beside it.
   - **Not part of the exception:** 27.1 is done again on the release commit, before the tags (`docs/RELEASING.md`, step 3).
