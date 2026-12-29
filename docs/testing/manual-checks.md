@@ -389,7 +389,7 @@ On 10x-wiki, once the pull request is merged and live there.
 
 ## 25. Sign in with Google (D183, PAR-93)
 
-On a test install running the release with D183, with Google set up from the guide page. 25.1 to 25.8 come before the release: the change was merged with most of them still open.
+On a test install running the release with D183, with Google set up from the guide page. 25.1 to 25.8 were meant to come before the release. 0.6.3 is released with them open, as an exception (D191); they are still to do.
 - [ ] **25.1** With Google on, run **Repair sign-in**. It finishes, says "People sign in with the emailed code (One-time PIN) or Google.", and Cloudflare lists one 10x Wiki app. (This also proves Cloudflare allows two apps with the same name for a moment.)
 - [ ] **25.2** **Admin → Health**, the deeper check: every sign-in line is Working, before and after 25.1. Login methods says "The emailed code (One-time PIN) and Google are offered."
 - [ ] **25.3** Connect Claude on the web, signing in with Google. `whoami` names the right email.
