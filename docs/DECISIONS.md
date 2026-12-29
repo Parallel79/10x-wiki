@@ -2764,10 +2764,10 @@ Closes the gap left open in D39, D44 and D45.
   - A Roll back or Retire page left open during the update is refused once, with the reason (D190).
   - Google is off until an admin sets it up. Once it's on, Health accepts it and Repair sign-in keeps it (D183).
   - Nobody needs to sign in again. No stored data changes.
-- **Exception: released with manual checks open.** The owner chose this on 2026-12-29. D183's checks 25.1 to 25.8 were to pass before the release.
-  - **Google sign-in, section 25:** 25.2, 25.3, 25.5 and 25.6 passed on 2026-12-29, as the owner reported. 25.1 passed on a test install, except confirming that one 10x Wiki app is left in Cloudflare. 25.4 (the Claude phone app), 25.7 (a wrong client secret), 25.8 (removing a member), 25.9 and 25.10 are still open.
-  - **Also open:** 24 (library), 26 (a skill's page), 27.8 and 27.9 (sign-out), 28 (Review and Activity), 29 (Bring back) and 30 (Roll back twice).
-  - **What that risks:** a fault in Google sign-in that only a live account shows. Installs without Google keep the emailed code alone, and on installs with Google the code stays on beside it.
+- **Google sign-in checks:** D183's condition for the release is met. The owner ran 25.1 to 25.8 on demo-brain on 2026-12-29 and reported that all passed. demo-brain ran `240d92f`, whose sign-in, setup and repair code is the same as this release's.
+- **Exception: released with other manual checks open.** The owner chose this on 2026-12-29. They are still to do:
+  - 24 (library), 25.9 and 25.10 (setting Google up from the guide alone, and turning it off), 26 (a skill's page), 27.8 and 27.9 (sign-out), 28 (Review and Activity), 29 (Bring back) and 30 (Roll back twice).
+  - **What that risks:** a fault in the skills pages that shows only on a live install or a phone. Automated tests cover them on both adapter sets.
   - **Not part of the exception:** 27.1 is done again on the release commit, before the tags (`docs/RELEASING.md`, step 3).
 - **Checked before the release:** CI's build, full suite, guide and spec checks passed on `97d0051`, the commit this release is built on. 10x-wiki runs it. Sign-out checks 27.1 to 27.7 passed on test installs on 2026-12-28.
 - **Screenshots:** `npm run screens` was run at this release, and each changed image compared with the old one. `admin-people-desktop.png` is replaced, because the numbers on tabs sit right since D184. The others differed only in dates, the version, the port or the sample data's entries, so they stay.

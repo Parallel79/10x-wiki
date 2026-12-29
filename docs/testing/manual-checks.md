@@ -389,15 +389,15 @@ On 10x-wiki, once the pull request is merged and live there.
 
 ## 25. Sign in with Google (D183, PAR-93)
 
-On a test install running the release with D183, with Google set up from the guide page. 25.1 to 25.8 were meant to come before the release. 25.2, 25.3, 25.5 and 25.6 have passed. 0.6.3 is released with 25.1 (part), 25.4, 25.7 and 25.8 open, as an exception (D191); they are still to do.
-- [ ] **25.1** With Google on, run **Repair sign-in**. It finishes, says "People sign in with the emailed code (One-time PIN) or Google.", and Cloudflare lists one 10x Wiki app. (This also proves Cloudflare allows two apps with the same name for a moment.)
+On a test install running the release with D183, with Google set up from the guide page. 25.1 to 25.8 had to pass before the release (0.6.3), and did on 2026-12-29. 25.9 and 25.10 are still to do.
+- [x] **25.1** With Google on, run **Repair sign-in**. It finishes, says "People sign in with the emailed code (One-time PIN) or Google.", and Cloudflare lists one 10x Wiki app. (This also proves Cloudflare allows two apps with the same name for a moment.)
 - [x] **25.2** **Admin → Health**, the deeper check: every sign-in line is Working, before and after 25.1. Login methods says "The emailed code (One-time PIN) and Google are offered."
 - [x] **25.3** Connect Claude on the web, signing in with Google. `whoami` names the right email.
-- [ ] **25.4** The same from the Claude phone app.
+- [x] **25.4** The same from the Claude phone app.
 - [x] **25.5** A company Google account that isn't a member is refused in plain words, naming its email. So is a member whose invite used an alias.
 - [x] **25.6** A personal Google account is refused by Google itself. (Passed 2026-12-27, before this change, and again on 2026-12-29.)
-- [ ] **25.7** Put a wrong client secret in Cloudflare: Google fails, and the emailed code still signs you in. Put the right one back.
-- [ ] **25.8** Remove a member who signed in with Google: their next page and their AI app's next request are refused.
+- [x] **25.7** Put a wrong client secret in Cloudflare: Google fails, and the emailed code still signs you in. Put the right one back.
+- [x] **25.8** Remove a member who signed in with Google: their next page and their AI app's next request are refused.
 - [ ] **25.9** Someone new to it turns Google on from the guide page alone. Note the time, and any label that has moved (above all, where Login methods is when you edit the 10x Wiki app).
 - [ ] **25.10** Turn Google off as the guide says. The email box alone is offered, and Health is clean.
 
@@ -456,4 +456,4 @@ On 10x-wiki, once the pull request is merged and live there. Use a test skill wi
 | | | |
 | 25.1 | 2026-12-27 | On a test install with this branch: Repair with Google on finished and kept Google. So Cloudflare allows two apps with the same name for a moment. Still to confirm: that one app is left. Afterwards the browser went straight in with Google: Cloudflare's remembered sign-in (D45), not the repair. Its own sign-out page brought the choice back, and the guide now says so. |
 | 27.1 to 27.7 | 2026-12-28 | Shahed ran them on test installs with this branch and reported that all passed. In 27.9 the second browser stayed signed in to 10x Wiki; whether Cloudflare asked it for a code wasn't reported, so 27.9 stays open. 27.8 wasn't on the list Shahed was given. |
-| 25.2, 25.3, 25.5, 25.6 | 2026-12-29 | Shahed ran them and reported that all four passed. Which install wasn't noted. |
+| 25.1 to 25.8 | 2026-12-29 | Shahed ran them on demo-brain and reported that all passed. It ran the sign-out branch (`240d92f`), whose sign-in, setup and repair code is the same as 0.6.3's. |
