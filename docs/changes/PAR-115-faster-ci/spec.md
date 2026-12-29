@@ -18,7 +18,7 @@
 5. In those files, one test asks git for the same object (a folder or a file, named by the hash of its content) once. Which commit is newest, the history, every save and every push still go to real git each time.
 6. A CI run takes under 5 minutes on typical runners, and under 10 on the slowest one seen, counted to the end of its longest job.
 7. The same tests run: the same names, 1,838 passed and 33 skipped or more. No test is removed, skipped, retried, or given a longer limit.
-8. Every check in `ci.yml` still runs: build with the layer check, tests, licensing, `reuse lint`, and `spec`. The jobs are `build`, `spec` and, for the tests, `test` in three parts.
+8. Every check in `ci.yml` still runs: build with the layer check, tests, licensing, `reuse lint`, and `spec`. The jobs are `build`, `spec` and, for the tests, `test` in four parts.
 9. Permissions stay read-only and pinned actions stay pinned.
 
 ## Design
@@ -31,7 +31,7 @@
 
 **Not included.** Copying a prepared bank into each test: its state is spread over Artifacts and four Durable Object classes, and sharing it would let tests affect one another.
 
-**Three runners.** Splitting the files and the cheaper reads weren't enough alone: the build job took 10 min 11 s on a typical runner. A runner runs only three test files at a time, so the total was the limit. The tests now run as `npm test -- --shard=1/3` to `3/3` in a job of their own. The tool gives each file to exactly one part, and a failing part doesn't stop the others. Runners are free for a public repo.
+**Four runners.** Splitting the files and the cheaper reads weren't enough alone: the build job took 10 min 11 s on a typical runner. A runner runs only three test files at a time, so the total was the limit. The tests now run as `npm test -- --shard=1/4` to `4/4` in a job of their own. Three parts took 5 min 37 s, with one on a slow runner; four leave a margin. The tool gives each file to exactly one part, and a failing part doesn't stop the others. Runners are free for a public repo.
 
 **Unchanged:** the product, `npm test`, `docs.yml`, and Cloudflare's builds.
 
@@ -44,7 +44,7 @@
 | A3 | 4 | Time for each file in the CI log |
 | A4 | 5 | The count of `git` processes for the same test, before and after |
 | A5 | 6 | The run's time. For the slowest runner: scaled by the test files this change doesn't touch, compared with the slow run |
-| A6 | 7 | The list of test names before and after is the same. CI's totals, added over the three parts. A diff of moved lines shows only moves |
+| A6 | 7 | The list of test names before and after is the same. CI's totals, added over the four parts. A diff of moved lines shows only moves |
 | A7 | 7 | The full suite passes in CI twice in a row on the same commit |
 | A8 | 8, 9 | The steps of the finished run, and the diff of `ci.yml` |
 

@@ -40,7 +40,7 @@ jobs:
       - run: pip install "reuse[charset-normalizer]==6.3.0"
       - run: reuse lint
 
-  # The whole test suite, a third of the files on each runner (D192): one
+  # The whole test suite, a quarter of the files on each runner (D192): one
   # runner has too few processors for it. Every file is in exactly one part,
   # and a part that fails doesn't stop the others.
   test:
@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -59,7 +59,7 @@ jobs:
           cache: npm
       - run: npm ci
       # Includes the parsers' time budget on hostile pages (pages.test.ts, review ST1).
-      - run: npm test -- --shard=${{ matrix.part }}/3
+      - run: npm test -- --shard=${{ matrix.part }}/4
 
   # The spec moves with the decisions that change it, and decision numbers
   # don't collide between worktrees (D159). Needs history to compare with the

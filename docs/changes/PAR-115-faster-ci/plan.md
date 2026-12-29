@@ -6,7 +6,7 @@ Builds [spec.md](spec.md). On 29 December 2026 the owner asked for the spec, the
 
 | File | Change |
 |---|---|
-| `.github/workflows/ci.yml` | When it runs, cancelling older runs, and the tests on three runners |
+| `.github/workflows/ci.yml` | When it runs, cancelling older runs, and the tests on four runners |
 | `apps/worker/src/testing/git-objects.ts` | New: asks git for each object once |
 | `apps/worker/src/testing/skills.ts`, `web-skills.ts` | New: the two files' shared set-up, moved |
 | `apps/worker/src/skills.test.ts` | Keeps the bank, drafts, generated files, reach, restore and warnings |
@@ -28,7 +28,7 @@ No product code changes.
 2. **List the tests** as they are now, by full name. **Done when:** the list is saved outside the repo.
 3. **Cheaper reads.** The helper, used by both skills files. **Done when:** the slowest test passes with fewer than half the `git` processes it started before.
 4. **Split the two files.** **Done when:** the list of names is the same as in step 2, and the moved lines are unchanged.
-5. **Measure in CI.** **Done when:** requirements 4 and 6 are met. 6 was missed on one runner (10 min 11 s), so the tests run in three parts with `--shard`.
+5. **Measure in CI.** **Done when:** requirements 4 and 6 are met. 6 was missed on one runner (10 min 11 s), and just missed on three (5 min 37 s), so the tests run in four parts with `--shard`.
 6. **Docs.** **Done when:** `check-spec` and `check-docs` pass.
 7. **Review and proof.** A fresh reviewer, then the suite twice in CI on the final commit. **Done when:** Important findings are fixed and each acceptance check has its evidence.
 8. **Merge to `main`,** which deploys our live install. **Done when:** CI on `main` passes, and the live install serves the merged tree.
