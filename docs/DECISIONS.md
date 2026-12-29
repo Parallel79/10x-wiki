@@ -2727,7 +2727,7 @@ Closes the gap left open in D39, D44 and D45.
 - **Required, not optional:** a caller that left it out would bring the bug back unnoticed. The web app is the only caller.
 - **On purpose still works:** from a fresh page, a second roll back undoes the first (SKT13). Saving a draft doesn't count as a change to the skill.
 - **What the admin sees:** the skill's page again, with the version it has now and "Nothing was rolled back" or "Nothing was retired". If it's no longer published it has no page, so Activity shows, where it's under Out of use.
-- **The confirm step's words and its id come from the same version entry**, so it can't describe one change and undo another.
+- **The confirm step is only for the version the page shows.** The file and the versions are read apart. If someone publishes between the two, there is no form, and the page says to open it again.
 - **Cost:** Retire reads the bank's history, as Roll back always did, together with the read it had.
 - **Unchanged:** who may do it, web only, version numbers, stored files, MCP and Bring back. A page left open while this is deployed is refused once, with the reason.
 - **Tests:** SKT34, SKT35 and `web-skills.test.ts`, on both adapter sets.

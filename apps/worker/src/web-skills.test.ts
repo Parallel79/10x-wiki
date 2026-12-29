@@ -772,7 +772,7 @@ for (const [name, make] of adapters) {
       for (const who of [ana, bo]) expect((await web(s.core, who, "/skills/s/customer-brief", { do: "rollback", change: "x" })).status).toBe(403);
     }, LONG);
 
-    it("the confirm step's words and its id come from the same change (PAR-107)", async () => {
+    it("a confirm step is only for the version the page shows (PAR-107)", async () => {
       const s = await library();
       const { save, approve } = authoring(s.core);
       const file = await s.core.readSkill(sam, "quote");
@@ -780,7 +780,13 @@ for (const [name, make] of adapters) {
       await approve("quote");
       // The file was read just before someone published v2; the versions just after.
       const raced: Core = { ...s.core, readSkill: async () => file };
-      const page = main((await web(raced, sam, "/skills/s/quote?confirm=rollback")).html);
+      for (const what of ["rollback", "retire"]) {
+        const page = main((await web(raced, sam, `/skills/s/quote?confirm=${what}`)).html);
+        expect(page).toContain("Skill · v1");
+        expect(page).not.toContain('class="panel confirm"'); // it would act on v2, which this page doesn't show
+        expect(page).toContain("quote changed while this page was opening. Open it again to see it as it is now.");
+      }
+      const page = main((await web(s.core, sam, "/skills/s/quote?confirm=rollback")).html);
       expect(page).toContain("This undoes v2 and publishes what was there before it");
       expect(confirmForm(page)).toContainEqual(["change", (await s.core.skillHistory(sam, "quote"))[0]!.change]);
       // Retired just after: nothing to confirm.

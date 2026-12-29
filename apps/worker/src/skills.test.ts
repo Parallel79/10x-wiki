@@ -689,8 +689,8 @@ for (const [name, make] of adapters) {
       expect(await body()).toContain("# Theirs");
       // Nobody else learns anything from the id.
       const now = await asSeen(s.core, "pipeline");
-      const words = async (who: Principal, input: { name: string; change: string }) => (await refusal(s.core.rollbackSkill(who, input, web))).message;
-      for (const who of [ana, bo]) expect(new Set([await words(who, now), await words(who, old), await words(who, { name: "never-was", change: "x" })]).size).toBe(1);
+      const words = async (who: Principal, input: { name: string; change: string }) => refusal(s.core.rollbackSkill(who, input, web)).then((r) => `${r.code}: ${r.message}`);
+      for (const who of [ana, bo]) expect([await words(who, now), await words(who, old), await words(who, { name: "never-was", change: "x" })]).toEqual(Array(3).fill("read_only: Only the skills bank's admins can do that."));
       // An only version: the second press doesn't publish it again.
       await publishVia(s.core, "short-lived");
       const only = await asSeen(s.core, "short-lived");
@@ -713,9 +713,9 @@ for (const [name, make] of adapters) {
       for (const change of [old.change, "", "made-up"]) expect(await refused({ name: "pipeline", change })).toEqual(changed);
       expect((await s.core.readSkill(bo, "pipeline")).content).toContain("# Theirs");
       expect((await s.core.auditLog(ivy)).entries.length).toBe(audit);
-      const words = async (who: Principal, input: { name: string; change: string }) => (await refusal(s.core.retireSkill(who, input, web))).message;
+      const words = async (who: Principal, input: { name: string; change: string }) => refusal(s.core.retireSkill(who, input, web)).then((r) => `${r.code}: ${r.message}`);
       const open = await asSeen(s.core, "pipeline");
-      for (const who of [ana, bo]) expect(new Set([await words(who, open), await words(who, old), await words(who, { name: "never-was", change: "x" })]).size).toBe(1);
+      for (const who of [ana, bo]) expect([await words(who, open), await words(who, old), await words(who, { name: "never-was", change: "x" })]).toEqual(Array(3).fill("read_only: Only the skills bank's admins can do that."));
       // A draft saved meanwhile isn't a change to the skill; two at once retire it once.
       await s.core.saveDraft(ana, { name: "pipeline", files: files("pipeline", { body: "# Draft\n" }) }, ai);
       const both = await Promise.allSettled([1, 2].map(() => s.core.retireSkill(sam, open, web)));

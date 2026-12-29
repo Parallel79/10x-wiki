@@ -74,11 +74,14 @@ ${p.shown ? instructions(p, p.shown) : versionList(p)}
 </main>`;
 }
 
-/** Bound to the skill's latest change, and worded from it: core refuses it once anything newer happened (D189). */
-function confirmBox(p: SkillPageInput, what: Confirm): Html | string {
-  const latest = p.versions[0];
-  if (!latest || latest.content === null) return ""; // gone since the file was read
+/**
+ * Bound to the skill's latest change: core refuses it once anything newer happened (D189).
+ * The file and the versions are read apart, so a publish between the two is caught here.
+ */
+function confirmBox(p: SkillPageInput, what: Confirm): Html {
   const name = p.main.name;
+  const latest = p.versions[0];
+  if (!latest || latest.content === null || latest.version !== p.main.skill.version) return html`${views.banner({ kind: "warn", title: `${name} changed while this page was opening. Open it again to see it as it is now.` })}`;
   const previous = p.versions[1]; // what was published before the latest change is what a roll back brings back
   const label = what === "rollback" ? "Roll back" : "Retire";
   const says =

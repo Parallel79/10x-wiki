@@ -2752,6 +2752,7 @@ You land on the skill's page, which says "Brought back." with its new version nu
 - You don't see **⋯** on the skill's page: you're not an admin of the skills bank.
 - "There's no published skill by that name": it was retired already. Bring it back from **Skills → Activity**.
 - "*name* changed since you opened this page, and is now v5": someone published it, rolled it back or brought it back, or your first press went through. Nothing more was changed. Check the version that's there now, and start again if you still want to.
+- "*name* changed while this page was opening": someone published it at that moment. Open it again.
 - "*name* isn't published any more": it was retired or rolled back since you opened the page. It's under **Out of use**.
 - You don't see **Out of use** under Activity: nothing is out of use, or you're not an admin of the skills bank.
 - "*name* is published already": someone brought it back or published it again since you opened the page. Nothing was changed.
