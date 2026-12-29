@@ -543,6 +543,101 @@ for (const [name, make] of adapters) {
       expect((await refusal(s.core.rollbackSkill(sam, { name: "never-was" }, web))).code).toBe("not_found");
     }, LONG);
 
+    it("SKT30: what is out of use is listed for the bank's admins, latest first; bringing one back publishes its files as the next version", async () => {
+      const s = await install(make);
+      expect(await s.core.outOfUseSkills(sam)).toEqual([]);
+      const refs = { path: "references/terms.md", content: "Terms \r\n✓\n" };
+      await s.core.saveDraft(ana, { name: "pipeline", files: [...files("pipeline"), refs] }, ai);
+      await approve(s.core, "pipeline");
+      const was = (await s.core.readSkill(bo, "pipeline")).content;
+      await s.core.saveDraft(ana, { name: "deal-desk", files: agentFiles("deal-desk") }, ai);
+      await approve(s.core, "deal-desk");
+      await publishVia(s.core, "short-lived");
+      await s.core.saveDraft(ana, { name: "only-a-draft", files: files("only-a-draft") }, ai);
+      await s.core.retireSkill(sam, { name: "pipeline" }, web);
+      await s.core.retireSkill(sam, { name: "deal-desk" }, web);
+      await s.core.rollbackSkill(sam, { name: "short-lived" }, web);
+      const out = await s.core.outOfUseSkills(sam);
+      expect(out.map((o) => [o.name, o.kind, o.how, o.by, o.content, o.next])).toEqual([
+        ["short-lived", "skill", "rollback", sam.id, 1, 3],
+        ["deal-desk", "agent", "retire", sam.id, 1, 2],
+        ["pipeline", "skill", "retire", sam.id, 1, 2],
+      ]);
+      expect(out.every((o) => o.at === "2026-12-14T10:00:00.000Z")).toBe(true);
+      // An open draft under the name is left as it is.
+      await s.core.saveDraft(ana, { name: "pipeline", files: files("pipeline", { body: "# Another go\n" }) }, ai);
+      const draft = await s.core.readDraft(ana, "pipeline");
+      const change = (n: string) => out.find((o) => o.name === n)!.change;
+      expect(await s.core.bringBackSkill(sam, { name: "pipeline", change: change("pipeline") }, web)).toMatchObject({ version: 2, published: true, note: "v2: reinstated with v1's content" });
+      expect((await s.core.readSkill(bo, "pipeline")).content).toBe(was);
+      expect((await s.core.readSkill(bo, "pipeline", refs.path)).content).toBe(refs.content);
+      expect(await s.core.readDraft(ana, "pipeline")).toMatchObject({ draftRevision: draft.draftRevision, files: draft.files });
+      expect((await s.core.auditLog(ivy)).entries[0]).toMatchObject({ action: "skill_rolled_back", detail: "pipeline v2: reinstated with v1's content" });
+      expect(await s.core.bringBackSkill(sam, { name: "deal-desk", change: change("deal-desk") }, web)).toMatchObject({ version: 2, published: true });
+      expect(await s.core.bringBackSkill(sam, { name: "short-lived", change: change("short-lived") }, web)).toMatchObject({ version: 3, published: true });
+      expect((await s.core.listSkills(bo)).skills.map((k) => [k.name, k.kind, k.version])).toEqual([["deal-desk", "agent", 2], ["pipeline", "skill", 2], ["short-lived", "skill", 3]]);
+      expect(await s.file(CATALOG)).toContain("v2: reinstated with v1's content");
+      expect(await s.core.outOfUseSkills(sam)).toEqual([]);
+    }, LONG);
+
+    it("SKT31: bringing back acts only on what the admin saw: twice, at once, or from an old page, it never takes the skill away", async () => {
+      const s = await install(make);
+      const seen = async () => (await s.core.outOfUseSkills(sam)).find((o) => o.name === "pipeline")!.change;
+      const versions = async () => (await s.core.skillHistory(bo, "pipeline")).map((v) => v.note);
+      await publishVia(s.core, "pipeline", "# One\n");
+      await s.core.retireSkill(sam, { name: "pipeline" }, web);
+      const first = await seen();
+      const both = await Promise.allSettled([1, 2].map(() => s.core.bringBackSkill(sam, { name: "pipeline", change: first }, web)));
+      expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+      const again = await refusal(s.core.bringBackSkill(sam, { name: "pipeline", change: first }, web));
+      expect([again.code, again.message]).toEqual(["stale", "pipeline is published already, as v2. Nothing was changed."]);
+      expect(both.find((r) => r.status === "rejected")).toMatchObject({ reason: { code: "stale", message: again.message } });
+      expect(await versions()).toEqual(["v2: reinstated with v1's content", "retired (was v1, with v1's content)", "v1: published"]);
+      // Retired again since: the old page's button doesn't count for the new retire.
+      await s.core.retireSkill(sam, { name: "pipeline" }, web);
+      const old = await refusal(s.core.bringBackSkill(sam, { name: "pipeline", change: first }, web));
+      expect([old.code, old.message]).toEqual(["stale", "pipeline changed since you opened this page. Look again before you bring it back."]);
+      // Written again and published by someone else since.
+      const second = await seen();
+      await publishVia(s.core, "pipeline", "# Written again\n");
+      expect((await refusal(s.core.bringBackSkill(sam, { name: "pipeline", change: second }, web))).message).toBe("pipeline is published already, as v3. Nothing was changed.");
+      expect((await s.core.readSkill(bo, "pipeline")).content).toContain("# Written again");
+      // The latest change's own id doesn't help while it's published.
+      const latest = (await s.core.skillHistory(sam, "pipeline"))[0]!.change;
+      expect((await refusal(s.core.bringBackSkill(sam, { name: "pipeline", change: latest }, web))).code).toBe("stale");
+      expect((await refusal(s.core.bringBackSkill(sam, { name: "never-was", change: latest }, web))).code).toBe("not_found");
+    }, LONG);
+
+    it("SKT32: only the bank's admins, themselves, in the web app; the refusal is the same for a name that never was", async () => {
+      const s = await install(make);
+      await publishVia(s.core, "pipeline");
+      await s.core.retireSkill(sam, { name: "pipeline" }, web);
+      const { change } = (await s.core.outOfUseSkills(sam))[0]!;
+      const connected = reached(sam, { read: "all", write: "all" });
+      const calls: [Principal, { trigger: "web" | "ai" | "obsidian" | "scheduled"; onBehalfOf?: Principal }][] = [[connected, web], [sam, ai], [sam, { trigger: "obsidian" }], [sam, { trigger: "scheduled" }], [sam, { trigger: "web", onBehalfOf: sam }]];
+      for (const [who, acting] of calls) expect(await refusal(s.core.bringBackSkill(who, { name: "pipeline", change }, acting))).toMatchObject({ code: "read_only", message: WEB_ONLY });
+      for (const who of [ana, bo, ivy, zed]) {
+        const real = await refusal(s.core.bringBackSkill(who, { name: "pipeline", change }, web));
+        const unknown = await refusal(s.core.bringBackSkill(who, { name: "never-was", change }, web));
+        expect([real.code, real.message]).toEqual([unknown.code, unknown.message]);
+        expect(real.code).not.toBe("not_found");
+        expect((await refusal(s.core.outOfUseSkills(who))).code).toBe(real.code);
+      }
+      expect((await refusal(s.core.readSkill(bo, "pipeline"))).code).toBe("not_found");
+    }, LONG);
+
+    // On memory only: the simulator takes about a second a change, and the history is read the same way.
+    it.runIf(name === "memory")("SKT33: a skill retired hundreds of changes ago is still listed, and comes back", async () => {
+      const s = await install(make);
+      await publishVia(s.core, "pipeline");
+      await s.core.retireSkill(sam, { name: "pipeline" }, web);
+      for (let i = 0; i < 230; i++) await s.publish("busy", skillMd("busy", { body: `# ${i}\n` }));
+      expect(JSON.stringify((await s.core.skillsBankChanges(sam, 100)).changes)).not.toContain("retire: pipeline");
+      const [out] = await s.core.outOfUseSkills(sam);
+      expect(out).toMatchObject({ name: "pipeline", content: 1, next: 2 });
+      expect(await s.core.bringBackSkill(sam, { name: "pipeline", change: out!.change }, web)).toMatchObject({ version: 2, published: true });
+    }, LONG);
+
     it("SKT19: a restored skills bank has every skill as a draft and nothing published; refused while a skills bank exists", async () => {
       const s = await install(make);
       await publishVia(s.core, "pipeline", "# Published one\n");

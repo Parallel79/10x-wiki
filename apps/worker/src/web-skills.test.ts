@@ -634,6 +634,94 @@ for (const [name, make] of adapters) {
       expect(main(down.html)).toContain('<ul class="changes history"><li>');
     }, LONG);
 
+    /** Out of use: each row's name, words and link; null when the section isn't there. */
+    const outOfUse = (page: string) => {
+      const at = page.indexOf('<section aria-labelledby="out-of-use">');
+      if (at < 0) return null;
+      const section = page.slice(at, page.indexOf("</section>", at));
+      return [...section.matchAll(/<li>(.*?)<\/li>/gs)].map((m) => ({ name: /<strong>([^<]+)/.exec(m[1]!)![1]!, words: decode(m[1]!.replace(/<a .*<\/a>/s, "").replace(/<[^>]+>/g, "|").replace(/\|+/g, "|")), href: decode(/href="([^"]+)"/.exec(m[1]!)![1]!) }));
+    };
+    const confirmForm = (page: string) => [...page.slice(page.indexOf('class="panel confirm"')).matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)].map((m) => [m[1]!, decode(m[2]!)] as [string, string]).filter(([k]) => k !== "csrf");
+    const text = (h: string) => decode(h.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+
+    it("a retired skill (PAR-106): Activity lists it for the bank's admins, and Bring back publishes it again with the web app alone", async () => {
+      const s = await library();
+      expect(outOfUse(main((await web(s.core, sam, "/skills/activity")).html))).toBeNull(); // nothing to list, not even a draft-only name
+      const before = (await s.core.readSkill(bo, "quote")).content;
+      const askRetire = main((await web(s.core, sam, "/skills/s/quote?confirm=retire")).html);
+      expect(askRetire).toContain("No AI gets it any more, and it leaves the library. Its history keeps it, and an admin can bring it back from Activity.");
+      const retired = await web(s.core, sam, "/skills/s/quote", { do: "retire" });
+      const said = main((await web(s.core, sam, retired.location!)).html);
+      expect(said).toContain("Retired.");
+      expect(said).toContain('No AI gets it any more. Its history keeps it, and an admin can <a href="/skills/activity#out-of-use">bring it back from Activity</a>.');
+      expect(main((await web(s.core, sam, "/skills/s/sales-desk?confirm=rollback")).html)).toContain("it leaves the library. An admin can bring it back from Activity.");
+      const undone = await web(s.core, sam, "/skills/s/sales-desk", { do: "rollback" });
+      const saidToo = main((await web(s.core, sam, undone.location!)).html);
+      expect(saidToo).toContain("Rolled back. Nothing is published under that name now.");
+      expect(saidToo).toContain('<a href="/skills/activity#out-of-use">bring it back from Activity</a>');
+      await s.core.saveDraft(ana, { name: "quote", files: [{ path: "SKILL.md", content: skillMd("quote", "# Another go\n") }] }, ai);
+
+      const activity = main((await web(s.core, sam, "/skills/activity")).html);
+      const [desk, quote] = outOfUse(activity)!;
+      expect(outOfUse(activity)).toHaveLength(2);
+      expect([desk!.name, quote!.name]).toEqual(["sales-desk", "quote"]);
+      expect(desk!.words).toContain("Agent · rolled back by sam · ");
+      expect(desk!.words).not.toContain("Draft open");
+      expect(quote!.words).toMatch(/Draft open.*Skill · retired by sam · /);
+      const order = [">Needs attention</h2>", ">Out of use</h2>", ">History</h2>"].map((h) => activity.indexOf(h));
+      expect(order[0]).toBeGreaterThan(0);
+      expect(order).toEqual([...order].sort((x, y) => x - y));
+
+      const ask = main((await web(s.core, sam, quote!.href)).html);
+      expect(ask).toContain("Bring back quote?");
+      expect(ask).toContain("This publishes v1&#39;s content again, as v2. Every member&#39;s AI gets it from their next request. Its open draft stays as it is.");
+      expect(main((await web(s.core, sam, desk!.href)).html)).not.toContain("Its open draft");
+      const back = await web(s.core, sam, "/skills/activity", confirmForm(ask));
+      expect([back.status, back.location]).toEqual([303, "/skills/s/quote?done=broughtback&v=2"]);
+      const page = main((await web(s.core, sam, back.location!)).html);
+      expect(page).toContain("Brought back. This is v2.");
+      expect((await s.core.readSkill(bo, "quote")).content).toBe(before);
+      expect((await s.core.readDraft(ana, "quote")).files[0]!.content).toContain("# Another go");
+      expect(outOfUse(main((await web(s.core, sam, "/skills/activity")).html))!.map((o) => o.name)).toEqual(["sales-desk"]);
+
+      // The same form again (a double press, Back, an old page) changes nothing and says why.
+      const twice = await web(s.core, sam, "/skills/activity", confirmForm(ask));
+      expect(twice.status).toBe(400);
+      expect(main(twice.html)).toContain("quote is published already, as v2. Nothing was changed.");
+      expect(main(twice.html)).toContain(">History</h2>");
+      const stale = main((await web(s.core, sam, quote!.href)).html);
+      expect(stale).toContain("quote is published already, as v2. Nothing was changed.");
+      expect(stale).not.toContain("Bring back quote?");
+      const never = main((await web(s.core, sam, "/skills/activity?bringback=never-was")).html);
+      expect(never).toContain("There&#39;s nothing to bring back under that name.");
+      expect(never).not.toContain('class="panel confirm"');
+      expect((await s.core.readSkill(bo, "quote")).skill.version).toBe(2);
+      expect((await web(s.core, sam, "/skills/activity", { do: "else" })).status).toBe(400);
+    }, LONG);
+
+    it("a retired skill (PAR-106): contributors and viewers see no list and are refused, and its address says what it said before", async () => {
+      const s = await library();
+      const words = async (who: Principal, n: string) => {
+        const r = await web(s.core, who, `/skills/s/${n}`);
+        return [r.status, r.location, text(main(r.html)).replaceAll(n, "X")];
+      };
+      await s.core.retireSkill(sam, { name: "minutes" }, { trigger: "web" });
+      for (const who of [sam, ana, bo]) {
+        expect(await words(who, "minutes")).toEqual(await words(who, "never-was"));
+        expect((await words(who, "minutes"))[0]).toBe(404);
+      }
+      const { change } = (await s.core.outOfUseSkills(sam))[0]!;
+      const contributor = main((await web(s.core, ana, "/skills/activity?bringback=minutes")).html);
+      for (const no of ["Out of use", "Bring back", "bringback", "nothing to bring back"]) expect(contributor, no).not.toContain(no);
+      const form = (name: string) => ({ do: "bringback", name, change });
+      for (const who of [ana, bo]) {
+        const real = await web(s.core, who, "/skills/activity", form("minutes"));
+        const unknown = await web(s.core, who, "/skills/activity", form("never-was"));
+        expect([real.status, text(main(real.html))]).toEqual([403, text(main(unknown.html))]);
+      }
+      expect((await s.core.listSkills(bo)).skills.some((k) => k.name === "minutes")).toBe(false);
+    }, LONG);
+
     it("a bank with nothing to look at says so", async () => {
       const s = await withBank(make);
       expect(main((await web(s.core, sam, "/skills/activity")).html)).toContain("Nothing to look at");
