@@ -2753,6 +2753,7 @@ You land on the skill's page, which says "Brought back." with its new version nu
 - "There's no published skill by that name": it was retired already. Bring it back from **Skills → Activity**.
 - You don't see **Out of use** under Activity: nothing is out of use, or you're not an admin of the skills bank.
 - "*name* is published already": someone brought it back or published it again since you opened the page. Nothing was changed.
+- "There's nothing to bring back under that name": no skill or agent by that name was ever published.
 - "*name* changed since you opened this page": open **Activity** again, and check it before you bring it back.
 
 === page: skills/import-a-skill-pack.md ===
@@ -4617,7 +4618,7 @@ Every tool checks who's signed in, their role in each memory bank, and what this
 | `get_agent` | `name`, `file` (optional) | a published agent exactly as approved; nothing schedules or runs it | membership, and reach to read the skills bank |
 | `propose_skill` | `name`, `files`, `summary`, `draft_revision` | a draft for an admin to review, and its warnings | Contributor in the skills bank |
 
-Approving, sending back, rolling back and retiring a skill are in the web app only. No tool reaches them. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
+Approving, sending back, rolling back, retiring and bringing back a skill are in the web app only. No tool reaches them. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
 
 ## What no tool does
 - Invite people, change roles, or change settings. Those are in the web app only, so an AI can't be talked into granting access.

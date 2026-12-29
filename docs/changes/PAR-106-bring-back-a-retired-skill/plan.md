@@ -25,7 +25,7 @@ Nothing in interfaces, adapters or MCP.
 1. **Core tests, failing first.** A1 to A6 at core level. **Done when:** they fail because the functions don't exist, and are committed.
 2. **Core.** **Done when:** those tests pass, and the existing skills tests pass unedited, including SKT10, SKT13 and SKT14.
 3. **Web tests, failing first, then the web change.** A1 to A8. Existing tests change only where they quote a message this changes. **Done when:** all of `web-skills.test.ts` passes.
-4. **Pictures and timing.** Retire samples in a local copy, then take Activity, the confirm step and the message after Retire: 1280 and 390 px, one set with scripts off and dark. Time Activity before and after. **Done when:** the pictures match the mocks apart from the differences in the spec, and the times are in the pull request.
+4. **Pictures and timing.** Retire samples in a local copy, then take Activity, the confirm step and the message after Retire: 1280 and 390 px, one set with scripts off and dark. Time Activity with and without the new read. **Done when:** the pictures match the mocks apart from the differences in the spec, and the times are in the pull request.
 5. **Docs.** Guide, spec, decision, manual checks. Follow the guide page in the running app. **Done when:** `check-spec` and `check-docs` pass and every step on the page works as written.
 6. **Review and proof.** A fresh reviewer that didn't write the code checks the diff against the spec and plan. **Done when:** Important findings are fixed, each acceptance check is matched to its evidence, CI passes, and the pull request is ready for you.
 

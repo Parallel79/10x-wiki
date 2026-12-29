@@ -434,7 +434,7 @@ On a test install with Google on. 27.1 to 27.7 come before the merge. **Do 27.1 
 On 10x-wiki, once the pull request is merged and live there. Use a test skill.
 - [ ] **29.1** As an admin, publish a test skill, then retire it. The message links to Activity, and the skill is under **Out of use**.
 - [ ] **29.2** Your AI no longer gets it. Select **Bring back** and confirm: the skill's page says so, and your AI gets it again.
-- [ ] **29.3** Press your browser's Back button to the confirm step and confirm again. It says the skill is published already, and the skill stays.
+- [ ] **29.3** Retire it again and open its confirm step in two tabs. Confirm in one, then in the other. The second says the skill is published already, and the skill stays.
 - [ ] **29.4** As a contributor, Activity shows History only.
 - [ ] **29.5** On a phone, the list and the confirm step read well.
 

@@ -710,6 +710,10 @@ for (const [name, make] of adapters) {
         expect(await words(who, "minutes")).toEqual(await words(who, "never-was"));
         expect((await words(who, "minutes"))[0]).toBe(404);
       }
+      // With an open draft it answers as a name that only has a draft: its writers go there, a viewer hears nothing.
+      await s.core.saveDraft(ana, { name: "minutes", files: [{ path: "SKILL.md", content: skillMd("minutes") }] }, ai);
+      for (const who of [sam, ana]) expect((await web(s.core, who, "/skills/s/minutes")).location).toBe("/skills/s/minutes/draft");
+      expect(await words(bo, "minutes")).toEqual(await words(bo, "never-was"));
       const { change } = (await s.core.outOfUseSkills(sam))[0]!;
       const contributor = main((await web(s.core, ana, "/skills/activity?bringback=minutes")).html);
       for (const no of ["Out of use", "Bring back", "bringback", "nothing to bring back"]) expect(contributor, no).not.toContain(no);

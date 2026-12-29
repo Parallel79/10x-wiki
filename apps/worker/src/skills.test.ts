@@ -578,6 +578,15 @@ for (const [name, make] of adapters) {
       expect((await s.core.listSkills(bo)).skills.map((k) => [k.name, k.kind, k.version])).toEqual([["deal-desk", "agent", 2], ["pipeline", "skill", 2], ["short-lived", "skill", 3]]);
       expect(await s.file(CATALOG)).toContain("v2: reinstated with v1's content");
       expect(await s.core.outOfUseSkills(sam)).toEqual([]);
+      // A name used again for the other kind: the list says what it was last.
+      await s.core.retireSkill(sam, { name: "short-lived" }, web);
+      await s.core.saveDraft(ana, { name: "short-lived", files: agentFiles("short-lived") }, ai);
+      await approve(s.core, "short-lived");
+      await s.core.retireSkill(sam, { name: "short-lived" }, web);
+      const [agent] = await s.core.outOfUseSkills(sam);
+      expect(agent).toMatchObject({ name: "short-lived", kind: "agent", content: 4, next: 5 });
+      await s.core.bringBackSkill(sam, { name: "short-lived", change: agent!.change }, web);
+      expect((await s.core.listSkills(bo)).skills.find((k) => k.name === "short-lived")).toMatchObject({ kind: "agent", version: 5 });
     }, LONG);
 
     it("SKT31: bringing back acts only on what the admin saw: twice, at once, or from an old page, it never takes the skill away", async () => {
@@ -606,6 +615,13 @@ for (const [name, make] of adapters) {
       const latest = (await s.core.skillHistory(sam, "pipeline"))[0]!.change;
       expect((await refusal(s.core.bringBackSkill(sam, { name: "pipeline", change: latest }, web))).code).toBe("stale");
       expect((await refusal(s.core.bringBackSkill(sam, { name: "never-was", change: latest }, web))).code).toBe("not_found");
+      // Brought back, that rolled back, and brought back again.
+      const text = (await s.core.readSkill(bo, "pipeline")).content;
+      await s.core.retireSkill(sam, { name: "pipeline" }, web);
+      expect(await s.core.bringBackSkill(sam, { name: "pipeline", change: await seen() }, web)).toMatchObject({ version: 4 });
+      expect(await s.core.rollbackSkill(sam, { name: "pipeline" }, web)).toMatchObject({ version: 5, published: false });
+      expect(await s.core.bringBackSkill(sam, { name: "pipeline", change: await seen() }, web)).toMatchObject({ version: 6, published: true, note: "v6: reinstated with v3's content" });
+      expect((await s.core.readSkill(bo, "pipeline")).content).toBe(text);
     }, LONG);
 
     it("SKT32: only the bank's admins, themselves, in the web app; the refusal is the same for a name that never was", async () => {

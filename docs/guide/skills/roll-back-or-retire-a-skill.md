@@ -36,4 +36,5 @@ You land on the skill's page, which says "Brought back." with its new version nu
 - "There's no published skill by that name": it was retired already. Bring it back from **Skills → Activity**.
 - You don't see **Out of use** under Activity: nothing is out of use, or you're not an admin of the skills bank.
 - "*name* is published already": someone brought it back or published it again since you opened the page. Nothing was changed.
+- "There's nothing to bring back under that name": no skill or agent by that name was ever published.
 - "*name* changed since you opened this page": open **Activity** again, and check it before you bring it back.

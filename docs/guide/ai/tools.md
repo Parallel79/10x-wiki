@@ -41,7 +41,7 @@ Every tool checks who's signed in, their role in each memory bank, and what this
 | `get_agent` | `name`, `file` (optional) | a published agent exactly as approved; nothing schedules or runs it | membership, and reach to read the skills bank |
 | `propose_skill` | `name`, `files`, `summary`, `draft_revision` | a draft for an admin to review, and its warnings | Contributor in the skills bank |
 
-Approving, sending back, rolling back and retiring a skill are in the web app only. No tool reaches them. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
+Approving, sending back, rolling back, retiring and bringing back a skill are in the web app only. No tool reaches them. See [Review and publish a skill](../skills/review-and-publish-a-skill.md).
 
 ## What no tool does
 - Invite people, change roles, or change settings. Those are in the web app only, so an AI can't be talked into granting access.

@@ -26,7 +26,7 @@ import type { Acting } from "./wiki";
 const now = (deps: SkillsDeps) => (deps.now ?? (() => new Date()))();
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
-export const WEB_ONLY = "Only an admin of the skills bank can do that, in the web app. No AI app or device can publish, send back, roll back or retire a skill.";
+export const WEB_ONLY = "Only an admin of the skills bank can do that, in the web app. No AI app or device can publish, send back, roll back, retire or bring back a skill.";
 
 /** The web app, as the person themselves: no connection's reach, no agent, trigger "web" (6.3). */
 function requireWeb(principal: Principal, acting: Acting) {

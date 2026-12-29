@@ -15,7 +15,7 @@ From [intent.md](intent.md) and its two mocks, which stay on the ticket. "Admin"
 
 - **R5.** **Bring back** is a link to a confirm step on the same page. It says: "This publishes v1's content again, as v2. Every member's AI gets it from their next request." If there is an open draft, it adds: "Its open draft stays as it is."
 - **R6.** Confirming publishes all the files the skill had before it went out of use, byte for byte, as its next version. It opens the skill's page with "Brought back. This is v2."
-- **R7.** It acts only on the state the admin saw. If the skill has been published again, or anything else happened to it since, nothing changes. Activity shows again with the reason: "*name* is published already, as v2. Nothing was changed." or "*name* changed since you opened this page. Look again before you bring it back."
+- **R7.** It acts only on the state the admin saw. If the skill has been published again, or anything else happened to it since, nothing changes. Activity shows again with the reason: "*name* is published already, as v2. Nothing was changed." or "*name* changed since you opened this page. Look again before you bring it back." An address for a name with nothing to bring back says "There's nothing to bring back under that name."
 - **R8.** Two admins confirming at the same moment give one new version. The second gets R7's message.
 - **R9.** An open draft is unchanged.
 - **R10.** Admins only, in the web app only. Core refuses contributors, viewers, AI apps, devices, agents acting for someone, and every trigger except the web app. The refusal is the same whether or not the name exists.

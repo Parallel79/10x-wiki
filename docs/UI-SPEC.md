@@ -219,7 +219,7 @@ Undo, members and export are therefore never in the main reading view.
 - **A row** has the number and name, the state in words, and **Review**, whose accessible name includes the skill's. "Waits for" and "Needs" come first, in the warning colour. A waiting agent's button is muted, and still works.
 - **Activity:** sections with headings, one under the other: Needs attention, Out of use when something is, and History. Contributors see History only.
 - **Out of use (D187):** a row for each, with the name, "Draft open" if so, then "Skill · retired by sam · " and when, and **Bring back** on the right, whose accessible name includes the skill's. The confirm step opens above the sections.
-- At 390px a row's name, state and button stack.
+- At 390px a Review row's name, state and button stack. An Out of use row keeps its button beside the text.
 
 ## 3. Properties block
 
