@@ -14,7 +14,7 @@
 1. `ci.yml` runs on pull requests and on pushes to `main`. It doesn't run on pushes to other branches, to `stable`, or of tags.
 2. A newer commit on a pull request cancels that pull request's older run.
 3. A run on `main` is never cancelled by a later merge. Every merge gets its own result, and its own `spec` check against the commit before it.
-4. `web-skills.test.ts` and `skills.test.ts` are split along their existing parts. No file made from them takes more than 40% of the whole test step.
+4. `web-skills.test.ts` and `skills.test.ts` are split along their existing parts. No file made from them takes more than 40% of the time to run all the tests on one runner.
 5. In those files, one test asks git for the same object (a folder or a file, named by the hash of its content) once. Which commit is newest, the history, every save and every push still go to real git each time.
 6. A CI run takes under 5 minutes on typical runners, and under 10 on the slowest one seen, counted to the end of its longest job.
 7. The same tests run: the same names, 1,838 passed and 33 skipped or more. No test is removed, skipped, retried, or given a longer limit.
@@ -63,4 +63,4 @@ None block the work. The intent's open questions are settled as follows:
 
 1. **Targets:** as the intent states them.
 2. **`stable`:** no CI there, as the intent's proposed outcome says.
-3. **Required checks:** none exist. Whether `main` should require `build` and `spec` is a separate decision.
+3. **Required checks:** none exist. Whether `main` should require `build`, `spec` and the parts of `test` is a separate decision.
