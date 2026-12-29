@@ -56,7 +56,7 @@ export { NO_DESCRIPTION } from "./generated";
 export { DEFAULT_TERMS, TERM_LIMIT, W, fillTerms, termWord, type TermKey, type Terms } from "./terms";
 /** The skills bank (docs/SKILLS-BANK.md, D132–D138 and D146). */
 export { NOT_GIVEN, NO_SKILL, SKILLS_BANK_KEY, draftRevision, type DraftInput, type DraftSaved, type DraftSummary, type DraftView, type PublishedFile, type SkillList, type SkillSummary } from "./skills";
-export { WEB_ONLY, type ApproveInput, type Published, type RolledBack } from "./skills-publish";
+export { WEB_ONLY, type ApproveInput, type OutOfUse, type Published, type RolledBack } from "./skills-publish";
 export { OVERLAP_THRESHOLD, OVERRIDE_PHRASES, skillWarnings, overlapping, words as skillWords, type SkillWarning, type WarningCode } from "./skill-warnings";
 export { MAX_PACK_FILES, MAX_PACK_SKILLS, packFolders, withOwner, type ImportInput, type ImportResult, type ImportedSkill } from "./skills-import";
 export { SKILL_READ_DAYS, STALE_DRAFT_DAYS, type SkillUsage, type SkillsHealthCode, type SkillsHealthFinding, type SkillsHealthReport } from "./skills-health";
@@ -231,6 +231,8 @@ export interface Core {
   readDraft(principal: Principal, name: string): Promise<skilling.DraftView>;
   /** A skill's versions, newest first. */
   skillHistory(principal: Principal, name: string): Promise<import("./skills-generated").SkillVersion[]>;
+  /** The bank's admins: skills that were published and aren't now, the latest first (D187). */
+  outOfUseSkills(principal: Principal): Promise<publishing.OutOfUse[]>;
   /** The skills bank's changes, newest first: contributors and admins (6.9). */
   skillsBankChanges(principal: Principal, limit?: number): Promise<{ changes: import("@10x-wiki/interfaces").ChangeRecord[]; more: boolean }>;
   // Web app only, admins of the skills bank (6.3). Core refuses any other trigger, an agent, or a connection's reach.
@@ -238,6 +240,8 @@ export interface Core {
   sendBackSkill(principal: Principal, input: { name: string; comment: string }, acting: Acting): Promise<{ changeId: ChangeId }>;
   rollbackSkill(principal: Principal, input: { name: string }, acting: Acting): Promise<publishing.RolledBack>;
   retireSkill(principal: Principal, input: { name: string }, acting: Acting): Promise<{ changeId: ChangeId }>;
+  /** Publishes again a skill that is out of use, bound to the change the admin saw (D187). */
+  bringBackSkill(principal: Principal, input: { name: string; change: ChangeId }, acting: Acting): Promise<publishing.RolledBack>;
 }
 
 export function createCore(coreDeps: CoreDeps): Core {
@@ -353,6 +357,8 @@ export function createCore(coreDeps: CoreDeps): Core {
     sendBackSkill: (principal, input, acting) => publishing.sendBack(deps, principal, input, acting),
     rollbackSkill: (principal, input, acting) => publishing.rollback(deps, principal, input, acting),
     retireSkill: (principal, input, acting) => publishing.retire(deps, principal, input, acting),
+    bringBackSkill: (principal, input, acting) => publishing.bringBack(deps, principal, input, acting),
+    outOfUseSkills: (principal) => publishing.outOfUse(deps, principal),
   };
   return withTerms(core, terms);
 }

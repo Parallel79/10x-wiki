@@ -84,7 +84,7 @@ The same groups as the menu.
 
 **People and memory banks (install admins):** [Invite someone](members/invite-someone.md) · [Remove someone from 10x Wiki](members/remove-someone-from-10x-wiki.md) · [Create a memory bank](members/create-a-memory-bank.md) · [Personal memory banks](members/personal-memory-banks.md) · [Name your memory banks](install/name-your-memory-banks.md) · [Allow an AI app](members/allow-an-ai-app.md) · [Read the audit log](members/read-the-audit-log.md)
 
-**The skills bank:** [Make the skills bank](skills/make-the-skills-bank.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md) · [Import a skill pack](skills/import-a-skill-pack.md) · [Check the skills bank's health](skills/check-skills-health.md)
+**The skills bank:** [Make the skills bank](skills/make-the-skills-bank.md) · [Review and publish a skill](skills/review-and-publish-a-skill.md) · [Roll back or retire a skill, or bring one back](skills/roll-back-or-retire-a-skill.md) · [Import a skill pack](skills/import-a-skill-pack.md) · [Check the skills bank's health](skills/check-skills-health.md)
 
 **Run your install (install admins):** [Check health](install/check-health.md) · [Repair sign-in](install/repair-sign-in.md) · [Let people sign in with Google](install/sign-in-with-google.md) · [Update 10x Wiki](install/update-10x-wiki.md) · [Brand the sign-in page](install/brand-the-sign-in-page.md) · [Install 10x Wiki](install/install-10x-wiki.md)
 

@@ -655,6 +655,12 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .activity { margin-top: 24px; }
 .activity section + section { margin-top: 36px; }
 .activity h2 { margin-bottom: 10px; }
+.tabs + .panel.confirm { margin-top: 20px; }
+.changes.out-of-use { gap: 0; border-top: 1px solid var(--border); }
+.changes.out-of-use li { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 4px; border-bottom: 1px solid var(--border); }
+.changes.out-of-use li > div { min-width: 0; overflow-wrap: anywhere; }
+.changes.out-of-use small { display: block; margin-top: 2px; }
+.changes.out-of-use .btn { flex: none; min-height: 44px; }
 @container (max-width: 720px) {
   .clip { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .agent-card summary { flex-wrap: wrap; gap: 4px 8px; }
