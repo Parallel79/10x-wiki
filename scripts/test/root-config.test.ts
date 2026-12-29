@@ -1,7 +1,7 @@
 /**
  * Cloudflare's "Import a repository" runs `npx wrangler deploy` at the repo
  * root by default. So the Worker's config lives at the root, and its build
- * command does all the preparation a deploy needs (docs/QUICK-INSTALL.md Q1).
+ * command does all the preparation a deploy needs (docs/archive/QUICK-INSTALL.md Q1).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";

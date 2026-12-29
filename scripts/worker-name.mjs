@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The Artifacts namespace (where an install's memory banks live) follows the
 // Worker's name, so two installs in one Cloudflare account never share one
-// (review ST12, F22; docs/QUICK-INSTALL.md Q2).
+// (review ST12, F22; docs/archive/QUICK-INSTALL.md Q2).
 //
 // Cloudflare's Git builds (Workers Builds) deploy under the connected
 // Worker's name, whatever wrangler.jsonc says: they set

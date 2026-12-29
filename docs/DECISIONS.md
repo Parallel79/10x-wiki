@@ -2688,3 +2688,20 @@ Closes the gap left open in D39, D44 and D45.
 - **Unchanged:** core, interfaces, adapters and MCP.
 - **Tests:** `skills-groups.test.ts` (the order, and 200 made-up banks approved from the top); `web-skills.test.ts` on both adapter sets.
 - **Docs:** skills/review-and-publish-a-skill.md, skills/check-skills-health.md, skills/browse-skills.md, skills/make-the-skills-bank.md, skills/import-a-skill-pack.md, skills/company-agents.md, skills/propose-a-skill.md, skills/write-a-skill-in-the-web.md, skills/roll-back-or-retire-a-skill.md, export/restore-a-memory-bank.md, members/read-the-audit-log.md; `llms-full.txt` rebuilt. Manual checks sections 19 to 21 corrected, section 28 added.
+
+## 2026-12-28 · Tidying the docs folder (PAR-108)
+
+### D187. Finished plans go to an archive, and new specs live with their ticket (2026-12-28)
+- **Why:** live specs, finished plans and test records sat side by side, and `CLAUDE.md` still sent every agent to the first build plan of 4 December.
+- **What:**
+  - `docs/archive/` holds 17 finished plans, reviews and records, with their names unchanged. Each says at the top what is current instead.
+  - `docs/README.md` maps the folder and says where each moved file went. `docs/SDLC.md` is the working procedure. `CLAUDE.md` sends agents to it.
+  - A new feature's intent, spec and plan go only in `docs/changes/PAR-nn-name/`.
+  - Pictures of a change are deleted from `main` once its ticket's last pull request is merged. Pull requests link them by commit, so they still show there.
+  - `docs/architecture/` is deleted: it was drawn before the skills bank. It is in Git at `a4293f5`.
+  - The live install's address is out of the docs (F24). It stays in Git history.
+- **Live specs didn't move,** because code comments, `check-spec` and these decisions cite their paths.
+- **Earlier decisions aren't edited.** A path in one, such as `docs/security/FIX-PLAN.md`, is where the file was that day. The map says where it is now.
+- **Unchanged:** the app, the tools, settings, stored data and the user guide. Code changes are comments, and one test's name.
+- **Spec:** its table of detailed specs drops three archived files. Section 5 gains Cloudflare's limits for one push, which only an archived file had.
+- **Docs:** none, because nothing a person or an AI app sees changes.

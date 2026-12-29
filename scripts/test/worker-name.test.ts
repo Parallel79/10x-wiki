@@ -1,7 +1,7 @@
 /**
  * The Artifacts namespace follows the Worker's name in a Cloudflare Git
  * build, and no deploy runs on a namespace that isn't its own
- * (docs/QUICK-INSTALL.md Q2, review ST12, F22).
+ * (docs/archive/QUICK-INSTALL.md Q2, review ST12, F22).
  */
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

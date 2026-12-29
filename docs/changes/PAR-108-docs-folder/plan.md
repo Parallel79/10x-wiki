@@ -12,7 +12,7 @@ Builds [spec.md](spec.md), in one pull request: this draft one, once approved.
 | `docs/tests/agent-install.md` | Moved to `docs/testing/` |
 | `docs/README.md`, `docs/SDLC.md` | New |
 | `CLAUDE.md`, `README.md` | What to read first; links |
-| `docs/SPEC.md`, `RELEASING.md`, `INSTALL-NOTES.md`, `AGENT-INSTALL.md`, `RAW-SEARCH.md`, `CONNECTION-REACH.md`, `SKILLS-BANK.md`, `testing/manual-checks.md` | Paths; in `manual-checks.md`, the live address |
+| `docs/SPEC.md`, `RELEASING.md`, `HEALTH-CHECK.md` (an older dead path), `INSTALL-NOTES.md`, `AGENT-INSTALL.md`, `RAW-SEARCH.md`, `CONNECTION-REACH.md`, `SKILLS-BANK.md`, `testing/manual-checks.md` | Paths; in `manual-checks.md`, the live address |
 | `docs/guide/images/screens.json` | The path in its "about" note |
 | `apps/worker/src/pages.ts`, `worker.test.ts`, `web-help.test.ts` | Paths in comments and in one test's name |
 | `packages/core/src/health.ts`, `packages/surfaces/mcp/src/index.ts`, `packages/surfaces/web/src/guide.ts`, `help.ts` | Paths in comments |

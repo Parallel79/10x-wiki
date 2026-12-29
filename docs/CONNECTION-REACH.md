@@ -9,12 +9,12 @@ generated:
 aliases: ["connection reach spec", "change reach without reconnecting"]
 sources:
   - resource: "session:2026-12-14"
-  - resource: "docs/SPEC.md (sections 5, 8, 11), docs/security/FIX-PLAN.md (F3, F4, F12), D89, D129"
+  - resource: "docs/SPEC.md (sections 5, 8, 11), docs/archive/FIX-PLAN.md (F3, F4, F12), D89, D129"
 ---
 
 # 10x Wiki connection reach without reconnecting: spec
 
-*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 (D139–D145). Built stage by stage: see section 7. Read with the MVP spec (`docs/SPEC.md`), the security fix plan (`docs/security/FIX-PLAN.md`, F3 and F4) and D89 and D129. Where this spec and the code disagree, the build agent stops and asks.*
+*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 (D139–D145). Built stage by stage: see section 7. Read with the MVP spec (`docs/SPEC.md`), the security fix plan (`docs/archive/FIX-PLAN.md`, F3 and F4) and D89 and D129. Where this spec and the code disagree, the build agent stops and asks.*
 
 ## 1. Why
 

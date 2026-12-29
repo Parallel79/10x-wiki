@@ -37,7 +37,7 @@ const SECURITY_HEADERS = {
 
 /**
  * The web app's centred card (as on /sign-in), with its wordmark and footer.
- * Light only for now (docs/AUTH-BRANDING.md): without data-theme these pages
+ * Light only for now (docs/archive/AUTH-BRANDING.md): without data-theme these pages
  * would follow the system theme, as the web app does.
  */
 function layout(title: string, body: string, look: Look, refresh?: string): string {

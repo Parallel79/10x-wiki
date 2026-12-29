@@ -168,7 +168,7 @@ export function linkProblems(files, others = new Set()) {
 }
 
 /**
- * The screenshots (D167, docs/DOCS-PLAN.md 3.7): every image screens.json
+ * The screenshots (D167, docs/archive/DOCS-PLAN.md 3.7): every image screens.json
  * makes exists and a page shows it, each screen's page shows one of its
  * images, and every image in docs/guide/images is one screens.json makes, so
  * `npm run screens` can make it again.

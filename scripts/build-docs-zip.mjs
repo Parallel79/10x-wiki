@@ -1,4 +1,4 @@
-// The user guide as a release asset for the product's site (docs/DOCS-PLAN.md
+// The user guide as a release asset for the product's site (docs/archive/DOCS-PLAN.md
 // 3.4, D168): 10x-wiki-docs-<version>.zip, holding one folder, docs/, to put
 // at the site's /docs/. It is the guide an install serves at the same commit,
 // with three differences for a public copy that search engines may list:

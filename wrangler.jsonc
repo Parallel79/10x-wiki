@@ -42,7 +42,7 @@
   // two installs sharing a namespace see each other's bundles (review ST12).
   // A Cloudflare Git build under another Worker name rewrites both in its own
   // copy (`npm run build`), and the build command below stops any deploy
-  // where they differ (scripts/worker-name.mjs, docs/QUICK-INSTALL.md Q2).
+  // where they differ (scripts/worker-name.mjs, docs/archive/QUICK-INSTALL.md Q2).
   "artifacts": [{ "binding": "ARTIFACTS", "namespace": "10x-wiki" }],
   // The web app's stylesheet, fonts and icons (S5). A request that matches a
   // file is served without running the Worker; everything else runs it.
@@ -51,7 +51,7 @@
   "assets": { "directory": "./apps/worker/public" },
   // Runs before `wrangler dev` and `wrangler deploy`, so a plain
   // `npx wrangler deploy` at the repo root (Cloudflare's default deploy
-  // command for a connected repo, docs/QUICK-INSTALL.md Q1) needs nothing
+  // command for a connected repo, docs/archive/QUICK-INSTALL.md Q1) needs nothing
   // else: the storage check (Q2), the git tree for the AGPL source offer,
   // the brand logo, and the editor, copy-link and shell scripts bundled into
   // public/assets (S6).

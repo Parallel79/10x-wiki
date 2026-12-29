@@ -587,7 +587,7 @@ describe("consent page works in a real browser (A1 regression)", () => {
     expect(consent.headers.get("content-security-policy")).toContain("form-action 'self' https://idp.test https://client.test;");
   });
 
-  it("consent and reach pages wear the web app's look, from our own assets only (docs/AUTH-BRANDING.md A1)", async () => {
+  it("consent and reach pages wear the web app's look, from our own assets only (docs/archive/AUTH-BRANDING.md A1)", async () => {
     const { consent, html: consentHtml } = await openConsent();
     const flow = await startSignIn();
     const reach = await flow.browser.get(`/callback?code=email:${encodeURIComponent("ana@example.com")}&state=${encodeURIComponent(flow.upstreamState)}`);

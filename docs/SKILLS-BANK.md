@@ -8,7 +8,7 @@ generated:
   at: "2026-12-14"
 aliases: ["skills bank spec", "company skills", "skills repository"]
 sources:
-  - resource: "docs/SKILL-REPO.md (the brief, 14 December 2026: D-S1 to D-S4)"
+  - resource: "docs/archive/SKILL-REPO.md (the brief, 14 December 2026: D-S1 to D-S4)"
   - resource: "https://agentskills.io/specification (checked 14 December 2026)"
   - resource: "docs/SPEC.md, docs/DECISIONS.md (D31, D37, D49–D52, D75, D76, D85, D87, D89, D90–D100, D102, D103, D119, D124–D129)"
   - resource: "outputs/10x-brain/2026-12-08-10x-wiki-obsidian-sync-plugin-spec.md (private vault; D90–D100 record what was built)"
@@ -16,7 +16,7 @@ sources:
 
 # 10x Wiki skills bank: spec and build plan
 
-*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and every answer and default in section 11 (D132–D137). Nothing is built; SK0s or SK1 is next. It builds on the brief in `docs/SKILL-REPO.md`, which records D-S1 to D-S4, agreed with Shahed on 14 December. Read it with the MVP spec (`docs/SPEC.md`) and the decisions log. Where this spec and the code disagree, the build agent stops and asks.*
+*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and every answer and default in section 11 (D132–D137). Nothing is built; SK0s or SK1 is next. It builds on the brief in `docs/archive/SKILL-REPO.md`, which records D-S1 to D-S4, agreed with Shahed on 14 December. Read it with the MVP spec (`docs/SPEC.md`) and the decisions log. Where this spec and the code disagree, the build agent stops and asks.*
 
 *Section 4 has one place where current vendor docs contradict the brief: the Agent Skills frontmatter. D-S5 fixes it (D132).*
 

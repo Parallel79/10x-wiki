@@ -1,4 +1,4 @@
-// The guide's screenshots (D167, docs/DOCS-PLAN.md 3.7): `npm run screens`.
+// The guide's screenshots (D167, docs/archive/DOCS-PLAN.md 3.7): `npm run screens`.
 //
 // Starts the real Worker under `wrangler dev -c wrangler.screens.jsonc` (the
 // fake sign-in, never deployed) with a fresh, empty state, seeds it with

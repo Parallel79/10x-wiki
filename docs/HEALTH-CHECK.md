@@ -16,7 +16,7 @@ sources:
 
 # 10x Wiki health-check: spec
 
-*Draft v0.1, 8 December 2026. Nothing here is built. Read with the MVP spec (`docs/SPEC.md`) and the Obsidian sync spec (`docs/OBSIDIAN-SYNC.md`). Where this spec and the code disagree, the build agent stops and asks.*
+*Draft v0.1, 8 December 2026. Nothing here is built. Read with the MVP spec (`docs/SPEC.md`) (section 8.1 for Obsidian sync). Where this spec and the code disagree, the build agent stops and asks.*
 
 ## 1. Why
 

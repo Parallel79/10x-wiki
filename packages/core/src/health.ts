@@ -49,7 +49,7 @@ export interface HealthInput {
   latestVersion(): Promise<string | null>;
   /** Where an install admin applies an update; null if this install has no installer address. */
   readonly updateLink: string | null;
-  /** Built by Cloudflare from a Git repository: updates come from Sync fork on GitHub (docs/QUICK-INSTALL.md Q3). */
+  /** Built by Cloudflare from a Git repository: updates come from Sync fork on GitHub (docs/archive/QUICK-INSTALL.md Q3). */
   readonly fromGit?: boolean;
 }
 

@@ -131,7 +131,7 @@ packages/surfaces/sync       sync API for the Obsidian plugin
 apps/worker                  the Cloudflare Worker that wires it all together
 ```
 
-Import rules live in `layers.json` and are enforced by `scripts/check-layers.mjs`. Design: [SPEC](docs/SPEC.md), [PLAN](docs/PLAN.md), [DECISIONS](docs/DECISIONS.md). Sign-in and tokens: [IDENTITY](docs/IDENTITY.md).
+Import rules live in `layers.json` and are enforced by `scripts/check-layers.mjs`. Design: [SPEC](docs/SPEC.md), [how we work](docs/SDLC.md), [DECISIONS](docs/DECISIONS.md). Sign-in and tokens: [IDENTITY](docs/IDENTITY.md).
 
 Other commands:
 

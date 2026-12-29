@@ -1,5 +1,5 @@
 {
-  "about": "The guide's screenshots (D167, docs/DOCS-PLAN.md 3.7). `npm run screens` takes each one from the real app under wrangler.screens.jsonc, seeded with /__dev/seed and /__dev/skills, and writes <name>-desktop.png (1280 px wide) and <name>-phone.png (390 px), light theme. In a path, {Leadership} is that memory bank's id and {grant} is ana's AI connection. `click` opens something first. `page` is the guide page that shows it: scripts/check-docs.mjs fails on an image no page uses.",
+  "about": "The guide's screenshots (D167, docs/archive/DOCS-PLAN.md 3.7). `npm run screens` takes each one from the real app under wrangler.screens.jsonc, seeded with /__dev/seed and /__dev/skills, and writes <name>-desktop.png (1280 px wide) and <name>-phone.png (390 px), light theme. In a path, {Leadership} is that memory bank's id and {grant} is ana's AI connection. `click` opens something first. `page` is the guide page that shows it: scripts/check-docs.mjs fails on an image no page uses.",
   "screens": [
     { "name": "account-menu", "as": "ana@example.com", "path": "/", "click": "details.account > summary", "sizes": ["desktop", "phone"], "page": "web/find-your-way-around.md" },
     { "name": "read-a-page", "as": "ana@example.com", "path": "/b/{Leadership}/memory/pricing.md", "sizes": ["desktop", "phone"], "page": "web/read-a-page.md" },

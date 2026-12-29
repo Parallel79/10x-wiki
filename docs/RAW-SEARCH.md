@@ -10,12 +10,12 @@ aliases: ["raw search spec", "source search"]
 sources:
   - resource: "session:2026-12-14"
   - resource: "The bitter lesson for agent memory (Hatchery blog, 2 December 2026), as summarised in the task"
-  - resource: "docs/SPEC.md, docs/HEALTH-CHECK.md, docs/security/FIX-PLAN.md (F3, F7, F21)"
+  - resource: "docs/SPEC.md, docs/HEALTH-CHECK.md, docs/archive/FIX-PLAN.md (F3, F7, F21)"
 ---
 
 # 10x Wiki raw/ search fallback: spec
 
-*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D124–D127). R1 to R4 are built. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/security/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
+*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and the R4 defaults in section 12 (D124–D127). R1 to R4 are built. Read with the MVP spec (`docs/SPEC.md`), the health-check spec (`docs/HEALTH-CHECK.md`) and the security fix plan (`docs/archive/FIX-PLAN.md`). Where this spec and the code disagree, the build agent stops and asks.*
 
 ## 1. Why
 
@@ -55,7 +55,7 @@ Core indexes the text of every raw/ source in each memory bank's search Durable 
 | Is FTS5 available in Durable Object SQLite? | **Yes.** Cloudflare's docs list FTS5 (with `fts5vocab`) among the supported extensions. Writes to FTS5 tables count as rows written for billing. The page index already uses FTS5 in production, and its conformance suite runs on real SQLite in workerd. | [SQLite storage API docs](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/); `packages/adapters/durable-objects/src/search.ts`; `apps/worker/src/adapters.test.ts` |
 | Can viewers already read raw/? | **Yes, in full, by path.** `read` accepts raw/ paths for any reader (`readPathProblem`), and the web app opens a source from a page's sources. Search would make sources easier to find; it doesn't give viewers new access. | `packages/core/src/pages.ts:42`, `packages/core/src/wiki.ts:129` |
 | How does a connection's reach (F3) meet roles? | A bundle the connection may only read caps the person's role to **viewer**. The default reach is "read all, change only your personal bundle". So in team bundles, a default connection acts as a viewer. That matters a lot for D-R1. | `packages/core/src/authorise.ts` (`withinReach`), D89 |
-| Is F21 (search catch-up) built? | **No.** FIX-PLAN lists it in phase 4, not started. Nothing stores or compares a change id with the head today. The search DO stores the last change id, but nothing reads it. Storage has no "head" operation. | `docs/security/FIX-PLAN.md` F21; `packages/interfaces/src/storage.ts` |
+| Is F21 (search catch-up) built? | **No.** FIX-PLAN lists it in phase 4, not started. Nothing stores or compares a change id with the head today. The search DO stores the last change id, but nothing reads it. Storage has no "head" operation. | `docs/archive/FIX-PLAN.md` F21; `packages/interfaces/src/storage.ts` |
 | Is there a planned `wiki_` prefix rename? | **I found no record of it** in DECISIONS, PLAN, FIX-PLAN, the guides or any branch. I've named the tool to fit today's names. See D-R2 and section 12. | — |
 | How large can a source be? | 5 MB (`MAX_RAW_BYTES`). A page is 256 KB, and search reads the first 64 KB of a page. | `packages/core/src/pages.ts:17-18, 273` |
 | Room in the brief? | About 1.8 KB on a usual install, 1,961 bytes on the busy fixture, against a 2,000-byte aim. Little room. | D119 |
