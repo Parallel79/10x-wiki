@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Current: the user guide, `docs/guide/`.
+
 # Stage 5b walk (D166)
 
 Walked on 16 December 2026 under `wrangler dev -c wrangler.screens.jsonc`, with the dev sign-in and `/__dev/seed` and `/__dev/skills`. Ana (`ana@example.com`, Leadership admin, skills contributor), with an AI connection made the default way: read everything, change only her personal memory bank.

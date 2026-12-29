@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Current: `docs/SPEC.md` section 5, `docs/RELEASING.md`, and the guide's Install from GitHub page.
+
 # Quick install from GitHub: plan
 
 *10 December 2026. Q0 to Q4 are done (D114 to D118). 0.2.2-pilot is released, and `stable` is the default branch (D117). Left: manual checks 12.x, and Q5, the timed trial (manual checks section 13).*

@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record; paths and branches in it may be old. Only manual check 4.2 still uses its steps. For a timed install, see section 13 of `docs/testing/manual-checks.md`.
+
 # Testing the install yourself (S8)
 
 This is a step-by-step test you run yourself. Each part answers one or more of the open decisions in `docs/DECISIONS.md`: D61, D62, D64, D67, D69, D70, and the A6 timing in PLAN.
@@ -42,7 +44,7 @@ cd apps/installer
 npx wrangler deploy
 ```
 
-The build step packs the current 10x Wiki release into the installer first, so this takes about a minute. Wrangler prints the address, which should be `https://10x-wiki-installer.shahed-9f2.workers.dev`.
+The build step packs the current 10x Wiki release into the installer first, so this takes about a minute. Wrangler prints the address, which should be `https://10x-wiki-installer.<your subdomain>.workers.dev`.
 
 **Check:**
 1. Open it in your browser. You see one page with five numbered steps.

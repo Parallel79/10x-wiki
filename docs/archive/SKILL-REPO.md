@@ -12,6 +12,8 @@ sources:
   - resource: "https://github.com/garrytan/gbrain"
 ---
 
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Current: `docs/SKILLS-BANK.md`.
+
 # Skills bank (spec)
 
 *Spec, written 14 December 2026. Decisions agreed with Shahed the same day. Nothing built. Spec and build plan: `docs/SKILLS-BANK.md`, approved 14 December (D132–D137).*

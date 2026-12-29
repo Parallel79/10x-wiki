@@ -1,4 +1,16 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Its final status is below. Current: `docs/SPEC.md` and `docs/IDENTITY.md`.
+
 # Security fix plan
+
+## Final status, 28 December 2026
+
+- **Done:** F1 to F7, F10, F12 to F20, F22 to F24 and F27. F10 came later, with D185. F24 is done by the change that archived this file.
+- **Open, each with its own private ticket:** F8, F9, F11, and F21 for pages (sources are done, D126).
+- **Deferred, no ticket:** F25 and F26.
+- **Still to check on a live install:** F14, manual check 3.6.
+- **Question still open:** D-H, listed in `docs/SPEC.md` section 14.
+
+Everything below is as it was written in December. Where it disagrees with this list, this list is right.
 
 *Draft for review, 7 December 2026. It merges the four reviews in this folder. All four cover `main` at `bf8fe78`, and line numbers refer to that commit.*
 

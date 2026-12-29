@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Current: the user guide, `docs/guide/`.
+
 # Guide stage 5a: walk under wrangler dev
 
 Working notes, not a guide page. Stage 5a of `docs/DOCS-PLAN.md` (D165).

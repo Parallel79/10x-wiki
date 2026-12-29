@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Current: `docs/SPEC.md` section 7.1 and decisions D109 to D111.
+
 # Sign-in pages: branding plan
 
 *9 December 2026. Branch `shahed-p79/authentication-enhancements`.*

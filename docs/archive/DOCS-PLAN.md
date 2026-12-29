@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Current: `docs/SPEC.md` sections 7, 7.1 and 12, and `docs/RELEASING.md`.
+
 # The user guide in the app: plan
 
 *15 December 2026, against `main` at 60750bb (release 0.5.0, D160). Nothing is built yet. Next free decision on `main`: D161.*

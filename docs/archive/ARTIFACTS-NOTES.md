@@ -11,6 +11,8 @@ sources:
   - resource: "session:2026-12-04"
 ---
 
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Current: `docs/SPEC.md` sections 5 and 6.
+
 # Cloudflare Artifacts paper spike
 
 Paper only. Nothing here has been run.

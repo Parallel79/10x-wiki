@@ -1,8 +1,10 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Current: the user guide, `docs/guide/`, and `docs/testing/manual-checks.md`.
+
 # User guide: verification notes
 
 Working notes, not a guide page (not in llms.txt or llms-full.txt).
 
-Checked on 7 December 2026 (UTC) against https://10x-wiki.shahed-9f2.workers.dev, version 0.1.0, which already has D75. This install calls bundles "memory vaults". Signed in as the install's only member, an install admin. Chrome window: desktop width only.
+Checked on 7 December 2026 (UTC) against the live install, version 0.1.0, which already has D75. This install calls bundles "memory vaults". Signed in as the install's only member, an install admin. Chrome window: desktop width only.
 
 ## Stage 3: get_guide procedures compared with the guide
 All five topics (conventions, query, save, sync, meeting) were read from the live server. They agree with the guide's AI pages on:

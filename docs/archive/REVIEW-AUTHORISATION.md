@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. What was done about each finding is in `docs/archive/FIX-PLAN.md`. Current: `docs/SPEC.md` and `docs/IDENTITY.md`.
+
 # Security review: authorisation and data paths
 
 *Reviewer: Claude (did not build this code). 7 December 2026. Findings only; no code changed.*

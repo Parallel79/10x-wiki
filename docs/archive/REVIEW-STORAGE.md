@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. What was done about each finding is in `docs/archive/FIX-PLAN.md`. Current: `docs/SPEC.md` and `docs/IDENTITY.md`.
+
 # Security review: storage, infrastructure and supply chain
 
 Reviewer: independent (did not build this code). Findings only; no code was changed.
@@ -359,7 +361,7 @@ Both are quadratic on a value padded with spaces and contribute about equally (6
 
 ## 15. The live pilot's hostnames are in the repo — Info
 
-`docs/guide/VERIFICATION.md:5` names `https://10x-wiki.shahed-9f2.workers.dev`, and `docs/testing/s8-self-test.md:45` names the installer address on the same subdomain. This is harmless while the repo is private. Remove them before it goes public: D62 and D67 (c) both consider a public repo.
+`docs/guide/VERIFICATION.md:5` names the live install's address, and `docs/testing/s8-self-test.md:45` names the installer address on the same subdomain. This is harmless while the repo is private. Remove them before it goes public: D62 and D67 (c) both consider a public repo.
 
 ---
 

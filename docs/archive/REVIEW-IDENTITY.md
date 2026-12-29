@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. What was done about each finding is in `docs/archive/FIX-PLAN.md`. Current: `docs/SPEC.md` and `docs/IDENTITY.md`.
+
 # Security review: identity and access
 
 *Reviewer: Claude (did not build this code). 7 December 2026. Code at `main` `bf8fe78`.*

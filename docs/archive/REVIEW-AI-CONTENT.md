@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. What was done about each finding is in `docs/archive/FIX-PLAN.md`. Current: `docs/SPEC.md` and `docs/IDENTITY.md`.
+
 # Security review: AI and content attacks
 
 **Area:** prompt injection through stored pages and transcripts, pages that steer an AI into another bundle or into leaking content, exfiltration through links and images, XSS in the web app and editor, CSP, sanitisation, frontmatter handling (spec 7.1).

@@ -2,7 +2,7 @@
 
 Checks the automated tests can't do for you: they need the live install, a real AI app, or your judgement. Tick each box as you go, and write anything odd under **Notes** at the end. When a check fails, tell Claude which number failed and what you saw.
 
-**Live install:** https://10x-wiki.shahed-9f2.workers.dev, version `a220c40b` (Obsidian sync stage O1, deployed 8 December 2026, on top of stage O0 and security fixes phases 1 to 3). Stages O2 to O6 are plugin-only: the live install needs no new deploy for them.
+**Live install:** yours (its address isn't kept in this public repo), version `a220c40b` (Obsidian sync stage O1, deployed 8 December 2026, on top of stage O0 and security fixes phases 1 to 3). Stages O2 to O6 are plugin-only: the live install needs no new deploy for them.
 
 **You'll need:**
 - **Claude on the web,** with the 10x Wiki connector.

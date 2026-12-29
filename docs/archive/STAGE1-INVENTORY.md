@@ -1,3 +1,5 @@
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. Current: the user guide, `docs/guide/`.
+
 # User guide, stage 1: inventory and outline
 
 *6 December 2026. For Shahed's review. No guide pages are written yet.*

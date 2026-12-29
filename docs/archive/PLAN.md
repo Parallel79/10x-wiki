@@ -12,6 +12,8 @@ sources:
   - resource: "session:2026-12-04"
 ---
 
+> **Archived 28 December 2026.** A record, not instructions; paths in it may be old. The current process is `docs/SDLC.md`, and what is built is in `docs/SPEC.md`.
+
 # 10x Wiki MVP: build plan
 
 Spec: `2026-12-04-10x-wiki-mvp-design-spec.md`. Run in order. A failed gate stops the line.
