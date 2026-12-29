@@ -200,24 +200,32 @@ async function skill(ctx: Ctx, list: SkillList, can: SkillsActions, name: string
   const openDraft = list.drafts?.find((d) => d.name === name) ?? null;
   if (ctx.post) {
     const what = field(ctx, "do", 20);
+    const seen = { name, change: field(ctx, "change", 200) };
     try {
       if (what === "rollback") {
-        const r = await app.core.rollbackSkill(app.principal, { name }, web);
+        const r = await app.core.rollbackSkill(app.principal, seen, web);
         return redirect(r.published ? `${skillHref(name)}?done=rolledback&v=${r.version}` : "/skills?done=rolledback-none");
       }
       if (what === "retire") {
-        await app.core.retireSkill(app.principal, { name }, web);
+        await app.core.retireSkill(app.principal, seen, web);
         return redirect("/skills?done=retired");
       }
       throw new Refused("bad_format", "That form wasn't understood. Reload the page and try again.");
     } catch (error) {
       const problem = shown(error);
       if (!problem) throw error;
+      // Refused because it's gone since (D189): it has no page to say so on, and Activity lists it.
+      if (error instanceof Refused && error.code === "stale" && (await isGone(ctx, name))) return activityPage(ctx, list, can, problem, 400);
       return skillPage(ctx, list, can, name, openDraft !== null, problem, 400);
     }
   }
   return skillPage(ctx, list, can, name, openDraft !== null, null, 200);
 }
+
+const isGone = async (ctx: Ctx, name: string) => {
+  const now = await ctx.app.core.readSkill(ctx.app.principal, name).catch(refusal);
+  return now instanceof Refused && now.code === "not_found";
+};
 
 async function skillPage(ctx: Ctx, list: SkillList, can: SkillsActions, name: string, hasDraft: boolean, problem: views.Banner | null, status: number): Promise<Response> {
   const { app } = ctx;

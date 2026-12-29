@@ -74,7 +74,10 @@ ${p.shown ? instructions(p, p.shown) : versionList(p)}
 </main>`;
 }
 
-function confirmBox(p: SkillPageInput, what: Confirm): Html {
+/** Bound to the skill's latest change, and worded from it: core refuses it once anything newer happened (D189). */
+function confirmBox(p: SkillPageInput, what: Confirm): Html | string {
+  const latest = p.versions[0];
+  if (!latest || latest.content === null) return ""; // gone since the file was read
   const name = p.main.name;
   const previous = p.versions[1]; // what was published before the latest change is what a roll back brings back
   const label = what === "rollback" ? "Roll back" : "Retire";
@@ -82,9 +85,9 @@ function confirmBox(p: SkillPageInput, what: Confirm): Html {
     what === "retire"
       ? "No AI gets it any more, and it leaves the library. Its history keeps it, and an admin can bring it back from Activity."
       : previous && previous.content !== null
-        ? `This undoes v${p.main.skill.version} and publishes what was there before it, as a new version. Every member's AI gets it from their next request. Roll back again to undo this.`
-        : `This undoes v${p.main.skill.version}. Nothing was published before it, so nothing will be: no AI gets it any more, and it leaves the library. An admin can bring it back from Activity.`;
-  return html`<div class="panel confirm"><h2>${label} ${name}?</h2><p>${says}</p><form method="post" action="${skillHref(name)}"><input type="hidden" name="csrf" value="${p.csrf}"><input type="hidden" name="do" value="${what}"><div class="form-actions"><button class="btn" type="submit">${label}</button><a class="btn ghost" href="${skillHref(name)}">Cancel</a></div></form></div>`;
+        ? `This undoes v${latest.version} and publishes what was there before it, as a new version. Every member's AI gets it from their next request. Roll back again to undo this.`
+        : `This undoes v${latest.version}. Nothing was published before it, so nothing will be: no AI gets it any more, and it leaves the library. An admin can bring it back from Activity.`;
+  return html`<div class="panel confirm"><h2>${label} ${name}?</h2><p>${says}</p><form method="post" action="${skillHref(name)}"><input type="hidden" name="csrf" value="${p.csrf}"><input type="hidden" name="do" value="${what}"><input type="hidden" name="change" value="${latest.change}"><div class="form-actions"><button class="btn" type="submit">${label}</button><a class="btn ghost" href="${skillHref(name)}">Cancel</a></div></form></div>`;
 }
 
 function instructions(p: SkillPageInput, shown: PublishedFile): Html {

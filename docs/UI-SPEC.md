@@ -208,7 +208,7 @@ Undo, members and export are therefore never in the main reading view.
 - Every control is at least 44px high, and nothing scrolls sideways at 390px.
 
 ### 2.10 A skill's or agent's page (D184)
-- **Title row:** the name, a chip such as "Skill · v2", "Draft open" for those who may write drafts, then Learn more, **Edit** (or **Open its draft**), and a **⋯** menu with Roll back and Retire for admins. Each of those opens its confirm step in the page.
+- **Title row:** the name, a chip such as "Skill · v2", "Draft open" for those who may write drafts, then Learn more, **Edit** (or **Open its draft**), and a **⋯** menu with Roll back and Retire for admins. Each of those opens its confirm step in the page. If the skill changed since, a warning above the page says so and nothing happens (D189).
 - **Tabs:** Instructions and Versions with its number, as links.
 - **Instructions** has three columns on a wide window: the files, the one shown, the facts. The facts move below the text at 900px, and all three stack at 720px, files first. The current file is marked and has `aria-current`.
 - The main file is rendered, with "exactly as approved" folded under it. Other files show as coloured text.

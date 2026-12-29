@@ -247,8 +247,8 @@ log.md                              generated: one line per draft, approval, rol
 | `discardDraft` | the draft's authors, or an admin | `draft` | deletes the draft folder |
 | `sendBack` | admin, web only | `review` | writes `REVIEW.md` with the comment, who and when |
 | `approve` | admin, web only | `publish` | moves the draft into `skills/<name>/` (writes, deletes for removed files) and removes the draft, in one change |
-| `rollback` | admin, web only | `rollback` | undoes the latest `publish`, `rollback` or `retire` of that skill (6.4) |
-| `retire` | admin, web only | `retire` | deletes `skills/<name>/`; history keeps it |
+| `rollback` | admin, web only | `rollback` | undoes the latest `publish`, `rollback` or `retire` of that skill, if it is still the one the admin saw (6.4, D189) |
+| `retire` | admin, web only | `retire` | deletes `skills/<name>/`, if nothing has happened to it since the admin looked (6.4, D189); history keeps it |
 | `bringBack` | admin, web only | `rollback` | publishes again a skill that is out of use, if nothing has happened to it since the admin looked (6.4, D187) |
 
 - **"Web only" is enforced in core, not just by leaving out the MCP tool.** `approve`, `sendBack`, `rollback`, `retire` and `bringBack` refuse:
@@ -273,9 +273,11 @@ D24's rule makes it safe: the skill's files are still at that change's "after", 
 
 Rolling back a retire reinstates the skill. Rolling back a rollback re-applies the version it undid, so rolling back twice returns to where it started (SKT13). Built that way in SK2 (D147); this paragraph used to say "rolling back twice steps back twice", which contradicted SKT13. "Republish any older version" in one step would need a read-at-revision in Storage. That's out of v1 (section 10).
 
+**Bound to what the admin saw (D189).** `rollback` and `retire` take the id of the skill's latest `publish`, `rollback` or `retire` as the admin's page showed it. Under the bank's lock they refuse as `stale` if there is a newer one, or no id. So a double press, an old page or a second admin changes nothing. Rolling back twice on purpose takes a fresh page each time. Saving a draft isn't a change to the skill. The permission check comes first, so nobody else learns anything from it.
+
 **Bringing one back (D187).** A skill is out of use when its latest publish, rollback or retire left nothing published under its name.
 - `outOfUse` lists these for the bank's admins, from the whole history, the latest first: name, kind, retired or rolled back, who, when, the change's id, whose content comes back, and the next version. A name that only had a draft is never there.
-- `bringBack` takes the change's id the admin saw. Under the bank's lock it refuses as `stale` if anything is published under the name, or if that change is no longer the skill's latest. Otherwise it is the rollback above. A plain rollback undoes whatever came last, so a double press would take the skill away again; the id stops that.
+- `bringBack` takes the change's id the admin saw. Under the bank's lock it refuses as `stale` if anything is published under the name, or if that change is no longer the skill's latest. Otherwise it is the rollback above.
 
 ### 6.5 Overlap and the skills health check
 
@@ -395,6 +397,7 @@ A **Skills** item in the left panel, for every member. The word "Skills" is fixe
   - **Instructions** lists every published file, `references/` as a group. `?file=<path>` shows another file as coloured text. A file that isn't published answers 404 with the same words whether it's unknown, only in a draft or not a name a file can have.
   - **The facts:** Part of (a skill: every agent that names it) or Skills (an agent), Use when, Not for, Reads, Owner, and Used for admins. If an agent can't be read, Part of says one may be missing.
   - **Versions** (`?view=versions`) lists each publish, roll back and retire. Its number leaves out a retire, which makes no version.
+  - **Roll back and Retire** (`?confirm=`): the form carries the id of the latest change, and its words come from that same change (D189). When one is refused because the skill changed, the page shows again with the reason. If the skill is no longer published, Activity shows instead, where it's under Out of use.
   - It reads the main file, the file shown, the history and the agents' files together, and never counts a use.
 - **Why a Markdown text box, not the page editor:** the page editor hides Markdown and edits only pages with frontmatter (D46, D90). A skill is mostly frontmatter plus instructions where every character matters, and the review is a text diff. A plain text box keeps what's typed byte for byte, and the preview shows what it looks like.
 - **The diff** is a line diff (Myers, O(ND)), in core. It's capped at the size limits in 6.2, with an edit-distance limit beyond which it shows "replaced whole". It's timed on hostile input like the other parsers. The review shows it, and a skill's files as text, with each line's Markdown and YAML front matter coloured, in light and dark mode (D176).
@@ -481,6 +484,8 @@ On both adapter sets unless noted: in-memory, and Artifacts (local simulator) wi
 | SKT31 | Bring back, twice | Twice, two at once, or from an old page: refused as stale, and the published skill stays |
 | SKT32 | Bring back, who | Only the bank's admins in the web app; the refusal is the same for an unknown name |
 | SKT33 | Out of use, old | A skill retired hundreds of changes ago is listed and comes back |
+| SKT34 | Roll back, twice | Twice, two at once, from an old page or with no id: refused as stale, with nothing in the history or the audit log; from a fresh page it goes through |
+| SKT35 | Retire, twice | The same for retire: a version the admin didn't see stays published |
 
 The layer check (core imports no vendor SDK) runs in CI as now.
 

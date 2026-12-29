@@ -2743,7 +2743,7 @@ None of them deletes anything: the skill's history keeps every version.
 You land on the skill's page, which says "Brought back." with its new version number. Every member's AI gets it from their next request.
 
 ## Good to know
-- Roll back again to undo a roll back.
+- Roll back again to undo a roll back. Open **⋯** again to do it: pressing the same button twice rolls back once.
 - Rolling back a skill's only publish leaves nothing published, like retiring it. You're back in the library, which says "Rolled back. Nothing is published under that name now." It's in **Out of use** too.
 - A skill comes back as it was, without a new review. An open draft of it stays as it is.
 - To change a skill rather than undo it, select **Edit** (or **Open its draft**, if there is one): you review and publish the draft.
@@ -2751,10 +2751,12 @@ You land on the skill's page, which says "Brought back." with its new version nu
 ## If it didn't work
 - You don't see **⋯** on the skill's page: you're not an admin of the skills bank.
 - "There's no published skill by that name": it was retired already. Bring it back from **Skills → Activity**.
+- "*name* changed since you opened this page, and is now v5": someone published it, rolled it back or brought it back, or your first press went through. Nothing more was changed. Check the version that's there now, and start again if you still want to.
+- "*name* isn't published any more": it was retired or rolled back since you opened the page. It's under **Out of use**.
 - You don't see **Out of use** under Activity: nothing is out of use, or you're not an admin of the skills bank.
 - "*name* is published already": someone brought it back or published it again since you opened the page. Nothing was changed.
 - "There's nothing to bring back under that name": no skill or agent by that name was ever published.
-- "*name* changed since you opened this page": open **Activity** again, and check it before you bring it back.
+- "*name* changed since you opened this page. Look again before you bring it back": open **Activity** again, and check it before you bring it back.
 
 === page: skills/import-a-skill-pack.md ===
 

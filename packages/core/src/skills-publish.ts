@@ -164,14 +164,16 @@ export async function sendBack(deps: SkillsDeps, principal: Principal, input: { 
 
 /**
  * Takes a skill out of use (6.3): deletes skills/<name>/. The history keeps
- * it, and a rollback reinstates it (SKT14).
+ * it, and a rollback reinstates it (SKT14). Bound to the change the admin saw,
+ * as rollback is (D189).
  */
-export async function retire(deps: SkillsDeps, principal: Principal, input: { name: string }, acting: Acting): Promise<{ changeId: ChangeId }> {
+export async function retire(deps: SkillsDeps, principal: Principal, input: SeenSkill, acting: Acting): Promise<{ changeId: ChangeId }> {
   const { ctx, bank } = await admin(deps, principal, acting, input.name);
   const name = input.name;
   return deps.coordination
     .withBundleLock(bank, async () => {
-      const refs = await deps.storage.list(ctx, bank, publishedDir(name));
+      const [refs, history] = await Promise.all([deps.storage.list(ctx, bank, publishedDir(name)), bankHistory(deps.storage, ctx, bank)]);
+      requireSeen(input, skillVersions(history, name), "Nothing was retired. Look again before you retire it.");
       if (!refs.length) throw new Refused("not_found", `There's no published skill called ${name}.`);
       const g = await readSkillsGenerated(deps.storage, ctx, bank);
       const was = g.rows.find((r) => r.name === name);
@@ -183,6 +185,26 @@ export async function retire(deps: SkillsDeps, principal: Principal, input: { na
       return { changeId: applied.changeId };
     })
     .catch(refusalFrom);
+}
+
+/** A skill as the admin saw it: its latest publish, rollback or retire then. */
+export interface SeenSkill {
+  readonly name: string;
+  readonly change: ChangeId;
+}
+
+/**
+ * Refuses as stale if the skill has had a newer publish, rollback or retire
+ * than the one the admin saw (D189). Call it under the bank's lock. A name
+ * that was never published is left to the caller.
+ */
+function requireSeen(seen: SeenSkill, versions: readonly SkillVersion[], nothingDone: string): void {
+  const latest = versions[versions.length - 1];
+  if (!latest || latest.change === seen.change) return;
+  throw new Refused(
+    "stale",
+    latest.content === null ? `${seen.name} isn't published any more. Nothing was changed.` : `${seen.name} changed since you opened this page, and is now v${lastVersion(versions)}. ${nothingDone}`,
+  );
 }
 
 export interface RolledBack {
@@ -199,9 +221,10 @@ export interface RolledBack {
  * revertChange: the skill's files go back to what they were before it, as a
  * new version. The draft folder and the generated files are skipped, and
  * the generated files are written anew in the same change. Rolling back a
- * rollback puts back what it undid; rolling back a retire reinstates.
+ * rollback puts back what it undid; rolling back a retire reinstates. So it
+ * is bound to the change the admin saw: sent twice, it would undo itself (D189).
  */
-export async function rollback(deps: SkillsDeps, principal: Principal, input: { name: string }, acting: Acting): Promise<RolledBack> {
+export async function rollback(deps: SkillsDeps, principal: Principal, input: SeenSkill, acting: Acting): Promise<RolledBack> {
   const { ctx, bank } = await admin(deps, principal, acting, input.name);
   const name = input.name;
   return deps.coordination
@@ -209,6 +232,7 @@ export async function rollback(deps: SkillsDeps, principal: Principal, input: { 
       const history = await bankHistory(deps.storage, ctx, bank);
       const versions = skillVersions(history, name);
       if (!versions.length) throw new Refused("not_found", `${name} has never been published, so there's nothing to roll back.`);
+      requireSeen(input, versions, "Nothing was rolled back. Look again before you roll it back.");
       return undoLatest(deps, principal, acting, ctx, bank, name, history, versions);
     })
     .catch(refusalFrom);
@@ -306,7 +330,7 @@ export async function outOfUse(deps: SkillsDeps, principal: Principal): Promise<
  * whatever came last, so on its own a double press would take the skill away
  * again; here anything newer, or anything published, is refused as stale.
  */
-export async function bringBack(deps: SkillsDeps, principal: Principal, input: { name: string; change: ChangeId }, acting: Acting): Promise<RolledBack> {
+export async function bringBack(deps: SkillsDeps, principal: Principal, input: SeenSkill, acting: Acting): Promise<RolledBack> {
   const { ctx, bank } = await admin(deps, principal, acting, input.name);
   const name = input.name;
   return deps.coordination
