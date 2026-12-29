@@ -33,13 +33,12 @@ sources:
 | `docs/HEALTH-CHECK.md` | Health-check checks, AI review, Health tab, weekly report (D102 to D108) |
 | `docs/RAW-SEARCH.md` | Searching sources in raw/, read counts (D124 to D128) |
 | `docs/CONNECTION-REACH.md` | Changing what an AI app may reach without reconnecting (D139 to D145) |
-| `docs/SKILLS-BANK.md` | The skills bank: company skills and agents, approved in the web app, read over MCP (D132 to D138, D146 to D152, D155, D156; the brief is `docs/SKILL-REPO.md`) |
-| `docs/QUICK-INSTALL.md` | Install from GitHub (D113 to D118) |
+| `docs/SKILLS-BANK.md` | The skills bank: company skills and agents, approved in the web app, read over MCP (D132 to D138, D146 to D152, D155, D156; the brief is `docs/archive/SKILL-REPO.md`) |
 | `docs/AGENT-INSTALL.md` | The agent-led CLI install (D77 to D84; not available yet) |
-| `docs/AUTH-BRANDING.md` | Branded sign-in pages (D109 to D111) |
 | `docs/DRIVE-FIT.md` | How the interfaces fit a Google Drive backend |
 | `docs/RELEASING.md` | Branches, tags and releases (D116) |
-| `docs/PLAN.md` | The MVP build plan and its gates (history) |
+
+`docs/README.md` maps the whole folder. Finished plans and reviews are in `docs/archive/`: records, not part of this spec.
 
 The Obsidian sync plugin lives in its own repository, `Parallel79/10x-wiki-obsidian`. Its server side is section 8.1; its plugin-side design is D95 to D100.
 
@@ -109,7 +108,7 @@ These still hold.
 ## 5. Platform and identity
 - TypeScript on Cloudflare Workers, Durable Objects, Workers KV and Artifacts. Workers Paid plan.
 - Workers KV holds the OAuth server's state only: one namespace per install, named `<worker name>-oauth-kv` and bound as `OAUTH_KV` (clients, grants, tokens stored as hashes, grant data encrypted; D115). It is required by the OAuth library and is eventually consistent, so it is never the source of membership or permissions.
-- Cloudflare no longer labels Artifacts as beta (its docs, checked 15 December), but hasn't announced general availability (D154). The Worker binding reads but cannot write; writes are git pushes from the Worker. A push sends only the new objects (blobs, trees on the changed paths, the commit) in one receive-pack request, with no clone and no git library (D29). If that ever fails, the fallback is isomorphic-git in memory behind the same adapter. 1 GB per repo (repos created from 29 September 2026) and 128 MB Worker memory.
+- Cloudflare no longer labels Artifacts as beta (its docs, checked 15 December), but hasn't announced general availability (D154). The Worker binding reads but cannot write; writes are git pushes from the Worker. A push sends only the new objects (blobs, trees on the changed paths, the commit) in one receive-pack request, with no clone and no git library (D29). If that ever fails, the fallback is isomorphic-git in memory behind the same adapter. 1 GB per repo (repos created from 29 September 2026) and 128 MB Worker memory. Cloudflare also limits each push to 64 MiB and 50,000 objects, each file to 32 MiB, each folder to 100,000 entries, and each repo to 2,000 git requests in 10 seconds (its docs, checked 4 December).
 - The Artifacts namespace is the Worker's name. Worker names are unique in an account, so several installs can share an account, and a Worker remade under the same name finds the old memory banks (D115).
 - Our server is the OAuth server to AI clients, the web app and Obsidian devices. The identity provider sits behind the identity interface; today it is Cloudflare Access with an email one-time code. An admin may add Cloudflare's plain "Google" login method by hand in Cloudflare, beside the code and never instead of it (D183). 10x Wiki has no form for it and never asks for its secret; of a login method it keeps only the id, name and type. Health accepts the code, or the code and Google, and nothing else. Repair sign-in keeps Google if the app it replaces had it, and makes the new app before deleting the old one.
 - Signing out of the web app ends our session first, then Access's remembered sign-in in that browser, and comes back to our signed-out page (D185). So does "Sign in with another email", and signing yourself out everywhere. Only Access saying that nobody is signed in counts; for any other answer the page says Cloudflare may still remember the person. It also ends that browser's sign-in to other apps behind the same Access account.
@@ -123,7 +122,7 @@ These still hold.
 - People see and end their own connections and devices in the web app; install admins can for anyone.
 - The installer is the first admin. The `INSTALL_ADMINS` setting seeds the member registry once, on an install that has never been seeded, when someone it lists first signs in, and is ignored after that. The registry is the only source of membership, so a removed admin cannot regain access through `INSTALL_ADMINS`, even if every member has been removed.
 - Cloudflare Access "Managed OAuth" is not relied on (anthropics/claude-ai-mcp issue 410).
-- **Installing (D113 to D118, `docs/QUICK-INSTALL.md`):** the documented way is to fork the public repository on GitHub, then in Cloudflare Import a repository with the defaults (build command `npm run build`, Preview builds off, "Protect with Cloudflare Access" off), then set up sign-in on the install's own `/setup` page with a one-time token the person makes from a pre-filled link (D65). Only a token that can see that very Worker may set it up, and once it's set up only "Repair sign-in" (which keeps members and roles) may change it. Workers Paid and a Zero Trust organization (Free plan) are prerequisites, checked and explained in plain words. The installer page (D62) and the agent-led CLI `npx 10x-wiki` (D77) are built but documented as "not available yet". Never delete a live Worker to reinstall: its members, roles, connections and audit log go with it (D118).
+- **Installing (D113 to D118):** the documented way is to fork the public repository on GitHub, then in Cloudflare Import a repository with the defaults (build command `npm run build`, Preview builds off, "Protect with Cloudflare Access" off), then set up sign-in on the install's own `/setup` page with a one-time token the person makes from a pre-filled link (D65). Only a token that can see that very Worker may set it up, and once it's set up only "Repair sign-in" (which keeps members and roles) may change it. Workers Paid and a Zero Trust organization (Free plan) are prerequisites, checked and explained in plain words. The installer page (D62) and the agent-led CLI `npx 10x-wiki` (D77) are built but documented as "not available yet". Never delete a live Worker to reinstall: its members, roles, connections and audit log go with it (D118).
 - **Updating (D116):** installs follow the repository's `stable` branch, which holds only released code and moves forward at each release; work happens on `main`. A Git install updates with **Sync fork** on GitHub, and Cloudflare redeploys it. An update changes only code and look. A Git install can't yet tell that a newer version exists; GitHub shows the fork is behind.
 - **Running (D66, D67):** install admins have Admin → Health, which checks each part (sign-in settings, the sign-in provider, KV, Durable Objects, the member list, a storage test save, the last download, file names (D88), the version) and gives the fix for each, including Sync fork advice on a Git install.
 - Roles: viewer reads; contributor saves, undoes and searches sources; admin also manages members and bundles.
@@ -134,11 +133,15 @@ These still hold.
 - Repo tokens never leave the Worker, except a short-lived read token an admin requests for a clone link (10 minutes, D86).
 
 ### Scheduled (unattended) connections
+**Not built.** Today a scheduled run uses the person's own connection and saves only after their yes (D171). When this is built:
 - A transcript is untrusted input; limits are enforced by the server.
 - A separate connector address per automation profile, with an allow-list of bundles.
 - The server sets `trigger` from the address used.
 - Auto-save only to bundles mapped to the meeting series; anything else goes to the runner's personal bundle with a suggested split.
 - One designated runner per meeting.
+- A token for `/mcp` is refused at the scheduled address, and the other way round.
+- The allow-list is enforced in core's `authorise`, as an overlap with the person's role, not in the surface.
+- Undo is not available at the scheduled address.
 
 ## 6. Write path
 Same for AI, web app and Obsidian sync.

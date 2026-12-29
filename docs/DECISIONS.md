@@ -2700,3 +2700,21 @@ Closes the gap left open in D39, D44 and D45.
 - **Not here:** pressing Roll back twice on a published skill still undoes itself. That is PAR-107.
 - **Tests:** SKT30 to SKT33, and `web-skills.test.ts` on both adapter sets.
 - **Docs:** skills/roll-back-or-retire-a-skill.md, members/read-the-audit-log.md, index.md, llms.txt
+
+## 2026-12-28 · Tidying the docs folder (PAR-108)
+
+### D188. Finished plans go to an archive, and new specs live with their ticket (2026-12-28)
+- **Why:** live specs, finished plans and test records sat side by side, and `CLAUDE.md` still sent every agent to the first build plan of 4 December.
+- **What:**
+  - `docs/archive/` holds 17 finished plans, reviews and records, with their names unchanged. Each says at the top what is current instead.
+  - `docs/README.md` maps the folder and says where each moved file went. `docs/SDLC.md` is the working procedure. `CLAUDE.md` sends agents to it.
+  - A new feature's intent, spec and plan go only in `docs/changes/PAR-nn-name/`.
+  - Pictures of a change are deleted from `main` once its ticket's last pull request is merged. Pull requests link them by commit, so they still show there. #74 (PAR-105) links by branch name, so keep that branch.
+  - `docs/architecture/` is deleted: it was drawn before the skills bank. It is in Git at `a4293f5`.
+  - The live install's address is out of the docs (F24). It stays in Git history.
+- **Live specs didn't move,** because code comments, `check-spec` and these decisions cite their paths.
+- **Earlier decisions aren't edited.** A path in one, such as `docs/security/FIX-PLAN.md`, is where the file was that day. The map says where it is now.
+- **Unchanged:** the app, the tools, settings, stored data and the user guide. Code changes are comments, and one test's name.
+- **Spec:** its table of detailed specs drops three archived files. Section 5 gains Cloudflare's limits for one push, which only an archived file had. It also says that scheduled filing isn't built, and gains three rules for it that only an archived security review had.
+- **Names** of people from private conversations are out of `HEALTH-CHECK.md` and the archived skills brief. They stay in Git history.
+- **Docs:** none, because nothing a person or an AI app sees changes.

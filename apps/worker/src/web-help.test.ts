@@ -1,5 +1,5 @@
 /**
- * The app's links to the user guide (D163, docs/DOCS-PLAN.md 3.6): Help in
+ * The app's links to the user guide (D163, docs/archive/DOCS-PLAN.md 3.6): Help in
  * the account menu and the shortcuts list, Help in the footer of every
  * signed-out page, and Learn more on each screen, each to the guide page
  * about it. scripts/check-docs.mjs checks that every target exists; this

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const root = join(import.meta.dirname, "..", "..");
 const worker = join(root, "apps", "worker");
 const read = (p: string) => readFileSync(join(worker, p), "utf8");
-/** The Wrangler configs live at the repo root (docs/QUICK-INSTALL.md Q1). */
+/** The Wrangler configs live at the repo root (docs/archive/QUICK-INSTALL.md Q1). */
 const readRoot = (p: string) => readFileSync(join(root, p), "utf8");
 /** JSONC: drop line comments that start a line or follow whitespace (not "//" inside URLs). */
 const jsonc = (p: string) => JSON.parse(readRoot(p).replace(/(^|\s)\/\/.*$/gm, "$1")) as Record<string, unknown>;

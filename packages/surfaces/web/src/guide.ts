@@ -1,5 +1,5 @@
 /**
- * The user guide as static pages (D162, docs/DOCS-PLAN.md 3.1). Built once,
+ * The user guide as static pages (D162, docs/archive/DOCS-PLAN.md 3.1). Built once,
  * at deploy, by scripts/build-guide.mjs into the Worker's static assets, and
  * served without running the Worker, signed in or not.
  *
@@ -282,7 +282,7 @@ export interface GuideFrame {
   readonly licence: LicenceNotice;
   readonly nav: readonly NavGroup[];
   /**
-   * The public copy on the product's site (docs/DOCS-PLAN.md 3.4), such as
+   * The public copy on the product's site (docs/archive/DOCS-PLAN.md 3.4), such as
    * "https://10xwiki.com": pages carry a canonical link there and may be
    * indexed, the app's assets are under /docs/assets/, and links go to the
    * site's home and the source on GitHub. Installs leave it out: their copy

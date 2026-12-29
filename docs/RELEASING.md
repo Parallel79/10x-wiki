@@ -4,7 +4,7 @@ How a version of 10x Wiki is released. Each step that reaches outside the repo (
 
 ## Branches
 - **`main`** is where work lands. Every pull request goes into `main`.
-- **`stable`** is the repo's **default branch**. It only ever holds released code (D116, docs/QUICK-INSTALL.md Q3).
+- **`stable`** is the repo's **default branch**. It only ever holds released code (D116).
   - Forks follow it. Sync fork on GitHub brings the newest release and nothing after it.
   - Cloudflare builds of a fork take it as their production branch, because it is the default.
   - It only moves forward to a release's merge commit on `main`. Nothing is committed to it directly.

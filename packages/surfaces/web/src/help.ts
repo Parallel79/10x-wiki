@@ -1,5 +1,5 @@
 /**
- * Where the app's Help and Learn more links go (D163, docs/DOCS-PLAN.md 3.6):
+ * Where the app's Help and Learn more links go (D163, docs/archive/DOCS-PLAN.md 3.6):
  * one table, so the docs check (scripts/check-docs.mjs) can fail on a target
  * that isn't in the guide. Each target is a guide page as the repo names it
  * (`web/connected-apps.md`, with an optional `#anchor`); the link is its

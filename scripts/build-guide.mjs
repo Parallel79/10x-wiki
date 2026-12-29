@@ -1,5 +1,5 @@
 // Builds the user guide into the Worker's static assets (D162,
-// docs/DOCS-PLAN.md 3.1): apps/worker/public/docs/<page>.html and <page>.md,
+// docs/archive/DOCS-PLAN.md 3.1): apps/worker/public/docs/<page>.html and <page>.md,
 // and llms.txt and llms-full.txt under /docs/ and at the root. Static assets
 // are served without running the Worker; public/_headers gives them the web
 // app's CSP. Outputs are not committed: they are built from docs/guide every
@@ -94,7 +94,7 @@ if (main) {
     mkdirSync(dirname(join(PUBLIC, path)), { recursive: true });
     writeFileSync(join(PUBLIC, path), text);
   }
-  // Images, when the guide has them (docs/DOCS-PLAN.md 3.7), are copied as they are.
+  // Images, when the guide has them (docs/archive/DOCS-PLAN.md 3.7), are copied as they are.
   const images = join(GUIDE, "images");
   if (existsSync(images)) execFileSync("cp", ["-R", images, join(PUBLIC, "docs/images")]);
   console.log(`guide: ${files.size} files in apps/worker/public (version ${versionOf()})`);

@@ -680,7 +680,7 @@ export function reachNote(
   return `${head} To let it save there, the person opens ${links.connections ?? "Connected apps in the web app"} and presses Change.`;
 }
 
-/** The first line of get_guide("help") (D164, docs/DOCS-PLAN.md 3.5). */
+/** The first line of get_guide("help") (D164, docs/archive/DOCS-PLAN.md 3.5). */
 export const HELP_LINE = "This is the guide for helping a person with the app. When you work in a memory bank, the other topics come first.";
 
 /** get_guide("help"): the user guide's index, as the host gave it (D164). */

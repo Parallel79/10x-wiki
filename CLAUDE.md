@@ -1,10 +1,12 @@
 # 10x Wiki
-Read docs/SPEC.md and docs/PLAN.md before any work.
+Read docs/SPEC.md and docs/SDLC.md before any work. docs/README.md maps the folder.
 - Do only the step you are given. Stop at its "Done when" and report evidence.
 - Core never imports a vendor SDK.
-- No secrets in the repo.
+- No secrets in the repo. It's public, so never name a customer in it, or in an issue or PR.
 - If current vendor docs contradict the spec, stop and tell me.
 - Record decisions in docs/DECISIONS.md.
+- A new feature's spec and plan go only in docs/changes/PAR-nn-name/. Don't work from docs/archive/: it is history.
+- Pictures of a change stay in its docs/changes folder until the ticket's last PR is merged, then they are deleted from main. Link them in the PR by commit, so the links keep working.
 - Write PR and release text from the DECISIONS.md entries, not from memory.
 - Merge PRs with a merge commit and keep the branch.
 - To type-check a single script outside the build: `npx tsc --ignoreConfig --strict --noEmit <file>`.

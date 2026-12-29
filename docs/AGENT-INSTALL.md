@@ -175,7 +175,7 @@ Anything already gone counts as done, so running it again finishes a removal tha
 ## 7. The agent guide (stage 3) and tests (stage 4)
 
 - `docs/guide/install-with-your-agent.md`, served by the installer Worker as `/install.md`. It's written for an agent: prerequisites, the run → doctor → hand-off → resume loop, the exact words for each human step, and the rules.
-- `docs/tests/agent-install.md`: a checklist and a log template. It passes when a fresh account reaches a green doctor and a working connection from Claude, with no secret ever shown in the chat. It records time taken, human steps, and every place the agent got stuck.
+- `docs/testing/agent-install.md`: a checklist and a log template. It passes when a fresh account reaches a green doctor and a working connection from Claude, with no secret ever shown in the chat. It records time taken, human steps, and every place the agent got stuck.
 
 ## 8. Open, for the live test on your test account
 

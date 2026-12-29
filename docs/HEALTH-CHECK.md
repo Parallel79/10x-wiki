@@ -9,18 +9,18 @@ generated:
 aliases: ["health-check spec", "10x Wiki doctor"]
 sources:
   - resource: "session:2026-12-08"
-  - resource: "outputs/meetings: Shahed/Payam/Keith, 2026-12-08 (Granola)"
-  - resource: "outputs/meetings: Arash About 10xWiki, 2026-12-08 (Granola)"
+  - resource: "two demo conversations, 2026-12-08"
+  - resource: "outputs/meetings: a third conversation, 2026-12-08"
   - resource: "outputs/10x-brain/2026-12-04-10x-wiki-mvp-design-spec.md"
 ---
 
 # 10x Wiki health-check: spec
 
-*Draft v0.1, 8 December 2026. Nothing here is built. Read with the MVP spec (`docs/SPEC.md`) and the Obsidian sync spec (`docs/OBSIDIAN-SYNC.md`). Where this spec and the code disagree, the build agent stops and asks.*
+*v0.1, 8 December 2026. Built: stages H0 to H5 (D102 to D108). Read with the MVP spec (`docs/SPEC.md`; section 8.1 for Obsidian sync). Where this spec and the code disagree, the build agent stops and asks.*
 
 ## 1. Why
 
-A Knowledge Base rots: broken links, pages nobody updates, two pages that say different things, sources nobody filed. Both demos on 8 December asked for the same thing in different words: Payam wanted a "doctor" that keeps knowledge clean, Arash wanted a service that reconciles what people know. Keith's prediction: 2027's problem is maintenance. Health-check is the first step.
+A Knowledge Base rots: broken links, pages nobody updates, two pages that say different things, sources nobody filed. Both demos on 8 December asked for the same thing in different words: a "doctor" that keeps knowledge clean, and a service that reconciles what people know. One prediction: 2027's problem is maintenance. Health-check is the first step.
 
 It also fits the business: it is the tool form of Parallel79's information-architecture work.
 
@@ -35,13 +35,13 @@ The server runs fast, deterministic checks on a Knowledge Base and returns a rep
 - A new MCP tool `health_check`, and a guide `get_guide("health-check")` for the AI review and fixes.
 - A Health panel in the web app showing the latest report.
 - Running it on a schedule through the person's own AI (scheduled task), like meeting filing.
-- Rules in the tools (stage H0, from the Arash call): the MCP server instructions and tool descriptions carry the core conventions, so an AI follows them even if it never calls `get_guide`.
+- Rules in the tools (stage H0, from a call on 8 December): the MCP server instructions and tool descriptions carry the core conventions, so an AI follows them even if it never calls `get_guide`.
 
 **Out (v1):**
 - Any change made without a person's approval.
 - Server-side AI or agents (MVP decision: no service identity, no server-side model).
 - Checks across Knowledge Bases the person can't read.
-- Reconciling different people's personal Knowledge Bases (Arash's idea; needs per-person opt-in and a service identity; later).
+- Reconciling different people's personal Knowledge Bases (needs per-person opt-in and a service identity; later).
 - Attachments (not supported yet).
 
 ## 4. Decisions (proposed; Shahed confirms in section 12)
@@ -92,9 +92,9 @@ The checks live in core behind the existing interfaces, so they work unchanged o
    - **Duplicates:** read each `duplicate-title` pair; propose merging into one page.
    - **Outdated:** for `stale-page` and `newer-source`, read the page and its newer sources; say what looks out of date.
    - **Orphans and unfiled sources:** suggest where to link, or offer a sync.
-   - **Sensitive content in the wrong place** (Payam's example: an employee who saw a file about themselves): flag pages that look like personal, HR, salary, legal or customer-confidential information, and say how many members can read this Knowledge Base. Suggest moving it to a narrower Knowledge Base. Never quote the sensitive text back in the summary.
-   - **Missing connections** (Arash's "relationships between knowledge"): pages that share tags or key terms but don't link to each other; suggest links or a shared tag.
-   - **Structure** (Keith's "shaping things so they don't get messy"): pages that seem to belong in another folder or Knowledge Base, a topic scattered over many small pages, or a Knowledge Base that has grown too broad. Suggest a reorganisation; never move pages without a yes.
+   - **Sensitive content in the wrong place** (for example, an employee who sees a file about themselves): flag pages that look like personal, HR, salary, legal or customer-confidential information, and say how many members can read this Knowledge Base. Suggest moving it to a narrower Knowledge Base. Never quote the sensitive text back in the summary.
+   - **Missing connections** ("relationships between knowledge"): pages that share tags or key terms but don't link to each other; suggest links or a shared tag.
+   - **Structure** ("shaping things so they don't get messy"): pages that seem to belong in another folder or Knowledge Base, a topic scattered over many small pages, or a Knowledge Base that has grown too broad. Suggest a reorganisation; never move pages without a yes.
 4. Cap one review at about 30 pages, and say what wasn't reviewed.
 5. Draft fixes. For each contradiction offer three choices (the same as the save guide): this page is right, that page is right, or keep both with sources and a note that they disagree.
 6. Show every page to be changed, with a one-line summary. Wait for a yes.
@@ -166,18 +166,18 @@ Stop after each stage.
 
 ## What this does and doesn't answer from the 8 December calls
 
-| Asked for | By | v1 |
-|---|---|---|
-| A "doctor" that keeps knowledge clean | Payam | Yes, on request and weekly |
-| Rules inside the tools, not only in a guide | Arash | Yes (H0) |
-| Sensitive content seen by the wrong people | Payam, Arash | Partly: flagged by the AI review; permissions stay per Knowledge Base |
-| Structure that doesn't get messy | Keith | Partly: suggestions only |
-| Relationships between pieces of knowledge | Arash | Partly: missing-link suggestions within one Knowledge Base |
-| Perpetual, invisible upkeep | Payam, Keith | Partly: weekly scheduled report; fixes still need a person |
-| Reconciling different people's memories of the same project | Arash | No: needs per-person opt-in and a service identity (later) |
-| Health-checking knowledge kept in other tools (Notion, Confluence) | Payam | No: only 10x Wiki Knowledge Bases; Obsidian vaults are covered once synced |
-| Automatic capture as people work | Arash | No: separate feature (optional Claude Code plugin, personal Knowledge Base only) |
-| Truly deleting sensitive history | Keith | No: separate admin purge feature |
+| Asked for | v1 |
+|---|---|
+| A "doctor" that keeps knowledge clean | Yes, on request and weekly |
+| Rules inside the tools, not only in a guide | Yes (H0) |
+| Sensitive content seen by the wrong people | Partly: flagged by the AI review; permissions stay per Knowledge Base |
+| Structure that doesn't get messy | Partly: suggestions only |
+| Relationships between pieces of knowledge | Partly: missing-link suggestions within one Knowledge Base |
+| Perpetual, invisible upkeep | Partly: weekly scheduled report; fixes still need a person |
+| Reconciling different people's memories of the same project | No: needs per-person opt-in and a service identity (later) |
+| Health-checking knowledge kept in other tools (Notion, Confluence) | No: only 10x Wiki Knowledge Bases; Obsidian vaults are covered once synced |
+| Automatic capture as people work | No: separate feature (optional Claude Code plugin, personal Knowledge Base only) |
+| Truly deleting sensitive history | No: separate admin purge feature |
 
 ## Prior art to reuse
 - The 10x-brain plugin's `health-check` skill and a private assistant's `/health-check` already define the review-and-propose pattern; reuse their wording for the guide where it fits.

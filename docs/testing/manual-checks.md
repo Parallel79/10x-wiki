@@ -2,7 +2,7 @@
 
 Checks the automated tests can't do for you: they need the live install, a real AI app, or your judgement. Tick each box as you go, and write anything odd under **Notes** at the end. When a check fails, tell Claude which number failed and what you saw.
 
-**Live install:** https://10x-wiki.shahed-9f2.workers.dev, version `a220c40b` (Obsidian sync stage O1, deployed 8 December 2026, on top of stage O0 and security fixes phases 1 to 3). Stages O2 to O6 are plugin-only: the live install needs no new deploy for them.
+**Live install:** yours (its address isn't kept in this public repo), version `a220c40b` (Obsidian sync stage O1, deployed 8 December 2026, on top of stage O0 and security fixes phases 1 to 3). Stages O2 to O6 are plugin-only: the live install needs no new deploy for them.
 
 **You'll need:**
 - **Claude on the web,** with the 10x Wiki connector.
@@ -89,9 +89,9 @@ Checks the automated tests can't do for you: they need the live install, a real 
 These have their own write-ups. They're listed here so nothing is forgotten.
 
 - [ ] **4.1** **Web app layout, stages 1 to 3, the New memory bank link, and the word for bundles (D72 to D75):** the live review was never done. Browse, edit in place, use the right panel and keyboard shortcuts, and change the word in Admin → Settings.
-- [ ] **4.2** **S8 timed install and update:** follow `docs/testing/s8-self-test.md`. It needs a Cloudflare token you approve.
-- [ ] **4.3** *(test account)* **Agent-led install (`npx 10x-wiki`):** follow `docs/tests/agent-install.md`, on the separate account only.
-- [ ] **4.4** **Decisions still open:** D-H (the 4 MiB limit on `/mcp`) and D-I (an install id in each bundle record), in `docs/security/FIX-PLAN.md` section 2.
+- [ ] **4.2** **S8 timed install and update:** follow `docs/archive/s8-self-test.md`. It needs a Cloudflare token you approve.
+- [ ] **4.3** *(test account)* **Agent-led install (`npx 10x-wiki`):** follow `docs/testing/agent-install.md`, on the separate account only.
+- [ ] **4.4** **Decision still open:** D-H (the 4 MiB limit on `/mcp`), in `docs/archive/FIX-PLAN.md` section 2.
 
 ## 5. Obsidian sync, stage O0 (D90 to D94)
 

@@ -2,7 +2,7 @@
 // Writes the git tree of HEAD into the Worker, for the AGPL source offer, and
 // whether Cloudflare built it from a Git repository (Workers Builds sets
 // WORKERS_CI), so Health gives that install the right update advice
-// (docs/QUICK-INSTALL.md Q3).
+// (docs/archive/QUICK-INSTALL.md Q3).
 // The file is generated at build time and is not committed: a committed
 // copy would name a tree hash of a tree that includes itself.
 
