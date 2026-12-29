@@ -113,7 +113,7 @@ Count `get_skill` calls per skill (counts only, no record of who). Show in the c
 
 ## Commercial fit
 
-Skills are the workflow layer of the 10x AI Operating System. Parallel79 ships baseline packs (founder, sales; later coach with Atta, finance with Keith) into a new install as drafts the client's admin approves; custom skills are built in the consulting engagement.
+Skills are the workflow layer of the 10x AI Operating System. Parallel79 ships baseline packs (founder, sales; later coach and finance) into a new install as drafts the client's admin approves; custom skills are built in the consulting engagement.
 
 ## Stages
 

@@ -133,11 +133,15 @@ These still hold.
 - Repo tokens never leave the Worker, except a short-lived read token an admin requests for a clone link (10 minutes, D86).
 
 ### Scheduled (unattended) connections
+**Not built.** Today a scheduled run uses the person's own connection and saves only after their yes (D171). When this is built:
 - A transcript is untrusted input; limits are enforced by the server.
 - A separate connector address per automation profile, with an allow-list of bundles.
 - The server sets `trigger` from the address used.
 - Auto-save only to bundles mapped to the meeting series; anything else goes to the runner's personal bundle with a suggested split.
 - One designated runner per meeting.
+- A token for `/mcp` is refused at the scheduled address, and the other way round.
+- The allow-list is enforced in core's `authorise`, as an overlap with the person's role, not in the surface.
+- Undo is not available at the scheduled address.
 
 ## 6. Write path
 Same for AI, web app and Obsidian sync.

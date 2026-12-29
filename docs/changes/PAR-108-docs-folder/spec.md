@@ -17,7 +17,8 @@ From [intent.md](intent.md). Checked against `main` at `a4293f5`.
 9. `CLAUDE.md` (and `AGENTS.md`, which links to it) says to read `docs/SPEC.md` and `docs/SDLC.md` before any work. It says where new specs go, and that a ticket's pictures leave `main` once it ships.
 10. No live file cites a path that doesn't exist. "Live" is everything except `docs/DECISIONS.md`, `docs/archive/` and the folders of shipped tickets, which are records.
 11. No file in the repo names a live install's address.
-12. Nothing a person or an AI app sees changes. Code changes are comments, plus one test's name that quotes a path.
+12. The owner added on 2026-12-28, after the review: `SPEC.md` section 5 says scheduled filing isn't built and gains three rules an archived review held; `HEALTH-CHECK.md` and `SKILLS-BANK.md` say they are built; names of people from private conversations are removed.
+13. Nothing a person or an AI app sees changes. Code changes are comments, plus one test's name that quotes a path.
 
 ## Design
 
@@ -43,11 +44,11 @@ From [intent.md](intent.md). Checked against `main` at `a4293f5`.
 | A2 | The first lines of each archived file; `FIX-PLAN`'s status read against the code and the tickets | 2, 4 |
 | A3 | The table of rules still in force, each with its live place | 3 |
 | A4 | A search for every `docs/…` path in live files finds only paths that exist | 10 |
-| A5 | A search for install addresses and customer names finds none in what this change adds, and no live address in the repo | 8, 11 |
+| A5 | A search for install addresses and customer names finds none in what this change adds, and no live address in the repo | 8, 11, 12 |
 | A6 | `docs/` is under 5 MB (about 3.7 MB expected) | 5 |
-| A7 | The diff outside `docs/`, `CLAUDE.md` and `README.md` changes only comments, one test's name that quotes a path, and the note at the top of `screens.json` | 12 |
+| A7 | The diff outside `docs/`, `CLAUDE.md` and `README.md` changes only comments, one test's name that quotes a path, and the note at the top of `screens.json` | 13 |
 | A8 | Pictures in one merged pull request for each of PAR-93, PAR-102, PAR-104 and PAR-105 still open, where it has any | 5 |
-| A9 | `npm run build`, `npm test`, `npm run check:licensing`, `check-spec` and `check-docs` pass | 12 |
+| A9 | `npm run build`, `npm test`, `npm run check:licensing`, `check-spec` and `check-docs` pass | 13 |
 
 ## Concerns
 

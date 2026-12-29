@@ -2703,5 +2703,6 @@ Closes the gap left open in D39, D44 and D45.
 - **Live specs didn't move,** because code comments, `check-spec` and these decisions cite their paths.
 - **Earlier decisions aren't edited.** A path in one, such as `docs/security/FIX-PLAN.md`, is where the file was that day. The map says where it is now.
 - **Unchanged:** the app, the tools, settings, stored data and the user guide. Code changes are comments, and one test's name.
-- **Spec:** its table of detailed specs drops three archived files. Section 5 gains Cloudflare's limits for one push, which only an archived file had.
+- **Spec:** its table of detailed specs drops three archived files. Section 5 gains Cloudflare's limits for one push, which only an archived file had. It also says that scheduled filing isn't built, and gains three rules for it that only an archived security review had.
+- **Names** of people from private conversations are out of `HEALTH-CHECK.md` and the archived skills brief. They stay in Git history.
 - **Docs:** none, because nothing a person or an AI app sees changes.

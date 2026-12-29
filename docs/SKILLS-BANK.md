@@ -16,7 +16,7 @@ sources:
 
 # 10x Wiki skills bank: spec and build plan
 
-*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and every answer and default in section 11 (D132–D137). Nothing is built; SK0s or SK1 is next. It builds on the brief in `docs/archive/SKILL-REPO.md`, which records D-S1 to D-S4, agreed with Shahed on 14 December. Read it with the MVP spec (`docs/SPEC.md`) and the decisions log. Where this spec and the code disagree, the build agent stops and asks.*
+*v0.2, 14 December 2026. Approved 14 December 2026: every recommendation in section 5 and every answer and default in section 11 (D132–D137). Built: stages SK1 to SK7 (D146 to D152), with later changes in the decisions this file cites. It builds on the brief in `docs/archive/SKILL-REPO.md`, which records D-S1 to D-S4, agreed with Shahed on 14 December. Read it with the MVP spec (`docs/SPEC.md`) and the decisions log. Where this spec and the code disagree, the build agent stops and asks.*
 
 *Section 4 has one place where current vendor docs contradict the brief: the Agent Skills frontmatter. D-S5 fixes it (D132).*
 
