@@ -2729,3 +2729,17 @@ Closes the gap left open in D39, D44 and D45.
 - **`CLAUDE.md`** says who merges, that an approved brief is one step, and where a bug fix's pull request text comes from. `docs/README.md` no longer asks for a spec folder for a fix.
 - **Also:** PAR-106's pictures are deleted from `main`, as D188 says. #78 links them by branch name, so keep the branch `shahed/par-106-bring-back-skill`.
 - **Docs:** none, because this is how we work. Nothing a person or an AI app sees changes.
+
+## 2026-12-29 · Roll back and Retire act on what the admin saw (PAR-107)
+
+### D190. Roll back and Retire are bound to the change the admin saw (2026-12-29) — SKILLS-BANK.md 6.3, 6.4 and 6.9 and UI-SPEC change
+- **Why:** Roll back undoes whatever happened to a skill last. Sent twice, by a double press or the Back button, the second undid the first: the content the admin had just removed was published again, and the page still said "Rolled back". Rolling back an only version twice published it again. Retire, from an old page, took down a version the admin had never seen. Found while preparing PAR-106; nobody had reported it.
+- **What:** `rollbackSkill` and `retireSkill` take `{ name, change }`, as `bringBackSkill` does (D187). Under the bank's lock, core refuses as `stale` unless that is still the skill's latest publish, roll back or retire. A refusal writes nothing, in the history or the audit log.
+- **Required, not optional:** a caller that left it out would bring the bug back unnoticed. The web app is the only caller.
+- **On purpose still works:** from a fresh page, a second roll back undoes the first (SKT13). Saving a draft doesn't count as a change to the skill.
+- **What the admin sees:** the skill's page again, with the version it has now and "Nothing was rolled back" or "Nothing was retired". If it's no longer published it has no page, so Activity shows, where it's under Out of use.
+- **The confirm step is only for the version the page shows.** The file and the versions are read apart. If someone publishes between the two, there is no form, and the page says to open it again.
+- **Cost:** Retire reads the bank's history, as Roll back always did, together with the read it had.
+- **Unchanged:** who may do it, web only, version numbers, stored files, MCP and Bring back. A page left open while this is deployed is refused once, with the reason.
+- **Tests:** SKT34, SKT35 and `web-skills.test.ts`, on both adapter sets.
+- **Docs:** skills/roll-back-or-retire-a-skill.md
