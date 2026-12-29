@@ -2725,6 +2725,7 @@ Closes the gap left open in D39, D44 and D45.
 - **Why:** the full flow, with an intent, a spec, a plan and a separate merge, is too much for something that should already work.
 - **What:** `docs/SDLC.md` gains **Bug fixes**, copied from the master procedure. The EM agent finds the cause and writes a bug brief on the ticket. The owner's "approved" on it covers the fix, the merge to `main` and the deploy of our live install. If the live check fails, the agent reverts its own change without asking again.
 - **Limits:** the full flow still applies when the cause isn't confirmed, when the fix touches core interfaces, permissions, sign-in, approval rules, stored formats or licence, and in the other cases listed there. A release to `stable` still needs its own yes.
+- **Green checks** don't include the "Workers Builds" previews on a pull request, which fail on every one. The deploy after the merge must still succeed.
 - **`CLAUDE.md`** says who merges, that an approved brief is one step, and where a bug fix's pull request text comes from. `docs/README.md` no longer asks for a spec folder for a fix.
 - **Also:** PAR-106's pictures are deleted from `main`, as D188 says. #78 links them by branch name, so keep the branch `shahed/par-106-bring-back-skill`.
 - **Docs:** none, because this is how we work. Nothing a person or an AI app sees changes.
