@@ -2743,3 +2743,33 @@ Closes the gap left open in D39, D44 and D45.
 - **Unchanged:** who may do it, web only, version numbers, stored files, MCP and Bring back. A page left open while this is deployed is refused once, with the reason.
 - **Tests:** SKT34, SKT35 and `web-skills.test.ts`, on both adapter sets.
 - **Docs:** skills/roll-back-or-retire-a-skill.md
+
+## 2026-12-29 · Release 0.6.3
+
+### D191. 0.6.3-pilot: Google sign-in, a full sign-out, and the skills library (2026-12-29) — spec 4 change
+- **What:** 0.6.3 carries everything merged since `v0.6.2`:
+  - people can sign in with Google beside the emailed code, set up by hand (PAR-93; D183; PR #71);
+  - Sign out ends Cloudflare's remembered sign-in too (PAR-105; D185; PR #74);
+  - the skills library, a skill's page, and Review and Activity (PAR-102; D182, D184, D186; PRs #69, #72, #73, #76, #77);
+  - Skills History shows the newest changes, newest first (PAR-104; PR #75, no decision: the page already said so);
+  - a retired skill can be brought back from Activity (PAR-106; D187; PR #78);
+  - Roll back and Retire act only on what the admin saw (PAR-107; D190; PR #80);
+  - no change to the app: finished plans archived (D188; PR #79), one approval for a bug fix (D189; PR #81), old mocks removed (PR #83), and lessons in `CLAUDE.md` (PRs #67, #70, #82).
+
+  The tags are `v0.6.3-pilot` and `v0.6.3`. The GitHub pre-release carries the installer file, the docs zip `10x-wiki-docs-0.6.3.zip`, and `SHA256SUMS` for both (D168).
+- **Version:** a patch, `0.6.3`, as for 0.6.2: no tool, output schema or 10x Wiki setting changes. `VERSION` and the CLI package are `0.6.3`; the tag carries the label (D108). The spec's version line and scope now say 0.6.3 is built.
+- **What changes on a live install:**
+  - Sign out also signs that browser out of the company's other apps behind the same Cloudflare account (D185).
+  - Under Skills, the tabs are Library, Review, Activity and Members. The old addresses redirect (D186).
+  - A Roll back or Retire page left open during the update is refused once, with the reason (D190).
+  - Google is off until an admin sets it up. Once it's on, Health accepts it and Repair sign-in keeps it (D183).
+  - Nobody needs to sign in again. No stored data changes.
+- **Google sign-in checks:** D183's condition for the release is met. The owner ran 25.1 to 25.8 on demo-brain on 2026-12-29 and reported that all passed. demo-brain ran `240d92f`, whose sign-in, setup and repair code is the same as this release's.
+- **Exception: released with other manual checks open.** The owner chose this on 2026-12-29. They are still to do:
+  - 24 (library), 25.9 and 25.10 (setting Google up from the guide alone, and turning it off), 26 (a skill's page), 27.8 and 27.9 (sign-out), 28 (Review and Activity), 29 (Bring back) and 30 (Roll back twice).
+  - **What that risks:** a fault in the skills pages that shows only on a live install or a phone. Automated tests cover them on both adapter sets.
+  - **Not part of the exception:** 27.1 is done again on the release commit, before the tags (`docs/RELEASING.md`, step 3).
+- **Checked before the release:** CI's build, full suite, guide and spec checks passed on `97d0051`, the commit this release is built on. 10x-wiki runs it. Sign-out checks 27.1 to 27.7 passed on test installs on 2026-12-28.
+- **Screenshots:** `npm run screens` was run at this release, and each changed image compared with the old one. `admin-people-desktop.png` is replaced, because the numbers on tabs sit right since D184. The others differed only in dates, the version, the port or the sample data's entries, so they stay.
+- **hannah, claudia and demo-brain** take this release when `stable` moves. **10xwiki.com/docs/** takes it from the docs zip, in a pull request into `Parallel79/10x-wiki-website` (D168).
+- **Docs:** ai/tools.md, coming-later.md, connect/chatgpt.md, connect/claude.md, connect/obsidian.md, connect/other-mcp-clients.md, connect/reconnect.md, export/restore-a-memory-bank.md, get-started.md, glossary.md, index.md, install-with-your-agent.md, install/brand-the-sign-in-page.md, install/check-health.md, install/repair-sign-in.md, install/set-up-sign-in.md, install/sign-in-with-google.md, limits.md, members/invite-someone.md, members/read-the-audit-log.md, security-and-privacy.md, skills/browse-skills.md, skills/check-skills-health.md, skills/company-agents.md, skills/import-a-skill-pack.md, skills/make-the-skills-bank.md, skills/propose-a-skill.md, skills/review-and-publish-a-skill.md, skills/roll-back-or-retire-a-skill.md, skills/write-a-skill-in-the-web.md, start-here/before-you-begin.md, start-here/what-it-costs.md, troubleshooting/connecting-your-ai.md, troubleshooting/setup-install-and-health.md, troubleshooting/signing-in.md, web/connected-apps.md, web/sign-in-and-out.md, web/use-it-on-your-phone.md, whats-new.md
