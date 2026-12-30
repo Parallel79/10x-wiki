@@ -2820,3 +2820,14 @@ Closes the gap left open in D39, D44 and D45.
 - **Easier to find:** Release notes is the first line of the guide's menu, with no group to open, and a link in the header of every guide page. A phone has no room for the header link, so there it's the first line of the ☰ menu. The page has no Previous or Next, because it isn't a step in the reading path.
 - **Not done:** no link from the web app's own account menu.
 - **Docs:** index.md, whats-new.md
+
+### D196. markdown-it moves to 15.3.0, and four rare shapes are drawn differently (PAR-117, 2026-12-30)
+- **Why:** 15.2.1, 15.2.2 and 15.3.0 fix slow parsing of hostile text, and we draw pages from untrusted sources (spec 7.1). `npm audit` doesn't report it. This is a precaution: we never reproduced a slowdown on 15.0.3.
+- **What:** the page view and the editor both pin 15.3.0 exactly, in place of D38's 15.0.3. `linkify-it`, which finds bare web addresses for it, moves from 6.1.0 to 6.1.3. No code of ours changes.
+- **Four rare shapes are drawn differently,** accepted by the owner. Saved text doesn't change.
+  - An empty list item and blank lines, then more items: one list, not two.
+  - A link definition with an indented line or an empty list marker straight after it: ordinary text, not a code block or an empty list.
+  - In a quote, a rule, then a tab-indented `>` line: a code block after the quote, not part of it.
+  - A bare web address ending in a backslash and a full stop: the full stop isn't part of the link.
+- **Tests:** the four shapes, for the drawing and the exact save. Nested images, nested brackets and long labels near the page limit must be drawn, and opened in the editor, in under 2 seconds. Those also pass on 15.0.3, so they guard against a slowdown and don't show one was fixed.
+- **Docs:** none, because the guide describes none of these shapes and its own pages come out the same.

@@ -319,6 +319,26 @@ describe("nested images, brackets and long labels", () => {
   });
 });
 
+/** markdown-it 15.3.0 draws these differently from 15.0.3. Written down so the next update shows any change (D196). */
+describe("rare shapes markdown-it 15.3.0 reads its own way (D196)", () => {
+  it.each([
+    ["an empty item and blank lines stay in one list", "- a\n-\n\n\n- c", "<ul>\n<li>\n<p>a</p>\n</li>\n<li></li>\n<li>\n<p>c</p>\n</li>\n</ul>\n"],
+    ["an indented line right after a link definition is text", "[a]: /u\n    b", "<p>b</p>\n"],
+    ["an empty list marker right after a link definition is text", "[a]: /u\n- ", "<p>-</p>\n"],
+    ["a tab-indented > after a rule in a quote is code", "> ---\n\t> b", "<blockquote>\n<hr>\n</blockquote>\n<pre><code>&gt; b\n</code></pre>\n"],
+  ])("%s", (_, body, html) => {
+    expect(render(body)).toBe(html);
+  });
+
+  it("a full stop after a backslash isn't part of a bare web address", () => {
+    expect(render("https://a.example/x\\.")).toContain("</a>.");
+  });
+
+  it("a filled list item right after a link definition is still a list", () => {
+    expect(render("[a]: /u\n- b")).toBe("<ul>\n<li>b</li>\n</ul>\n");
+  });
+});
+
 describe("sanitize", () => {
   it("keeps only allowed tags and attributes, balanced", () => {
     expect(sanitize('<p onclick="x">a<b>b</b><div>c</div><span class="blocked-img">d</span>')).toBe('<p>abc<span class="blocked-img">d</span></p>');
