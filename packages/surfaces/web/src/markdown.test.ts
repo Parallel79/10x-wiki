@@ -382,6 +382,12 @@ describe("a page's link addresses have a limit (D196)", () => {
       expect(seen(out).match(/w\b/g)!.length, use).toBeGreaterThanOrEqual(n);
       expect(out, use).not.toContain("link-limit");
     }
+    // A wiki link by file name looks through every page with that name.
+    const pages = new Set(Array.from({ length: 5000 }, (_, i) => `memory/team${i}/notes.md`));
+    const start = performance.now();
+    const out = renderMarkdown(uses(20_000, () => "[[notes]]"), { ...ctx, pages });
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(seen(out).match(/notes/g)).toHaveLength(20_000);
   });
 
   it("starts again for each page drawn", () => {

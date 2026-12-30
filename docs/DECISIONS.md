@@ -2829,6 +2829,6 @@ Closes the gap left open in D39, D44 and D45.
 - **Why it grows with the text:** a generated `index.md` can pass 256 KB, and all its links must work. For a page of up to 256 KB the limit is never more than 1,048,576.
 - **What it changes for real pages:** nothing found. The most any Markdown file in this repo uses is 6,799 characters. A full 256 KB page of ordinary web links uses about 500,000. A page near 256 KB made only of tiny links can reach it, and so can one with thousands of web links and a long non-Latin name, because each web link also carries the page's own address.
 - **Counted by us, not by markdown-it,** so it covers `[[wiki links]]` too, and still holds after an update that brings markdown-it's own limit.
-- **Worked out once:** each address in a page, also for refused links and images. Repeating the work could be very slow.
+- **Worked out once:** each address in a page, also for refused links, images and `[[wiki links]]`. Repeating the work could be very slow.
 - **Not limited:** anything a page draws other than link addresses. Some kinds of page can still be drawn much larger than their text; that needs a change of its own. The editor doesn't write addresses out this way.
 - **Docs:** limits.md, web/read-a-page.md, whats-new.md

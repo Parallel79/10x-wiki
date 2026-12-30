@@ -30,7 +30,7 @@ This limits link addresses only. Other things a page draws have no limit of ours
 
 ## Files that change
 
-- `packages/surfaces/web/src/markdown.ts`: one running total for each page drawn. The three places that write an address use it: Markdown links, `[[wiki links]]` (embeds included) and Link notes. Once the limit is reached, no more addresses are written. A repeated address is worked out once for each page, also when the link is refused or is an image: the review found that repeating the work could be very slow. The sanitiser allows the new line's class.
+- `packages/surfaces/web/src/markdown.ts`: one running total for each page drawn. The three places that write an address use it: Markdown links, `[[wiki links]]` (embeds included) and Link notes. Once the limit is reached, no more addresses are written. A repeated address is worked out once for each page, also when the link is refused, is an image or is a wiki link: the review found that repeating the work could be very slow. The sanitiser allows the new line's class.
 - `packages/surfaces/web/src/markdown.test.ts`: the tests below. The one that reads the guide is in `scripts/test/build-guide.test.ts`, because a surface may not read files.
 - `apps/worker/public/assets/app.css`: the line looks like the existing Link notes box.
 - `docs/SPEC.md` 7.1, and D196 in `docs/DECISIONS.md` ("spec 7.1 change").

@@ -56,6 +56,8 @@ interface State {
   targets: Map<string, ReturnType<typeof linkTarget>>;
   /** The same for images: whether the address is on another website. */
   remote: Map<string, boolean>;
+  /** The same for [[wiki links]]: the page each target names, or null. */
+  wiki: Map<string, string | null>;
 }
 /** Our state rides in markdown-it's env object, under one key. */
 const KEY = "tenxWiki";
@@ -157,7 +159,7 @@ rules.wikilink = (tokens, idx, _options, env) => {
   if (isAttachment(w.target)) {
     return w.embed ? `<span class="embed">Embedded file not shown: “${escape(w.target)}”. Attachments aren't synced or shown here.</span>` : escape(label);
   }
-  const path = wikilinkPath(w.target, ctx);
+  const path = once(s.wiki, w.target, () => wikilinkPath(w.target, ctx));
   const target = path ? fit(s, () => ({ href: bundleHref(ctx.bundle, path) })) : null;
   const link = target ? `<a href="${target.href}">${escape(label)}</a>` : path ? escape(label) : `<span class="wikilink-missing">${escape(label)}</span>`;
   return w.embed ? `<span class="embed">Embedded note not shown here: ${link}.</span>` : link;
@@ -247,7 +249,7 @@ const LINK_LIMIT_LINE = '<p class="link-limit">Some links on this page show as p
 /** Renders a page's text (frontmatter already removed). */
 export function renderMarkdown(source: string, ctx: RenderContext): string {
   const note = `hidden-note-${crypto.randomUUID()}`;
-  const s: State = { ctx, links: [], note, room: Math.max(LINK_ROOM, LINK_ROOM_PER_CHAR * source.length), full: false, targets: new Map(), remote: new Map() };
+  const s: State = { ctx, links: [], note, room: Math.max(LINK_ROOM, LINK_ROOM_PER_CHAR * source.length), full: false, targets: new Map(), remote: new Map(), wiki: new Map() };
   const env: Record<string, unknown> = { [KEY]: s };
   const tokens = md.parse(showComments(source, note), env);
   dropTitle(tokens, ctx.title);
