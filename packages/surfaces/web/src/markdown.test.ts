@@ -299,6 +299,26 @@ describe("Obsidian syntax (D94)", () => {
   });
 });
 
+/** Shapes that make a Markdown parser look back over the text again and again (PAR-117), near the 256 KB page limit. */
+const NESTED: [string, string][] = [
+  ["images in images", "![".repeat(35_000) + "a" + "](b)".repeat(35_000)],
+  ["images in images, by label", "[a]: b\n\n" + "![".repeat(40_000) + "a" + "][a]".repeat(40_000)],
+  ["brackets in brackets", "[".repeat(125_000) + "a" + "]".repeat(125_000)],
+  ["images opened in links", "[![a]".repeat(40_000)],
+  ["long labels never closed", ("[" + "x".repeat(20)).repeat(12_000)],
+  ["one very long label", "[" + "x".repeat(250_000) + "]"],
+];
+
+describe("nested images, brackets and long labels", () => {
+  it.each(NESTED)("runs in linear time on %s", (_, body) => {
+    expect(body.length).toBeLessThan(256 * 1024);
+    const start = performance.now();
+    const out = render(body);
+    expect(performance.now() - start).toBeLessThan(2000);
+    expectSafe(out);
+  });
+});
+
 describe("sanitize", () => {
   it("keeps only allowed tags and attributes, balanced", () => {
     expect(sanitize('<p onclick="x">a<b>b</b><div>c</div><span class="blocked-img">d</span>')).toBe('<p>abc<span class="blocked-img">d</span></p>');
