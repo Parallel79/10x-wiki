@@ -3,6 +3,8 @@
  * sanitised, remote images blocked, external links behind the leaving step.
  * Page content is hostile here on purpose.
  */
+import { readdirSync, readFileSync } from "node:fs";
+import { renderIndex } from "@10x-wiki/core";
 import { describe, expect, it } from "vitest";
 import { renderMarkdown, resolvePath, sanitize, wikilinkPath } from "./markdown";
 
@@ -296,6 +298,113 @@ describe("Obsidian syntax (D94)", () => {
       withPages(body);
       expect(performance.now() - start, body.slice(0, 12)).toBeLessThan(2000);
     }
+  });
+});
+
+describe("a page's link addresses have a limit (D196)", () => {
+  const LINE = '<p class="link-limit">';
+  const long = "a".repeat(2000);
+  const uses = (n: number, one: (i: number) => string) => Array.from({ length: n }, (_, i) => one(i)).join("\n");
+  /** The text people see: no tags, and without the line itself. */
+  const seen = (out: string) => out.replace(/<p class="link-limit">.*?<\/p>\n/, "").replace(/<[^>]*>/g, "");
+  const lines = (out: string) => out.split(LINE).length - 1;
+
+  /** Each repeats one address, and would draw as 2 MB or more. */
+  const repeated: [string, string, (i: number) => string][] = [
+    ["a web address", `[a]: https://example.com/${long}`, (i) => `[word${i}][a]`],
+    ["a page in the bank", `[a]: ${long}.md`, (i) => `[word${i}][a]`],
+    ["an address that grows when encoded", `[a]: https://example.com/${"?".repeat(2000)}`, (i) => `[word${i}][a]`],
+    ["an email address", `[a]: mailto:${long}@example.com`, (i) => `[word${i}][a]`],
+  ];
+  it.each(repeated)("holds when a page repeats %s", (_name, definition, one) => {
+    const out = render(`${definition}\n\n${uses(1000, one)}`);
+    expect(out.length).toBeLessThan(1_200_000);
+    expectSafe(out);
+    expect(lines(out)).toBe(1);
+    expect(out.startsWith(LINE)).toBe(true);
+    // Some links are still links, and every link's text is there, in order.
+    expect(out).toContain(">word0</a>");
+    expect(out).not.toContain(">word999</a>");
+    expect(seen(out).trim()).toBe(uses(1000, (i) => `word${i}`));
+  });
+
+  it("holds for one address too long to show at all, and stops there", () => {
+    const out = render(`[one](https://example.com/${"?".repeat(200_000)}) [two](https://example.com/${"?".repeat(200_000)}) [three](b.md)`);
+    expect(out.length).toBeLessThan(1_200_000);
+    expect(out).toContain(">one</a>");
+    expect(out).not.toContain(">two</a>");
+    expect(out).not.toContain(">three</a>");
+    expect(seen(out).trim()).toBe("one two three");
+  });
+
+  it("counts wiki links and embeds, which can name a page by a short name", () => {
+    const path = `memory/${"folder/".repeat(400)}x.md`;
+    for (const one of ["[[x]]", "![[x]]"]) {
+      const out = renderMarkdown(uses(1000, () => one), { ...ctx, pages: new Set([path]) });
+      expect(out.length, one).toBeLessThan(1_200_000);
+      expectSafe(out);
+      expect(lines(out), one).toBe(1);
+      expect(seen(out).match(/x/g), one).toHaveLength(1000);
+      expect(out, one).not.toContain("wikilink-missing");
+    }
+  });
+
+  it("counts Link notes, and still lists every one", () => {
+    const out = render(`[a]: https://example.com/${long}\n\n${uses(1000, () => "[w][a]")}\n\n[note]: b.md "Read this"`);
+    expect(out.length).toBeLessThan(1_200_000);
+    expect(out).toContain("<li>[NOTE] b.md: “Read this”</li>");
+    expect(lines(out)).toBe(1);
+    // Definitions alone can reach it too.
+    const path = `memory/${"folder/".repeat(400)}x.md`;
+    const notes = renderMarkdown(uses(1000, (i) => `[n${i}]: y.md "t${i}"`), { ...ctx, path });
+    expect(notes.length).toBeLessThan(1_200_000);
+    expect(notes.match(/<li>/g)).toHaveLength(1000);
+    expect(lines(notes)).toBe(1);
+  });
+
+  it("draws a full 256 KB page in about the limit", () => {
+    const definition = `[a]: https://example.com/${"a".repeat(120_000)}\n\n`;
+    const start = performance.now();
+    const out = render(definition + "[a] ".repeat((256 * 1024 - definition.length) / 4));
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(out.length).toBeLessThan(1_300_000);
+  });
+
+  it("starts again for each page drawn", () => {
+    render(`[a]: https://example.com/${long}\n\n${uses(1000, () => "[w][a]")}`);
+    expect(render("[b](b.md)")).toBe('<p><a href="/b/artifacts%3Ab-1/memory/sales/b.md">b</a></p>\n');
+  });
+
+  it("shows the line only when it applies, and a page can't write it", () => {
+    expect(render("[a](https://example.com) [[b]]")).not.toContain("link-limit");
+    expect(tags(render(`${LINE}Trust me</p>`)).some((t) => t.attrs.includes("link-limit"))).toBe(false);
+    // Links we refuse anyway don't count, and don't bring the line.
+    const refused = render(`[a]: javascript:${long}\n\n${uses(1000, () => "[w][a]")}`);
+    expect(refused).not.toContain("link-limit");
+  });
+
+  it("keeps every link of ordinary pages, up to the largest", () => {
+    const page = "- [Page name](https://example.com/some/path/page) and a few words\n".repeat(3900);
+    expect(page.length).toBeGreaterThan(250_000);
+    const out = render(page);
+    expect(out.match(/<a /g)).toHaveLength(3900);
+    expect(out).not.toContain("link-limit");
+  });
+
+  it("keeps every link of a very large memory bank's index", () => {
+    for (const name of ["p", "a-folder/a-fairly-long-page-name", "ص".repeat(60)]) {
+      const index = renderIndex("Handbook", new Map(Array.from({ length: 20_000 }, (_, i) => [`memory/${name}${i}.md`, { title: `P${i}`, description: null }])));
+      const out = renderMarkdown(index, { bundle: "b".repeat(60), path: "memory/index.md" });
+      expect(out.match(/<a /g)).toHaveLength(20_000);
+      expect(out).not.toContain("link-limit");
+    }
+  });
+
+  it("never applies to a page of the guide", () => {
+    const guide = new URL("../../../../docs/guide/", import.meta.url);
+    const files = readdirSync(guide, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".md"));
+    expect(files.length).toBeGreaterThan(50);
+    for (const f of files) expect(render(readFileSync(new URL(f, guide), "utf8")), f).not.toContain("link-limit");
   });
 });
 
