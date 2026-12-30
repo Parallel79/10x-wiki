@@ -2810,3 +2810,13 @@ Closes the gap left open in D39, D44 and D45.
 - **Not done:** measuring the times on every run and keeping them in a cache. The parts would then depend on something outside the commit, and the four runners must agree on them. A list goes out of date slowly, and only costs time when it does.
 - **Without `--shard`,** as in `npm test` on a computer, Vitest's own order is used, and nothing changes.
 - **Docs:** none, because nothing a person or an AI app sees changes.
+
+### D195. Release notes are written once, in the guide, before the handoff to launch (2026-12-30) — spec 12 and 13, and UI-SPEC change
+- **Why:** each release had an entry on the guide's What's new page, but the fuller notes, with the known gaps, were written by hand on GitHub. For 0.6.3 those gaps never reached the docs. Nothing failed when the entry was missing, the steps had no handoff, and the engineering and launch agents were both told to write the notes. The page was also hard to find: it sat in a closed group at the end of the menu.
+- **One source:** `docs/guide/whats-new.md` is now titled **Release notes**. Its address doesn't change, so links keep working. From 0.6.3 on, each release has four parts: **What's new**, **After you update**, **Known gaps** and **How to update**. Older entries stay as they were.
+- **CI holds a release to it:** `scripts/check-docs.mjs` fails when the version in `version.ts` has no entry, or a part is missing, empty, repeated or out of order. A change of version also fails while "Next release" is still there.
+- **The GitHub release reuses the words:** `node scripts/check-docs.mjs --release-notes` prints them, with links to the guide at that version's tag.
+- **The handoff is a step:** `docs/RELEASING.md` step 9. The EM hands off only when the notes are live on 10xwiki.com and on the GitHub release, the installs have been checked, and the brief is on the release ticket. The EM owns the notes and the docs site; the launch PM starts from them.
+- **Easier to find:** Release notes is the first line of the guide's menu, with no group to open, and a link in the header of every guide page. A phone has no room for the header link, so there it's the first line of the ☰ menu. The page has no Previous or Next, because it isn't a step in the reading path.
+- **Not done:** no link from the web app's own account menu.
+- **Docs:** index.md, whats-new.md

@@ -252,8 +252,14 @@ export function navFromLlms(llms: string): NavGroup[] {
     .filter((g) => g.pages.length || g.sections.length);
 }
 
-/** Every page in the menu, in its order: what Previous and Next follow. */
-export const navOrder = (nav: readonly NavGroup[]): NavPage[] => nav.flatMap((g) => [...g.pages, ...g.sections.flatMap((s) => s.pages)]);
+/** A group that is only one page of its own name, such as Release notes: a line in the menu, with nothing to open (D195). */
+const standalone = (g: NavGroup): boolean => !g.sections.length && g.pages.length === 1 && g.pages[0]!.title === g.name;
+
+/** What Previous and Next follow: the menu's pages in its order, without the pages that stand alone. */
+export const navOrder = (nav: readonly NavGroup[]): NavPage[] => nav.filter((g) => !standalone(g)).flatMap((g) => [...g.pages, ...g.sections.flatMap((s) => s.pages)]);
+
+/** The page the header links to on every guide page (D195). */
+const RELEASE_NOTES = "whats-new.md";
 
 /** Where a page sits in the menu: its group, and its section if it has one. */
 function placeOf(nav: readonly NavGroup[], path: string): { group: NavGroup; section: NavSection | null } | null {
@@ -264,6 +270,9 @@ function placeOf(nav: readonly NavGroup[], path: string): { group: NavGroup; sec
   }
   return null;
 }
+
+/** A page in the menu, or undefined. */
+const navOf = (nav: readonly NavGroup[], path: string): NavPage | undefined => nav.flatMap((g) => [...g.pages, ...g.sections.flatMap((s) => s.pages)]).find((p) => p.path === path);
 
 /** From one page to another, as a relative HTML route. */
 export function relativeRoute(from: string, to: string): string {
@@ -295,11 +304,11 @@ export interface GuideFrame {
 const routeOf = (path: string) => (path === "index.md" ? "" : path.endsWith("/index.md") ? path.slice(0, -"index.md".length) : path.slice(0, -".md".length));
 
 function navHtml(frame: GuideFrame, path: string): Html {
-  const link = (p: NavPage) => html`<li><a class="row" href="${relativeRoute(path, p.path)}"${p.path === path ? trusted(' aria-current="page"') : ""}><span class="name">${p.title}</span></a></li>`;
+  const link = (p: NavPage, cls?: string) => html`<li${cls ? trusted(` class="${cls}"`) : ""}><a class="row" href="${relativeRoute(path, p.path)}"${p.path === path ? trusted(' aria-current="page"') : ""}><span class="name">${p.title}</span></a></li>`;
   const here = placeOf(frame.nav, path)?.group;
   // One <details> per group: the one holding this page starts open, the others closed. It works without script.
-  const groups = frame.nav.map(
-    (g) => html`<li class="guide-group"><details${g === here ? trusted(" open") : ""}><summary>${g.name}</summary>${g.pages.length ? html`<ul>${g.pages.map(link)}</ul>` : ""}${g.sections.map((s) => html`<div class="guide-sec"><p>${s.name}</p><ul>${s.pages.map(link)}</ul></div>`)}</details></li>`,
+  const groups = frame.nav.map((g) =>
+    standalone(g) ? link(g.pages[0]!, "guide-line") : html`<li class="guide-group"><details${g === here ? trusted(" open") : ""}><summary>${g.name}</summary>${g.pages.length ? html`<ul>${g.pages.map((p) => link(p))}</ul>` : ""}${g.sections.map((s) => html`<div class="guide-sec"><p>${s.name}</p><ul>${s.pages.map((p) => link(p))}</ul></div>`)}</details></li>`,
   );
   const n = frame.licence;
   return html`<nav class="left" id="left" aria-label="User guide">
@@ -327,6 +336,7 @@ export function guideDocument(path: string, title: string, body: string, frame: 
   const home = relativeRoute(path, "index.md");
   const mdHref = path.split("/").pop()!;
   const place = placeOf(frame.nav, path);
+  const notes = path === RELEASE_NOTES ? undefined : navOf(frame.nav, RELEASE_NOTES);
   const site = frame.site;
   const assets = site ? "/docs/assets" : "/assets";
   const head = site ? html`<link rel="canonical" href="${site}/docs/${routeOf(path)}">` : html`<meta name="robots" content="noindex">`;
@@ -346,14 +356,14 @@ export function guideDocument(path: string, title: string, body: string, frame: 
 <a class="skip" href="#content">Skip to page</a>
 <header class="top"><div class="top-in">
 <a class="icon-btn btn-left" href="#left" id="btn-left" aria-controls="left" aria-label="Guide contents">${SHELL_ICON.menu}</a><a class="brand" href="${home}"><b><span>${n.markLead}</span> ${n.markRest}</b></a><span class="top-title">${title}</span><span class="top-spacer"></span>
-${open}
+${notes ? html`<a class="btn ghost small hide-phone" href="${relativeRoute(path, notes.path)}">${notes.title}</a>` : ""}${open}
 <button class="icon-btn hide-phone theme-toggle js-only" type="button" data-theme-toggle aria-label="Switch theme">${SHELL_ICON.moon}${SHELL_ICON.sun}</button>
 </div></header>
 <div class="shell" id="shell">
 ${navHtml(frame, path)}
 <div class="content" id="content" tabindex="-1">
 <main class="main">
-<nav class="crumbs" aria-label="Breadcrumb"><a href="${home}">User guide</a>${place && path !== "index.md" ? html`<span aria-hidden="true">/</span><span>${place.group.name}</span>${place.section ? html`<span aria-hidden="true">/</span><span>${place.section.name}</span>` : ""}` : ""}</nav>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="${home}">User guide</a>${place && path !== "index.md" && !standalone(place.group) ? html`<span aria-hidden="true">/</span><span>${place.group.name}</span>${place.section ? html`<span aria-hidden="true">/</span><span>${place.section.name}</span>` : ""}` : ""}</nav>
 <div class="page-head"><div><h1>${title}</h1><p class="guide-meta">${n.productName} ${frame.version} user guide · <a href="${mdHref}">${ICON.file}Markdown</a></p></div></div>
 <div class="prose">${trusted(body)}</div>
 ${pagerHtml(frame, path)}

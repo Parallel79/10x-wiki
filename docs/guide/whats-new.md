@@ -1,16 +1,37 @@
-# What's new
+# Release notes
 
-**Who this is for:** everyone. Each release, newest first: what people and their AI apps see that's new.
+**Who this is for:** everyone. Each release, newest first: what people and their AI apps see that's new, what to know after you update, and what isn't finished or tested yet.
 
-The version your install runs is at the bottom of every page, here and in the web app. To move to a newer one, see [Update 10x Wiki](install/update-10x-wiki.md).
+The version your install runs is at the bottom of every page, here and in the web app.
 
-## 0.6.3 (29 December)
+## Next release
+- **These release notes are easier to find.** They're the first line of this guide's menu and, except on a phone, a link at the top of each page. From 0.6.3 on, each release also says what to know after you update, its known gaps and how to update.
+
+## 0.6.3 (29 December 2026)
+
+### What's new
 - **Sign in with Google,** beside the emailed code, for companies on Google Workspace. An admin turns it on by hand, in Google and Cloudflare. The code always stays on. See [Let people sign in with Google](install/sign-in-with-google.md).
 - **Sign out really signs you out.** It also ends the sign-in Cloudflare remembered for up to 24 hours, so the next person on a shared computer can't carry on as you. It signs that browser out of your company's other apps behind the same Cloudflare sign-in too. See [Sign in and out](web/sign-in-and-out.md).
 - **Skills is a library.** Each agent shows with the skills it uses, with a search and filters. A skill's page lists its files, its facts and its versions. See [Browse skills](skills/browse-skills.md).
 - **Review and Activity** replace the Drafts, History and Health tabs under Skills. Review lists drafts in the order to approve them. Activity has what needs attention, and the history, now newest first. See [Review and publish a skill](skills/review-and-publish-a-skill.md).
 - **Bring back a retired skill** from Skills → Activity. **Roll back** and **Retire** pressed twice now act once. See [Roll back or retire a skill](skills/roll-back-or-retire-a-skill.md).
-- Nobody needs to sign in again, and AI apps stay connected.
+
+### After you update
+- Nobody needs to sign in again, AI apps stay connected, and no stored data changes.
+- **Sign out** now also signs that browser out of your company's other apps behind the same Cloudflare sign-in.
+- Under **Skills**, the tabs are Library, Review, Activity and Members. Old links to the tabs that moved still work.
+- A **Roll back** or **Retire** page left open during the update is refused once, and says why. Open it again.
+- Google sign-in is off until an admin sets it up. Once it's on, don't go back to 0.6.2 or older: there, **Repair sign-in** takes it off.
+
+### Known gaps
+- The new skills pages, bringing a skill back, and pressing **Roll back** or **Retire** twice pass our automated tests. They haven't all been checked by hand on a live install or a phone.
+- Signing in with Google was checked by hand. Setting it up from the guide alone, and turning it off, weren't.
+- **Sign out** relies on something Cloudflare doesn't document, so we check it by hand at every release.
+- An install built from GitHub can't yet tell you that a newer version is out. GitHub shows that your fork is behind.
+- Don't delete the Worker to reinstall it. That deletes its member list and settings. Your memory banks survive.
+
+### How to update
+See [Update 10x Wiki](install/update-10x-wiki.md). An install built from GitHub updates with **Sync fork**.
 
 ## 0.6.2 (23 December)
 - **A catch-up is quicker.** Ask your AI to catch you up and it answers from the brief alone, in one call, without opening pages. To go deeper, ask about a subject or use a company skill. See [Start a conversation](ai/start-a-conversation.md). Apps see the brief's new description after they reconnect.

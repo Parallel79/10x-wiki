@@ -198,6 +198,21 @@ describe("buildGuide", () => {
     expect(files.get("docs/index.html")).toContain("<details open><summary>Get started</summary>");
   });
 
+  it("gives a page that is a group of its own one line in the menu, a link in the header, and no Previous or Next (D195)", () => {
+    const own = buildGuide(new Map([...pages, ["whats-new.md", "# Release notes\n\nNew.\n"]]), LLMS.replace("## Get started", "## Release notes\n- [Release notes](whats-new.md): each release.\n\n## Get started"), FULL, frame);
+    expect(own.problems).toEqual([]);
+    const edit = own.files.get("docs/web/edit-a-page.html")!;
+    expect(edit).toContain('<ul class="tree guide-nav"><li class="guide-line"><a class="row" href="../whats-new"><span class="name">Release notes</span></a></li><li class="guide-group">');
+    expect(edit).toContain('<a class="btn ghost small hide-phone" href="../whats-new">Release notes</a>');
+    const notes = own.files.get("docs/whats-new.html")!;
+    expect(notes).toContain('href="whats-new" aria-current="page"');
+    expect(notes).not.toContain("btn ghost small hide-phone");
+    expect(notes).toContain('<a href="./">User guide</a></nav>');
+    expect(notes).not.toContain("guide-pager");
+    expect(own.files.get("docs/index.html")).toContain('aria-label="Previous and next page"><a class="next" href="concepts"');
+    expect(files.get("docs/index.html")).not.toContain("btn ghost small hide-phone");
+  });
+
   it("shows where a page sits: group and section in the breadcrumb, none on the home page", () => {
     expect(files.get("docs/web/edit-a-page.html")).toContain('<a href="../">User guide</a><span aria-hidden="true">/</span><span>Use 10x Wiki</span><span aria-hidden="true">/</span><span>Use the web app</span></nav>');
     expect(files.get("docs/concepts.html")).toContain('<a href="./">User guide</a><span aria-hidden="true">/</span><span>Get started</span><span aria-hidden="true">/</span><span>1. The words</span></nav>');

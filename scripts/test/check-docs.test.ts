@@ -19,6 +19,8 @@ import {
   screenProblems,
   links,
   pullRequestProblems,
+  githubNotes,
+  releaseNotesProblems,
   releaseProblems,
   slug,
   suggestedLine,
@@ -192,6 +194,43 @@ describe("check 4: a release names the guide pages it changed", () => {
   it("suggests the line to paste", () => {
     expect(suggestedLine(changed)).toBe("- **Docs:** web/edit-a-page.md, whats-new.md");
     expect(suggestedLine([])).toBe("- **Docs:** none, because …");
+  });
+});
+
+describe("check 4: the release notes (D195)", () => {
+  const same = { before: "0.6.0", after: "0.6.0" };
+  const entry = "### What's new\n- X. See [Edit](web/edit-a-page.md#steps), [site](https://example.com).\n\n### After you update\n- Nothing to do.\n\n### Known gaps\n- None.\n\n### How to update\nSync fork.\n";
+  const notes = (body: string, before = "") => `# Release notes\n\n${before}## 0.6.0 (16 December 2026)\n\n${body}\n## 0.5.0 (15 December)\n- Old.\n`;
+
+  it("passes a whole entry; older releases needn't have the parts", () => {
+    expect(releaseNotesProblems(same, notes(entry))).toEqual([]);
+    expect(releaseNotesProblems({ before: "0.5.0", after: "0.6.0" }, notes(entry))).toEqual([]);
+  });
+
+  it("fails a version with no entry, and isn't fooled by a longer version number", () => {
+    expect(releaseNotesProblems({ before: "0.6.0", after: "0.7.0" }, notes(entry))).toEqual([expect.stringContaining('no "## 0.7.0')]);
+    expect(releaseNotesProblems({ before: "0.6", after: "0.6" }, notes(entry))).toEqual([expect.stringContaining('no "## 0.6 (')]);
+  });
+
+  it("fails a missing part, an empty part, a repeated part and parts out of order", () => {
+    expect(releaseNotesProblems(same, notes(entry.replace("### Known gaps\n- None.\n\n", "")))).toEqual([expect.stringContaining('no "### Known gaps"')]);
+    expect(releaseNotesProblems(same, notes(entry.replace("- None.\n", "")))).toEqual([expect.stringContaining('"### Known gaps" under 0.6.0 is empty')]);
+    expect(releaseNotesProblems(same, notes(`${entry}\n### Known gaps\n- More.\n`))).toEqual([expect.stringContaining("once each and in this order")]);
+    expect(releaseNotesProblems(same, notes(entry.replace("What's new", "x").replace("Known gaps", "What's new").replace("### x", "### Known gaps")))).toEqual([expect.stringContaining("in this order")]);
+  });
+
+  it('allows "Next release" between releases, and fails a release that leaves it', () => {
+    const next = notes(entry, "## Next release\n- Y.\n\n");
+    expect(releaseNotesProblems(same, next)).toEqual([]);
+    expect(releaseNotesProblems({ before: "0.5.0", after: "0.6.0" }, next)).toEqual([expect.stringContaining('still has "## Next release"')]);
+  });
+
+  it("writes the GitHub release's notes from the same words, with links to the guide at the tag", () => {
+    const out = githubNotes(notes(entry), "0.6.0");
+    expect(out).toMatch(/^## What's new\n/);
+    expect(out).toContain("(https://github.com/Parallel79/10x-wiki/blob/v0.6.0/docs/guide/web/edit-a-page.md#steps)");
+    expect(out).toContain("(https://example.com)");
+    expect(out).not.toContain("Old.");
   });
 });
 

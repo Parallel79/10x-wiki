@@ -10,8 +10,8 @@ How the owner and the AI agents move work from a ticket to a release. Each stage
 |---|---|---|
 | Owner | Priorities and every gate | |
 | Product manager agent (PM) | Problem, evidence, `intent.md`, Linear | Marks work ready, writes code |
-| Engineering manager agent (EM) | `spec.md`, `plan.md`, code, tests, pull request | Changes the intent, releases, or merges or deploys anything but an approved bug fix |
-| Launch agent | Docs check, launch plan, announcements | Sends, publishes, tags, deploys, or touches an install |
+| Engineering manager agent (EM) | `spec.md`, `plan.md`, code, tests, pull request, release notes and the docs site | Changes the intent, releases, or merges or deploys anything but an approved bug fix |
+| Launch agent | Docs check, launch plan, announcements, upgrade follow-up | Sends, publishes, tags, deploys, or touches an install |
 
 ## 2. The flow
 
@@ -24,7 +24,7 @@ This is the flow for features and changes. Bugs follow [Bug fixes](#bug-fixes).
 | Build | GitHub | In Progress | code, tests, docs | |
 | Test | Pull request | In Review | evidence | G3: the owner tests and approves |
 | Deploy | `main` | Done | live | G4: the owner merges |
-| Release | `stable` | Done | released | G5: the owner says yes to each outward step |
+| Release | `stable` | Done | released, with its notes published | G5: the owner says yes to each outward step |
 | Launch | Repo and website | Done | announcements | G6: the owner approves, then sends |
 
 Only the owner moves a ticket into Ready for Build. That move means "I accept this intent".
@@ -117,6 +117,8 @@ Before asking for review:
 **G4, merge to `main`.** This deploys our live Worker. The owner merges, except an approved [bug fix](#bug-fixes). Before the merge, the pull request says what changes, how to roll back, and any data or setting change. After it, the EM checks the live install and reports.
 
 **G5, release to `stable`.** This reaches every install that follows it. Follow [RELEASING.md](RELEASING.md). Run the manual checks for what changed first, or record the exception.
+
+**Release notes, then the handoff.** The EM writes the release notes in the guide, in the release's pull request, so the owner approves them with the merge. The release isn't finished, and the launch agent doesn't start announcing, until the notes are live on the docs site and on the GitHub release, and the EM has put the brief on the release ticket ([RELEASING.md](RELEASING.md), step 9).
 
 Once a ticket's last pull request is merged, its pictures are deleted from `main`. Its intent, spec and plan stay.
 
