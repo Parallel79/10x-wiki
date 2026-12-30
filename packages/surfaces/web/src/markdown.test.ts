@@ -3,7 +3,6 @@
  * sanitised, remote images blocked, external links behind the leaving step.
  * Page content is hostile here on purpose.
  */
-import { readdirSync, readFileSync } from "node:fs";
 import { renderIndex } from "@10x-wiki/core";
 import { describe, expect, it } from "vitest";
 import { renderMarkdown, resolvePath, sanitize, wikilinkPath } from "./markdown";
@@ -400,13 +399,6 @@ describe("a page's link addresses have a limit (D196)", () => {
       expect(out.match(/<a /g)).toHaveLength(20_000);
       expect(out).not.toContain("link-limit");
     }
-  });
-
-  it("never applies to a page of the guide", () => {
-    const guide = new URL("../../../../docs/guide/", import.meta.url);
-    const files = readdirSync(guide, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".md"));
-    expect(files.length).toBeGreaterThan(50);
-    for (const f of files) expect(render(readFileSync(new URL(f, guide), "utf8")), f).not.toContain("link-limit");
   });
 });
 

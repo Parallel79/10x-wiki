@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { securityHeaders } from "../../packages/surfaces/web/src/respond";
+import { renderMarkdown } from "../../packages/surfaces/web/src/markdown";
 import { docsRoute, HELP } from "../../packages/surfaces/web/src/help";
 // @ts-expect-error: a plain .mjs build script, no type declarations
 import { guideBuild } from "../build-guide.mjs";
@@ -37,6 +38,10 @@ describe("the real guide", async () => {
         expect(ids.has(anchor), `${page}#${anchor}`).toBe(true);
       }
     }
+  });
+
+  it("is nowhere near the limit on a page's links, drawn as a page in the app (D196)", () => {
+    for (const page of pages) expect(renderMarkdown(readFileSync(join(GUIDE, page), "utf8"), { bundle: "b", path: `memory/${page}` }), page).not.toContain("link-limit");
   });
 
   it("has no inline script or style", () => {
