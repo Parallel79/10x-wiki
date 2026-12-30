@@ -135,7 +135,7 @@ For a ticket where something that should work does not. One approval, then the E
    - How the owner will verify it on the live install
 3. **The one approval.** The owner replies "approved". This also approves the merge and the deploy.
 4. **Fix.** The failing test first, then the fix. All the checks in section 7 pass, and a fresh reviewer leaves nothing Important open.
-5. **Merge and deploy.** The EM opens a pull request with the brief, safe for a public repo. It merges when the checks are green, except the "Workers Builds" previews, and checks the live install.
+5. **Merge and deploy.** The EM opens a pull request with the brief, safe for a public repo. It merges when the checks are green, and checks the live install.
 6. **If the live check fails,** the EM reverts its own change, merges the revert and reports. No second approval.
 7. **Verify.** The ticket stays In Review until the owner has checked it on the live install. Then Done. If it is still broken for the same cause, the EM fixes it again. A different cause needs a new brief.
 

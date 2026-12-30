@@ -12,7 +12,7 @@ Read docs/SPEC.md and docs/SDLC.md before any work. docs/README.md maps the fold
 - Merge PRs with a merge commit and keep the branch.
 - To type-check a single script outside the build: `npx tsc --ignoreConfig --strict --noEmit <file>`.
 - Before taking a D-number, check origin/main's docs/DECISIONS.md. Branches clash, so renumber upward before opening the PR.
-- Merging to main deploys the live 10x-wiki Worker. hannah, demo-brain and claudia deploy only from stable (a release); claudia is on another Cloudflare account, so check it with the user. Red "Workers Builds" checks on PRs are failing preview builds, not deploys. A finished deploy can serve old files for up to a minute, so retry before calling it stale.
+- Merging to main deploys the live 10x-wiki Worker. hannah, demo-brain and claudia deploy only from stable (a release); claudia is on another Cloudflare account, so check it with the user. Preview builds must be off on every Worker (Settings → Build), because 10x Wiki doesn't support them (D193). If a PR shows a red "Workers Builds" check that says it needs a `previews` block, they are on again; ask the user to turn them off. Any other red one is a failed deploy. A finished deploy can serve old files for up to a minute, so retry before calling it stale.
 - Wrangler's sign-in gets 403 on the Workers Builds API. For build logs or settings, ask the user to open the dashboard.
 - A new worktree needs its own `npm ci` first. Without it, scripts pick up the parent checkout's packages and fail in odd ways.
 - The full suite takes about 10 minutes on one computer. CI runs it in four parts (D192). Run it in the background with `> file 2>&1`, not piped to `tail`, so the names of failing tests are kept.
