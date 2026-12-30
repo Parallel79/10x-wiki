@@ -27,6 +27,7 @@ The lock next to a property means "Kept exactly as filed. Ask your AI to change 
 
 ## Links and pictures
 - A link to another page or source in the same memory bank opens it directly.
+- If a page's link addresses are too long in total, the rest of its links show as plain text, and a line above the text says so. The saved page doesn't change. Few pages come near this. See [Limits](../limits.md#pages-and-sources).
 - A link to a website or email address first shows **You are leaving this memory bank**, with the full address.
   - "Pages are written by AI from your sources, so check the address before you go. The other site won't be told which page you came from."
   - Press **Continue to *site*** to go, or **Back to the page**.

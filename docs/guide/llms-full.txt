@@ -12,6 +12,7 @@ The version your install runs is at the bottom of every page, here and in the we
 
 ## Next release
 - **These release notes are easier to find.** They're the first line of this guide's menu and, except on a phone, a link at the top of each page. From 0.6.3 on, each release also says what to know after you update, its known gaps and how to update.
+- **A page's links can't make it too big to open.** The link addresses on one page now have a limit. Past it, links show as plain text, and a line on the page says so. Few pages come near it. See [Limits](limits.md#pages-and-sources).
 
 ## 0.6.3 (29 December 2026)
 
@@ -1549,6 +1550,7 @@ The lock next to a property means "Kept exactly as filed. Ask your AI to change 
 
 ## Links and pictures
 - A link to another page or source in the same memory bank opens it directly.
+- If a page's link addresses are too long in total, the rest of its links show as plain text, and a line above the text says so. The saved page doesn't change. Few pages come near this. See [Limits](../limits.md#pages-and-sources).
 - A link to a website or email address first shows **You are leaving this memory bank**, with the full address.
   - "Pages are written by AI from your sources, so check the address before you go. The other site won't be told which page you came from."
   - Press **Continue to *site*** to go, or **Back to the page**.
@@ -4233,6 +4235,7 @@ The numbers 10x Wiki enforces. When you hit one, you get a message that names it
 | One save, in total | 20 MB |
 | A page's description | 200 characters (the **New page** field takes up to 300, but a save over 200 is refused) |
 | A path | 1 to 300 characters |
+| Link addresses shown on one page, in total | 1,000,000 characters, or 4 times the length of its text if that is more. After that, links show as plain text |
 
 <a id="lists"></a>
 ## Lists and results

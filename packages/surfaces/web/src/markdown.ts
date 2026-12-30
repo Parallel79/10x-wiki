@@ -16,6 +16,9 @@
  *   HTML comment shows as a "Hidden note in this page" block (only the
  *   generated pages' own note is dropped), and link definitions with a
  *   title are listed under the text as "Link notes".
+ * - The addresses written for one page have a limit (D196): a page can use
+ *   one address many times. Past it, links show as their text, and a line
+ *   above the text says so.
  * - The output then goes through our own allow-list sanitiser, which keeps
  *   only the tags and attributes this renderer emits, so a renderer bug
  *   can't let markup through.
@@ -45,6 +48,16 @@ interface State {
   links: boolean[];
   /** The fence info string that marks a hidden note, new each render so a page can't write one. */
   note: string;
+  /** Characters of link addresses this page may still write (D196). */
+  room: number;
+  /** A link was shown as text because the room ran out. No link is written after it. */
+  full: boolean;
+  /** What each address in the page came to, so one used many times is worked out once. */
+  targets: Map<string, ReturnType<typeof linkTarget>>;
+  /** The same for images: whether the address is on another website. */
+  remote: Map<string, boolean>;
+  /** The same for [[wiki links]]: the page each target names, or null. */
+  wiki: Map<string, string | null>;
 }
 /** Our state rides in markdown-it's env object, under one key. */
 const KEY = "tenxWiki";
@@ -53,15 +66,47 @@ const attr = (token: Token, name: string) => String(token.attrGet(name) ?? "");
 
 const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false });
 
+/**
+ * The most characters of link addresses one page may write: this, or
+ * LINK_ROOM_PER_CHAR for each character of its text if that is more. The
+ * second is for a very large bank's generated index, where every link must work.
+ */
+const LINK_ROOM = 1_000_000;
+const LINK_ROOM_PER_CHAR = 4;
+
+/**
+ * The target, with its href escaped, if the page has room for it; null to
+ * show the link's text only. Every address the page writes goes through here.
+ */
+function fit<T extends { readonly href: string }>(s: State, target: () => T | null): T | null {
+  if (s.full) return null;
+  const t = target();
+  if (!t) return null;
+  const href = escape(t.href);
+  if (href.length > s.room) {
+    s.full = true;
+    return null;
+  }
+  s.room -= href.length;
+  return { ...t, href };
+}
+
+function once<T>(seen: Map<string, T>, address: string, work: () => T): T {
+  if (!seen.has(address)) seen.set(address, work());
+  return seen.get(address)!;
+}
+/** linkTarget, worked out once for each address in a page, refused ones too (D196). */
+const targetOf = (s: State, href: string) => once(s.targets, href, () => linkTarget(href, s.ctx));
+
 type Rule = RendererRule;
 const rules = md.renderer.rules as Record<string, Rule>;
 
 rules.link_open = (tokens, idx, _options, env) => {
   const s = state(env);
-  const target = linkTarget(attr(tokens[idx]!, "href"), s.ctx);
+  const target = fit(s, () => targetOf(s, attr(tokens[idx]!, "href")));
   s.links.push(target !== null);
   if (!target) return "";
-  return target.external ? `<a class="ext" href="${escape(target.href)}" rel="noopener noreferrer">` : `<a href="${escape(target.href)}">`;
+  return target.external ? `<a class="ext" href="${target.href}" rel="noopener noreferrer">` : `<a href="${target.href}">`;
 };
 rules.link_close = (_tokens, _idx, _options, env) => (state(env).links.pop() ? "</a>" : "");
 
@@ -70,7 +115,7 @@ rules.image = (tokens, idx, options, env, self) => {
   const alt = self.renderInlineAsText(token.children ?? [], options, env).trim();
   const src = attr(token, "src");
   const what = alt ? `Image not shown: “${escape(alt)}”.` : "Image not shown.";
-  const why = /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src) ? " Images from other websites are blocked, because loading them can leak what you read." : "";
+  const why = once(state(env).remote, src, () => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) ? " Images from other websites are blocked, because loading them can leak what you read." : "";
   return `<span class="blocked-img">${what}${why}</span>`;
 };
 
@@ -106,15 +151,17 @@ export function wikilinkPath(target: string, ctx: RenderContext): string | null 
 }
 
 rules.wikilink = (tokens, idx, _options, env) => {
-  const ctx = state(env).ctx;
+  const s = state(env);
+  const ctx = s.ctx;
   const w = tokens[idx]!.meta as unknown as Wikilink;
   const label = w.alias ?? (w.target ? `${w.target}${w.heading ? ` › ${w.heading}` : ""}` : (w.heading ?? ""));
   if (!w.target) return escape(label); // [[#heading]]: a place in this page
   if (isAttachment(w.target)) {
     return w.embed ? `<span class="embed">Embedded file not shown: “${escape(w.target)}”. Attachments aren't synced or shown here.</span>` : escape(label);
   }
-  const path = wikilinkPath(w.target, ctx);
-  const link = path ? `<a href="${escape(bundleHref(ctx.bundle, path))}">${escape(label)}</a>` : `<span class="wikilink-missing">${escape(label)}</span>`;
+  const path = once(s.wiki, w.target, () => wikilinkPath(w.target, ctx));
+  const target = path ? fit(s, () => ({ href: bundleHref(ctx.bundle, path) })) : null;
+  const link = target ? `<a href="${target.href}">${escape(label)}</a>` : path ? escape(label) : `<span class="wikilink-missing">${escape(label)}</span>`;
   return w.embed ? `<span class="embed">Embedded note not shown here: ${link}.</span>` : link;
 };
 
@@ -197,17 +244,21 @@ export function leaveHref(to: string, bundle: string, from: string): string {
 
 export { resolvePath };
 
+const LINK_LIMIT_LINE = '<p class="link-limit">Some links on this page show as plain text, because their addresses are too long to show in full.</p>\n';
+
 /** Renders a page's text (frontmatter already removed). */
 export function renderMarkdown(source: string, ctx: RenderContext): string {
   const note = `hidden-note-${crypto.randomUUID()}`;
-  const env: Record<string, unknown> = { [KEY]: { ctx, links: [], note } satisfies State };
+  const s: State = { ctx, links: [], note, room: Math.max(LINK_ROOM, LINK_ROOM_PER_CHAR * source.length), full: false, targets: new Map(), remote: new Map(), wiki: new Map() };
+  const env: Record<string, unknown> = { [KEY]: s };
   const tokens = md.parse(showComments(source, note), env);
   dropTitle(tokens, ctx.title);
   // The page title is the h1, so the text's headings start at h2.
   for (const t of tokens) {
     if (t.type === "heading_open" || t.type === "heading_close") t.tag = `h${Math.min(Number(t.tag.slice(1)) + 1, 6)}`;
   }
-  return sanitize(md.renderer.render(tokens, md.options, env) + linkNotes(env.references, ctx));
+  const body = md.renderer.render(tokens, md.options, env) + linkNotes(env.references, s);
+  return sanitize((s.full ? LINK_LIMIT_LINE : "") + body);
 }
 
 /**
@@ -267,12 +318,12 @@ function longestRun(s: string, c: string): number {
  * Link definitions with a title (`[n]: /x "title"`) show nothing in the text
  * (CommonMark), and the sanitiser drops title. They are listed under it.
  */
-function linkNotes(references: unknown, ctx: RenderContext): string {
+function linkNotes(references: unknown, s: State): string {
   const refs = Object.entries((references ?? {}) as Record<string, { href?: string; title?: string }>).filter(([, r]) => r.title?.trim());
   if (!refs.length) return "";
   const items = refs.map(([label, r]) => {
-    const target = linkTarget(r.href ?? "", ctx);
-    const where = target ? `<a href="${escape(target.href)}"${target.external ? ' class="ext" rel="noopener noreferrer"' : ""}>${escape(r.href ?? "")}</a>` : escape(r.href ?? "");
+    const target = fit(s, () => targetOf(s, r.href ?? ""));
+    const where = target ? `<a href="${target.href}"${target.external ? ' class="ext" rel="noopener noreferrer"' : ""}>${escape(r.href ?? "")}</a>` : escape(r.href ?? "");
     return `<li>[${escape(label)}] ${where}: “${escape(r.title!)}”</li>`;
   });
   return `<div class="link-notes"><p><strong>Link notes.</strong> Titles on this page's links, which don't show in the text:</p><ul>${items.join("")}</ul></div>\n`;
@@ -292,7 +343,7 @@ type Check = (value: string) => boolean;
 const align: Check = (v) => /^al-(left|center|right)$/.test(v);
 const CALLOUT_CLASS = /^callout callout-(note|info|tip|success|question|warning|danger|quote)$/;
 const ALLOWED: Record<string, Record<string, Check>> = {
-  p: { class: (v) => v === "callout-title" }, br: {}, hr: {}, h2: {}, h3: {}, h4: {}, h5: {}, h6: {},
+  p: { class: (v) => v === "callout-title" || v === "link-limit" }, br: {}, hr: {}, h2: {}, h3: {}, h4: {}, h5: {}, h6: {},
   ul: {}, ol: { start: (v) => /^\d{1,9}$/.test(v) }, li: {},
   blockquote: {}, pre: {}, code: { class: (v) => /^language-[\w+#.-]{1,40}$/.test(v) },
   em: {}, strong: {}, s: {}, del: {},
