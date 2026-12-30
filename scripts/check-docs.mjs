@@ -14,7 +14,9 @@
 //    makes that doesn't exist or no page shows, or an image it doesn't make.
 // 4. A release (a change to VERSION in apps/worker/src/version.ts) adds no
 //    decision with a "Docs:" line, or that line doesn't match the guide pages
-//    changed since the last release.
+//    changed since the last release. And the release notes (D195): the
+//    version in version.ts has a whole entry in docs/guide/whats-new.md,
+//    and a release leaves nothing under "Next release".
 // 5. A pull request changes what people or AIs see (the surfaces, core, the
 //    host Worker, the installer, the CLI) without changing docs/guide, and
 //    neither its description (PR_BODY) nor one of its new decisions says
@@ -22,6 +24,7 @@
 //
 // Usage: node scripts/check-docs.mjs [base-ref]
 //        node scripts/check-docs.mjs --docs-line   (prints the line a release decision needs)
+//        node scripts/check-docs.mjs --release-notes   (prints this version's notes, for the GitHub release)
 // The base is the pull request's base, or the commit before a push; with none,
 // the merge base with origin/main (as scripts/check-spec.mjs).
 
@@ -269,6 +272,50 @@ export function releaseProblems(versions, added, changed) {
   return found;
 }
 
+// ---------------------------------------------------------------- release notes
+
+export const RELEASE_NOTES = "whats-new.md";
+/** The parts of each release's notes, in this order (D195). */
+export const NOTES_PARTS = ["What's new", "After you update", "Known gaps", "How to update"];
+
+/** The "## <version> (…)" entry of the release notes, without its heading, or null. */
+export function releaseNotes(text, version) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => l === `## ${version}` || l.startsWith(`## ${version} (`));
+  if (start < 0) return null;
+  const end = lines.findIndex((l, i) => i > start && /^## /.test(l));
+  return lines.slice(start + 1, end < 0 ? undefined : end).join("\n").trim();
+}
+
+/**
+ * Check 4, the release notes: the current version has an entry with every
+ * part, in order, and none empty. When the version changes, nothing is left
+ * under "Next release": it shipped, so it belongs under the version.
+ */
+export function releaseNotesProblems(versions, text) {
+  const where = `docs/guide/${RELEASE_NOTES}`;
+  const found = [];
+  const entry = releaseNotes(text, versions.after);
+  if (entry === null) {
+    found.push(`${where} has no "## ${versions.after} (<date>)" entry. Write this release's notes (docs/RELEASING.md, step 0).`);
+  } else {
+    const parts = entry.split(/^### /m).slice(1).map((p) => ({ name: p.split("\n", 1)[0].trim(), body: p.split("\n").slice(1).join("\n").trim() }));
+    const names = parts.map((p) => p.name);
+    const missing = NOTES_PARTS.filter((n) => !names.includes(n));
+    if (missing.length) found.push(`${where}: ${versions.after} has no "### ${missing.join('", "### ')}".`);
+    else if (names.filter((n) => NOTES_PARTS.includes(n)).join() !== NOTES_PARTS.join()) found.push(`${where}: ${versions.after}'s parts must be, once each and in this order: ${NOTES_PARTS.join(", ")}.`);
+    for (const p of parts) if (NOTES_PARTS.includes(p.name) && !p.body) found.push(`${where}: "### ${p.name}" under ${versions.after} is empty. If there is nothing to say, say so.`);
+  }
+  if (versions.before !== versions.after && /^## Next release\b/m.test(text)) found.push(`${where} still has "## Next release". Move what it says under ${versions.after}.`);
+  return found;
+}
+
+/** A release's notes for its GitHub release: the guide's own words, with links to the guide at that version's tag. */
+export function githubNotes(text, version) {
+  const entry = releaseNotes(text, version);
+  return entry && entry.replace(/\]\((?!https?:|mailto:|#)([^)]+)\)/g, `](https://github.com/Parallel79/10x-wiki/blob/v${version}/docs/guide/$1)`).replace(/^### /gm, "## ");
+}
+
 /**
  * Files whose change can alter what a person or an AI sees or does. Tests,
  * measurements and dev-only entries don't. VERSION is check 4's.
@@ -350,6 +397,16 @@ if (main) {
     process.exit(0);
   }
 
+  if (process.argv[2] === "--release-notes") {
+    const version = versionIn(readFileSync(join(root, VERSION_FILE), "utf8"));
+    const text = readFileSync(join(GUIDE, RELEASE_NOTES), "utf8");
+    const problems = releaseNotesProblems({ before: version, after: version }, text);
+    for (const p of problems) console.error(`check-docs: ${p}`);
+    if (problems.length) process.exit(1);
+    console.log(githubNotes(text, version));
+    process.exit(0);
+  }
+
   // 1 and 2: llms.txt and llms-full.txt.
   const pages = guidePages();
   const llms = readFileSync(join(GUIDE, "llms.txt"), "utf8");
@@ -385,6 +442,7 @@ if (main) {
     if (!since) found.push(`Can't find release ${before} to compare the guide with: fetch the tags (git fetch --tags).`);
     else found.push(...releaseProblems({ before, after }, added, changedPages(since, root)));
   }
+  if (after) found.push(...releaseNotesProblems({ before: before ?? after, after }, files.get(RELEASE_NOTES) ?? ""));
   if (process.env.GITHUB_EVENT_NAME !== "push") found.push(...pullRequestProblems(changed, added, process.env.PR_BODY ?? ""));
 
   if (found.length) {

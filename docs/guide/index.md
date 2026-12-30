@@ -36,12 +36,12 @@ Invited by an install admin? Start at step 2.
 
 | If you want to… | Start here |
 |---|---|
+| See what's new, and what to know after an update | [Release notes](whats-new.md) |
 | Set it up from the start | [Get started](get-started.md) |
 | Know what it costs and what you need | [What it costs](start-here/what-it-costs.md), [Before you begin](start-here/before-you-begin.md) |
 | Understand the words | [Concepts](concepts.md), [Glossary](glossary.md) |
 | Choose names before you set up | [Naming your wiki](start-here/naming-your-wiki.md) |
 | Install it, or finish setting it up | [Install from GitHub](install/install-from-github.md), [Install 10x Wiki](install/install-10x-wiki.md), [Set up sign-in](install/set-up-sign-in.md), [Install with your agent](install-with-your-agent.md) (not available yet) |
-| See what's new in this version | [What's new](whats-new.md) |
 | Connect your AI app | [Claude](connect/claude.md), [ChatGPT](connect/chatgpt.md), [Other AI apps](connect/other-mcp-clients.md), [Obsidian](connect/obsidian.md) |
 | Let an AI app change a memory bank | [Change what an app may reach](web/change-what-an-app-may-reach.md), [Let an app change a memory bank](web/allow-an-app.md) |
 | Use the web app | [Find your way around](web/find-your-way-around.md) |
@@ -57,6 +57,10 @@ Invited by an install admin? Start at step 2.
 ## All pages
 
 The same groups as the menu.
+
+### Release notes
+
+[Release notes](whats-new.md)
 
 ### Get started
 
@@ -94,6 +98,6 @@ The same groups as the menu.
 
 **Troubleshooting (by exact message):** [Troubleshooting home](troubleshooting/index.md) · [Signing in](troubleshooting/signing-in.md) · [Connecting your AI](troubleshooting/connecting-your-ai.md) · [Reading and access](troubleshooting/reading-and-access.md) · [Saving and editing](troubleshooting/saving-and-editing.md) · [Undo](troubleshooting/undo.md) · [Members and memory banks](troubleshooting/members-and-memory-banks.md) · [Download and restore](troubleshooting/download-and-restore.md) · [Setup, install and health](troubleshooting/setup-install-and-health.md) · [Obsidian sync](troubleshooting/obsidian-sync.md)
 
-**Reference:** [What's new](whats-new.md) · [Security and privacy](security-and-privacy.md) · [Limits](limits.md) · [Questions people ask](faq.md) · [Glossary](glossary.md) · [Coming later](coming-later.md)
+**Reference:** [Security and privacy](security-and-privacy.md) · [Limits](limits.md) · [Questions people ask](faq.md) · [Glossary](glossary.md) · [Coming later](coming-later.md)
 
 **For agents:** [How to guide a person](for-agents.md) · [Tools reference](ai/tools.md) · [Install 10x Wiki with your agent](install-with-your-agent.md) · [Every page in one file](llms-full.txt)

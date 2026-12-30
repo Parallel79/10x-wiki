@@ -347,6 +347,8 @@ html.shelled body { overflow: hidden; }
 .guide-nav details[open] { padding-bottom: 8px; }
 .guide-nav .guide-sec > p { margin: 0; padding: 10px 8px 2px; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .guide-nav .row { padding-left: 8px; min-height: 30px; user-select: auto; }
+/* A page that is its own line in the menu (Release notes, D195), level with the groups' names. */
+.guide-nav .guide-line .row { min-height: 36px; padding-left: 26px; font-size: .9rem; font-weight: 600; }
 .guide-nav .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .guide .guide-meta { margin: 6px 0 0; font-size: .85rem; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .guide .guide-meta a { display: inline-flex; align-items: center; gap: 4px; }

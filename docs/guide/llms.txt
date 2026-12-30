@@ -2,6 +2,9 @@
 
 > 10x Wiki is a shared company memory, written by people and their AI apps, that runs in the company's own Cloudflare account. People see "memory banks" (an install may choose another word); the AI tools say "bundle". Nothing is backed up automatically. Agents: read for-agents.md first.
 
+## Release notes
+- [Release notes](whats-new.md): each release, newest first: what's new, what to know after you update, known gaps, and how to update.
+
 ## Get started
 - [Home](index.md): what 10x Wiki is, and where to find each task.
 - [Get started](get-started.md): the whole path, from nothing to your AI answering from your memory banks: install, sign in on the web, connect your AI app (MCP).
@@ -118,7 +121,6 @@
 - [Obsidian sync](troubleshooting/obsidian-sync.md): sign-in, "sign in again", offline, conflicts, read only, "waiting for you".
 
 ### Reference
-- [What's new](whats-new.md): what each release added, newest first.
 - [Security and privacy](security-and-privacy.md): where data lives, who can see what, what is recorded, removal isn't erasure.
 - [Limits](limits.md): page sizes, save sizes, result counts, session lengths.
 - [Questions people ask](faq.md): backups, admin access, bundle vs memory bank, which AI apps work.
