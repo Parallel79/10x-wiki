@@ -40,8 +40,9 @@ jobs:
       - run: pip install "reuse[charset-normalizer]==6.3.0"
       - run: reuse lint
 
-  # The whole test suite, a quarter of the files on each runner (D192): one
-  # runner has too few processors for it. Every file is in exactly one part,
+  # The whole test suite, a quarter of the test time on each runner (D192,
+  # D194): one runner has too few processors for it. scripts/test-parts.mjs
+  # shares the files out by how long they take. Every file is in exactly one part,
   # and a part that fails doesn't stop the others. To change how many there
   # are, change the list: the count comes from it, so no part can go missing.
   test:

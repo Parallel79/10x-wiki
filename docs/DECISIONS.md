@@ -2788,3 +2788,15 @@ Closes the gap left open in D39, D44 and D45.
 - **Not done:** sharing a prepared bank between tests, because its state is spread over Artifacts and four Durable Object classes, and tests could then affect one another.
 - **Found on the way:** the GitHub rules require no check on `main` or `stable`, so nothing there names these jobs. If it ever does, it needs `build`, `spec` and all four parts of `test`.
 - **Docs:** none, because nothing a person or an AI app sees changes.
+
+## 2026-12-29 · CI's test parts take the same time
+
+### D194. CI's test parts are shared out by time, not by number of files (2026-12-29)
+- **Why:** D192's four parts had equal numbers of files, not equal times. On its merge commit's run they had 276 to 598 seconds of tests, because the three slowest files in that part were there by chance. CI waits for the slowest part: 4 min 43 s, when the quickest took 2 min 25 s.
+- **What:** `scripts/test-parts.mjs` lists the slow files with their time in CI. Each file, longest first, goes to the part with the least time so far. By those times the four parts are within 2% of each other. In a part, the longest files start first.
+- **Nothing is missed:** a file that isn't listed counts as one second and still runs, in exactly one part. `scripts/test/test-parts.test.ts` checks that, that each listed file exists, and that the parts stay within a tenth of each other.
+- **Split file:** `skills-publish.test.ts` was the slowest, at up to 206 s, about what a whole part should take. SKT30 to SKT35 are now in `skills-out-of-use.test.ts`. The tests moved as they were, with the same names. None is removed, skipped or given a longer limit.
+- **What it can't fix:** GitHub's runners differ. The same file took twice as long on one as on another, so the parts still won't finish together every time.
+- **Not done:** measuring the times on every run and keeping them in a cache. The parts would then depend on something outside the commit, and the four runners must agree on them. A list goes out of date slowly, and only costs time when it does.
+- **Without `--shard`,** as in `npm test` on a computer, nothing changes.
+- **Docs:** none, because nothing a person or an AI app sees changes.

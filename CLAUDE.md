@@ -19,6 +19,7 @@ Read docs/SPEC.md and docs/SDLC.md before any work. docs/README.md maps the fold
 - HT1 (health-check.test.ts) and the linear-time test (markdown.test.ts) can time out under full-suite load. Rerun the full suite; never loosen their limits. Don't run Cloudflare-storage tests beside `wrangler dev` or another suite: they time out.
 - `console.log` in Worker tests doesn't show. To see a value, throw it in an error.
 - CI needs an open pull request (a draft will do) with no conflict with main. Rerun only its newest run: rerunning an old one cancels the newest (D192).
+- CI's parts are shared out by the times in `scripts/test-parts.mjs` (D194). Add a test file there when it takes more than about 10 seconds in CI, and move its entry when you rename or split it.
 - A test file's tests run one after another, so split a file that grows past the others. The skills tests' shared set-up is in apps/worker/src/testing/. The local Artifacts simulator starts several git processes for each read, which is most of a storage test's time.
 - PRs target main. The default branch is stable, which holds releases only, so always pass the base explicitly.
 - Never tell a user to delete a live Worker or clear its Build command (it must stay `npm run build`). Deleting a Worker wipes its members, roles and audit log.
