@@ -212,6 +212,28 @@ describe("editing one block changes only that block", () => {
   }
 });
 
+describe("nested images, brackets and long labels (PAR-117)", () => {
+  it.each([
+    ["images in images", "![".repeat(35_000) + "a" + "](b)".repeat(35_000)],
+    ["brackets in brackets", "[".repeat(125_000) + "a" + "]".repeat(125_000)],
+    ["images opened in links", "[![a]".repeat(40_000)],
+    ["long labels never closed", ("[" + "x".repeat(20)).repeat(12_000)],
+  ])("opens in linear time, and saves exactly: %s", (_, body) => {
+    const start = performance.now();
+    const l = load(body);
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(save(l, l.doc)).toBe(body);
+  });
+});
+
+describe("rare shapes markdown-it 15.3.0 reads its own way save exactly (D196)", () => {
+  it.each([["- a\n-\n\n\n- c\n"], ["1.\n\n\n2. b\n"], ["[a]: /u\n    b\n"], ["[a]: /u\n- \n"], ["> ---\n\t> b\n"], ["https://a.example/x\\.\n"]])("%j", (body) => {
+    const l = load(body);
+    expect(save(l, l.doc)).toBe(body);
+    expect(save(l, schema.nodeFromJSON(l.doc.toJSON()))).toBe(body);
+  });
+});
+
 describe("links keep their source text", () => {
   const text = body(AI_PAGE);
 
