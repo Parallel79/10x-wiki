@@ -2820,3 +2820,14 @@ Closes the gap left open in D39, D44 and D45.
 - **Easier to find:** Release notes is the first line of the guide's menu, with no group to open, and a link in the header of every guide page. A phone has no room for the header link, so there it's the first line of the ☰ menu. The page has no Previous or Next, because it isn't a step in the reading path.
 - **Not done:** no link from the web app's own account menu.
 - **Docs:** index.md, whats-new.md
+
+## 2026-12-30 · A limit on a page's links
+
+### D196. The link addresses written for one page have a limit (2026-12-30) — spec 7.1 change
+- **Why:** a page can define a link once and use it many times, and we wrote the full address at every use. So a small page could be drawn as a very large one, or fail to draw. markdown-it covers this in GHSA-jhpg-x5vq-g93g, fixed in 15.1.0. We are on 15.0.3, and stay on it for now.
+- **What:** the addresses written for one page may add up to 1,000,000 characters, or 4 times the length of its text if that is more. The first link that doesn't fit, and every link after it, shows as its text. A line above the text says so. Markdown links, `[[wiki links]]`, embeds and Link notes share the one total.
+- **Why it grows with the text:** a generated `index.md` can pass 256 KB, and all its links must work. For a page of up to 256 KB the limit is never more than 1,048,576.
+- **What it changes for real pages:** nothing found. The most any Markdown file in this repo uses is 6,799 characters. A full 256 KB page of ordinary web links uses about 500,000. A page near 256 KB made only of tiny links can reach it.
+- **Counted by us, not by markdown-it,** so it covers `[[wiki links]]` too, and still holds after an update that brings markdown-it's own limit.
+- **Not limited:** what else a page draws, such as hidden notes. That grows in step with the page's own size, to 4.6 MB at most in the kinds of 256 KB page tried. The editor doesn't write addresses out this way.
+- **Docs:** limits.md, web/read-a-page.md, whats-new.md

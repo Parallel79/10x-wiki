@@ -18,12 +18,12 @@ The addresses we write for one page may add up to **1,000,000 characters, or fou
 - **Why it grows with the text:** the generated `index.md` can pass 256 KB in a very large memory bank. With 20,000 pages its links need 1.6 million characters or more, and all of them must keep working. Tried with short, long and non-Latin names: every link stays.
 - **Who could notice:** a page near 256 KB made of almost nothing but tiny links. With 37,000 links and no other text, the last 7,000 would show as text.
 
-Measured with a prototype, in Node on a Mac. The prototype isn't in this branch.
+Measured in Node on a Mac, first with a prototype and then on the finished code.
 
 | Page | Now | With the limit |
 |---|---|---|
 | Small pages that repeat one long address (four kinds) | 10 to 60 MB | 1 MB |
-| A 256 KB page that does the same | not tried | 1 MB, 0.07 s |
+| A 256 KB page that does the same | fails with an error | 1 MB, 0.07 s |
 | A 256 KB page of ordinary links | 0.4 to 0.9 MB | the same |
 
 This limits links only. The other kinds of 256 KB page tried, such as one made only of hidden notes, reach 4.6 MB at most. They grow in step with the page's own size, so they stay as they are.
@@ -35,6 +35,7 @@ This limits links only. The other kinds of 256 KB page tried, such as one made o
 - `apps/worker/public/assets/app.css`: the line looks like the existing Link notes box.
 - `docs/SPEC.md` 7.1, and D196 in `docs/DECISIONS.md` ("spec 7.1 change").
 - The guide: `limits.md`, `web/read-a-page.md`, "Next release" in `whats-new.md`, and the rebuilt `llms-full.txt`.
+- `docs/testing/manual-checks.md`: the live check.
 
 No new dependency. Permissions, stored data and markdown-it's version stay as they are.
 
@@ -52,7 +53,7 @@ No new dependency. Permissions, stored data and markdown-it's version stay as th
 - Past the limit every link's text is still there, in order, and the line shows once.
 - Under the limit the line doesn't show. A page that writes the line's HTML itself gets text, not the box.
 - A generated index of 20,000 pages keeps every link.
-- Every Markdown file in the guide draws exactly as it does without the limit.
+- No page of the guide reaches the limit. Separately, a script compares every Markdown file in the repo, drawn by the old and the new code.
 
 ## Risks and how to roll back
 

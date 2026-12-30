@@ -445,6 +445,12 @@ On 10x-wiki, once the pull request is merged and live there. Use a test skill wi
 - [ ] **30.2** From its page, roll back again. It goes through, as v4.
 - [ ] **30.3** Open its Retire confirm step in two tabs, and confirm in both. The second shows Activity, says it isn't published any more, and lists it under **Out of use**.
 
+## 31. A page with too many long links (PAR-118, D196)
+
+On 10x-wiki, once the pull request is merged and live there. Use a test page, and delete it afterwards.
+- [ ] **31.1** Save a page that uses one very long link many times. It opens, and a line above the text says some links show as plain text. The first links work, and the last ones are plain text.
+- [ ] **31.2** Select **Edit**: the page's text is as you saved it.
+
 ## Notes
 
 | Check | Date | What you saw |

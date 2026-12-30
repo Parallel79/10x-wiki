@@ -329,11 +329,13 @@ describe("a page's link addresses have a limit (D196)", () => {
   });
 
   it("holds for one address too long to show at all, and stops there", () => {
-    const out = render(`[one](https://example.com/${"?".repeat(200_000)}) [two](https://example.com/${"?".repeat(200_000)}) [three](b.md)`);
-    expect(out.length).toBeLessThan(1_200_000);
+    // Within 256 KB: each of these letters is 2 bytes here, and 10 characters once written out.
+    const out = render(`[one](b.md) [two](https://example.com/${"ص".repeat(110_000)}) [three](b.md)`);
+    expect(out.length).toBeLessThan(1000);
     expect(out).toContain(">one</a>");
     expect(out).not.toContain(">two</a>");
     expect(out).not.toContain(">three</a>");
+    expect(lines(out)).toBe(1);
     expect(seen(out).trim()).toBe("one two three");
   });
 
