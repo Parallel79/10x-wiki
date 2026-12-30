@@ -1,7 +1,7 @@
 // Shares the test files over CI's parts by how long they take (D194). Vitest's
 // own way gives each part the same number of files, whatever their times.
 //
-// vitest.config.ts uses it. Without --shard it changes nothing.
+// vitest.config.ts uses it only with --shard.
 //
 // SECONDS is what each slow file took in CI, to the nearest few seconds. Only
 // the proportions matter, so a slower or faster runner doesn't make it wrong.
@@ -65,10 +65,9 @@ export class TimedSequencer extends BaseSequencer {
     return files.filter((f) => mine.has(this.#path(f)));
   }
 
-  /** In a part, the longest files start first, so none is left running alone at the end. */
+  /** The longest files start first, so none is left running alone at the end. */
   async sort(files) {
     const sorted = await super.sort(files);
-    if (!this.ctx.config.shard) return sorted;
     // Vitest's order between projects stays; only files of the same project move.
     const projects = [...new Set(sorted.map((f) => f.project))];
     return projects.flatMap((p) => sorted.filter((f) => f.project === p).sort((a, b) => longestFirst(this.#path(a), this.#path(b))));
