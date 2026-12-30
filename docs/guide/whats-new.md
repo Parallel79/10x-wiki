@@ -5,7 +5,7 @@
 The version your install runs is at the bottom of every page, here and in the web app.
 
 ## Next release
-- **These release notes are easier to find.** They're the first line of this guide's menu and a link at the top of each page. From 0.6.3 on, each release also says what to know after you update, its known gaps and how to update.
+- **These release notes are easier to find.** They're the first line of this guide's menu and, except on a phone, a link at the top of each page. From 0.6.3 on, each release also says what to know after you update, its known gaps and how to update.
 
 ## 0.6.3 (29 December 2026)
 
