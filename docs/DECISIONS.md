@@ -2789,6 +2789,16 @@ Closes the gap left open in D39, D44 and D45.
 - **Found on the way:** the GitHub rules require no check on `main` or `stable`, so nothing there names these jobs. If it ever does, it needs `build`, `spec` and all four parts of `test`.
 - **Docs:** none, because nothing a person or an AI app sees changes.
 
+## 2026-12-29 · No red checks that mean nothing
+
+### D193. The Docs check doesn't run on `stable`, and our Workers' preview builds are off (2026-12-29) — spec 12 change
+- **Why:** two checks were red on commits with nothing wrong. A check that is always red hides a real failure.
+- **Docs on `stable`:** it failed at every release from 0.6.0 to 0.6.3, on commits that had passed on `main`. One push to `stable` carries a whole release, so `check-docs.mjs` took every ticket's decision for the release's, and held each "Docs:" line to the release's full list of guide pages. The guide and the release decisions were right.
+- **Fix:** `docs.yml` runs on pull requests and on pushes to `main`, as `ci.yml` does (D192). Nothing goes unchecked: `stable` only ever gets a merge commit from `main`, and a release waits for that commit's Docs run too (`docs/RELEASING.md`, step 2). It also stops a pull request's commit being checked twice. `check-docs.mjs` is unchanged.
+- **"Workers Builds":** Cloudflare builds a preview for each push to a branch that isn't a Worker's production branch. `wrangler preview` needs a `previews` block, which `wrangler.jsonc` doesn't have, so each one failed after the build itself passed. The fix is a setting on each connected Worker: Settings → Build → Branch control, **Enable Preview Builds** off. The install guide already tells everyone else to do this. Deploys from the production branch go on as before.
+- **Not done:** adding a `previews` block to make them pass. Cloudflare's previews are public by default, and each would need storage and sign-in of its own, on every branch of a public repo. Nobody uses them.
+- **Docs:** none, because nothing a person or an AI app sees changes.
+
 ## 2026-12-29 · CI's test parts take the same time
 
 ### D194. CI's test parts are shared out by time, not by number of files (2026-12-29)

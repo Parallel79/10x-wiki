@@ -265,7 +265,7 @@ Artifacts is the only backend and nothing copies it elsewhere, so a copy must ex
 ## 12. Tests
 Automated tests run in CI on every pull request and every merge to `main` (`.github/workflows/ci.yml`), once per commit (D192). Checks that need a live install, a real AI app or a person's judgement are in `docs/testing/manual-checks.md`.
 
-The user guide (`docs/guide`) is checked on every pull request too (`scripts/check-docs.mjs`, `.github/workflows/docs.yml`, D161): `llms.txt` lists every page, `llms-full.txt` is current, every page builds into the HTML the install serves (D162), every Help and Learn more target in the app is a guide page (D163), every link and anchor resolves, every screenshot `docs/guide/images/screens.json` makes exists and a page shows it (D167), and a change to what people or AIs see changes the guide or says "Docs: none, because …". The screenshots themselves are taken by `npm run screens` (Playwright with the local Chrome, a dev dependency), not in CI.
+The user guide (`docs/guide`) is checked on every pull request and every merge to `main` too (`scripts/check-docs.mjs`, `.github/workflows/docs.yml`, D161, D193): `llms.txt` lists every page, `llms-full.txt` is current, every page builds into the HTML the install serves (D162), every Help and Learn more target in the app is a guide page (D163), every link and anchor resolves, every screenshot `docs/guide/images/screens.json` makes exists and a page shows it (D167), and a change to what people or AIs see changes the guide or says "Docs: none, because …". The screenshots themselves are taken by `npm run screens` (Playwright with the local Chrome, a dev dependency), not in CI.
 
 The MVP's acceptance tests:
 

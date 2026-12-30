@@ -2,8 +2,12 @@ name: Docs
 # The user guide stays current (D161, scripts/check-docs.mjs). A workflow of
 # its own so that editing a pull request's description reruns it: the
 # description may carry "Docs: none, because …".
+# Pushes to main only, as ci.yml (D193): stable gets a commit that passed here
+# on main, and one push there carries a whole release. The release rule would
+# hold every ticket's "Docs:" line to the release's full list, and fail.
 on:
   push:
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, edited]
 # Read the code, nothing else (security review ST14).
