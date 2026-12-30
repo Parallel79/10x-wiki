@@ -8,7 +8,7 @@ Author: EM with Shahed | Status: accepted | Size: small | Risk: low
 
 **Proposed outcome**
 
-* No page of up to 256 KB is drawn as more than a fixed, modest amount of HTML, whatever links it has.
+* The links of a page of up to 256 KB can't make it huge: their addresses have a fixed, modest limit. (Reworded with the owner's yes on 2026-12-30: the first wording could be read as covering the whole page.)
 * Past the limit, a link shows as its text, as links we refuse already do. No text disappears.
 * The page says, in one plain line, that some links were turned into text.
 * Ordinary pages look exactly as they do now.
