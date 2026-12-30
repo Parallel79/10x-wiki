@@ -13,8 +13,8 @@
  * of kind "publish" straight to storage, which also drops CATALOG.md so the
  * catalog must be rebuilt from history (SKT15).
  *
- * Approving, rolling back, retiring and bringing back are in
- * skills-publish.test.ts; use counts, health, agents, packs and the AI tools in
+ * Approving, rolling back and retiring are in skills-publish.test.ts; bringing
+ * back is in skills-out-of-use.test.ts; use counts, health, agents, packs and the AI tools in
  * skills-tools.test.ts: a file's tests run one after another, so one long file
  * holds up the suite.
  */
