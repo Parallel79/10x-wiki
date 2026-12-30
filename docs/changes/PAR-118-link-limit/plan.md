@@ -16,7 +16,7 @@ The addresses we write for one page may add up to **1,000,000 characters, or fou
 
 - **Why this size:** of the 158 Markdown files in this repo, the guide included, the most any uses is 6,799 characters. A full 256 KB page of ordinary links to websites uses about 500,000.
 - **Why it grows with the text:** the generated `index.md` can pass 256 KB in a very large memory bank. With 20,000 pages its links need 1.6 million characters or more, and all of them must keep working. Tried with short, long and non-Latin names: every link stays.
-- **Who could notice:** a page near 256 KB made of almost nothing but tiny links. With 37,000 links and no other text, the last 7,000 would show as text.
+- **Who could notice:** a page near 256 KB made of almost nothing but tiny links. With 37,000 links and no other text, the last 7,000 would show as text. The same goes for a page with thousands of web links and a long name in a non-Latin script, because each web link also carries the page's own address.
 
 Measured in Node on a Mac, first with a prototype and then on the finished code.
 
@@ -26,11 +26,11 @@ Measured in Node on a Mac, first with a prototype and then on the finished code.
 | A 256 KB page that does the same | fails with an error | 1 MB, 0.07 s |
 | A 256 KB page of ordinary links | 0.4 to 0.9 MB | the same |
 
-This limits links only. The other kinds of 256 KB page tried, such as one made only of hidden notes, reach 4.6 MB at most. They grow in step with the page's own size, so they stay as they are.
+This limits link addresses only. Other things a page draws have no limit of ours, and some kinds of page can still be drawn much larger than their text. That was so before, and needs a change of its own.
 
 ## Files that change
 
-- `packages/surfaces/web/src/markdown.ts`: one running total for each page drawn. The three places that write an address use it: Markdown links, `[[wiki links]]` (embeds included) and Link notes. Once the limit is reached, no more addresses are worked out, so it saves time too. The sanitiser allows the new line's class.
+- `packages/surfaces/web/src/markdown.ts`: one running total for each page drawn. The three places that write an address use it: Markdown links, `[[wiki links]]` (embeds included) and Link notes. Once the limit is reached, no more addresses are written. A repeated address is worked out once for each page, also when the link is refused or is an image: the review found that repeating the work could be very slow. The sanitiser allows the new line's class.
 - `packages/surfaces/web/src/markdown.test.ts`: the tests below. The one that reads the guide is in `scripts/test/build-guide.test.ts`, because a surface may not read files.
 - `apps/worker/public/assets/app.css`: the line looks like the existing Link notes box.
 - `docs/SPEC.md` 7.1, and D196 in `docs/DECISIONS.md` ("spec 7.1 change").

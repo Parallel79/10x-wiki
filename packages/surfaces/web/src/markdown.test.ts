@@ -371,6 +371,19 @@ describe("a page's link addresses have a limit (D196)", () => {
     expect(out.length).toBeLessThan(1_300_000);
   });
 
+  it("works out a repeated address once, also when the link is refused or is an image", () => {
+    const n = 10_000;
+    const long = "../".repeat(20_000);
+    for (const [definition, use] of [[long, "[w][a]"], ["a".repeat(150_000), "![w][a]"]]) {
+      const body = `[a]: ${definition}\n\n${uses(n, () => use!)}`;
+      const start = performance.now();
+      const out = render(body);
+      expect(performance.now() - start, use).toBeLessThan(2000);
+      expect(seen(out).match(/w\b/g)!.length, use).toBeGreaterThanOrEqual(n);
+      expect(out, use).not.toContain("link-limit");
+    }
+  });
+
   it("starts again for each page drawn", () => {
     render(`[a]: https://example.com/${long}\n\n${uses(1000, () => "[w][a]")}`);
     expect(render("[b](b.md)")).toBe('<p><a href="/b/artifacts%3Ab-1/memory/sales/b.md">b</a></p>\n');

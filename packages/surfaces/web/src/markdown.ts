@@ -52,6 +52,10 @@ interface State {
   room: number;
   /** A link was shown as text because the room ran out. No link is written after it. */
   full: boolean;
+  /** What each address in the page came to, so one used many times is worked out once. */
+  targets: Map<string, ReturnType<typeof linkTarget>>;
+  /** The same for images: whether the address is on another website. */
+  remote: Map<string, boolean>;
 }
 /** Our state rides in markdown-it's env object, under one key. */
 const KEY = "tenxWiki";
@@ -85,12 +89,19 @@ function fit<T extends { readonly href: string }>(s: State, target: () => T | nu
   return { ...t, href };
 }
 
+function once<T>(seen: Map<string, T>, address: string, work: () => T): T {
+  if (!seen.has(address)) seen.set(address, work());
+  return seen.get(address)!;
+}
+/** linkTarget, worked out once for each address in a page, refused ones too (D196). */
+const targetOf = (s: State, href: string) => once(s.targets, href, () => linkTarget(href, s.ctx));
+
 type Rule = RendererRule;
 const rules = md.renderer.rules as Record<string, Rule>;
 
 rules.link_open = (tokens, idx, _options, env) => {
   const s = state(env);
-  const target = fit(s, () => linkTarget(attr(tokens[idx]!, "href"), s.ctx));
+  const target = fit(s, () => targetOf(s, attr(tokens[idx]!, "href")));
   s.links.push(target !== null);
   if (!target) return "";
   return target.external ? `<a class="ext" href="${target.href}" rel="noopener noreferrer">` : `<a href="${target.href}">`;
@@ -102,7 +113,7 @@ rules.image = (tokens, idx, options, env, self) => {
   const alt = self.renderInlineAsText(token.children ?? [], options, env).trim();
   const src = attr(token, "src");
   const what = alt ? `Image not shown: “${escape(alt)}”.` : "Image not shown.";
-  const why = /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src) ? " Images from other websites are blocked, because loading them can leak what you read." : "";
+  const why = once(state(env).remote, src, () => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) ? " Images from other websites are blocked, because loading them can leak what you read." : "";
   return `<span class="blocked-img">${what}${why}</span>`;
 };
 
@@ -236,7 +247,7 @@ const LINK_LIMIT_LINE = '<p class="link-limit">Some links on this page show as p
 /** Renders a page's text (frontmatter already removed). */
 export function renderMarkdown(source: string, ctx: RenderContext): string {
   const note = `hidden-note-${crypto.randomUUID()}`;
-  const s: State = { ctx, links: [], note, room: Math.max(LINK_ROOM, LINK_ROOM_PER_CHAR * source.length), full: false };
+  const s: State = { ctx, links: [], note, room: Math.max(LINK_ROOM, LINK_ROOM_PER_CHAR * source.length), full: false, targets: new Map(), remote: new Map() };
   const env: Record<string, unknown> = { [KEY]: s };
   const tokens = md.parse(showComments(source, note), env);
   dropTitle(tokens, ctx.title);
@@ -309,7 +320,7 @@ function linkNotes(references: unknown, s: State): string {
   const refs = Object.entries((references ?? {}) as Record<string, { href?: string; title?: string }>).filter(([, r]) => r.title?.trim());
   if (!refs.length) return "";
   const items = refs.map(([label, r]) => {
-    const target = fit(s, () => linkTarget(r.href ?? "", s.ctx));
+    const target = fit(s, () => targetOf(s, r.href ?? ""));
     const where = target ? `<a href="${target.href}"${target.external ? ' class="ext" rel="noopener noreferrer"' : ""}>${escape(r.href ?? "")}</a>` : escape(r.href ?? "");
     return `<li>[${escape(label)}] ${where}: “${escape(r.title!)}”</li>`;
   });
