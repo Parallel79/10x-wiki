@@ -454,9 +454,9 @@ On 10x-wiki, once the pull request is merged and live there. Use a test page, an
 ## 32. A page with very large tables (PAR-119, D197)
 
 On 10x-wiki, once the pull request is merged and live there. Use test pages, and delete them afterwards.
-- [ ] **32.1** Save a page with many tables whose rows are much shorter than their headers. It opens quickly. The first short rows are filled with empty cells, the last ones stay short, and every written cell shows.
-- [ ] **32.2** Save a page with a table of more than 100,000 small cells. It opens. The first rows are a table, and the rest shows as plain text.
-- [ ] **32.3** Save a page with bold and italics nested very deeply. It opens quickly.
+- [x] **32.1** Save a page with many tables whose rows are much shorter than their headers. It opens quickly. The first short rows are filled with empty cells, the last ones stay short, and every written cell shows.
+- [x] **32.2** Save a page with a table of more than 100,000 small cells. It opens. The first rows are a table, and the rest shows as plain text.
+- [x] **32.3** Save a page with bold and italics nested very deeply. It opens quickly.
 
 ## Notes
 
@@ -472,3 +472,4 @@ On 10x-wiki, once the pull request is merged and live there. Use test pages, and
 | 25.1 to 25.8 | 2026-12-29 | Shahed ran them on demo-brain and reported that all passed. It ran the sign-out branch (`240d92f`), whose sign-in, setup and repair code is the same as 0.6.3's. |
 | 27.1 | 2026-12-29 | Shahed ran it for the 0.6.3 release and reported that it passed: on demo-brain before the release commit was merged, then on our install running 0.6.3 (`a267c4a`). |
 | 31.1 and 31.2 | 2026-12-30 | Passed on 10x-wiki, running the merged version (`9bc72c1`). A page with 1,000 links to a 2,000-character address opened with the line above it: the first 474 were links and the rest plain text, in order. The first link opened the leaving step. The editor held the text as saved. The test page was deleted. |
+| 32.1 to 32.3 | 2026-12-31 | Passed on 10x-wiki, running the merged version (`bf0bbbf`), with pages near the 256 KB limit. 32.1: 57 tables with 3,648 short rows; 10,000 empty cells were added, then rows stayed short, and every written cell showed. 32.2: 9,089 rows as a table, the rest as text, all 10,400 in order. 32.3: 18,000 levels of bold and 18,000 of italics. Each loaded in about 2 seconds, against 1.5 for an ordinary page; the first took 5.9 seconds once, just after it was saved. The Worker's memory use wasn't measured. The test pages were deleted. |
