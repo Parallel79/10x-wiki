@@ -19,12 +19,14 @@
  * - The addresses written for one page have a limit (D196): a page can use
  *   one address many times. Past it, links show as their text, and a line
  *   above the text says so.
+ * - The tables on one page have a limit too (D197): on the empty cells added
+ *   to fill short rows, and on cells of any kind.
  * - The output then goes through our own allow-list sanitiser, which keeps
  *   only the tags and attributes this renderer emits, so a renderer bug
  *   can't let markup through.
  */
 import MarkdownIt from "markdown-it";
-import type { RendererRule, StateCore, StateInline, Token } from "markdown-it";
+import type { RendererRule, StateBlock, StateCore, StateInline, Token } from "markdown-it";
 import { GENERATED_NOTE, isAttachment, newScan, resolvePath, wikilinkAt, wikilinkPath as corePath, type Wikilink, type WikilinkScan } from "@10x-wiki/core";
 import { bundleHref, escape } from "./html";
 
@@ -58,6 +60,9 @@ interface State {
   remote: Map<string, boolean>;
   /** The same for [[wiki links]]: the page each target names, or null. */
   wiki: Map<string, string | null>;
+  /** Table cells and rows this page may still draw, and how many of them may be empty ones added to fill a row (D197). */
+  cells: number;
+  added: number;
 }
 /** Our state rides in markdown-it's env object, under one key. */
 const KEY = "tenxWiki";
@@ -125,6 +130,118 @@ rules.fence = (tokens, idx, options, env, self) => {
   if (token.info !== state(env).note) return fence(tokens, idx, options, env, self);
   return `<div class="hidden-note"><p><strong>Hidden note in this page.</strong> It doesn't show in the text, but an AI reading the page reads it.</p><pre>${escape(token.content.replace(/\n$/, ""))}</pre></div>\n`;
 };
+
+// ── Tables (D197) ─────────────────────────────────────────────────────────
+
+/** The most table cells one page may draw, counting each row as one more: a row takes about as much memory. The rows after that show as text. */
+const CELL_ROOM = 100_000;
+/** The most of them that may be empty cells added to rows shorter than the header. After that, short rows stay short. */
+const ADDED_ROOM = 10_000;
+
+/** How many cells a table row has, split as markdown-it splits it: at each "|" with no "\\" before it, the outer ones apart. */
+function cellsIn(line: string): number {
+  const row = line.trim();
+  let n = 1;
+  let last = -1;
+  for (let i = row.indexOf("|"); i >= 0; i = row.indexOf("|", i + 1)) {
+    if (row[i - 1] === "\\") continue;
+    n++;
+    last = i;
+  }
+  if (row.startsWith("|")) n--;
+  if (n > 0 && last === row.length - 1) n--;
+  return n;
+}
+
+type BlockRule = (s: StateBlock, start: number, end: number, silent: boolean) => boolean;
+const tableRule = (md.block.ruler as unknown as { __rules__: { name: string; fn: BlockRule; alt: string[] }[] }).__rules__.find((r) => r.name === "table")!;
+const table = tableRule.fn;
+
+/** One line of the block being read, without its indent. */
+const lineAt = (s: StateBlock, n: number) => s.src.slice(s.bMarks[n]! + s.tShift[n]!, s.eMarks[n]);
+
+/**
+ * Shows a table's lines, from this one to the table's end, as one ordinary
+ * paragraph. Left to the other rules, a row that looks like a
+ * link definition would vanish. The table ends where markdown-it ends it.
+ */
+function tableAsText(s: StateBlock, from: number, end: number, head: number): void {
+  const others = s.md.block.ruler.getRules("blockquote");
+  const parent = s.parentType;
+  s.parentType = "table";
+  let next = from + head; // the header and its dashes are known to belong
+  while (next < end && s.sCount[next]! >= s.blkIndent && s.sCount[next]! - s.blkIndent < 4 && lineAt(s, next).trim() && !others.some((rule) => rule(s, next, end, true))) next++;
+  s.parentType = parent;
+  if (next === from) return;
+  s.push("paragraph_open", "p", 1).map = [from, next];
+  const text = s.push("inline", "", 0);
+  text.content = Array.from({ length: next - from }, (_, i) => lineAt(s, from + i).trim()).join("\n");
+  text.map = [from, next];
+  text.children = [];
+  s.push("paragraph_close", "p", -1);
+  s.line = next;
+  state(s.env).cells = 0; // later tables are text too
+}
+
+/**
+ * markdown-it's own table rule, with the page's two limits. The rule makes
+ * each token through s.push, so for one table that is ours: it passes over an
+ * added cell there is no room for, before it takes memory, and ends the table
+ * before the first row that doesn't fit. Linear: each row is counted once.
+ */
+md.block.ruler.at("table", (s: StateBlock, start: number, end: number, silent: boolean) => {
+  const page = state(s.env);
+  if (silent) return table(s, start, end, silent);
+  if (cellsIn(lineAt(s, start)) + 1 > page.cells) {
+    if (!table(s, start, end, true)) return false; // not a table
+    tableAsText(s, start, end, 2);
+    return true;
+  }
+
+  const push = s.push;
+  const passedOver = {} as Token;
+  let columns = 0;
+  let row = start; // the line being read; the one under the header is only dashes
+  let written = 0; // cells its text has
+  let col = 0;
+  let skip = false;
+  let stop: { line: number; indent: number } | null = null;
+  s.push = (type, tag, nesting) => {
+    if (type === "th_open") {
+      columns++;
+      page.cells--;
+    } else if (type === "tr_open") {
+      page.cells--;
+      written = cellsIn(lineAt(s, row));
+      col = 0;
+    } else if (type === "td_open") {
+      const added = col++ >= written;
+      skip = added && page.added <= 0;
+      if (added && !skip) page.added--;
+      if (!skip) page.cells--;
+    } else if (type === "tr_close") {
+      skip = false;
+      row = row === start ? start + 2 : row + 1;
+      if (row < end) {
+        const has = Math.min(cellsIn(lineAt(s, row)), columns);
+        if (has + Math.min(columns - has, page.added) + 1 > page.cells) {
+          // A line indented less than its block ends the table. Put back below.
+          stop = { line: row, indent: s.sCount[row]! };
+          s.sCount[row] = -1;
+        }
+      }
+    }
+    return skip ? passedOver : push.call(s, type, tag, nesting);
+  };
+  const found = table(s, start, end, silent);
+  s.push = push;
+  const at = stop as { line: number; indent: number } | null;
+  if (at) {
+    s.sCount[at.line] = at.indent;
+    tableAsText(s, at.line, end, 0);
+  }
+  return found;
+}, { alt: tableRule.alt });
 
 // ── Obsidian syntax (D94) ─────────────────────────────────────────────────
 
@@ -249,7 +366,7 @@ const LINK_LIMIT_LINE = '<p class="link-limit">Some links on this page show as p
 /** Renders a page's text (frontmatter already removed). */
 export function renderMarkdown(source: string, ctx: RenderContext): string {
   const note = `hidden-note-${crypto.randomUUID()}`;
-  const s: State = { ctx, links: [], note, room: Math.max(LINK_ROOM, LINK_ROOM_PER_CHAR * source.length), full: false, targets: new Map(), remote: new Map(), wiki: new Map() };
+  const s: State = { ctx, links: [], note, room: Math.max(LINK_ROOM, LINK_ROOM_PER_CHAR * source.length), full: false, targets: new Map(), remote: new Map(), wiki: new Map(), cells: CELL_ROOM, added: ADDED_ROOM };
   const env: Record<string, unknown> = { [KEY]: s };
   const tokens = md.parse(showComments(source, note), env);
   dropTitle(tokens, ctx.title);
@@ -365,6 +482,7 @@ const ATTR = /\s+([a-z-]+)="([^"<>]*)"/g;
 export function sanitize(input: string): string {
   const out: string[] = [];
   const open: { name: string; kept: boolean }[] = [];
+  const opened = new Map<string, number>(); // how many of each are open, so a closing tag never searches the list (D197)
   for (const piece of input.split(/(<[^>]*>)/)) {
     if (!piece) continue;
     if (!piece.startsWith("<")) {
@@ -379,16 +497,22 @@ export function sanitize(input: string): string {
     }
     const [, closing, name] = m as unknown as [string, string, string];
     if (closing) {
-      const at = open.map((o) => o.name).lastIndexOf(name);
-      if (at < 0) continue;
-      for (const o of open.splice(at).reverse()) if (o.kept) out.push(`</${o.name}>`);
+      if (!opened.get(name)) continue;
+      for (let o = open.pop(); o; o = open.pop()) {
+        opened.set(o.name, opened.get(o.name)! - 1);
+        if (o.kept) out.push(`</${o.name}>`);
+        if (o.name === name) break;
+      }
       continue;
     }
     const attrs: string[] = [];
     for (const [, key, value] of m[3]!.matchAll(ATTR)) if (allowed[key!]?.(value!)) attrs.push(` ${key}="${value}"`);
     const kept = !NEEDS_CLASS.has(name) || attrs.some((a) => a.startsWith(" class="));
     if (kept) out.push(`<${name}${attrs.join("")}>`);
-    if (!VOID.has(name)) open.push({ name, kept });
+    if (!VOID.has(name)) {
+      open.push({ name, kept });
+      opened.set(name, (opened.get(name) ?? 0) + 1);
+    }
   }
   for (const o of open.reverse()) if (o.kept) out.push(`</${o.name}>`);
   return out.join("");

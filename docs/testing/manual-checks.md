@@ -448,8 +448,15 @@ On 10x-wiki, once the pull request is merged and live there. Use a test skill wi
 ## 31. A page with too many long links (PAR-118, D196)
 
 On 10x-wiki, once the pull request is merged and live there. Use a test page, and delete it afterwards.
-- [ ] **31.1** Save a page that uses one very long link many times. It opens, and a line above the text says some links show as plain text. The first links work, and the last ones are plain text.
-- [ ] **31.2** Select **Edit**: the page's text is as you saved it.
+- [x] **31.1** Save a page that uses one very long link many times. It opens, and a line above the text says some links show as plain text. The first links work, and the last ones are plain text.
+- [x] **31.2** Select **Edit**: the page's text is as you saved it.
+
+## 32. A page with very large tables (PAR-119, D197)
+
+On 10x-wiki, once the pull request is merged and live there. Use test pages, and delete them afterwards.
+- [ ] **32.1** Save a page with many tables whose rows are much shorter than their headers. It opens quickly. The first short rows are filled with empty cells, the last ones stay short, and every written cell shows.
+- [ ] **32.2** Save a page with a table of more than 100,000 small cells. It opens. The first rows are a table, and the rest shows as plain text.
+- [ ] **32.3** Save a page with bold and italics nested very deeply. It opens quickly.
 
 ## Notes
 
@@ -464,3 +471,4 @@ On 10x-wiki, once the pull request is merged and live there. Use a test page, an
 | 27.1 to 27.7 | 2026-12-28 | Shahed ran them on test installs with this branch and reported that all passed. In 27.9 the second browser stayed signed in to 10x Wiki; whether Cloudflare asked it for a code wasn't reported, so 27.9 stays open. 27.8 wasn't on the list Shahed was given. |
 | 25.1 to 25.8 | 2026-12-29 | Shahed ran them on demo-brain and reported that all passed. It ran the sign-out branch (`240d92f`), whose sign-in, setup and repair code is the same as 0.6.3's. |
 | 27.1 | 2026-12-29 | Shahed ran it for the 0.6.3 release and reported that it passed: on demo-brain before the release commit was merged, then on our install running 0.6.3 (`a267c4a`). |
+| 31.1 and 31.2 | 2026-12-30 | Passed on 10x-wiki, running the merged version (`9bc72c1`). A page with 1,000 links to a 2,000-character address opened with the line above it: the first 474 were links and the rest plain text, in order. The first link opened the leaving step. The editor held the text as saved. The test page was deleted. |

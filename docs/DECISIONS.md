@@ -2832,3 +2832,15 @@ Closes the gap left open in D39, D44 and D45.
 - **Worked out once:** each address in a page, also for refused links, images and `[[wiki links]]`. Repeating the work could be very slow.
 - **Not limited:** anything a page draws other than link addresses. Some kinds of page can still be drawn much larger than their text; that needs a change of its own. The editor doesn't write addresses out this way.
 - **Docs:** limits.md, web/read-a-page.md, whats-new.md
+
+## 2026-12-30 · Limits on a page's tables
+
+### D197. The tables drawn on one page have limits, and the sanitiser no longer searches its open tags (2026-12-30) — spec 7.1 change
+- **Why:** D196 limits a page's links only. When a table row has fewer cells than the header, empty cells are added to fill it. markdown-it limits those for each table, but not for the page. Our sanitiser also went through its whole list of open tags at every closing tag. So some pages were drawn much larger, or much more slowly, than their text.
+- **Added cells:** at most 10,000 for one page. After that, short rows stay short. Every written cell still shows, so the page doesn't mention it.
+- **All cells:** at most 100,000 for one page, counting each row as one more, because a row takes about as much memory as a cell. The rows after that, and any later table, show as one ordinary paragraph, so a row that looks like a link definition or a heading isn't read as one. Marks such as bold still work in it, and can pair up across rows. Cells take more memory than other text, and a Worker has a fixed amount.
+- **What it changes for real pages:** nothing found. No Markdown file in this repo has an added cell. A 256 KB page of ordinary table text has about 30,000 cells and rows, and one of spaced single digits about 70,000. Only tables of very short cells reach the limit: with one character in each cell, from about 100 KB for one column and 130 KB for two.
+- **How:** we wrap markdown-it's own table rule, so a table is still read exactly as markdown-it reads it. The limits apply while the page is read, before the cells take memory.
+- **The sanitiser** counts its open tags by name. What it lets through is the same: old and new gave the same result for 150,000 random pieces of HTML.
+- **The editor** also fills short rows when it shows a table, in the browser of the person editing. It has no page limit of ours.
+- **Docs:** limits.md, whats-new.md
