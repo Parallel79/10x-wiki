@@ -13,6 +13,7 @@ Author: EM with Shahed | Status: accepted | Size: small | Risk: low
 
 * The cells added to a page's tables have a fixed, modest limit for the whole page.
 * Every cell somebody wrote still shows. Only empty added cells are left out. The page doesn't mention it, because nothing anyone wrote is missing.
+* A second limit, on all of a page's table cells, for very large tables. Rows past it show as plain text. (Added with the owner's yes on 2026-12-30.)
 * Drawing nested formatting takes time in step with the page's size.
 * Ordinary pages look exactly as they do now.
 * A test for each kind of page we measured fails before the fix and passes after it.

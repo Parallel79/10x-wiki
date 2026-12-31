@@ -6,12 +6,16 @@ A small change, so this is the spec and the plan in one (docs/SDLC.md, section 9
 
 Almost nobody sees a difference. When a table row has fewer cells than the header, we add empty ones to fill it. After 10,000 added cells on one page, later short rows stay short: the space at their end is blank, without cell borders. Every cell somebody wrote still shows, and the saved text doesn't change.
 
-## The limit
+A page can also draw at most 100,000 table cells of any kind, counting each row as one more. The rows after that, and any later table, show as plain text. (Added with the owner's yes on 2026-12-30, after the first version of this plan.)
+
+## The limits
 
 **10,000 added cells for one page**, shared by all its tables.
 
 - **Why this size:** none of the 160 Markdown files in this repo, the guide included, has a single added cell. A table with 2,000 rows that each leave out five cells would just fit.
 - **Why it doesn't grow with the text:** the largest generated page, `index.md`, has no tables.
+
+**100,000 cells and rows for one page.** Cells take more memory than other text, and a Worker has a fixed amount. A 256 KB page of ordinary table text has about 30,000, and one of single digits about 70,000. Rows count because a row takes about as much memory as a cell.
 
 Measured in Node on a Mac with a prototype outside the repo. Times vary from run to run.
 
@@ -27,7 +31,7 @@ The prototype and today's code gave the same result for all 160 files, 40,000 ra
 ## Files that change
 
 - `packages/surfaces/web/src/markdown.ts`
-  - **Tables:** wrap markdown-it's own `table` rule, as the editor already does with its `link` rule. While the rule runs, count the cells written in each row. A cell past that count is an added one: it uses up the page's limit, or isn't created once the limit is gone. This happens while the page is read, so left-out cells take no memory.
+  - **Tables:** wrap markdown-it's own `table` rule, as the editor already does with its `link` rule. While the rule runs, count the cells written in each row. A cell past that count is an added one: it uses up the page's limit, or isn't created once the limit is gone. This happens while the page is read, so left-out cells take no memory. Before a row that would pass the 100,000, the table is ended, and markdown-it reads what follows as text.
   - **Sanitiser:** keep a count of the open tags by name. A closing tag with none open is dropped straight away, as now. Any other closes tags from the end of the list until it reaches its own. The result is the same, without going through the whole list.
 - `packages/surfaces/web/src/markdown.test.ts`: the tests below.
 - `docs/SPEC.md` 7.1, and D197 in `docs/DECISIONS.md` ("spec 7.1 change").
@@ -51,7 +55,8 @@ No new dependency. Permissions, stored data and markdown-it's version stay as th
 
 - Pages with short rows, in one wide table and in many, stay under a fixed size.
 - The limit is shared by the page's tables, and starts again for the next page.
-- Past the limit every written cell is still there, in order and in its column. Included: rows with and without outer pipes, `\|`, column alignment, and tables inside quotes and lists.
+- Past 100,000 cells and rows, the rest shows as text and none of it is lost. The largest ordinary tables don't reach it.
+- Past the limit on added cells every written cell is still there, in order and in its column. Included: rows with and without outer pipes, `\|`, column alignment, and tables inside quotes and lists.
 - An ordinary table with a few short rows comes out exactly as before.
 - Deeply nested bold, italics and strikethrough draw within a time limit, with the same HTML as before.
 - The sanitiser still balances wrong or missing closing tags as it does now.

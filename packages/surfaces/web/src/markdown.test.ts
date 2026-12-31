@@ -421,7 +421,105 @@ describe("a page's link addresses have a limit (D196)", () => {
   });
 });
 
+describe("a page's tables have a limit (D197)", () => {
+  const table = (columns: number, rows: string[]) => `${"|h".repeat(columns)}|\n${"|-".repeat(columns)}|\n${rows.join("\n")}\n`;
+  const short = (columns: number, rows: number) => table(columns, Array.from({ length: rows }, (_, i) => `|r${i}`));
+  const count = (out: string, tag: string) => out.split(new RegExp(`<${tag}[ >]`)).length - 1;
+  const empties = (out: string) => out.split("<td></td>").length - 1;
+
+  it("adds at most 10,000 empty cells for one page, in one table or in many", () => {
+    for (const page of [short(500, 100), Array.from({ length: 10 }, () => short(200, 50)).join("\n")]) {
+      const out = render(page);
+      expect(empties(out)).toBe(10_000);
+      expect(out.length).toBeLessThan(300_000);
+      expectSafe(out);
+    }
+  });
+
+  it("then leaves short rows short, and keeps every written cell in its column", () => {
+    const tail = `${table(4, ["|one|two|", "a \\| b|`c`|**d**", "|1||3|4|", "| | |x|", "w|x|y|z|extra"])}\n> ${table(2, ["|quoted"]).trim().replace(/\n/g, "\n> ")}\n\n- ${table(2, ["|listed"]).trim().replace(/\n/g, "\n  ")}\n`;
+    const out = render(`${short(1001, 10)}\n${tail}`);
+    expect(empties(out.slice(0, out.lastIndexOf("r9")))).toBeGreaterThan(8000);
+    const rows = [...out.matchAll(/<tr>\n(.*?)<\/tr>/gs)].map((m) => m[1]!.replace(/\n/g, "")).filter((row) => row.startsWith("<td"));
+    expect(rows.slice(10)).toEqual([
+      "<td>one</td><td>two</td>",
+      "<td>a | b</td><td><code>c</code></td><td><strong>d</strong></td>",
+      "<td>1</td><td></td><td>3</td><td>4</td>",
+      "<td></td><td></td><td>x</td>",
+      "<td>w</td><td>x</td><td>y</td><td>z</td>",
+      "<td>quoted</td>",
+      "<td>listed</td>",
+    ]);
+  });
+
+  it("draws a page of short rows quickly, and small", () => {
+    const one = short(1000, 60);
+    const start = performance.now();
+    const out = render(one.repeat(Math.floor((60 * 1024) / one.length)));
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(out.length).toBeLessThan(1_300_000);
+  });
+
+  it("draws at most 100,000 cells and rows, and shows the rest as text", () => {
+    for (const [columns, row] of [[1, "a"], [2, "|a|a|"], [10, "|a|a|a|a|a|a|a|a|a|a|"], [10, "||||||||||"]] as const) {
+      const rows = Math.floor((250 * 1024) / (row.length + 1));
+      const page = table(columns, Array.from({ length: rows }, () => row));
+      const out = render(`${page}\n${table(1, ["last"])}`);
+      const cells = count(out, "td") + count(out, "th");
+      expect(cells + count(out, "tr"), row).toBeLessThanOrEqual(100_000);
+      expect(cells + count(out, "tr"), row).toBeGreaterThan(99_900 - columns);
+      expect(out.length).toBeLessThan(3_500_000);
+      // Every letter is still there, in a cell or as text; so is the table after it, as text.
+      const seen = out.replace(/<[^>]*>/g, "");
+      expect(seen.match(/a/g)?.length ?? 0, row).toBe(rows * (row.match(/a/g)?.length ?? 0) + 1); // and the a in "last"
+      expect(out, row).toContain("|h|\n|-|\nlast");
+      expect(count(out, "table"), row).toBe(1);
+    }
+  });
+
+  it("shows a table whose header alone is too wide as text, and what follows it", () => {
+    const wide = `${"h|".repeat(60_000)}\n${"-|".repeat(60_000)}\n\nafter **it**`;
+    const out = render(`${wide}\n\n${wide}`);
+    expect(count(out, "table")).toBe(1);
+    expect(out.match(/<p>after <strong>it<\/strong><\/p>/g)).toHaveLength(2);
+  });
+
+  it("starts again for each page drawn", () => {
+    render(short(500, 100));
+    expect(render(table(3, ["|x"]))).toContain("<td>x</td>\n<td></td>\n<td></td>");
+  });
+
+  it("leaves ordinary tables as they were, up to the largest", () => {
+    expect(render("| A | B |\n|:--|--:|\n| 1 |\n| 1 | 2 | 3 |\n\ntext")).toBe(
+      '<div class="table-wrap"><table>\n<thead>\n<tr>\n<th class="al-left">A</th>\n<th class="al-right">B</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td class="al-left">1</td>\n<td class="al-right"></td>\n</tr>\n<tr>\n<td class="al-left">1</td>\n<td class="al-right">2</td>\n</tr>\n</tbody>\n</table></div>\n<p>text</p>\n',
+    );
+    const rows = 12_000;
+    const out = render(table(5, Array.from({ length: rows }, () => "| 1 | 2 | 3 | 4 | 5")));
+    expect(count(out, "td")).toBe(rows * 5);
+    expect(count(out, "tr")).toBe(rows + 1);
+  });
+});
+
 describe("sanitize", () => {
+  it("draws deeply nested formatting in time with its length (D197)", () => {
+    for (const mark of ["*", "**", "~~"]) {
+      const deep = Math.floor(115_000 / (mark.length + 1));
+      const start = performance.now();
+      const out = render(`${`${mark}a `.repeat(deep)}${`a${mark}`.repeat(deep)}`);
+      expect(performance.now() - start, mark).toBeLessThan(2000);
+      expectSafe(out);
+      const tag = { "*": "em", "**": "strong", "~~": "s" }[mark]!;
+      expect(out.split(`<${tag}>`)).toHaveLength(deep + 1);
+      expect(out.split(`</${tag}>`)).toHaveLength(deep + 1);
+    }
+  });
+
+  it("closes what was left open inside a tag, and drops closing tags with nothing to close", () => {
+    expect(sanitize("<p><em>a<strong>b</p>c</em></strong>d")).toBe("<p><em>a<strong>b</strong></em></p>cd");
+    expect(sanitize("<em>a<em>b</em>c</em></em>d")).toBe("<em>a<em>b</em>c</em>d");
+    expect(sanitize('<div>a<span class="embed">b</div>c</span>')).toBe('a<span class="embed">b</span>c');
+  });
+
   it("keeps only allowed tags and attributes, balanced", () => {
     expect(sanitize('<p onclick="x">a<b>b</b><div>c</div><span class="blocked-img">d</span>')).toBe('<p>abc<span class="blocked-img">d</span></p>');
     expect(sanitize('<a href="https://evil.example">x</a>')).toBe("<a>x</a>");
