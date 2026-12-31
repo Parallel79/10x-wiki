@@ -161,8 +161,8 @@ const table = tableRule.fn;
 const lineAt = (s: StateBlock, n: number) => s.src.slice(s.bMarks[n]! + s.tShift[n]!, s.eMarks[n]);
 
 /**
- * Shows a table's lines, from this one to the table's end, as one paragraph
- * of the text as written. Left to the other rules, a row that looks like a
+ * Shows a table's lines, from this one to the table's end, as one ordinary
+ * paragraph. Left to the other rules, a row that looks like a
  * link definition would vanish. The table ends where markdown-it ends it.
  */
 function tableAsText(s: StateBlock, from: number, end: number, head: number): void {

@@ -187,7 +187,7 @@ Page content is LLM-written from untrusted sources and may hold confidential kno
 - External links open with `rel="noopener noreferrer"` after a "you are leaving this bundle" step. A `mailto:` link with a query or fragment shows as text (D87).
 - Whole-line HTML comments show as a visible "Hidden note" block; nothing the AI reads is hidden from people (D87).
 - The link addresses written for one page have a limit: 1,000,000 characters, or 4 times the length of its text if that is more. Past it, links show as their text, and a line above the text says so (D196).
-- The tables drawn on one page have two limits (D197). At most 10,000 empty cells are added to rows shorter than their header; after that, short rows stay short. At most 100,000 cells are drawn, counting each row as one more; the rows after that, and any later table, show as text. Everything somebody wrote still shows.
+- The tables drawn on one page have two limits (D197). At most 10,000 empty cells are added to rows shorter than their header; after that, short rows stay short. At most 100,000 cells are drawn, counting each row as one more; the rows after that, and any later table, show as ordinary paragraph text.
 - Strict content security policy: no inline script; scripts and connections only to the install's own origin. The sign-in pages use the app's stylesheet with no inline style or script (D109).
 - No content or tokens in logs or error reports. No shared caching of content between users.
 - Every request is authorised on the server (section 11); the browser decides nothing.
