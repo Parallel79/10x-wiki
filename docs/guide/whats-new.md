@@ -7,6 +7,7 @@ The version your install runs is at the bottom of every page, here and in the we
 ## Next release
 - **These release notes are easier to find.** They're the first line of this guide's menu and, except on a phone, a link at the top of each page. From 0.6.3 on, each release also says what to know after you update, its known gaps and how to update.
 - **A page's links can't make it too big to open.** The link addresses on one page now have a limit. Past it, links show as plain text, and a line on the page says so. Few pages come near it. See [Limits](limits.md#pages-and-sources).
+- **Neither can its tables.** The table cells on one page have a limit too. Past it, rows show as plain text. Pages with a lot of bold or italics inside each other also open faster. See [Limits](limits.md#pages-and-sources).
 
 ## 0.6.3 (29 December 2026)
 

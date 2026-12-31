@@ -13,6 +13,8 @@ The numbers 10x Wiki enforces. When you hit one, you get a message that names it
 | A page's description | 200 characters (the **New page** field takes up to 300, but a save over 200 is refused) |
 | A path | 1 to 300 characters |
 | Link addresses shown on one page, in total | 1,000,000 characters, or 4 times the length of its text if that is more. After that, links show as plain text |
+| Table cells shown on one page | 100,000, counting each row as one more. After that, rows show as plain text |
+| Empty cells added to fill short table rows on one page | 10,000. After that, short rows stay short |
 
 <a id="lists"></a>
 ## Lists and results
