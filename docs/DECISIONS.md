@@ -2859,7 +2859,7 @@ Closes the gap left open in D39, D44 and D45.
 - **What changes on a live install:** a page past a limit is shown with plain text where the links or table rows no longer fit (D196, D197). Nobody needs to sign in again. No stored data changes, so going back to 0.6.3 is safe.
 - **markdown-it stays at 15.0.3.** Its update waits for a fix from its maintainers. Our own limits don't depend on it.
 - **Checked before the release:** CI and Docs passed on `bf0bbbf`, the commit this release is built on, and 10x-wiki runs it. Manual checks 31 and 32 passed there on 2026-12-30 and 2026-12-31.
-- **Released with other manual checks open,** the same ones as 0.6.3 (D191): 24, 25.9, 25.10, 26, 27.8, 27.9, 28, 29 and 30. Nothing in this release changes those screens. The release notes name them under Known gaps.
+- **Released with other manual checks open,** the same ones as 0.6.3 (D191): 24, 25.9, 25.10, 26, 27.8, 27.9, 28, 29 and 30. The only change to those screens is that a skill's text is drawn with the same limits as a page's. The release notes name them under Known gaps.
 - **Still to do on the release commit:** 27.1, before the tags (`docs/RELEASING.md`, step 3).
 - **Screenshots:** `npm run screens` was run at this release, and each changed image compared with the old one. They differed only in dates, the version, the port or the sample data's entries, so none is replaced.
 - **hannah, claudia and demo-brain** take this release when `stable` moves. **10xwiki.com/docs/** takes it from the docs zip, in a pull request into `Parallel79/10x-wiki-website` (D168).
