@@ -2844,3 +2844,23 @@ Closes the gap left open in D39, D44 and D45.
 - **The sanitiser** counts its open tags by name. What it lets through is the same: old and new gave the same result for 150,000 random pieces of HTML.
 - **The editor** also fills short rows when it shows a table, in the browser of the person editing. It has no page limit of ours.
 - **Docs:** limits.md, whats-new.md
+
+## 2026-12-31 · Release 0.6.4
+
+### D198. 0.6.4-pilot: limits on what one page can draw, and release notes in the guide (2026-12-31) — spec 4 change
+- **What:** 0.6.4 carries everything merged since `v0.6.3`:
+  - the link addresses drawn on one page have a limit (PAR-118; D196; PR #93);
+  - so do its table cells, and nested bold and italics are drawn faster (PAR-119; D197; PR #94);
+  - release notes are written once, in the guide, and are easier to find there (D195; PR #90);
+  - no change to the app: faster CI (PAR-115; D192, D194; PRs #86, #88), no Docs run on `stable` (D193; PR #87), `setup-python` pinned to a commit in CI (PAR-113; PR #91), the 0.6.3 sign-out check recorded (PR #85), and lessons in `CLAUDE.md` (PR #89).
+
+  The tags are `v0.6.4-pilot` and `v0.6.4`. The GitHub pre-release carries the installer file, the docs zip `10x-wiki-docs-0.6.4.zip`, and `SHA256SUMS` for both (D168).
+- **Version:** a patch, `0.6.4`: no tool, output schema or 10x Wiki setting changes. `VERSION` and the CLI package are `0.6.4`; the tag carries the label (D108). The spec's version line and scope now say 0.6.4 is built.
+- **What changes on a live install:** a page past a limit is shown with plain text where the links or table rows no longer fit (D196, D197). Nobody needs to sign in again. No stored data changes, so going back to 0.6.3 is safe.
+- **markdown-it stays at 15.0.3.** Its update waits for a fix from its maintainers. Our own limits don't depend on it.
+- **Checked before the release:** CI and Docs passed on `bf0bbbf`, the commit this release is built on, and 10x-wiki runs it. Manual checks 31 and 32 passed there on 2026-12-30 and 2026-12-31.
+- **Released with other manual checks open,** the same ones as 0.6.3 (D191): 24, 25.9, 25.10, 26, 27.8, 27.9, 28, 29 and 30. The only change to those screens is that a skill's text is drawn with the same limits as a page's. The release notes name them under Known gaps.
+- **Still to do on the release commit:** 27.1, before the tags (`docs/RELEASING.md`, step 3).
+- **Screenshots:** `npm run screens` was run at this release, and each changed image compared with the old one. They differed only in dates, the version, the port or the sample data's entries, so none is replaced.
+- **hannah, claudia and demo-brain** take this release when `stable` moves. **10xwiki.com/docs/** takes it from the docs zip, in a pull request into `Parallel79/10x-wiki-website` (D168).
+- **Docs:** index.md, limits.md, web/read-a-page.md, whats-new.md

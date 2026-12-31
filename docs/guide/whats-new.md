@@ -4,10 +4,29 @@
 
 The version your install runs is at the bottom of every page, here and in the web app.
 
-## Next release
-- **These release notes are easier to find.** They're the first line of this guide's menu and, except on a phone, a link at the top of each page. From 0.6.3 on, each release also says what to know after you update, its known gaps and how to update.
+## 0.6.4 (31 December 2026)
+
+### What's new
 - **A page's links can't make it too big to open.** The link addresses on one page now have a limit. Past it, links show as plain text, and a line on the page says so. Few pages come near it. See [Limits](limits.md#pages-and-sources).
-- **Neither can its tables.** The table cells on one page have a limit too. Past it, rows show as plain text. Pages with a lot of bold or italics inside each other also open faster. See [Limits](limits.md#pages-and-sources).
+- **Neither can its tables.** The table cells on one page have a limit too. Past it, rows show as plain text. See [Limits](limits.md#pages-and-sources).
+- **Pages with a lot of bold or italics inside each other open faster.**
+- **These release notes are easier to find.** They're the first line of this guide's menu and, except on a phone, a link at the top of each page. From 0.6.3 on, each release also says what to know after you update, its known gaps and how to update.
+
+### After you update
+- There's nothing to do. Nobody needs to sign in again, AI apps stay connected, and no stored data changes.
+- Ordinary pages look the same. A page past a limit is only shown differently: what's saved doesn't change.
+
+### Known gaps
+- The new limits are for reading a page. The editor doesn't have them, so a page with very large tables may still be slow to edit.
+- When a table passes the limit, no line on the page says so. The rest of its rows show as one block of text.
+- The skills pages new in 0.6.3, bringing a skill back, and pressing **Roll back** or **Retire** twice pass our automated tests. They still haven't all been checked by hand on a live install or a phone.
+- Setting up Google sign-in from the guide alone, and turning it off, still haven't been checked by hand.
+- **Sign out** relies on something Cloudflare doesn't document, so we check it by hand at every release.
+- An install built from GitHub can't yet tell you that a newer version is out. GitHub shows that your fork is behind.
+- Don't delete the Worker to reinstall it. That deletes its member list and settings. Your memory banks survive.
+
+### How to update
+See [Update 10x Wiki](install/update-10x-wiki.md). An install built from GitHub updates with **Sync fork**.
 
 ## 0.6.3 (29 December 2026)
 
