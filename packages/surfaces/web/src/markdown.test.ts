@@ -477,10 +477,34 @@ describe("a page's tables have a limit (D197)", () => {
     }
   });
 
+  it("shows what the rows past the limit say, whatever it looks like", () => {
+    // Read as ordinary text, the first of these would vanish and the second would make a heading.
+    const odd = ["[note]: /a-page 'a title'", "===", "end"];
+    const out = render(`${table(1, [...Array.from({ length: 49_999 }, () => "a"), ...odd])}\n${table(2, ["|x|y|"]).replace("|h|h|", "[top]: /b|c")}\nafter **it**`);
+    expect(out).toContain("<p>[note]: /a-page 'a title'\n===\nend</p>");
+    expect(out).toContain("<p>[top]: /b|c\n|-|-|\n|x|y|</p>");
+    expect(out).toContain("<p>after <strong>it</strong></p>");
+    expect(out).not.toMatch(/<h\d|link-notes/);
+    // The same inside a quote and a list, where the table ends with its block.
+    for (const [first, next] of [["> ", "> "], ["- ", "  "]]) {
+      const inside = render(`${first}${table(1, [...Array.from({ length: 49_999 }, () => "a"), ...odd]).trim().replace(/\n/g, `\n${next}`)}\n\nafter`);
+      expect(inside, first).toMatch(/\[note\]: \/a-page 'a title'\n===\nend(<\/p>)?\n?<\/(blockquote|li)>/);
+      expect(inside, first).toContain("<p>after</p>");
+    }
+  });
+
+  it("only stops drawing tables once something didn't fit", () => {
+    const nearly = table(3000, Array.from({ length: 32 }, () => "|a".repeat(3000)));
+    const out = render(`${nearly}\n${table(2, ["|x|y|"])}`);
+    expect(count(out, "table")).toBe(2);
+    expect(out).toContain("<td>x</td>\n<td>y</td>");
+  });
+
   it("shows a table whose header alone is too wide as text, and what follows it", () => {
     const wide = `${"h|".repeat(60_000)}\n${"-|".repeat(60_000)}\n\nafter **it**`;
-    const out = render(`${wide}\n\n${wide}`);
+    const out = render(`${wide}\n\n${wide}\n\n${table(1, ["x"])}`);
     expect(count(out, "table")).toBe(1);
+    expect(out).toContain("<p>|h|\n|-|\nx</p>");
     expect(out.match(/<p>after <strong>it<\/strong><\/p>/g)).toHaveLength(2);
   });
 
@@ -489,7 +513,7 @@ describe("a page's tables have a limit (D197)", () => {
     expect(render(table(3, ["|x"]))).toContain("<td>x</td>\n<td></td>\n<td></td>");
   });
 
-  it("leaves ordinary tables as they were, up to the largest", () => {
+  it("leaves ordinary tables as they were, up to a large one", () => {
     expect(render("| A | B |\n|:--|--:|\n| 1 |\n| 1 | 2 | 3 |\n\ntext")).toBe(
       '<div class="table-wrap"><table>\n<thead>\n<tr>\n<th class="al-left">A</th>\n<th class="al-right">B</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td class="al-left">1</td>\n<td class="al-right"></td>\n</tr>\n<tr>\n<td class="al-left">1</td>\n<td class="al-right">2</td>\n</tr>\n</tbody>\n</table></div>\n<p>text</p>\n',
     );

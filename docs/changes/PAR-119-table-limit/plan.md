@@ -15,7 +15,7 @@ A page can also draw at most 100,000 table cells of any kind, counting each row 
 - **Why this size:** none of the 160 Markdown files in this repo, the guide included, has a single added cell. A table with 2,000 rows that each leave out five cells would just fit.
 - **Why it doesn't grow with the text:** the largest generated page, `index.md`, has no tables.
 
-**100,000 cells and rows for one page.** Cells take more memory than other text, and a Worker has a fixed amount. A 256 KB page of ordinary table text has about 30,000, and one of single digits about 70,000. Rows count because a row takes about as much memory as a cell.
+**100,000 cells and rows for one page.** Cells take more memory than other text, and a Worker has a fixed amount. A 256 KB page of ordinary table text has about 30,000, and one of spaced single digits about 70,000. Only a table of one-character cells with no spaces reaches the limit, from about 195 KB. Rows count because a row takes about as much memory as a cell.
 
 Measured in Node on a Mac with a prototype outside the repo. Times vary from run to run.
 
@@ -31,7 +31,7 @@ The prototype and today's code gave the same result for all 160 files, 40,000 ra
 ## Files that change
 
 - `packages/surfaces/web/src/markdown.ts`
-  - **Tables:** wrap markdown-it's own `table` rule, as the editor already does with its `link` rule. While the rule runs, count the cells written in each row. A cell past that count is an added one: it uses up the page's limit, or isn't created once the limit is gone. This happens while the page is read, so left-out cells take no memory. Before a row that would pass the 100,000, the table is ended, and markdown-it reads what follows as text.
+  - **Tables:** wrap markdown-it's own `table` rule, as the editor already does with its `link` rule. While the rule runs, count the cells written in each row. A cell past that count is an added one: it uses up the page's limit, or isn't created once the limit is gone. This happens while the page is read, so left-out cells take no memory. Before a row that would pass the 100,000, the table is ended, and its other rows become one paragraph of the text as written. (Changed after the review: left to markdown-it, a row that looks like a link definition would vanish.)
   - **Sanitiser:** keep a count of the open tags by name. A closing tag with none open is dropped straight away, as now. Any other closes tags from the end of the list until it reaches its own. The result is the same, without going through the whole list.
 - `packages/surfaces/web/src/markdown.test.ts`: the tests below.
 - `docs/SPEC.md` 7.1, and D197 in `docs/DECISIONS.md` ("spec 7.1 change").
